@@ -4,11 +4,11 @@
 -- 1) Always query calendar with a date range (month view), never "SELECT * FROM events" unbounded.
 -- 2) In the app, use .select('cols...') not '*' where possible (less egress per row).
 -- 3) Paginate shopping if a list grows huge (e.g. .limit(500) + "load more" later).
--- 4) Don't store images/files in Postgres for this app (storage + egress add up fast).
+-- 4) Keep full-size photos off the database. Only small profile thumbnails sync.
 -- 5) Push: store one row per device in push_subscriptions; upsert, don't duplicate.
 -- 6) Turn off Realtime on these tables unless you truly need it (saves concurrent connections).
 --
--- RUN: Supabase Dashboard → SQL Editor → paste → Run
+-- Run shared_space.sql after the calendar migrations, then notification_delivery.sql.
 
 -- Extensions
 create extension if not exists "pgcrypto";
@@ -238,8 +238,8 @@ begin
 end;
 $$;
 
-revoke all on function public.link_partner_by_email(text) from public;
-grant execute on function public.link_partner_by_email(text) to authenticated;
+-- Legacy function retained for migration compatibility. Use invitations only.
+revoke all on function public.link_partner_by_email(text) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- RLS
@@ -425,7 +425,7 @@ create policy "push_delete_own"
 grant usage on schema public to authenticated;
 
 grant select, insert, update, delete on public.user_profiles to authenticated;
-grant select, insert, delete on public.partner_links to authenticated;
+grant select, delete on public.partner_links to authenticated;
 grant select, insert, update, delete on public.calendar_events to authenticated;
 grant select, insert, update, delete on public.shopping_items to authenticated;
 grant select, insert, update, delete on public.push_subscriptions to authenticated;

@@ -1,24 +1,14 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { InstallPromptContext } from './InstallPromptContext'
 
-type Value = {
-  deferred: BeforeInstallPromptEvent | null
-  installMessage: string | null
-  promptInstall: () => Promise<void>
-  dismissDeferred: () => void
-  clearInstallMessage: () => void
-}
-
-const InstallPromptContext = createContext<Value | null>(null)
-
-export function InstallPromptProvider({ children }: { children: React.ReactNode }) {
-  const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null)
+export function InstallPromptProvider({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(
+    null,
+  )
   const [installMessage, setInstallMessage] = useState<string | null>(null)
 
   useEffect(() => {
@@ -69,14 +59,8 @@ export function InstallPromptProvider({ children }: { children: React.ReactNode 
   )
 
   return (
-    <InstallPromptContext.Provider value={value}>{children}</InstallPromptContext.Provider>
+    <InstallPromptContext.Provider value={value}>
+      {children}
+    </InstallPromptContext.Provider>
   )
-}
-
-export function useInstallPrompt() {
-  const ctx = useContext(InstallPromptContext)
-  if (!ctx) {
-    throw new Error('useInstallPrompt must be used within InstallPromptProvider')
-  }
-  return ctx
 }

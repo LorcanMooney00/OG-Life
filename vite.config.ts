@@ -10,6 +10,16 @@ export default defineConfig(({ mode }) => {
   const manifestId = site ? `${site}/` : undefined
 
   return {
+    build: {
+      rolldownOptions: {
+        output: {
+          // Keep the database client cached across UI-only releases.
+          codeSplitting: {
+            groups: [{ name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/ }],
+          },
+        },
+      },
+    },
     plugins: [
       react(),
       tailwindcss(),
@@ -19,58 +29,62 @@ export default defineConfig(({ mode }) => {
         manifest: {
           name: 'OG Life',
           short_name: 'OG Life',
-          description: 'Calendar and shopping, shared with your partner.',
+          description:
+            'A shared calendar, shopping list, notes and reminders for two.',
           ...(manifestId ? { id: manifestId } : {}),
-          theme_color: '#0c0a09',
-          background_color: '#0c0a09',
+          theme_color: '#353364',
+          background_color: '#353364',
           display: 'standalone',
           display_override: ['standalone', 'browser'],
           orientation: 'portrait-primary',
           scope: '/',
           start_url: '/',
-        lang: 'en',
-        dir: 'ltr',
-        prefer_related_applications: false,
-        categories: ['lifestyle', 'productivity'],
-        shortcuts: [
-          {
-            name: 'Home',
-            short_name: 'Home',
-            url: '/app',
-            icons: [
-              {
-                src: 'pwa-192.png',
-                sizes: '192x192',
-                type: 'image/png',
-              },
-            ],
-          },
-        ],
-        icons: [
-          {
-            src: 'pwa-192.png',
-            sizes: '192x192',
-            type: 'image/png',
-          },
-          {
-            src: 'pwa-512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'any',
-          },
-          {
-            src: 'pwa-512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'maskable',
-          },
-        ],
-      },
-      workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
-        navigateFallback: '/index.html',
-      },
-    }),
+          lang: 'en',
+          dir: 'ltr',
+          prefer_related_applications: false,
+          categories: ['lifestyle', 'productivity'],
+          shortcuts: [
+            { name: 'Quick add', url: '/app?add=1' },
+            { name: 'Calendar', url: '/app?screen=calendar' },
+            { name: 'Shopping list', url: '/app?screen=shopping' },
+            {
+              name: 'Home',
+              short_name: 'Home',
+              url: '/app',
+              icons: [
+                {
+                  src: 'pwa-192.png',
+                  sizes: '192x192',
+                  type: 'image/png',
+                },
+              ],
+            },
+          ],
+          icons: [
+            {
+              src: 'pwa-192.png',
+              sizes: '192x192',
+              type: 'image/png',
+            },
+            {
+              src: 'pwa-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: 'pwa-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
+          ],
+        },
+        workbox: {
+          globPatterns: ['**/*.{js,css,html,ico,png,webp,svg,woff2}'],
+          navigateFallback: '/index.html',
+        },
+      }),
     ],
   }
 })

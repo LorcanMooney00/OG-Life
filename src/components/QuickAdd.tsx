@@ -1,0 +1,347 @@
+import { useState } from 'react'
+import { useSpace, relativeTime, type Entry } from '../lib/space'
+import { toYmd, formatShortDayLabel, formatClockTime } from '../lib/date'
+import type { CalendarEvent, ShoppingItem } from '../types'
+import { EventSheet } from './EventSheet'
+import { ShoppingComposer } from './shopping/ShoppingComposer'
+import { Icon, Sheet } from './Design'
+
+export type Action = 'menu' | 'event' | 'shopping' | 'note' | 'reminder'
+const options = [
+  ['event', 'calendar', 'Calendar event'],
+  ['shopping', 'shopping', 'Shopping item'],
+  ['reminder', 'bell', 'Reminder'],
+  ['note', 'note', 'Shared note'],
+] as const
+
+function localInput(date: Date) {
+  return toYmd(date) + 'T' + date.toTimeString().slice(0, 5)
+}
+export function EntryEditor({
+  entry,
+  reminder,
+  date,
+  close,
+}: {
+  entry?: Entry
+  reminder: boolean
+  date: Date
+  close: () => void
+}) {
+  const { me, partners, online, removeEntry, saveEntry } = useSpace()
+  const [body, setBody] = useState(entry?.body ?? '')
+  const [due, setDue] = useState(() => {
+    if (entry?.due_at) return localInput(new Date(entry.due_at))
+    const start = new Date(date)
+    start.setHours(9, 0, 0, 0)
+    if (start <= new Date()) return localInput(new Date(Date.now() + 3600000))
+    return localInput(start)
+  })
+  const [confirm, setConfirm] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const title = (entry ? 'Edit ' : 'New ') + (reminder ? 'reminder' : 'note')
+  async function run(remove = false) {
+    setBusy(true)
+    try {
+      if (remove && entry) await removeEntry(entry.id)
+      else
+        await saveEntry({
+          id: entry?.id,
+          body: body.trim(),
+          due_at: reminder ? new Date(due).toISOString() : null,
+        })
+      close()
+    } catch {
+      setError('Could not save your changes. Try again.')
+      setBusy(false)
+    }
+  }
+  return (
+    <Sheet title={title} onClose={close}>
+      <div className="sheet-heading">
+        <h2>{title}</h2>
+        <button className="text-action" onClick={close}>
+          Cancel
+        </button>
+      </div>
+      <form
+        className="form-stack"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void run()
+        }}
+      >
+        <label>
+          {reminder
+            ? partners.length
+              ? 'Remind us to'
+              : 'Remind me to'
+            : 'Note'}
+          <textarea
+            rows={reminder ? 2 : 5}
+            required
+            maxLength={2000}
+            placeholder={reminder ? 'Book a table…' : 'Leave a note…'}
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+          />
+        </label>
+        {reminder && (
+          <label>
+            Due
+            <input
+              type="datetime-local"
+              value={due}
+              required
+              onChange={(e) => setDue(e.target.value)}
+            />
+          </label>
+        )}
+        <p className="series-note">
+          {online
+            ? 'Visible to linked partners.'
+            : 'Saved only on this device.'}{' '}
+          {reminder &&
+            online &&
+            'Devices with notifications enabled get an alert when it’s due.'}
+        </p>
+        {error && <p role="alert">{error}</p>}
+        <button className="primary" disabled={busy || !body.trim()}>
+          Save {reminder ? 'reminder' : 'note'}
+        </button>
+        {entry?.created_by === me.id &&
+          (confirm ? (
+            <div className="field-pair">
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setConfirm(false)}
+              >
+                Keep
+              </button>
+              <button
+                type="button"
+                className="danger"
+                disabled={busy}
+                onClick={() => void run(true)}
+              >
+                Confirm delete
+              </button>
+            </div>
+          ) : (
+            <button
+              className="danger"
+              type="button"
+              onClick={() => setConfirm(true)}
+            >
+              Delete
+            </button>
+          ))}
+      </form>
+    </Sheet>
+  )
+}
+export function QuickAdd({
+  action,
+  setAction,
+  date,
+  addEvent,
+  items,
+  shoppingChange,
+  calendarReady,
+  shoppingReady,
+}: {
+  action: Action
+  setAction: (a: Action | null) => void
+  date: Date
+  addEvent: (event: CalendarEvent) => void
+  items: ShoppingItem[]
+  shoppingChange: (items: ShoppingItem[]) => void
+  calendarReady: boolean
+  shoppingReady: boolean
+}) {
+  const { ready } = useSpace()
+  const close = () => setAction(null)
+  if (action === 'event')
+    return <EventSheet date={toYmd(date)} onSave={addEvent} onClose={close} />
+  if (action === 'shopping')
+    return (
+      <Sheet title="Add to shopping" onClose={close}>
+        <div className="sheet-heading">
+          <h2>Add to shopping</h2>
+          <button className="text-action" onClick={close}>
+            Cancel
+          </button>
+        </div>
+        <ShoppingComposer
+          items={items}
+          onChange={(next) => {
+            shoppingChange(next)
+            close()
+          }}
+        />
+      </Sheet>
+    )
+  if (action === 'note' || action === 'reminder')
+    return (
+      <EntryEditor date={date} reminder={action === 'reminder'} close={close} />
+    )
+  return (
+    <Sheet title="Quick add" onClose={close}>
+      <div className="sheet-heading">
+        <h2>Quick add</h2>
+        <button className="round-button" onClick={close} aria-label="Close">
+          <Icon name="close" />
+        </button>
+      </div>
+      <div className="add-options">
+        {options.map(([kind, icon, label]) => (
+          <button
+            key={kind}
+            disabled={
+              kind === 'event'
+                ? !calendarReady
+                : kind === 'shopping'
+                  ? !shoppingReady
+                  : !ready
+            }
+            onClick={() => setAction(kind)}
+          >
+            <span className="icon-tile">
+              <Icon name={icon} size={22} />
+            </span>
+            {label}
+            <Icon name="next" size={16} />
+          </button>
+        ))}
+      </div>
+    </Sheet>
+  )
+}
+
+export function EntryBoard({
+  now,
+  create,
+}: {
+  now: Date
+  create: (action: Action) => void
+}) {
+  const { entries, partners, me, saveEntry, online, ready } = useSpace()
+  const [editing, setEditing] = useState<Entry | null>(null)
+  const [expanded, setExpanded] = useState(false)
+  const [error, setError] = useState(false)
+  const [saving, setSaving] = useState('')
+  const reminders = entries
+    .filter((e) => e.due_at && !e.done)
+    .sort((a, b) => Date.parse(a.due_at!) - Date.parse(b.due_at!))
+  const notes = entries.filter((e) => !e.due_at)
+  const finished = entries.filter((e) => e.done)
+  const visible = expanded
+    ? [...reminders, ...notes, ...finished]
+    : [...reminders.slice(0, 3), ...notes.slice(0, 2)]
+  const toggle = async (entry: Entry) => {
+    setSaving(entry.id)
+    setError(false)
+    try {
+      await saveEntry({ id: entry.id, done: !entry.done })
+    } catch {
+      setError(true)
+    } finally {
+      setSaving('')
+    }
+  }
+  return (
+    <section className="panel home-card board">
+      <div className="panel-heading">
+        <h2>Notes & reminders</h2>
+        <button
+          className="round-button"
+          aria-label="New note"
+          disabled={!ready}
+          onClick={() => create('note')}
+        >
+          <Icon name="plus" />
+        </button>
+      </div>
+      {ready && !online && <p className="series-note">On this device only</p>}
+      {visible.map((entry) => {
+        const due = entry.due_at ? new Date(entry.due_at) : null
+        const author =
+          entry.created_by === me.id
+            ? 'You'
+            : (partners.find((p) => p.id === entry.created_by)?.name ??
+              'Partner')
+        return (
+          <div
+            key={entry.id}
+            className="entry-row"
+            data-done={entry.done || undefined}
+          >
+            {due ? (
+              <button
+                className={'check-item' + (entry.done ? ' bought' : '')}
+                disabled={!!saving}
+                aria-label={(entry.done ? 'Reopen ' : 'Complete ') + entry.body}
+                onClick={() => void toggle(entry)}
+              >
+                <span>{entry.done && <Icon name="check" size={14} />}</span>
+              </button>
+            ) : (
+              <Icon name="note" size={18} />
+            )}
+            <button onClick={() => setEditing(entry)}>
+              <b>{entry.body}</b>
+              <small
+                data-overdue={(due && due < now && !entry.done) || undefined}
+              >
+                {due
+                  ? entry.done
+                    ? 'Done'
+                    : (due < now ? 'Overdue · ' : '') +
+                      (toYmd(due) === toYmd(now)
+                        ? 'Today'
+                        : formatShortDayLabel(due)) +
+                      ' · ' +
+                      formatClockTime(due.toTimeString().slice(0, 5))
+                  : author + ' · ' + relativeTime(entry.created_at, now)}
+              </small>
+            </button>
+          </div>
+        )
+      })}
+      {ready && !entries.length && (
+        <p className="empty-line">
+          Leave a note or set a time for something you need to do.
+        </p>
+      )}
+      {error && <p role="alert">Could not update this reminder.</p>}
+      <div className="agenda-actions">
+        <button
+          className="text-action card-action"
+          disabled={!ready}
+          onClick={() => create('reminder')}
+        >
+          <Icon name="bell" size={16} />
+          Add reminder
+        </button>
+        {(expanded || entries.length > visible.length) && (
+          <button
+            className="text-action card-action"
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? 'Show less' : 'View all (' + entries.length + ')'}
+          </button>
+        )}
+      </div>
+      {editing && (
+        <EntryEditor
+          date={now}
+          reminder={!!editing.due_at}
+          entry={editing}
+          close={() => setEditing(null)}
+        />
+      )}
+    </section>
+  )
+}

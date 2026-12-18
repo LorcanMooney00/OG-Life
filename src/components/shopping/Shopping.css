@@ -1,0 +1,411 @@
+.shop-title,
+.trip-progress,
+.shop-tools,
+.duplicate-note,
+.batch-preview li,
+.trip-item,
+.recent-items button,
+.shop-entry-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.shop-title,
+.duplicate-note,
+.batch-preview li,
+.shop-entry-heading {
+  justify-content: space-between;
+}
+.shop-title {
+  margin: 0 0 22px;
+}
+.shop-title h1 {
+  font-size: clamp(34px, 3.8vw, 48px);
+}
+.shop-title .primary {
+  min-height: 44px;
+  border-radius: 99px;
+  gap: 7px;
+  white-space: nowrap;
+}
+.groceries .shopping-layout {
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.35fr);
+}
+.shop-entry-heading h2 {
+  font-size: 27px;
+}
+.shop-entry-heading {
+  margin-bottom: 20px;
+}
+.shop-entry-heading svg {
+  color: var(--pine);
+}
+.shopping-entry .composer {
+  margin: 0;
+}
+.multi-open,
+.shop-tool {
+  min-width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--pine);
+  border-radius: 50%;
+}
+.multi-open {
+  margin-right: -9px;
+}
+.shop-tool {
+  background: color-mix(in srgb, var(--pine) 7%, var(--surface));
+}
+.shop-tool[aria-pressed='true'] {
+  color: var(--surface);
+  background: var(--pine);
+}
+.shop-tools {
+  margin-bottom: 16px;
+  gap: 8px;
+}
+.shop-tools .segmented {
+  margin-right: auto;
+  min-width: 0;
+}
+.shop-tools .segmented button {
+  white-space: nowrap;
+  min-height: 38px;
+  justify-content: center;
+}
+.shop-tools .segmented span {
+  font-weight: 550;
+  font-size: 12px;
+  opacity: 0.85;
+}
+.shop-item b {
+  flex: 1;
+}
+.shop-item > svg {
+  color: var(--muted);
+}
+.shop-rows li .check-item {
+  margin-left: -9px;
+}
+.shop-rows li .shop-item {
+  min-height: 56px;
+  padding-right: 4px;
+}
+.clear-bought {
+  display: block;
+  margin: 10px auto 0;
+  min-height: 44px;
+}
+.duplicate-note {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 10px 0;
+}
+.duplicate-note button {
+  min-height: 36px;
+}
+.batch-preview {
+  max-height: 24dvh;
+  overflow-y: auto;
+  border-block: 1px solid var(--line);
+}
+.batch-preview li {
+  padding: 8px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.batch-preview b {
+  color: var(--pine);
+  white-space: nowrap;
+}
+.recent-items {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.recent-items button {
+  max-width: 100%;
+  padding: 8px 12px;
+  color: var(--pine);
+  background: color-mix(in srgb, var(--pine) 8%, var(--surface));
+  border-radius: 22px;
+  gap: 6px;
+  min-height: 38px;
+  font-size: 14px;
+  font-weight: 550;
+  text-align: left;
+}
+.recent-items small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.shopping-entry .recent-items {
+  display: grid;
+  gap: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.shopping-entry .recent-items button {
+  background: none;
+  border-radius: 0;
+  padding: 12px 0;
+  gap: 12px;
+  min-height: 51px;
+  font-size: 15px;
+  color: var(--ink);
+}
+.shopping-entry .recent-items button + button {
+  border-top: 1px solid var(--line);
+}
+.shopping-entry .recent-items svg {
+  width: 27px;
+  height: 27px;
+  padding: 5px;
+  border-radius: 50%;
+  color: var(--pine);
+  background: color-mix(in srgb, var(--pine) 9%, var(--surface));
+}
+.shopping-entry .recent-items small {
+  margin-left: auto;
+  max-width: 42%;
+}
+.trip {
+  max-width: 740px;
+  margin: auto;
+  padding-bottom: 56px;
+}
+.trip-bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: 16px 0;
+  margin: -16px 0 4px;
+  background: color-mix(in srgb, var(--canvas) 92%, transparent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.trip-bar .shop-title {
+  margin-bottom: 12px;
+}
+.trip-progress {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 550;
+}
+.trip-progress progress {
+  appearance: none;
+  height: 7px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--line);
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--pine);
+}
+.trip-progress progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.trip-progress progress::-webkit-progress-value {
+  background: var(--pine);
+  border-radius: 8px;
+}
+.trip-progress progress::-moz-progress-bar {
+  background: var(--pine);
+}
+.trip-list {
+  padding-inline: 20px;
+}
+.trip-list li + li {
+  border-top: 1px solid var(--line);
+}
+.trip-item {
+  width: 100%;
+  min-height: 72px;
+  text-align: left;
+  padding-block: 10px;
+}
+.trip-item .check-item {
+  margin-left: -7px;
+}
+.trip-item .check-item span {
+  width: 29px;
+  height: 29px;
+}
+.trip-item b {
+  font-weight: 550;
+  font-size: 19px;
+}
+.trip-item .quantity {
+  font-size: 15px;
+  font-weight: 550;
+}
+.trip-item[aria-pressed='true'] b {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.trip-done {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 32px 16px;
+  text-align: center;
+}
+@media (hover: hover) {
+  .recent-items button:hover,
+  .multi-open:hover,
+  .shop-tool:not([aria-pressed='true']):hover,
+  .trip-item:hover {
+    background: color-mix(in srgb, var(--pine) 12%, transparent);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .trip-bar {
+    background: var(--canvas);
+  }
+}
+@media (max-width: 900px) {
+  .shop-tools .segmented button {
+    padding: 6px 12px;
+  }
+  .groceries .shopping-layout {
+    grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+  }
+}
+@media (max-width: 760px) {
+  .shop-title {
+    margin-bottom: 16px;
+  }
+  .shop-title h1 {
+    font-size: clamp(27px, 8.7vw, 37px);
+  }
+  .shop-title .primary {
+    font-size: 13px;
+    padding: 8px 15px;
+  }
+  .groceries .shopping-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .shop-entry-heading {
+    display: none;
+  }
+  .groceries .shopping-entry {
+    border: none;
+    background: none;
+    box-shadow: none;
+    padding: 0;
+  }
+  .shopping-entry .input-wrap {
+    border-radius: 16px;
+    padding-inline: 14px;
+    gap: 8px;
+  }
+  .shopping-entry .input-wrap > svg {
+    display: block;
+  }
+  .repurchase .section-label {
+    margin: 15px 0 7px;
+  }
+  .shopping-entry .recent-items {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 1px;
+  }
+  .shopping-entry .recent-items button,
+  .shopping-entry .recent-items button + button {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    padding: 6px 13px 6px 9px;
+    border-radius: 22px;
+    gap: 6px;
+    flex-shrink: 0;
+    min-height: 40px;
+    font-size: 14px;
+    max-width: 84%;
+  }
+  .shopping-entry .recent-items button span,
+  .shopping-entry .recent-items button small {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .shopping-entry .recent-items svg {
+    padding: 0;
+    background: none;
+    width: 17px;
+    height: 17px;
+  }
+  .shopping-entry .recent-items button:focus-visible {
+    outline-offset: -3px;
+  }
+  .shop-tools .segmented {
+    flex: 1;
+  }
+  .shop-tools .segmented button {
+    padding-inline: 6px;
+    flex: 1;
+    gap: 5px;
+  }
+  .shop-tools {
+    margin: 0 0 12px;
+  }
+  .groceries .shopping-items {
+    padding: 14px 16px 8px;
+  }
+  .shop-rows li .shop-item {
+    padding-right: 0;
+  }
+  .trip-list {
+    padding-inline: 15px;
+  }
+  .trip-item {
+    gap: 8px;
+  }
+}
+@media (max-width: 365px) {
+  .shop-title .primary {
+    padding-inline: 12px;
+  }
+  .shop-title .primary svg {
+    display: none;
+  }
+  .shop-tools .segmented button {
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+  .shop-tools {
+    gap: 5px;
+  }
+  .shop-tools .shop-tool {
+    min-width: 36px;
+    height: 36px;
+  }
+}
+.trip-bar h1 {
+  margin-right: auto;
+}
+.trip-bar .shop-title {
+  gap: 8px;
+}
+@media (max-width: 365px) {
+  .trip-bar .shop-title {
+    gap: 5px;
+  }
+  .trip-bar .shop-title h1 {
+    font-size: 26px;
+  }
+}
+.resume-shop {
+  width: 100%;
+  margin-bottom: 14px;
+  min-height: 44px;
+}
+.resume-shop svg:last-child {
+  margin-left: auto;
+}

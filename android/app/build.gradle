@@ -1,6 +1,12 @@
 apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
 
+// Only the public OneSignal app ID belongs in the APK.
+def webEnv = new Properties()
+def envFile = rootProject.file('../.env')
+if (envFile.exists()) envFile.withInputStream { webEnv.load(it) }
+def pushAppId = (System.getenv('VITE_ONESIGNAL_APP_ID') ?: webEnv.getProperty('VITE_ONESIGNAL_APP_ID', '')).trim().replace('"', '').replace("'", '')
+
 android {
     namespace "com.oglife.app"
     compileSdk rootProject.ext.compileSdkVersion
@@ -10,6 +16,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 5
         versionName "1.0.4"
+        resValue "string", "onesignal_app_id", pushAppId
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -51,6 +58,8 @@ dependencies {
     
     // WorkManager for periodic widget updates
     implementation 'androidx.work:work-runtime-ktx:2.9.0'
+    implementation 'com.onesignal:core:5.6.1'
+    implementation 'com.onesignal:notifications:5.6.1'
 }
 
 apply from: 'capacitor.build.gradle'

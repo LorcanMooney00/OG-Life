@@ -4,6 +4,9 @@ export type CalendarEvent = {
   notes: string
   eventDate: string
   eventTime: string | null
+  endTime?: string | null
+  assignedTo?: string | null
+  creator?: string
   recurrence:
     | 'none'
     | 'daily'
@@ -25,6 +28,7 @@ export type CalendarEvent = {
 }
 
 export type ShoppingItem = {
+  creator?: string
   id: string
   name: string
   quantity: string | null

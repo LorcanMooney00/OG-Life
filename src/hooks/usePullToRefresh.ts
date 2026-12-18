@@ -70,6 +70,7 @@ export function usePullToRefresh({
 
     const onStart = (e: TouchEvent) => {
       if (refreshingRef.current) return
+      if (e.target instanceof Element && e.target.closest('dialog, input, textarea, select, .touch-none')) return
       if (e.touches.length !== 1) return
       // Only arm if we’re at the very top — otherwise the user is just scrolling.
       if (el.scrollTop > 0) return

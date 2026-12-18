@@ -1,29 +1,15 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react'
+import { createContext, useContext } from 'react'
 import type { User } from '@supabase/supabase-js'
-import {
-  initOneSignal,
-  isOneSignalConfigured,
-  linkOneSignalUser,
-  unlinkOneSignalUserForSignOut,
-} from './onesignal'
-import { isSupabaseConfigured, supabase } from './supabaseClient'
-import {
-  clearWidgetSession,
-  syncWidgetSessionFromSupabase,
-} from './widgetBridge'
+import { unlinkOneSignalUserForSignOut } from './onesignal'
+import { supabase } from './supabaseClient'
+import { clearWidgetSession } from './widgetBridge'
 
 type AuthContextValue = {
   user: User | null
   loading: boolean
 }
 
-const AuthContext = createContext<AuthContextValue | null>(null)
+export const AuthContext = createContext<AuthContextValue | null>(null)
 
 /**
  * Base URL for auth email links (`emailRedirectTo`, password reset).
@@ -37,58 +23,6 @@ function siteOrigin() {
   }
   const fromEnv = import.meta.env.VITE_SITE_URL?.replace(/\/$/, '')
   return fromEnv || window.location.origin
-}
-
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(isSupabaseConfigured)
-
-  useEffect(() => {
-    if (!supabase) {
-      setUser(null)
-      setLoading(false)
-      return
-    }
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null)
-      setLoading(false)
-      if (session) void syncWidgetSessionFromSupabase()
-    })
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null)
-      setLoading(false)
-      if (session) {
-        void syncWidgetSessionFromSupabase()
-      } else {
-        void clearWidgetSession()
-      }
-    })
-
-    return () => subscription.unsubscribe()
-  }, [])
-
-  useEffect(() => {
-    if (!user?.id) return
-    void syncWidgetSessionFromSupabase()
-  }, [user?.id])
-
-  useEffect(() => {
-    if (!isSupabaseConfigured) return
-    void initOneSignal()
-  }, [])
-
-  useEffect(() => {
-    if (!user?.id || !isOneSignalConfigured()) return
-    void linkOneSignalUser(user.id)
-  }, [user?.id])
-
-  const value = useMemo(() => ({ user, loading }), [user, loading])
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
 export function useAuth() {

@@ -1,104 +1,186 @@
-import { useMemo, useState } from 'react'
-import { IconPlusCircle } from './ShoppingIcons'
+import { useMemo, useRef, useState } from 'react'
+import { Icon, Sheet } from '../Design'
+import type { ShoppingItem } from '../../types'
+import { haptic } from '../../lib/haptics'
+import {
+  addItems,
+  buyAgain,
+  itemKey,
+  parseShoppingList,
+  suggestions,
+} from '../../lib/shoppingList'
 
 type Props = {
-  /** Recent item names, newest first. We slice/filter inside. */
-  recents: string[]
-  /** Called when the user submits a name. Quantity is set via the edit sheet. */
-  onAdd: (name: string) => void
+  items: ShoppingItem[]
+  onChange: (items: ShoppingItem[]) => void
+  showRecents?: boolean
 }
 
-/**
- * Inline “Add item” composer. Replaces the old list/add page split — there’s
- * always one row at the top of the shopping screen where you can type and hit
- * Enter to add. Recent items appear as chips below the input *only while it’s
- * focused* so they don’t clutter the list at rest.
- */
-export function ShoppingComposer({ recents, onAdd }: Props) {
+export function ShoppingComposer({
+  items,
+  onChange,
+  showRecents = false,
+}: Props) {
   const [value, setValue] = useState('')
+  const [quantity, setQuantity] = useState('')
+  const [batch, setBatch] = useState<string | null>(null)
   const [focused, setFocused] = useState(false)
-
-  // Filter chips by the current input. Empty input → top recents.
-  const visibleChips = useMemo(() => {
-    const q = value.trim().toLowerCase()
-    const seen = new Set<string>()
-    const out: string[] = []
-    for (const name of recents) {
-      const key = name.toLowerCase()
-      if (seen.has(key)) continue
-      if (q && !key.includes(q)) continue
-      // Don’t suggest exactly what they’ve already typed.
-      if (q && key === q) continue
-      seen.add(key)
-      out.push(name)
-      if (out.length >= 6) break
-    }
-    return out
-  }, [recents, value])
-
-  const submit = (raw: string) => {
-    const trimmed = raw.trim()
-    if (!trimmed) return
-    onAdd(trimmed)
+  const nameInput = useRef<HTMLInputElement>(null)
+  const query = itemKey(value)
+  const duplicate = items.find((i) => !i.purchased && itemKey(i.name) === query)
+  const recent = useMemo(() => suggestions(items), [items])
+  const matches = recent
+    .filter((i) => itemKey(i.name).includes(query))
+    .slice(0, showRecents ? 8 : 4)
+  const parsed = batch === null ? null : parseShoppingList(batch, items)
+  const save = (next: ShoppingItem[], keepFocus = false) => {
+    haptic('light')
+    onChange(next)
     setValue('')
+    setQuantity('')
+    setBatch(null)
+    if (keepFocus) nameInput.current?.focus()
   }
 
   return (
-    <div className="overflow-hidden rounded-[10px] bg-[#26201f] ring-1 ring-white/[0.08]">
+    <div
+      className="composer"
+      onFocus={() => setFocused(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false)
+      }}
+    >
       <form
+        className="input-wrap"
         onSubmit={(e) => {
           e.preventDefault()
-          submit(value)
+          if (!query || duplicate) return
+          save(addItems(items, [{ name: value, quantity }]), true)
         }}
-        className="flex items-center gap-2 px-4"
       >
-        <IconPlusCircle className="h-5 w-5 text-[#8e8e93]" />
+        <Icon name="plus" size={18} />
         <input
+          ref={nameInput}
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          onFocus={() => setFocused(true)}
-          // Tiny delay before blurring so tapping a chip still fires its
-          // onMouseDown / onClick handler before this field loses focus and
-          // the chip row unmounts.
-          onBlur={() => setTimeout(() => setFocused(false), 120)}
-          placeholder="Add item"
-          className="min-h-[48px] flex-1 bg-transparent py-3 text-[17px] text-white outline-none placeholder:text-[#8e8e93]"
+          onPaste={(e) => {
+            const pasted = e.clipboardData.getData('text')
+            if (pasted.trim().includes('\n')) {
+              e.preventDefault()
+              setBatch(pasted)
+            }
+          }}
+          aria-label="Item name"
+          placeholder="Add an item…"
           enterKeyHint="done"
           autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
         />
-        {value.trim() ? (
-          <button
-            type="submit"
-            className="rounded-full bg-[#0a84ff] px-3 py-1.5 text-[13px] font-semibold text-white active:opacity-80"
-          >
+        {(query || quantity) && (
+          <input
+            className="add-quantity"
+            aria-label="Quantity"
+            placeholder="Qty"
+            value={quantity}
+            onChange={(e) => setQuantity(e.target.value)}
+          />
+        )}
+        {query ? (
+          <button className="small-primary" disabled={!!duplicate}>
             Add
           </button>
-        ) : null}
+        ) : (
+          <button
+            type="button"
+            className="multi-open"
+            title="Add multiple items"
+            aria-label="Add multiple items"
+            onClick={() => setBatch('')}
+          >
+            <Icon name="paste" size={19} />
+          </button>
+        )}
       </form>
-
-      {focused && visibleChips.length > 0 ? (
-        <div className="border-t border-white/[0.06] px-3 py-2">
-          <div className="flex flex-wrap gap-1.5">
-            {visibleChips.map((name) => (
+      {duplicate && (
+        <div className="duplicate-note" role="status">
+          <span>Already on your list</span>
+          <button
+            className="text-action"
+            onClick={() =>
+              save(addItems(items, [{ name: value, quantity }]), true)
+            }
+          >
+            Add another
+          </button>
+        </div>
+      )}
+      {(showRecents || focused) && matches.length > 0 && !duplicate && (
+        <div className="repurchase">
+          <div className="section-label">Buy again</div>
+          <div className="recent-items">
+            {matches.map((item) => (
               <button
-                key={name}
-                type="button"
-                // Use onMouseDown so the click fires before the input’s onBlur
-                // unmounts this chip on mobile Safari.
-                onMouseDown={(e) => {
-                  e.preventDefault()
-                  submit(name)
-                }}
-                className="rounded-full bg-white/[0.06] px-3 py-1.5 text-[13px] text-white ring-1 ring-white/[0.08] active:bg-white/[0.12]"
+                key={item.id}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => save(buyAgain(items, item, quantity), !!query)}
+                aria-label={'Buy ' + item.name + ' again'}
               >
-                + {name}
+                <Icon name="plus" size={16} />
+                <span>{item.name}</span>
+                {item.quantity && item.quantity !== '1' && (
+                  <small>{item.quantity}</small>
+                )}
               </button>
             ))}
           </div>
         </div>
-      ) : null}
+      )}
+      {batch !== null && parsed && (
+        <Sheet title="Add multiple items" onClose={() => setBatch(null)}>
+          <div className="sheet-heading">
+            <h2>Add multiple items</h2>
+            <button className="text-action" onClick={() => setBatch(null)}>
+              Cancel
+            </button>
+          </div>
+          <form
+            className="form-stack"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (parsed.entries.length) save(addItems(items, parsed.entries))
+            }}
+          >
+            <label>
+              Type or paste one item per line
+              <textarea
+                rows={6}
+                placeholder={'2 x Milk\nBread\nApples x 6'}
+                value={batch}
+                onChange={(e) => setBatch(e.target.value)}
+              />
+            </label>
+            {parsed.entries.length > 0 && (
+              <ul className="batch-preview">
+                {parsed.entries.map((row) => (
+                  <li key={row.name}>
+                    <span>{row.name}</span>
+                    <b>× {row.quantity || '1'}</b>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {parsed.skipped > 0 && (
+              <p className="series-note" role="status">
+                {parsed.skipped}{' '}
+                {parsed.skipped === 1 ? 'duplicate' : 'duplicates'} skipped.
+              </p>
+            )}
+            <button className="primary" disabled={!parsed.entries.length}>
+              Add {parsed.entries.length || ''}{' '}
+              {parsed.entries.length === 1 ? 'item' : 'items'}
+            </button>
+          </form>
+        </Sheet>
+      )}
     </div>
   )
 }

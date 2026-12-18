@@ -8,6 +8,7 @@ class MainActivity : BridgeActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         registerPlugin(OgWidgetsPlugin::class.java)
+        registerPlugin(OgPushPlugin::class.java)
         super.onCreate(savedInstanceState)
         
         handleIntent(intent)
@@ -20,7 +21,7 @@ class MainActivity : BridgeActivity() {
 
     private fun handleIntent(intent: Intent?) {
         val screen = intent?.getStringExtra("screen")
-        if (screen != null) {
+        if (screen == "calendar" || screen == "shopping") {
             // Pass the screen param to the web app via URL
             bridge?.let { b ->
                 b.webView?.post {

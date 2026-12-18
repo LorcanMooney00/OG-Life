@@ -1,0 +1,92 @@
+import { createContext, useContext } from 'react'
+import type { CalendarEvent } from '../types'
+
+export type Person = { id: string; name: string; avatar?: string | null }
+export type Entry = {
+  id: string
+  created_by: string
+  body: string
+  due_at: string | null
+  done: boolean
+  created_at: string
+}
+export type Activity = {
+  id: string
+  actor: string
+  action: string
+  subject: string
+  created_at: string
+}
+export type Invitation = { other_id: string; email: string; incoming: boolean }
+export type Preferences = {
+  accent: 'iris' | 'forest' | 'ocean' | 'plum' | 'clay'
+  wallpaper: string
+  title: string
+  onboarded: boolean
+  showActivity: boolean
+  showShopping: boolean
+}
+export const defaults: Preferences = {
+  accent: 'iris',
+  wallpaper: '',
+  title: '',
+  onboarded: false,
+  showActivity: true,
+  showShopping: true,
+}
+export function localPrefs(id: string): Preferences {
+  try {
+    return {
+      ...defaults,
+      ...JSON.parse(localStorage.getItem('og:home:' + id) ?? '{}'),
+    }
+  } catch {
+    return defaults
+  }
+}
+export type Space = {
+  me: Person
+  partners: Person[]
+  invites: Invitation[]
+  entries: Entry[]
+  activity: Activity[]
+  ready: boolean
+  online: boolean
+  error: string
+  refresh: () => Promise<void>
+  prefs: Preferences
+  customize: (changes: Partial<Preferences>) => void
+  saveEntry: (draft: Partial<Entry>) => Promise<void>
+  removeEntry: (id: string) => Promise<void>
+}
+export const SpaceContext = createContext<Space | null>(null)
+export function useSpace() {
+  const value = useContext(SpaceContext)
+  if (!value) throw new Error('Missing space provider')
+  return value
+}
+export function attendee(event: CalendarEvent, space: Space) {
+  return !event.assignedTo
+    ? 'Together'
+    : event.assignedTo === space.me.id
+      ? 'You'
+      : (space.partners.find((p) => p.id === event.assignedTo)?.name ??
+        'Partner')
+}
+export function ownerTone(event: CalendarEvent, space: Space) {
+  return !event.assignedTo
+    ? 'together'
+    : event.assignedTo === space.me.id
+      ? 'self'
+      : 'partner'
+}
+export function relativeTime(iso: string, now: Date) {
+  const minutes = Math.floor((now.getTime() - Date.parse(iso)) / 60000)
+  if (minutes < 1) return 'Just now'
+  if (minutes < 60) return minutes + 'm ago'
+  if (minutes < 1440) return Math.floor(minutes / 60) + 'h ago'
+  return new Date(iso).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+  })
+}

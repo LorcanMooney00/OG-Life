@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { updatePassword } from '../lib/auth'
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient'
 
+import { AuthLayout } from '../components/AuthLayout'
+
 export default function ResetPasswordPage() {
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -13,8 +15,6 @@ export default function ResetPasswordPage() {
 
   useEffect(() => {
     if (!supabase) {
-      setIsValidSession(false)
-      setError('Supabase is not configured.')
       return
     }
 
@@ -58,105 +58,62 @@ export default function ResetPasswordPage() {
     }
   }
 
-  if (!isSupabaseConfigured) {
-    return (
-      <div className="flex min-h-0 flex-1 items-center justify-center bg-stone-950 px-4 text-stone-400">
-        Supabase is not configured.
-      </div>
-    )
-  }
-
-  if (isValidSession === null) {
-    return (
-      <div className="flex min-h-0 flex-1 items-center justify-center bg-stone-950 text-stone-400">
-        Loading…
-      </div>
-    )
-  }
-
-  if (isValidSession === false) {
-    return (
-      <div
-        className="flex min-h-0 flex-1 items-center justify-center bg-stone-950 px-4"
-        style={{
-          paddingTop: 'max(1rem, env(safe-area-inset-top))',
-          paddingBottom: 'max(1rem, env(safe-area-inset-bottom))',
-        }}
-      >
-        <div className="w-full max-w-md space-y-6 rounded-2xl border border-white/[0.08] bg-[#1c1618] p-8">
-          <h2 className="text-center text-xl font-bold text-white">Invalid reset link</h2>
-          <p className="text-center text-sm text-[#8e8e93]">
-            This link may have expired. Request a new one from the login screen.
-          </p>
-          {error && (
-            <div className="rounded-xl border border-red-700/50 bg-red-900/30 px-4 py-3 text-sm text-red-200">
-              {error}
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={() => navigate('/login')}
-            className="w-full rounded-xl bg-amber-600 py-3 text-sm font-semibold text-white hover:bg-amber-500"
-          >
+  return (
+    <AuthLayout>
+      <h1>
+        {!isSupabaseConfigured
+          ? 'Reset unavailable'
+          : isValidSession === false
+            ? 'Link expired'
+            : 'New password'}
+      </h1>
+      {!isSupabaseConfigured ? (
+        <p>Configure Supabase to reset your password.</p>
+      ) : isValidSession === null ? (
+        <p role="status">Checking your reset link…</p>
+      ) : isValidSession === false ? (
+        <>
+          <p>Request a fresh reset link from the sign-in screen.</p>
+          <button className="primary" onClick={() => navigate('/login')}>
             Back to sign in
           </button>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div
-      className="flex min-h-0 flex-1 items-center justify-center bg-stone-950 px-4"
-      style={{
-        paddingTop: 'max(1rem, env(safe-area-inset-top))',
-        paddingBottom: 'max(1rem, env(safe-area-inset-bottom))',
-      }}
-    >
-      <div className="w-full max-w-md space-y-8 rounded-2xl border border-white/[0.08] bg-[#1c1618] p-8">
-        <div>
-          <h2 className="text-center text-xl font-bold text-white">Choose a new password</h2>
-          <p className="mt-2 text-center text-sm text-[#8e8e93]">
-            Use at least 6 characters
-          </p>
-        </div>
-        <form className="space-y-6" onSubmit={handleSubmit}>
-          {error && (
-            <div className="rounded-xl border border-red-700/50 bg-red-900/30 px-4 py-3 text-sm text-red-200">
-              {error}
-            </div>
-          )}
-          <div className="-space-y-px">
-            <input
-              id="new-password"
-              type="password"
-              autoComplete="new-password"
-              required
-              className="block w-full rounded-t-lg border border-[#3a322f] bg-[#26201f] px-4 py-3 text-white placeholder-[#8e8e93] focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500 sm:text-sm"
-              placeholder="New password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-            />
-            <input
-              id="confirm-password"
-              type="password"
-              autoComplete="new-password"
-              required
-              className="block w-full rounded-b-lg border border-[#3a322f] bg-[#26201f] px-4 py-3 text-white placeholder-[#8e8e93] focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500 sm:text-sm"
-              placeholder="Confirm password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full rounded-xl bg-amber-600 py-3 text-sm font-semibold text-white hover:bg-amber-500 disabled:opacity-50"
-          >
-            {busy ? 'Updating…' : 'Update password'}
-          </button>
-        </form>
-      </div>
-    </div>
+        </>
+      ) : (
+        <>
+          <p>Choose a password with at least six characters.</p>
+          <form className="form-stack" onSubmit={handleSubmit}>
+            <label>
+              New password
+              <input
+                type="password"
+                autoComplete="new-password"
+                minLength={6}
+                required
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
+            </label>
+            <label>
+              Confirm password
+              <input
+                type="password"
+                autoComplete="new-password"
+                required
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+              />
+            </label>
+            {error && (
+              <p className="notice error" role="alert">
+                {error}
+              </p>
+            )}
+            <button className="primary" disabled={busy}>
+              {busy ? 'Updating…' : 'Update password'}
+            </button>
+          </form>
+        </>
+      )}
+    </AuthLayout>
   )
 }

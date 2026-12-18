@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { CalendarEvent, ShoppingItem } from '../types'
+import { calendarGrid } from './calendarGrid'
 import { toYmd } from './date'
 import { normalizeQuantity } from './shoppingDisplay'
 
@@ -40,10 +41,14 @@ function isMissingColumnError(
     /does not exist|could not find/i.test(err.message ?? '')
   )
 }
-function isMissingSortOrderError(err: { code?: string; message?: string } | null) {
+function isMissingSortOrderError(
+  err: { code?: string; message?: string } | null,
+) {
   return isMissingColumnError(err, 'sort_order')
 }
-function isMissingAnniversaryError(err: { code?: string; message?: string } | null) {
+function isMissingAnniversaryError(
+  err: { code?: string; message?: string } | null,
+) {
   return isMissingColumnError(err, 'is_anniversary')
 }
 
@@ -54,6 +59,8 @@ type CalendarRow = {
   notes: string
   event_date: string
   event_time: string | null
+  end_time?: string | null
+  assigned_to?: string | null
   recurrence: CalendarEvent['recurrence']
   recurrence_end_date: string | null
   /** Optional — present once the user has run migration_yearly_and_anniversary.sql. */
@@ -78,6 +85,9 @@ export function rowToEvent(r: CalendarRow): CalendarEvent {
     notes: r.notes,
     eventDate: r.event_date,
     eventTime: r.event_time,
+    endTime: r.end_time?.slice(0, 5) ?? null,
+    assignedTo: r.assigned_to ?? null,
+    creator: r.created_by,
     recurrence: r.recurrence,
     recurrenceEndDate: r.recurrence_end_date,
     isAnniversary: Boolean(r.is_anniversary),
@@ -89,6 +99,7 @@ export function rowToShoppingItem(r: ShoppingRow): ShoppingItem {
   return {
     id: r.id,
     name: r.item_name,
+    creator: r.created_by,
     quantity: normalizeQuantity(r.quantity),
     purchased: r.purchased,
     sortOrder: r.sort_order ?? 0,
@@ -125,8 +136,11 @@ async function fetchCalendarRowsForRange(
       .or(`recurrence_end_date.is.null,recurrence_end_date.gte.${pStart}`),
   ])
 
+  if (noneSeries.error) throw noneSeries.error
+  if (recurring.error) throw recurring.error
   const merged = new Map<string, CalendarRow>()
-  for (const row of noneSeries.data ?? []) merged.set(row.id, row as CalendarRow)
+  for (const row of noneSeries.data ?? [])
+    merged.set(row.id, row as CalendarRow)
   for (const row of recurring.data ?? []) merged.set(row.id, row as CalendarRow)
 
   return [...merged.values()].map(rowToEvent)
@@ -137,9 +151,8 @@ export async function fetchCalendarEventsForMonth(
   year: number,
   monthIndex: number,
 ): Promise<CalendarEvent[]> {
-  const pStart = toYmd(new Date(year, monthIndex, 1))
-  const pEnd = toYmd(new Date(year, monthIndex + 1, 0))
-  return fetchCalendarRowsForRange(client, pStart, pEnd)
+  const { start, end } = calendarGrid(year, monthIndex)
+  return fetchCalendarRowsForRange(client, toYmd(start), toYmd(end))
 }
 
 /** Wider range for home stats (not full expansion of recurring occurrences). */
@@ -149,6 +162,8 @@ export async function fetchCalendarEventsForDashboard(
   const start = new Date()
   const end = new Date(start)
   end.setMonth(end.getMonth() + 6)
+  // The Home week strip includes earlier days in the current week.
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7))
   return fetchCalendarRowsForRange(client, toYmd(start), toYmd(end))
 }
 
@@ -189,6 +204,8 @@ function eventPayload(e: CalendarEvent, userId: string) {
     notes: e.notes,
     event_date: e.eventDate,
     event_time: e.eventTime,
+    ...(e.assignedTo ? { assigned_to: e.assignedTo } : {}),
+    ...(e.endTime ? { end_time: e.endTime } : {}),
     recurrence: e.recurrence,
     recurrence_end_date: e.recurrenceEndDate,
   }
@@ -220,6 +237,8 @@ function sameEvent(a: CalendarEvent, b: CalendarEvent) {
     a.notes === b.notes &&
     a.eventDate === b.eventDate &&
     a.eventTime === b.eventTime &&
+    a.endTime === b.endTime &&
+    a.assignedTo === b.assignedTo &&
     a.recurrence === b.recurrence &&
     a.recurrenceEndDate === b.recurrenceEndDate &&
     a.isAnniversary === b.isAnniversary
@@ -247,7 +266,7 @@ export async function persistCalendarChange(
   const removed = [...prevMap.keys()].filter((id) => !nextMap.has(id))
   for (const id of removed) {
     const { error } = await client.from('calendar_events').delete().eq('id', id)
-    if (error) console.error('calendar delete', error)
+    if (error) throw error
   }
 
   for (const e of next) {
@@ -262,9 +281,9 @@ export async function persistCalendarChange(
         const retry = await client
           .from('calendar_events')
           .insert(eventPayload(e, userId))
-        if (retry.error) console.error('calendar insert', retry.error)
+        if (retry.error) throw retry.error
       } else if (error) {
-        console.error('calendar insert', error)
+        throw error
       }
       continue
     }
@@ -278,6 +297,9 @@ export async function persistCalendarChange(
         recurrence: e.recurrence,
         recurrence_end_date: e.recurrenceEndDate,
       }
+      if (e.assignedTo !== p.assignedTo)
+        updatePayload.assigned_to = e.assignedTo ?? null
+      if (e.endTime !== p.endTime) updatePayload.end_time = e.endTime ?? null
       if (anniversarySupported !== false) {
         updatePayload.is_anniversary = e.isAnniversary
       }
@@ -292,9 +314,9 @@ export async function persistCalendarChange(
           .from('calendar_events')
           .update(updatePayload)
           .eq('id', e.id)
-        if (retry.error) console.error('calendar update', retry.error)
+        if (retry.error) throw retry.error
       } else if (error) {
-        console.error('calendar update', error)
+        throw error
       }
     }
   }
@@ -312,27 +334,27 @@ export async function persistShoppingChange(
   const removed = [...prevMap.keys()].filter((id) => !nextMap.has(id))
   for (const id of removed) {
     const { error } = await client.from('shopping_items').delete().eq('id', id)
-    if (error) console.error('shopping delete', error)
+    if (error) throw error
+  }
+
+  // A pasted list should succeed or fail together in one request.
+  const additions = next.filter((item) => !prevMap.has(item.id))
+  if (additions.length) {
+    const insert = () =>
+      client
+        .from('shopping_items')
+        .insert(additions.map((item) => shoppingPayload(item, userId)))
+    const { error } = await insert()
+    if (error && isMissingSortOrderError(error)) {
+      sortOrderSupported = false
+      const retry = await insert()
+      if (retry.error) throw retry.error
+    } else if (error) throw error
   }
 
   for (const item of next) {
-    if (!prevMap.has(item.id)) {
-      const { error } = await client
-        .from('shopping_items')
-        .insert(shoppingPayload(item, userId))
-      if (error && isMissingSortOrderError(error)) {
-        // Same fallback as on UPDATE: drop sort_order and retry once.
-        sortOrderSupported = false
-        const retry = await client
-          .from('shopping_items')
-          .insert(shoppingPayload(item, userId))
-        if (retry.error) console.error('shopping insert', retry.error)
-      } else if (error) {
-        console.error('shopping insert', error)
-      }
-      continue
-    }
-    const p = prevMap.get(item.id)!
+    const p = prevMap.get(item.id)
+    if (!p) continue
     if (!sameItem(p, item)) {
       const updatePayload: Record<string, unknown> = {
         item_name: item.name,
@@ -355,9 +377,9 @@ export async function persistShoppingChange(
           .from('shopping_items')
           .update(updatePayload)
           .eq('id', item.id)
-        if (retry.error) console.error('shopping update', retry.error)
+        if (retry.error) throw retry.error
       } else if (error) {
-        console.error('shopping update', error)
+        throw error
       }
     }
   }

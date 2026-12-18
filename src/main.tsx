@@ -2,9 +2,13 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import './index.css'
+import { initAppearance } from './lib/appearance'
 import App from './App.tsx'
-import { InstallPromptProvider } from './contexts/InstallPromptContext'
-import { AuthProvider } from './lib/auth'
+import { InstallPromptProvider } from './contexts/InstallPromptProvider'
+import { AuthProvider } from './contexts/AuthProvider'
+import './mist.css'
+
+initAppearance()
 
 createRoot(document.getElementById('root')!).render(
   <div className="flex min-h-0 min-w-0 flex-1 flex-col">

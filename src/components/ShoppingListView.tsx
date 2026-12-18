@@ -2,54 +2,51 @@ import { useMemo, useState } from 'react'
 import {
   DndContext,
   PointerSensor,
+  KeyboardSensor,
   TouchSensor,
   closestCenter,
   useSensor,
   useSensors,
+  type Announcements,
+  type UniqueIdentifier,
   type DragEndEvent,
 } from '@dnd-kit/core'
 import {
   SortableContext,
   arrayMove,
+  sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import type { ShoppingItem } from '../types'
-import { createId } from '../lib/id'
 import { haptic } from '../lib/haptics'
-import { DEFAULT_SHOPPING_QUANTITY, displayQuantity } from '../lib/shoppingDisplay'
-import {
-  CheckmarkIcon,
-  ChevronDown,
-  IconSearch,
-} from './shopping/ShoppingIcons'
+import { ShopMode } from './shopping/ShopMode'
+import './shopping/Shopping.css'
 import { ShoppingRow } from './shopping/ShoppingRow'
 import { ShoppingComposer } from './shopping/ShoppingComposer'
 import { ShoppingEditSheet } from './shopping/ShoppingEditSheet'
 
+import { Icon, Sheet } from './Design'
+
 type Props = {
   items: ShoppingItem[]
+  beforeTrip: Set<string> | null
+  onTripChange: (previous: Set<string> | null) => void
   onChange: (next: ShoppingItem[]) => void
 }
 
-const iosBlue = 'text-[#0a84ff]'
-const iosSecondary = 'text-[#8e8e93]'
-const iosGreen = '#30d158'
-
-/**
- * One-page shopping screen. Top to bottom:
- *  - Inline "+ Add item" composer (with recent-item chips on focus).
- *  - Search (only meaningful once the list grows; always rendered for predictability).
- *  - Active items, drag-to-reorder via @dnd-kit + grip handle.
- *  - Completed items in a disclosure section with a one-tap "Clear" chip.
- *
- * The previous list-vs-add page split (plus its horizontal swipe gesture) was
- * removed: keeping everything on one page is faster to scan, eliminates a
- * gesture conflict with the global tab-switch swipe, and trims a chunk of
- * state from this component.
- */
-export function ShoppingListView({ items, onChange }: Props) {
+export function ShoppingListView({
+  items,
+  onChange,
+  beforeTrip,
+  onTripChange,
+}: Props) {
+  const [confirmClear, setConfirmClear] = useState(false)
+  const purchased = items.filter((item) => item.purchased).length
   const [query, setQuery] = useState('')
   const [showCompleted, setShowCompleted] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const [reordering, setReordering] = useState(false)
+  const remaining = items.length - purchased
   const [editing, setEditing] = useState<ShoppingItem | null>(null)
 
   const filtered = useMemo(() => {
@@ -65,59 +62,19 @@ export function ShoppingListView({ items, onChange }: Props) {
   const active = filtered.filter((i) => !i.purchased)
   const completed = filtered.filter((i) => i.purchased)
 
-  // Recents are derived from ALL items (not the search-filtered set) so the
-  // composer’s chips stay useful even when the user is searching.
-  const recentNames = useMemo(() => {
-    const seen = new Set<string>()
-    const ordered = [...items]
-      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-      .map((item) => item.name.trim())
-      .filter(Boolean)
-    const out: string[] = []
-    for (const name of ordered) {
-      const key = name.toLowerCase()
-      if (!seen.has(key)) {
-        seen.add(key)
-        out.push(name)
-      }
-      if (out.length >= 12) break
-    }
-    return out
-  }, [items])
-
-  const addItem = (name: string) => {
-    const trimmed = name.trim()
-    if (!trimmed) return
-    const maxSort = items.reduce((m, i) => Math.max(m, i.sortOrder), 0)
-    const next: ShoppingItem = {
-      id: createId(),
-      name: trimmed,
-      quantity: DEFAULT_SHOPPING_QUANTITY,
-      purchased: false,
-      sortOrder: maxSort + 1,
-      createdAt: new Date().toISOString(),
-    }
-    haptic('light')
-    onChange([...items, next])
-  }
-
   const toggle = (id: string, purchasedFlag: boolean) => {
     haptic('light')
-    const maxSort = items.reduce((m, i) => Math.max(m, i.sortOrder), 0)
     onChange(
-      items.map((i) => {
-        if (i.id !== id) return i
-        if (purchasedFlag) return { ...i, purchased: true }
-        // Un-ticking sends an item back to the bottom of the active list so it
-        // doesn’t resurrect at some random position halfway up.
-        return { ...i, purchased: false, sortOrder: maxSort + 1 }
-      }),
+      items.map((i) => (i.id === id ? { ...i, purchased: purchasedFlag } : i)),
     )
   }
 
   const remove = (id: string) => onChange(items.filter((i) => i.id !== id))
 
-  const saveEdit = (id: string, next: { name: string; quantity: string | null }) => {
+  const saveEdit = (
+    id: string,
+    next: { name: string; quantity: string | null },
+  ) => {
     onChange(
       items.map((i) =>
         i.id === id ? { ...i, name: next.name, quantity: next.quantity } : i,
@@ -127,9 +84,9 @@ export function ShoppingListView({ items, onChange }: Props) {
   }
 
   const clearPurchased = () => {
-    const purchasedCount = items.reduce((n, i) => n + (i.purchased ? 1 : 0), 0)
-    if (purchasedCount === 0) return
+    if (!purchased) return
     haptic('medium')
+    setShowCompleted(false)
     onChange(items.filter((i) => !i.purchased))
   }
 
@@ -137,13 +94,33 @@ export function ShoppingListView({ items, onChange }: Props) {
   // so list scrolling and row taps still work — only a deliberate press-and-
   // hold on the grip handle starts a reorder.
   const sensors = useSensors(
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(TouchSensor, {
       activationConstraint: { delay: 200, tolerance: 5 },
     }),
   )
 
-  const dragEnabled = !query.trim()
+  const dragEnabled = reordering && !searching
+
+  const describePosition = (id: UniqueIdentifier, target: UniqueIdentifier) => {
+    const name = active.find((item) => item.id === id)?.name ?? 'Item'
+    const position = active.findIndex((item) => item.id === target) + 1
+    return position
+      ? name + ', position ' + position + ' of ' + active.length
+      : name
+  }
+  const announcements: Announcements = {
+    onDragStart: ({ active: item }) =>
+      'Picked up ' + describePosition(item.id, item.id),
+    onDragOver: ({ active: item, over }) =>
+      over ? describePosition(item.id, over.id) : 'Outside the list',
+    onDragEnd: ({ active: item, over }) =>
+      over ? 'Placed ' + describePosition(item.id, over.id) : 'Order unchanged',
+    onDragCancel: () => 'Reordering cancelled',
+  }
 
   const handleDragEnd = (e: DragEndEvent) => {
     const { active: draggedId, over } = e
@@ -159,170 +136,267 @@ export function ShoppingListView({ items, onChange }: Props) {
     onChange([...reordered, ...completed])
   }
 
-  // Search bar only earns its keep once the list is non-trivial — keeps the
-  // top of the screen calm for small lists, which is most of the time.
-  const showSearch = items.length >= 6 || query.length > 0
+  const displayBought = showCompleted || !!query.trim()
+  const displayActive = !showCompleted || !!query.trim()
+  const resetTools = () => {
+    setReordering(false)
+    setQuery('')
+    setSearching(false)
+  }
+  const switchMode = (inStore: boolean) => {
+    document.querySelector('.app-scroll')?.scrollTo(0, 0)
+    resetTools()
+    onTripChange(
+      inStore
+        ? new Set(items.filter((item) => item.purchased).map((item) => item.id))
+        : null,
+    )
+    setShowCompleted(false)
+  }
+
+  if (beforeTrip)
+    return (
+      <ShopMode
+        items={items}
+        previous={beforeTrip}
+        onChange={onChange}
+        onToggle={toggle}
+        onExit={() => switchMode(false)}
+      />
+    )
 
   return (
-    <div className="ios-font space-y-4">
-      <ShoppingComposer recents={recentNames} onAdd={addItem} />
-
-      {showSearch ? (
-        <div className="overflow-hidden rounded-[10px] bg-[#26201f] ring-1 ring-white/[0.08]">
-          <div className="flex items-center gap-2 px-4">
-            <IconSearch className={`h-5 w-5 ${iosSecondary}`} />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search"
-              className="min-h-[44px] flex-1 bg-transparent py-3 text-[17px] text-white outline-none placeholder:text-[#8e8e93]"
-              enterKeyHint="search"
-              autoComplete="off"
-            />
-            {query ? (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                className={`py-2 text-[15px] font-medium ${iosBlue}`}
-              >
-                Clear
-              </button>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
-
-      <section>
-        <h2 className={`mb-2 px-4 text-[13px] font-semibold uppercase ${iosSecondary}`}>
-          To buy
-          {active.length > 0 ? (
-            <span className="font-normal text-white/50"> · {active.length}</span>
-          ) : null}
-        </h2>
-        {active.length === 0 ? (
-          <div className="rounded-[10px] bg-[#26201f]/80 px-4 py-10 text-center ring-1 ring-white/[0.06]">
-            <p className={`text-[15px] ${iosSecondary}`}>
-              {query.trim()
-                ? 'No matches'
-                : 'Nothing to grab. Add an item above when you think of one.'}
-            </p>
-          </div>
-        ) : (
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={handleDragEnd}
-          >
-            <SortableContext
-              items={active.map((i) => i.id)}
-              strategy={verticalListSortingStrategy}
-              disabled={!dragEnabled}
-            >
-              <ul className="overflow-hidden rounded-[10px] bg-[#26201f] ring-1 ring-white/[0.08]">
-                {active.map((item, idx) => (
-                  <ShoppingRow
-                    key={item.id}
-                    item={item}
-                    showDivider={idx > 0}
-                    onToggle={() => toggle(item.id, true)}
-                    onOpenEdit={() => setEditing(item)}
-                    draggable={dragEnabled}
-                  />
-                ))}
-              </ul>
-            </SortableContext>
-          </DndContext>
-        )}
-      </section>
-
-      <section>
-        <div className="mb-2 flex w-full items-center gap-2 px-4">
-          <button
-            type="button"
-            onClick={() => setShowCompleted((v) => !v)}
-            className="flex flex-1 items-center justify-between text-left active:opacity-80"
-          >
-            <span className={`text-[13px] font-semibold uppercase ${iosSecondary}`}>
-              Completed
-              {completed.length > 0 ? (
-                <span className="font-normal text-white/50"> · {completed.length}</span>
-              ) : null}
-            </span>
-            <ChevronDown open={showCompleted} className={iosSecondary} />
+    <div className="groceries">
+      <div className="shop-title">
+        <h1>Shopping list</h1>
+        {remaining > 0 && (
+          <button className="primary" onClick={() => switchMode(true)}>
+            <Icon name="cart" size={19} />
+            Start shop
           </button>
-          {completed.length > 0 && !query.trim() ? (
-            <button
-              type="button"
-              onClick={clearPurchased}
-              className="shrink-0 rounded-full bg-white/[0.06] px-3 py-1 text-[12px] font-semibold text-[#ff453a] ring-1 ring-white/[0.06] active:bg-white/[0.1]"
-              aria-label={`Clear ${completed.length} purchased item${completed.length === 1 ? '' : 's'}`}
+        )}
+      </div>
+      <div className="shopping-layout">
+        <section
+          className="panel shopping-entry"
+          aria-label="Add to shopping list"
+        >
+          <div className="shop-entry-heading">
+            <h2>Add items</h2>
+            <Icon name="shopping" size={23} />
+          </div>
+          <ShoppingComposer
+            items={items}
+            showRecents
+            onChange={(next) => {
+              resetTools()
+              setShowCompleted(false)
+              onChange(next)
+            }}
+          />
+        </section>
+        <div className="panel shopping-items">
+          <div className="shop-tools">
+            <div
+              className="segmented"
+              role="group"
+              aria-label="Shopping filters"
             >
-              Clear
-            </button>
-          ) : null}
-        </div>
-
-        {showCompleted && (
-          <>
-            {completed.length === 0 ? (
-              <div className="rounded-[10px] bg-[#26201f]/80 px-4 py-8 text-center ring-1 ring-white/[0.06]">
-                <p className={`text-[15px] ${iosSecondary}`}>
-                  {query.trim() ? 'No matches' : 'Nothing completed yet'}
-                </p>
-              </div>
-            ) : (
-              <ul className="overflow-hidden rounded-[10px] bg-[#26201f] ring-1 ring-white/[0.08]">
-                {completed.map((item, idx) => (
-                  <li
-                    key={item.id}
-                    className={`flex items-center ${idx > 0 ? 'border-t border-white/[0.08]' : ''}`}
-                  >
+              {[false, true].map((bought) => (
+                <button
+                  key={String(bought)}
+                  aria-pressed={showCompleted === bought && !query.trim()}
+                  onClick={() => {
+                    resetTools()
+                    setShowCompleted(bought)
+                  }}
+                >
+                  {bought ? 'Bought' : 'To buy'}{' '}
+                  <span>{bought ? purchased : remaining}</span>
+                </button>
+              ))}
+            </div>
+            {(remaining > 1 || reordering) && !showCompleted && !searching && (
+              <button
+                className="shop-tool"
+                aria-pressed={reordering}
+                aria-label={reordering ? 'Finish reordering' : 'Reorder list'}
+                title={reordering ? 'Finish reordering' : 'Reorder list'}
+                onClick={() => setReordering(!reordering)}
+              >
+                <Icon name={reordering ? 'check' : 'sort'} size={19} />
+              </button>
+            )}
+            {!reordering && (
+              <button
+                className="shop-tool"
+                aria-label={searching ? 'Close search' : 'Search shopping list'}
+                aria-expanded={searching}
+                onClick={() => {
+                  setSearching(!searching)
+                  setQuery('')
+                }}
+              >
+                <Icon name={searching ? 'close' : 'search'} size={19} />
+              </button>
+            )}
+          </div>
+          {searching && (
+            <div className="input-wrap search">
+              <Icon name="search" size={17} />
+              <input
+                autoFocus
+                type="search"
+                aria-label="Search all items"
+                placeholder="Search all items"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') resetTools()
+                }}
+              />
+            </div>
+          )}
+          {reordering && (
+            <p className="empty-line">Drag the handles to change the order.</p>
+          )}
+          {displayActive && active.length > 0 && (
+            <>
+              {query.trim() && <h2 className="section-label">To buy</h2>}
+              <DndContext
+                accessibility={{ announcements }}
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext
+                  items={active.map((i) => i.id)}
+                  strategy={verticalListSortingStrategy}
+                  disabled={!dragEnabled}
+                >
+                  <ul className="shop-rows">
+                    {active.map((item) => (
+                      <ShoppingRow
+                        key={item.id}
+                        item={item}
+                        onToggle={() => toggle(item.id, true)}
+                        onOpenEdit={() => setEditing(item)}
+                        draggable={dragEnabled}
+                      />
+                    ))}
+                  </ul>
+                </SortableContext>
+              </DndContext>
+            </>
+          )}
+          {displayBought && completed.length > 0 && (
+            <>
+              {query.trim() && <h2 className="section-label">Bought</h2>}
+              <ul className="shop-rows">
+                {completed.map((item) => (
+                  <li key={item.id}>
                     <button
-                      type="button"
+                      className="check-item bought"
                       onClick={() => toggle(item.id, false)}
-                      className="flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center pl-3 active:bg-white/[0.06]"
-                      aria-label={`Mark ${item.name} as not bought`}
+                      aria-label={'Mark ' + item.name + ' as not bought'}
                     >
-                      <span
-                        className="flex h-[22px] w-[22px] items-center justify-center rounded-full border-2"
-                        style={{
-                          borderColor: iosGreen,
-                          backgroundColor: iosGreen,
-                        }}
-                      >
-                        <CheckmarkIcon className="translate-y-px" />
+                      <span>
+                        <Icon name="check" size={14} />
                       </span>
                     </button>
                     <button
-                      type="button"
+                      className="shop-item purchased"
                       onClick={() => setEditing(item)}
-                      className="flex min-h-[48px] min-w-0 flex-1 flex-col justify-center py-2 pr-4 text-left active:bg-white/[0.06]"
                     >
-                      <span className="text-[17px] font-normal leading-snug text-[#8e8e93] line-through">
-                        {item.name}
-                      </span>
-                      <span className="text-[15px] leading-snug text-[#636366] line-through">
-                        {displayQuantity(item.quantity)}
-                      </span>
+                      <b>{item.name}</b>
+                      {item.quantity && item.quantity !== '1' && (
+                        <small>{item.quantity}</small>
+                      )}
+                      <Icon name="next" size={15} />
                     </button>
                   </li>
                 ))}
               </ul>
-            )}
-          </>
-        )}
-      </section>
-
-      <ShoppingEditSheet
-        item={editing}
-        onClose={() => setEditing(null)}
-        onSave={(next) => editing && saveEdit(editing.id, next)}
-        onDelete={() => {
-          if (!editing) return
-          remove(editing.id)
-          setEditing(null)
-        }}
-      />
+              {!query.trim() && (
+                <button
+                  className="text-action clear-bought"
+                  onClick={() => setConfirmClear(true)}
+                >
+                  Clear bought items
+                </button>
+              )}
+            </>
+          )}
+          {!(
+            (displayActive && active.length) ||
+            (displayBought && completed.length)
+          ) && (
+            <div className="empty-state">
+              <span className="icon-tile">
+                <Icon
+                  name={
+                    query.trim()
+                      ? 'search'
+                      : remaining === 0 && purchased
+                        ? 'check'
+                        : 'shopping'
+                  }
+                />
+              </span>
+              <p>
+                {query.trim()
+                  ? 'No matching items'
+                  : showCompleted
+                    ? 'Nothing bought yet.'
+                    : purchased
+                      ? 'Everything’s checked off.'
+                      : 'Your list is empty.'}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+      {confirmClear && (
+        <Sheet
+          title="Clear completed items?"
+          onClose={() => setConfirmClear(false)}
+        >
+          <h2>Clear completed items?</h2>
+          <p className="empty-line">
+            This removes {purchased} {purchased === 1 ? 'item' : 'items'} from
+            the shared list.
+          </p>
+          <div className="field-pair">
+            <button
+              className="secondary"
+              onClick={() => setConfirmClear(false)}
+            >
+              Cancel
+            </button>
+            <button
+              className="danger"
+              onClick={() => {
+                clearPurchased()
+                setConfirmClear(false)
+              }}
+            >
+              Clear
+            </button>
+          </div>
+        </Sheet>
+      )}
+      {editing && (
+        <ShoppingEditSheet
+          key={editing.id}
+          item={editing}
+          onClose={() => setEditing(null)}
+          onSave={(next) => saveEdit(editing.id, next)}
+          onDelete={() => {
+            remove(editing.id)
+            setEditing(null)
+          }}
+        />
+      )}
     </div>
   )
 }

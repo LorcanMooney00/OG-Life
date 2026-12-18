@@ -23,19 +23,36 @@ export function expandEventInRange(
     ? endOfDay(parseYmd(event.recurrenceEndDate))
     : null
 
-  if (event.recurrence === 'none') {
+  if (!event.recurrence || event.recurrence === 'none') {
     return start >= rangeStartDay && start <= rangeEndDay
       ? [{ event, date: start, ymd: toYmd(start) }]
       : []
   }
 
-  const hardEnd = recurrenceEnd && recurrenceEnd < rangeEndDay ? recurrenceEnd : rangeEndDay
+  const hardEnd =
+    recurrenceEnd && recurrenceEnd < rangeEndDay ? recurrenceEnd : rangeEndDay
   if (hardEnd < rangeStartDay) return []
 
   const out: EventOccurrence[] = []
   const cursor = new Date(start)
-  // Cap iterations to keep this cheap on very long horizons.
-  for (let safety = 0; safety < 1000 && cursor <= hardEnd; safety++) {
+  // Jump close to the visible window for long-running daily or weekly series.
+  const dayStep = {
+    daily: 1,
+    weekly: 7,
+    biweekly: 14,
+    every4weeks: 28,
+    monthly: 0,
+    yearly: 0,
+  }[event.recurrence]
+  if (dayStep && start < rangeStartDay) {
+    const elapsedDays = Math.round(
+      (rangeStartDay.getTime() - start.getTime()) / 86_400_000,
+    )
+    cursor.setDate(
+      start.getDate() + Math.floor(elapsedDays / dayStep) * dayStep,
+    )
+  }
+  while (cursor <= hardEnd) {
     if (cursor >= rangeStartDay) {
       out.push({ event, date: new Date(cursor), ymd: toYmd(cursor) })
     }
@@ -51,7 +68,11 @@ export function expandEventInRange(
     } else if (event.recurrence === 'monthly') {
       const targetDay = start.getDate()
       const nextMonth = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1)
-      const maxDay = new Date(nextMonth.getFullYear(), nextMonth.getMonth() + 1, 0).getDate()
+      const maxDay = new Date(
+        nextMonth.getFullYear(),
+        nextMonth.getMonth() + 1,
+        0,
+      ).getDate()
       nextMonth.setDate(Math.min(targetDay, maxDay))
       cursor.setTime(nextMonth.getTime())
     } else if (event.recurrence === 'yearly') {
@@ -93,7 +114,10 @@ export function collectOccurrencesInRange(
 }
 
 /** Occurrences for a single calendar day. */
-export function occurrencesOnDate(events: CalendarEvent[], date: Date): EventOccurrence[] {
+export function occurrencesOnDate(
+  events: CalendarEvent[],
+  date: Date,
+): EventOccurrence[] {
   return collectOccurrencesInRange(events, startOfDay(date), endOfDay(date))
 }
 
@@ -140,7 +164,9 @@ export function findUpcomingAnniversaries(
   const out: AnniversaryUpcoming[] = []
   for (const o of all) {
     const occDay = startOfDay(o.date)
-    const daysUntil = Math.round((occDay.getTime() - start.getTime()) / 86_400_000)
+    const daysUntil = Math.round(
+      (occDay.getTime() - start.getTime()) / 86_400_000,
+    )
     if (daysUntil < 0 || daysUntil > withinDays) continue
     const origin = parseYmd(o.event.eventDate)
     const yearsSince = Math.max(0, occDay.getFullYear() - origin.getFullYear())
