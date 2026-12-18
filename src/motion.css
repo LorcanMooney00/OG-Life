@@ -1,0 +1,337 @@
+:root {
+  --settle: cubic-bezier(0.18, 0.8, 0.22, 1);
+  --spring: cubic-bezier(0.22, 1.34, 0.4, 1);
+}
+
+/* The moving highlight shares the exact size of the active label, even at
+   larger font sizes. Without JS measurements the original highlight remains. */
+.segmented,
+.auth-tabs {
+  position: relative;
+}
+@media (min-width: 681px) {
+  .dock {
+    position: relative;
+  }
+}
+[data-pill] {
+  isolation: isolate;
+}
+[data-pill]::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  transform: translate(var(--pill-x), var(--pill-y));
+  width: var(--pill-width);
+  height: var(--pill-height);
+  background: var(--glass-selected);
+  border-radius: 100px;
+  box-shadow:
+    inset 0 1px 0 var(--shine),
+    0 2px 6px #100f2517;
+}
+.app-bar .dock[data-pill] a[aria-current],
+.app-frame .segmented[data-pill] [aria-pressed='true'],
+.auth-tabs[data-pill] [aria-pressed='true'] {
+  background: transparent;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Confine ambient movement to the sky above the main glass panels. */
+  .mist-sky {
+    position: absolute;
+    pointer-events: none;
+    z-index: -1;
+    inset: 0 0 auto;
+    height: min(36%, 360px);
+    overflow: hidden;
+  }
+  .auth-landscape .mist-sky {
+    height: 66%;
+  }
+  .mist-sky::before,
+  .mist-sky::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .mist-sky::before {
+    background:
+      radial-gradient(ellipse 32% 26% at 32% 68%, #ffd1ef38, transparent),
+      radial-gradient(ellipse 38% 36% at 75% 53%, #bbbaff40, transparent);
+    animation: drifting-mist 14s ease-in-out infinite alternate;
+  }
+  .mist-sky::after {
+    background:
+      radial-gradient(
+        circle at 18% 24%,
+        white 0.6px,
+        #d6cbff55 1px,
+        transparent 4px
+      ),
+      radial-gradient(
+        circle at 40% 40%,
+        white 0.9px,
+        #d6cbff55 1.4px,
+        transparent 5px
+      ),
+      radial-gradient(circle at 54% 17%, #fff 0.6px, transparent 1.6px),
+      radial-gradient(
+        circle at 65% 32%,
+        white 0.6px,
+        #c0b9ff66 1px,
+        transparent 4px
+      ),
+      radial-gradient(circle at 80% 56%, #fff 0.8px, transparent 2px),
+      radial-gradient(circle at 91% 29%, white 0.6px, transparent 1.6px);
+    animation: starlight 3.8s ease-in-out infinite alternate;
+  }
+
+  [data-pill]::before {
+    transition:
+      transform 340ms var(--settle),
+      width 265ms var(--settle);
+  }
+  [data-pill] > :is(a, button) {
+    transition: color 180ms ease;
+  }
+  .dock a[aria-current] svg,
+  .cal-day[aria-pressed='true'] .cal-num,
+  .week-strip button[aria-pressed='true'] b,
+  .trip-done .icon-tile,
+  .check-item.bought span {
+    animation: pop 325ms var(--spring);
+  }
+  .toggle-row input {
+    transition: background-color 200ms ease;
+  }
+  .toggle-row input::after {
+    transition: transform 290ms var(--spring);
+  }
+  .cal-num,
+  .cal-day,
+  .input-wrap,
+  .week-strip button {
+    transition:
+      color 160ms ease,
+      background-color 160ms ease,
+      box-shadow 180ms ease;
+  }
+  .app-frame
+    :is(
+      .glance button,
+      .hero-next,
+      .hero-edit,
+      .people-link,
+      .account-link,
+      .shop-tool,
+      .cal-nav button,
+      .cal-arrows button,
+      .add-options button,
+      .universal-add,
+      .wallpapers button,
+      .check-item span,
+      .recent-items button
+    ),
+  .primary,
+  .secondary,
+  .round-button,
+  .danger {
+    transition:
+      scale 260ms var(--spring),
+      background-color 180ms ease,
+      filter 180ms ease;
+  }
+  .app-frame
+    :is(
+      .glance button,
+      .hero-next,
+      .hero-edit,
+      .people-link,
+      .account-link,
+      .shop-tool,
+      .cal-nav button,
+      .cal-arrows button,
+      .add-options button,
+      .universal-add,
+      .wallpapers button,
+      .check-item,
+      .recent-items button
+    ):active,
+  :is(.primary, .secondary, .round-button, .danger):enabled:active {
+    scale: 0.96;
+    transition-duration: 75ms;
+  }
+  .universal-add svg {
+    transition: rotate 310ms var(--spring);
+  }
+  .app-frame:has(.sheet[open]:not([data-closing])) .universal-add svg {
+    rotate: 45deg;
+  }
+  .check-item:active span {
+    scale: 0.76;
+  }
+  .workspace:not([data-pulling]) {
+    transition: transform 320ms var(--settle);
+  }
+  .app-scroll {
+    overflow-x: hidden;
+  }
+  .auth-caption,
+  .auth-content,
+  .settings-grid,
+  .trip,
+  .groceries,
+  .cal-list,
+  .cal-layout,
+  .search,
+  .undo-toast,
+  .notice,
+  .shop-rows,
+  .shared-hero .hero-title,
+  .hero-next,
+  .glance,
+  .home-columns {
+    animation: lift 340ms var(--settle) backwards;
+  }
+  .auth-content,
+  .hero-next {
+    animation-delay: 35ms;
+  }
+  .glance {
+    animation-delay: 55ms;
+  }
+  .home-columns {
+    animation-delay: 85ms;
+  }
+  .undo-toast {
+    animation-duration: 260ms;
+  }
+  .undo-toast svg path,
+  .trip-done svg path,
+  .check-item.bought svg path {
+    stroke-dasharray: 26;
+    animation: tick 300ms var(--settle) backwards;
+  }
+  .trip-progress progress::-webkit-progress-value {
+    transition: width 320ms var(--settle);
+  }
+  .sheet[open] {
+    --entry: translateY(20px) scale(0.96);
+    --exit: translateY(12px) scale(0.97);
+    animation: sheet-in 300ms var(--settle);
+  }
+  .sheet[open]::backdrop {
+    animation: shade-in 210ms ease-out;
+  }
+  .sheet[open][data-closing] {
+    animation: sheet-out 165ms ease-in forwards;
+  }
+  .sheet[open][data-closing]::backdrop {
+    animation: shade-in 165ms ease-in reverse forwards;
+  }
+  .add-options button {
+    animation: lift 260ms var(--settle) 50ms backwards;
+  }
+  .add-options button:nth-child(2) {
+    animation-delay: 75ms;
+  }
+  .add-options button:nth-child(3) {
+    animation-delay: 100ms;
+  }
+  .add-options button:nth-child(4) {
+    animation-delay: 125ms;
+  }
+  @media (max-width: 680px) {
+    .sheet[open] {
+      --entry: translateY(100%);
+      --exit: translateY(100%);
+      animation-duration: 360ms;
+    }
+  }
+  @media (hover: hover) {
+    .glance button:hover:not(:active),
+    .hero-next:hover:not(:active) {
+      scale: 1.012;
+    }
+    .card-action svg,
+    .shop-item > svg {
+      transition: translate 220ms var(--settle);
+    }
+    .card-action:hover svg,
+    .shop-item:hover > svg {
+      translate: 3px 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin {
+    animation: none;
+  }
+  .app-scroll [data-shop-row],
+  .app-scroll > [aria-hidden],
+  .app-scroll > [aria-hidden] > div {
+    transition: none !important;
+  }
+}
+@keyframes drifting-mist {
+  from {
+    transform: translate3d(-12%, 4%, 0);
+    opacity: 0.35;
+  }
+  to {
+    transform: translate3d(12%, -4%, 0);
+    opacity: 0.95;
+  }
+}
+@keyframes starlight {
+  from {
+    opacity: 0.14;
+  }
+  to {
+    opacity: 0.95;
+  }
+}
+@keyframes lift {
+  from {
+    translate: 0 12px;
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    scale: 0.76;
+  }
+}
+@keyframes tick {
+  from {
+    stroke-dashoffset: 26;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes shade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: var(--entry);
+    opacity: 0;
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: var(--exit);
+    opacity: 0;
+  }
+}

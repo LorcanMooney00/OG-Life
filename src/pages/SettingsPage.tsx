@@ -61,6 +61,7 @@ export default function SettingsPage() {
 
   return (
     <div className="app-frame">
+      <div className="mist-sky" aria-hidden="true" />
       <AppHeader
         screen="settings"
         name={currentUsername || user?.email || ''}

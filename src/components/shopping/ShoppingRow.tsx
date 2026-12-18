@@ -41,7 +41,7 @@ export function ShoppingRow({ item, onToggle, onOpenEdit, draggable }: Props) {
   }
 
   return (
-    <li ref={setNodeRef} style={style}>
+    <li data-shop-row="" ref={setNodeRef} style={style}>
       <button
         type="button"
         onClick={onToggle}

@@ -3,7 +3,7 @@ import { useSpace } from '../lib/space'
 import { createId } from '../lib/id'
 import { repeats } from '../lib/calendarLabels'
 import type { CalendarEvent } from '../types'
-import { Sheet } from './Design'
+import { Sheet, SheetClose } from './Design'
 
 export function EventSheet({
   date,
@@ -54,9 +54,7 @@ export function EventSheet({
       <Sheet title={event ? 'Edit event' : 'New event'} onClose={onClose}>
         <form className="form-stack event-form" onSubmit={save}>
           <div className="event-header">
-            <button type="button" className="text-action" onClick={onClose}>
-              Cancel
-            </button>
+            <SheetClose>Cancel</SheetClose>
             <h2>{event ? 'Edit event' : 'New event'}</h2>
             <button
               className="primary"
@@ -254,12 +252,7 @@ export function EventSheet({
                 '” will be removed from your shared calendar.'}
           </p>
           <div className="field-pair">
-            <button
-              className="secondary"
-              onClick={() => setConfirmDelete(false)}
-            >
-              Cancel
-            </button>
+            <SheetClose className="secondary">Cancel</SheetClose>
             <button
               className="danger"
               onClick={() => {

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ShoppingItem } from '../../types'
-import { Icon, Sheet } from '../Design'
+import { Icon, Sheet, SheetClose } from '../Design'
 import { ShoppingComposer } from './ShoppingComposer'
 
 type Props = {
@@ -25,7 +25,7 @@ export function ShopMode({
   )
   const total = basket.length + remaining.length
   const row = (item: ShoppingItem) => (
-    <li key={item.id}>
+    <li data-shop-row="" key={item.id}>
       <button
         className="trip-item"
         aria-pressed={item.purchased}
@@ -90,9 +90,7 @@ export function ShopMode({
         <Sheet title="Add to this shop" onClose={() => setAdding(false)}>
           <div className="sheet-heading">
             <h2>Add to this shop</h2>
-            <button className="text-action" onClick={() => setAdding(false)}>
-              Cancel
-            </button>
+            <SheetClose>Cancel</SheetClose>
           </div>
           <ShoppingComposer
             items={items}

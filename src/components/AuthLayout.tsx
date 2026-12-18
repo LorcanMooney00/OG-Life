@@ -7,6 +7,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
     <main className="auth-page">
       <div className="auth-shell">
         <aside className="auth-landscape">
+          <div className="mist-sky" aria-hidden="true" />
           <Brand />
           <div className="auth-caption">
             <h2>

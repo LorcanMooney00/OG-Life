@@ -1,3 +1,4 @@
+import { useSlidingPill } from '../hooks/useMotion'
 import { useMemo, useState } from 'react'
 import {
   DndContext,
@@ -25,7 +26,7 @@ import { ShoppingRow } from './shopping/ShoppingRow'
 import { ShoppingComposer } from './shopping/ShoppingComposer'
 import { ShoppingEditSheet } from './shopping/ShoppingEditSheet'
 
-import { Icon, Sheet } from './Design'
+import { Icon, Sheet, SheetClose } from './Design'
 
 type Props = {
   items: ShoppingItem[]
@@ -138,6 +139,9 @@ export function ShoppingListView({
 
   const displayBought = showCompleted || !!query.trim()
   const displayActive = !showCompleted || !!query.trim()
+  const filters = useSlidingPill<HTMLDivElement>(
+    beforeTrip ? 'trip' : query.trim() ? 'search' : showCompleted,
+  )
   const resetTools = () => {
     setReordering(false)
     setQuery('')
@@ -198,6 +202,7 @@ export function ShoppingListView({
         <div className="panel shopping-items">
           <div className="shop-tools">
             <div
+              ref={filters}
               className="segmented"
               role="group"
               aria-label="Shopping filters"
@@ -294,7 +299,7 @@ export function ShoppingListView({
               {query.trim() && <h2 className="section-label">Bought</h2>}
               <ul className="shop-rows">
                 {completed.map((item) => (
-                  <li key={item.id}>
+                  <li data-shop-row="" key={item.id}>
                     <button
                       className="check-item bought"
                       onClick={() => toggle(item.id, false)}
@@ -367,12 +372,7 @@ export function ShoppingListView({
             the shared list.
           </p>
           <div className="field-pair">
-            <button
-              className="secondary"
-              onClick={() => setConfirmClear(false)}
-            >
-              Cancel
-            </button>
+            <SheetClose className="secondary">Cancel</SheetClose>
             <button
               className="danger"
               onClick={() => {

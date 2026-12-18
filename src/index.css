@@ -843,7 +843,7 @@ textarea::placeholder {
   background: var(--pine);
 }
 .toggle-row input:checked::after {
-  margin-left: auto;
+  transform: translateX(18px);
 }
 .loading-card span {
   display: block;
@@ -1201,46 +1201,6 @@ textarea::placeholder {
     padding-inline: 14px;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .sheet[open] {
-    animation: rise-in 0.2s ease-out;
-  }
-  .panel,
-  .home-hero {
-    animation: rise-in 0.22s ease-out;
-  }
-  .dock a,
-  .week-strip button,
-  .segmented button,
-  .toggle-row input {
-    transition:
-      background-color 0.18s ease,
-      color 0.18s ease;
-  }
-  .primary,
-  .secondary,
-  .round-button,
-  .check-item span {
-    transition: transform 0.16s ease;
-  }
-  .primary:active,
-  .secondary:active,
-  .round-button:active,
-  .check-item:active span {
-    transform: scale(0.94);
-  }
-}
-@keyframes rise-in {
-  from {
-    transform: translateY(6px);
-    opacity: 0.35;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
 /* Apply the selected appearance to native form controls too. */
 :root[data-appearance='dark'] {
   color-scheme: dark;

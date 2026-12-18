@@ -1,3 +1,4 @@
+import { useSlidingPill } from '../hooks/useMotion'
 import { Link } from 'react-router-dom'
 import { useSpace } from '../lib/space'
 import { Brand, Icon } from './Design'
@@ -14,6 +15,7 @@ export function AppHeader({
   onAdd?: () => void
 }) {
   const { me, invites } = useSpace()
+  const dock = useSlidingPill<HTMLElement>(screen)
   const links = (['home', 'calendar', 'shopping'] as const).map((tab) => (
     <Link
       key={tab}
@@ -32,7 +34,7 @@ export function AppHeader({
         <Link to="/app" aria-label="OG Life home">
           <Brand />
         </Link>
-        <nav className="dock" aria-label="Main navigation">
+        <nav ref={dock} className="dock" aria-label="Main navigation">
           {links}
           {onAdd ? (
             <button

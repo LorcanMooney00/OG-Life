@@ -4,7 +4,7 @@ import { toYmd, formatShortDayLabel, formatClockTime } from '../lib/date'
 import type { CalendarEvent, ShoppingItem } from '../types'
 import { EventSheet } from './EventSheet'
 import { ShoppingComposer } from './shopping/ShoppingComposer'
-import { Icon, Sheet } from './Design'
+import { Icon, Sheet, SheetClose } from './Design'
 
 export type Action = 'menu' | 'event' | 'shopping' | 'note' | 'reminder'
 const options = [
@@ -61,9 +61,7 @@ export function EntryEditor({
     <Sheet title={title} onClose={close}>
       <div className="sheet-heading">
         <h2>{title}</h2>
-        <button className="text-action" onClick={close}>
-          Cancel
-        </button>
+        <SheetClose>Cancel</SheetClose>
       </div>
       <form
         className="form-stack"
@@ -170,9 +168,7 @@ export function QuickAdd({
       <Sheet title="Add to shopping" onClose={close}>
         <div className="sheet-heading">
           <h2>Add to shopping</h2>
-          <button className="text-action" onClick={close}>
-            Cancel
-          </button>
+          <SheetClose>Cancel</SheetClose>
         </div>
         <ShoppingComposer
           items={items}
@@ -191,9 +187,7 @@ export function QuickAdd({
     <Sheet title="Quick add" onClose={close}>
       <div className="sheet-heading">
         <h2>Quick add</h2>
-        <button className="round-button" onClick={close} aria-label="Close">
-          <Icon name="close" />
-        </button>
+        <SheetClose className="round-button" />
       </div>
       <div className="add-options">
         {options.map(([kind, icon, label]) => (

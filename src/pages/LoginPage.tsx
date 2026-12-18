@@ -1,3 +1,4 @@
+import { useSlide, useSlidingPill } from '../hooks/useMotion'
 import { useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { resetPassword, signIn, signUp, useAuth } from '../lib/auth'
@@ -25,6 +26,11 @@ export default function LoginPage() {
   const [success, setSuccess] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [visible, setVisible] = useState(false)
+  const tabs = useSlidingPill<HTMLDivElement>(isSignUp)
+  const form = useSlide<HTMLFormElement>(
+    showResetPassword ? 2 : Number(isSignUp),
+    18,
+  )
   const navigate = useNavigate()
   const from = useLocation().state?.from
   const destination =
@@ -126,7 +132,7 @@ export default function LoginPage() {
 
   return (
     <AuthLayout>
-      <div className="auth-tabs" aria-label="Account options">
+      <div ref={tabs} className="auth-tabs" aria-label="Account options">
         <button
           type="button"
           disabled={busy}
@@ -159,6 +165,7 @@ export default function LoginPage() {
             : 'Sign in to your shared space.'}
       </p>
       <form
+        ref={form}
         className="form-stack"
         onSubmit={showResetPassword ? handleResetPassword : handleSubmit}
       >

@@ -1,4 +1,10 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+} from 'react'
 
 import { toYmd } from '../lib/date'
 
@@ -120,6 +126,28 @@ export function WeekStrip({
   )
 }
 
+const DismissContext = createContext<() => void>(() => {})
+
+export function SheetClose({
+  children,
+  className = 'text-action',
+}: {
+  children?: ReactNode
+  className?: string
+}) {
+  const dismiss = useContext(DismissContext)
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-label={children ? undefined : 'Close'}
+      onClick={dismiss}
+    >
+      {children ?? <Icon name="close" />}
+    </button>
+  )
+}
+
 export function Sheet({
   title,
   children,
@@ -130,11 +158,34 @@ export function Sheet({
   onClose: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current
     dialog?.showModal()
     return () => dialog?.close()
   }, [])
+  const dismiss = () => {
+    const dialog = ref.current
+    if (!dialog || dialog.dataset.closing) return
+    // If dismissed during entry, exit from the current frame instead of snapping open.
+    const style = getComputedStyle(dialog)
+    const { transform, opacity } = style
+    dialog.style.transform = transform
+    dialog.style.opacity = opacity
+    dialog.dataset.closing = 'true'
+    const exit = dialog
+      .getAnimations()
+      .find(
+        (animation) =>
+          'animationName' in animation &&
+          animation.animationName === 'sheet-out',
+      )
+    if (!exit) return onClose()
+    dialog.inert = true
+    const finish = () => {
+      if (dialog.open) onClose()
+    }
+    void exit.finished.then(finish, finish)
+  }
   return (
     <dialog
       ref={ref}
@@ -142,7 +193,7 @@ export function Sheet({
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault()
-        onClose()
+        dismiss()
       }}
       onClick={(e) => {
         if (e.target === e.currentTarget) {
@@ -153,11 +204,13 @@ export function Sheet({
             e.clientY < r.top ||
             e.clientY > r.bottom
           )
-            onClose()
+            dismiss()
         }
       }}
     >
-      {children}
+      <DismissContext.Provider value={dismiss}>
+        {children}
+      </DismissContext.Provider>
     </dialog>
   )
 }

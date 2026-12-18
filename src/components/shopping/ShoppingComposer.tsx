@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { Icon, Sheet } from '../Design'
+import { Icon, Sheet, SheetClose } from '../Design'
 import type { ShoppingItem } from '../../types'
 import { haptic } from '../../lib/haptics'
 import {
@@ -138,9 +138,7 @@ export function ShoppingComposer({
         <Sheet title="Add multiple items" onClose={() => setBatch(null)}>
           <div className="sheet-heading">
             <h2>Add multiple items</h2>
-            <button className="text-action" onClick={() => setBatch(null)}>
-              Cancel
-            </button>
+            <SheetClose>Cancel</SheetClose>
           </div>
           <form
             className="form-stack"

@@ -11,7 +11,7 @@ import {
   findNextOccurrence,
 } from '../lib/calendarOccurrences'
 import type { CalendarEvent } from '../types'
-import { Icon, Sheet } from './Design'
+import { Icon, Sheet, SheetClose } from './Design'
 import { Pair, Portrait, Setup } from './Personalize'
 import { EventSheet } from './EventSheet'
 import { useAuth } from '../lib/auth'
@@ -64,9 +64,7 @@ export function EveningPlanner({
     <Sheet title="Free evenings" onClose={close}>
       <div className="sheet-heading">
         <h2>Free evenings</h2>
-        <button className="text-action" onClick={close}>
-          Close
-        </button>
+        <SheetClose>Close</SheetClose>
       </div>
       <p className="empty-line">
         Based on all-day plans and events between 18:00 and 22:00. Events

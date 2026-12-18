@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useSpace, type Person } from '../lib/space'
 import { supabase } from '../lib/supabaseClient'
-import { Icon, Sheet } from './Design'
+import { Icon, Sheet, SheetClose } from './Design'
 
 export function Portrait({ person }: { person: Person }) {
   return (
@@ -344,9 +344,7 @@ export function Partners() {
             other’s plans and lists.
           </p>
           <div className="field-pair">
-            <button className="secondary" onClick={() => setUnlink(null)}>
-              Cancel
-            </button>
+            <SheetClose className="secondary">Cancel</SheetClose>
             <button
               disabled={busy}
               className="danger"
@@ -390,9 +388,7 @@ export function Setup({
       <Sheet title={title} onClose={onClose}>
         <div className="sheet-heading">
           <h2>{title}</h2>
-          <button className="text-action" onClick={onClose}>
-            Done
-          </button>
+          <SheetClose>Done</SheetClose>
         </div>
         {initial === 2 ? <Customize /> : <Partners />}
       </Sheet>
@@ -403,9 +399,7 @@ export function Setup({
       <div className="setup-top">
         <Pair />
         <span>{step + 1} of 3</span>
-        <button className="text-action" onClick={close}>
-          Close
-        </button>
+        <SheetClose>Close</SheetClose>
       </div>
       <h2>
         {

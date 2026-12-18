@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useSlide, useSlidingPill } from '../hooks/useMotion'
 import { useDominantHorizontalSwipe } from '../hooks/useDominantHorizontalSwipe'
 import { calendarGrid, inMonth, mondayOf } from '../lib/calendarGrid'
 import {
@@ -7,7 +8,7 @@ import {
 } from '../lib/calendarOccurrences'
 import { addDays, formatLongDate, parseYmd, toYmd } from '../lib/date'
 import type { CalendarEvent } from '../types'
-import { Icon, Sheet } from './Design'
+import { Icon, Sheet, SheetClose } from './Design'
 import { EventSheet } from './EventSheet'
 import { useSpace, ownerTone } from '../lib/space'
 import { CalendarSchedule, EventRow } from './CalendarSchedule'
@@ -40,9 +41,7 @@ function MonthPicker({
     <Sheet title="Jump to month" onClose={onClose}>
       <div className="sheet-heading">
         <h2>Jump to month</h2>
-        <button className="text-action" onClick={onClose}>
-          Cancel
-        </button>
+        <SheetClose>Cancel</SheetClose>
       </div>
       <div className="cal-year">
         <button
@@ -124,6 +123,12 @@ export function CalendarView({
   const isWeek = view === 'Week'
   const start = mondayOf(selected)
   const end = addDays(start, 6)
+  const modes = useSlidingPill<HTMLDivElement>(view)
+  const periodContent = useSlide<HTMLDivElement>(
+    isWeek ? Date.parse(toYmd(start)) : Date.UTC(year, month, 1),
+    38,
+  )
+  const detailTitle = useSlide<HTMLDivElement>(Date.parse(selectedKey), 14)
   const changeView = (next: typeof view) => {
     setView(next)
     setQuery('')
@@ -135,7 +140,13 @@ export function CalendarView({
     requestAnimationFrame(() => {
       const first = details.current?.querySelector('.cal-event, .cal-status')
       if (first && window.matchMedia('(max-width: 870px)').matches) {
-        first.scrollIntoView({ block: 'nearest' })
+        first.scrollIntoView({
+          block: 'nearest',
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
+            .matches
+            ? 'instant'
+            : 'smooth',
+        })
       }
     })
   }
@@ -211,7 +222,12 @@ export function CalendarView({
             <Icon name="next" />
           </button>
         </div>
-        <div className="segmented" role="group" aria-label="Calendar view">
+        <div
+          ref={modes}
+          className="segmented"
+          role="group"
+          aria-label="Calendar view"
+        >
           {views.map((v) => (
             <button
               key={v}
@@ -241,7 +257,7 @@ export function CalendarView({
             aria-label={monthName.format(selected) + ' ' + year}
             {...swipe}
           >
-            <div className="cal-grid">
+            <div ref={periodContent} className="cal-grid">
               {grid.days.slice(0, 7).map((d) => (
                 <span className="cal-weekday" key={d.getDay()}>
                   {weekday.format(d)}
@@ -314,7 +330,7 @@ export function CalendarView({
             aria-label="Selected day"
           >
             <div className="cal-detail-head" aria-live="polite">
-              <div>
+              <div ref={detailTitle}>
                 <p className="section-label">
                   {selectedKey === today ? 'Today · ' : ''}
                   {selected.toLocaleDateString(undefined, { weekday: 'long' })}
@@ -414,7 +430,7 @@ export function CalendarView({
               )}
             </div>
           )}
-          <div {...swipe}>
+          <div ref={periodContent} {...swipe}>
             {ready ? (
               <CalendarSchedule
                 days={

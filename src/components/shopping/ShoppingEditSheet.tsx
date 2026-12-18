@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { displayQuantity, normalizeQuantity } from '../../lib/shoppingDisplay'
 import type { ShoppingItem } from '../../types'
-import { Sheet } from '../Design'
+import { Sheet, SheetClose } from '../Design'
 
 type Props = {
   item: ShoppingItem
@@ -18,9 +18,7 @@ export function ShoppingEditSheet({ item, onClose, onSave, onDelete }: Props) {
     <Sheet title="Edit item" onClose={onClose}>
       <div className="sheet-heading">
         <h2>Edit item</h2>
-        <button className="text-action" onClick={onClose}>
-          Cancel
-        </button>
+        <SheetClose>Cancel</SheetClose>
       </div>
       <form
         className="form-stack"

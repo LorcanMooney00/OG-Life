@@ -1,3 +1,4 @@
+import { useSlide } from '../hooks/useMotion'
 import { useMemo, useState } from 'react'
 import { useSpace, ownerTone, attendee } from '../lib/space'
 import { SharedHero, EveningPlanner, ActivityFeed } from './SharedHome'
@@ -99,6 +100,7 @@ export function HomeView({
   ) {
     upcoming.push(next)
   }
+  const dayContent = useSlide<HTMLDivElement>(Date.parse(toYmd(selected)), 16)
   const remaining = items.filter((item) => !item.purchased)
 
   function agendaRow(o: EventOccurrence, showDate = false) {
@@ -208,7 +210,7 @@ export function HomeView({
                 Add event
               </button>
             </div>
-            <div aria-live="polite">
+            <div ref={dayContent} aria-live="polite">
               {!calendarReady ? (
                 <p className="empty-line">
                   {agendaFailed
@@ -324,7 +326,7 @@ export function HomeView({
                     <p className="empty-line">Your shopping list is clear.</p>
                   ) : (
                     remaining.slice(0, 5).map((i) => (
-                      <div key={i.id} className="data-row">
+                      <div data-shop-row="" key={i.id} className="data-row">
                         <button
                           className="check-item"
                           aria-label={`Mark ${i.name} as bought`}

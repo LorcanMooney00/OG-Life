@@ -1,4 +1,12 @@
-import { useEffectEvent, useEffect, useRef, useState } from 'react'
+import { useSlide, useShoppingMotion } from './hooks/useMotion'
+import { Icon } from './components/Design'
+import {
+  useEffectEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useSpace } from './lib/space'
 import { QuickAdd, type Action } from './components/QuickAdd'
@@ -238,6 +246,7 @@ export default function OgLifeApp() {
     return () => clearTimeout(id)
   }, [undoItem])
 
+  const { root: mainRef, capture } = useShoppingMotion(shopping)
   const handleShoppingChange = (next: ShoppingItem[]) => {
     const client = supabase
     if (!client || !userId) return
@@ -245,6 +254,12 @@ export default function OgLifeApp() {
       shopping.filter((item) => !item.purchased).map((item) => item.id),
     )
     const bought = next.find((item) => item.purchased && activeIds.has(item.id))
+    if (
+      bought ||
+      shopping.length !== next.length ||
+      next.some((item) => !item.purchased && !activeIds.has(item.id))
+    )
+      capture()
     setUndoItem(bought ?? null)
     setShopping(next)
     if (
@@ -278,18 +293,22 @@ export default function OgLifeApp() {
     (user?.user_metadata?.username as string | undefined)?.trim() ||
     user?.email?.split('@')[0] ||
     'there'
-  const mainRef = useRef<HTMLElement>(null)
+  const workspace = useSlide<HTMLDivElement>(
+    ['home', 'calendar', 'shopping'].indexOf(screen),
+    32,
+  )
   const { pullY, refreshing, pulling } = usePullToRefresh({
     scrollRef: mainRef,
     enabled: Boolean(userId),
     onRefresh: refreshAll,
   })
-  useEffect(() => {
+  useLayoutEffect(() => {
     mainRef.current?.scrollTo(0, 0)
-  }, [screen])
+  }, [screen, mainRef])
 
   return (
     <div className="app-frame">
+      <div className="mist-sky" aria-hidden="true" />
       <AppHeader
         screen={screen}
         name={greetingName}
@@ -297,6 +316,7 @@ export default function OgLifeApp() {
       />
       {action && (
         <QuickAdd
+          key={action}
           action={action}
           setAction={(next) => {
             setAction(next)
@@ -324,6 +344,8 @@ export default function OgLifeApp() {
           pulling={pulling}
         />
         <div
+          ref={workspace}
+          data-pulling={pulling || undefined}
           className="workspace"
           style={{
             transform:
@@ -407,7 +429,8 @@ export default function OgLifeApp() {
         </div>
       </main>
       {undoItem && (
-        <div role="status" className="undo-toast">
+        <div key={undoItem.id} role="status" className="undo-toast">
+          <Icon name="check" size={18} />
           <span>{undoItem.name} checked off</span>
           <button
             onClick={() =>
