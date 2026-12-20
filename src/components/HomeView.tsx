@@ -157,7 +157,6 @@ export function HomeView({
         <button onClick={() => setPlanning(true)} disabled={!calendarReady}>
           <Icon name="moon" size={18} />
           <span>Free evenings</span>
-          <Icon name="next" size={15} />
         </button>
         <button onClick={openShopping}>
           <Icon name="shopping" size={18} />
@@ -197,9 +196,6 @@ export function HomeView({
               }}
             />
             <div className="panel-heading">
-              <span className="icon-tile">
-                <Icon name="calendar" />
-              </span>
               <h2>{isToday ? 'Today' : formatShortDayLabel(selected)}</h2>
               <button
                 className="secondary quick-event"
@@ -257,9 +253,6 @@ export function HomeView({
           {celebrations.length > 0 && (
             <section className="panel home-card celebrations">
               <div className="panel-heading">
-                <span className="icon-tile honey">
-                  <Icon name="heart" />
-                </span>
                 <h2>Celebrations</h2>
               </div>
               {celebrations.map(({ occurrence, daysUntil, yearsSince }) => (
@@ -292,9 +285,6 @@ export function HomeView({
           {space.prefs.showShopping && (
             <section className="panel home-card shopping-preview">
               <div className="panel-heading">
-                <span className="icon-tile honey">
-                  <Icon name="shopping" />
-                </span>
                 <h2>Shopping list</h2>
                 {shoppingReady && (
                   <span className="count">{remaining.length}</span>

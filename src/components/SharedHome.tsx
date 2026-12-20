@@ -174,11 +174,15 @@ export function SharedHero({
     <>
       <section
         className="home-hero shared-hero"
-        style={photo ? { backgroundImage: 'url(' + photo + ')' } : undefined}
         data-scene={
           !photo ? 'mist' : prefs.wallpaper === 'dusk' ? 'dusk' : 'photo'
         }
       >
+        <div
+          className="hero-landscape"
+          aria-hidden="true"
+          style={photo ? { backgroundImage: 'url(' + photo + ')' } : undefined}
+        />
         <div className="hero-people">
           <button className="people-link" onClick={() => setSetup(1)}>
             <Pair />
@@ -215,8 +219,7 @@ export function SharedHero({
                 onClick={() => openCalendar(next.date)}
               >
                 <span className="hero-next-label">
-                  <Icon name="heart" size={15} />
-                  {partners.length ? 'Next together' : 'Next up'}
+                  {partners.length ? 'Next shared event' : 'Next up'}
                   <Icon name="next" size={16} />
                 </span>
                 <b>{next.event.title}</b>
@@ -228,12 +231,10 @@ export function SharedHero({
             ) : (
               <button className="hero-next" onClick={() => openCalendar(today)}>
                 <span className="hero-next-label">
-                  <Icon name="calendar" size={16} />
                   {linked ? 'Shared calendar' : 'Your calendar'}
                   <Icon name="next" size={16} />
                 </span>
-                <b>{linked ? 'Plan something together' : 'Plan your week'}</b>
-                <span>Find a date in your calendar</span>
+                <b>Open calendar</b>
               </button>
             ))}
         </div>

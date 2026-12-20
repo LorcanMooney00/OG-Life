@@ -1,40 +1,35 @@
-import type { ReactNode } from 'react'
-import { Brand, Icon, WeekStrip } from './Design'
+import './AuthLayout.css'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Brand, WeekStrip } from './Design'
 
 export function AuthLayout({ children }: { children: ReactNode }) {
-  const today = new Date()
+  const [today, setToday] = useState(() => new Date())
+  useEffect(() => {
+    const midnight = new Date(today)
+    midnight.setHours(24, 0, 0, 0)
+    const timer = window.setTimeout(
+      () => setToday(new Date()),
+      midnight.getTime() - Date.now(),
+    )
+    return () => clearTimeout(timer)
+  }, [today])
+
   return (
     <main className="auth-page">
       <div className="auth-shell">
-        <aside className="auth-landscape">
-          <div className="mist-sky" aria-hidden="true" />
-          <Brand />
-          <div className="auth-caption">
-            <h2>
-              Your shared
-              <br />
-              <i>planner.</i>
-            </h2>
-            <p>One place for your plans, shopping, notes and reminders.</p>
-          </div>
-          <div className="week-glass">
-            <div className="week-heading">
-              <span>
-                <Icon name="calendar" size={16} /> This week
-              </span>
-              <small>
-                {today.toLocaleDateString(undefined, {
-                  month: 'long',
-                  year: 'numeric',
-                })}
-              </small>
-            </div>
-            <WeekStrip date={today} />
-          </div>
-        </aside>
+        <Brand />
         <section className="auth-pane">
           <div className="auth-content">{children}</div>
         </section>
+        <aside className="auth-landscape" aria-label="This week">
+          <div className="auth-week">
+            <h2>
+              {today.toLocaleDateString(undefined, { month: 'long' })}{' '}
+              <span>{today.getFullYear()}</span>
+            </h2>
+            <WeekStrip date={today} />
+          </div>
+        </aside>
       </div>
     </main>
   )

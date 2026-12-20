@@ -69,7 +69,7 @@ export function Icon({
 export function Brand() {
   return (
     <span className="brand">
-      <img src="/favicon.svg" width="38" height="38" alt="" />
+      <img src="/favicon.svg" width="34" height="34" alt="" />
       OG Life
     </span>
   )

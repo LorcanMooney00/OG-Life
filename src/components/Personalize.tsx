@@ -120,7 +120,7 @@ export function Customize() {
       <div>
         <h3>Accent colour</h3>
         <div className="swatches">
-          {(['iris', 'forest', 'ocean', 'plum', 'clay'] as const).map(
+          {(['forest', 'ocean', 'iris', 'plum', 'clay'] as const).map(
             (accent) => (
               <button
                 key={accent}

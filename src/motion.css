@@ -5,8 +5,7 @@
 
 /* The moving highlight shares the exact size of the active label, even at
    larger font sizes. Without JS measurements the original highlight remains. */
-.segmented,
-.auth-tabs {
+.segmented {
   position: relative;
 }
 @media (min-width: 681px) {
@@ -34,63 +33,12 @@
     0 2px 6px #100f2517;
 }
 .app-bar .dock[data-pill] a[aria-current],
-.app-frame .segmented[data-pill] [aria-pressed='true'],
-.auth-tabs[data-pill] [aria-pressed='true'] {
+.app-frame .segmented[data-pill] [aria-pressed='true'] {
   background: transparent;
   box-shadow: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Confine ambient movement to the sky above the main glass panels. */
-  .mist-sky {
-    position: absolute;
-    pointer-events: none;
-    z-index: -1;
-    inset: 0 0 auto;
-    height: min(36%, 360px);
-    overflow: hidden;
-  }
-  .auth-landscape .mist-sky {
-    height: 66%;
-  }
-  .mist-sky::before,
-  .mist-sky::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-  }
-  .mist-sky::before {
-    background:
-      radial-gradient(ellipse 32% 26% at 32% 68%, #ffd1ef38, transparent),
-      radial-gradient(ellipse 38% 36% at 75% 53%, #bbbaff40, transparent);
-    animation: drifting-mist 14s ease-in-out infinite alternate;
-  }
-  .mist-sky::after {
-    background:
-      radial-gradient(
-        circle at 18% 24%,
-        white 0.6px,
-        #d6cbff55 1px,
-        transparent 4px
-      ),
-      radial-gradient(
-        circle at 40% 40%,
-        white 0.9px,
-        #d6cbff55 1.4px,
-        transparent 5px
-      ),
-      radial-gradient(circle at 54% 17%, #fff 0.6px, transparent 1.6px),
-      radial-gradient(
-        circle at 65% 32%,
-        white 0.6px,
-        #c0b9ff66 1px,
-        transparent 4px
-      ),
-      radial-gradient(circle at 80% 56%, #fff 0.8px, transparent 2px),
-      radial-gradient(circle at 91% 29%, white 0.6px, transparent 1.6px);
-    animation: starlight 3.8s ease-in-out infinite alternate;
-  }
-
   [data-pill]::before {
     transition:
       transform 340ms var(--settle),
@@ -173,7 +121,7 @@
     rotate: 45deg;
   }
   .check-item:active span {
-    scale: 0.76;
+    scale: 0.91;
   }
   .workspace:not([data-pulling]) {
     transition: transform 320ms var(--settle);
@@ -181,7 +129,6 @@
   .app-scroll {
     overflow-x: hidden;
   }
-  .auth-caption,
   .auth-content,
   .settings-grid,
   .trip,
@@ -196,17 +143,17 @@
   .hero-next,
   .glance,
   .home-columns {
-    animation: lift 340ms var(--settle) backwards;
+    animation: lift 255ms var(--settle) backwards;
   }
   .auth-content,
   .hero-next {
     animation-delay: 35ms;
   }
   .glance {
-    animation-delay: 55ms;
+    animation-delay: 20ms;
   }
   .home-columns {
-    animation-delay: 85ms;
+    animation-delay: 35ms;
   }
   .undo-toast {
     animation-duration: 260ms;
@@ -254,8 +201,7 @@
     }
   }
   @media (hover: hover) {
-    .glance button:hover:not(:active),
-    .hero-next:hover:not(:active) {
+    .glance button:hover:not(:active) {
       scale: 1.012;
     }
     .card-action svg,
@@ -278,33 +224,15 @@
     transition: none !important;
   }
 }
-@keyframes drifting-mist {
-  from {
-    transform: translate3d(-12%, 4%, 0);
-    opacity: 0.35;
-  }
-  to {
-    transform: translate3d(12%, -4%, 0);
-    opacity: 0.95;
-  }
-}
-@keyframes starlight {
-  from {
-    opacity: 0.14;
-  }
-  to {
-    opacity: 0.95;
-  }
-}
 @keyframes lift {
   from {
-    translate: 0 12px;
+    translate: 0 7px;
     opacity: 0;
   }
 }
 @keyframes pop {
   from {
-    scale: 0.76;
+    scale: 0.91;
   }
 }
 @keyframes tick {

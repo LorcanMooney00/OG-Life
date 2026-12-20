@@ -27,7 +27,7 @@ export type Preferences = {
   showShopping: boolean
 }
 export const defaults: Preferences = {
-  accent: 'iris',
+  accent: 'forest',
   wallpaper: '',
   title: '',
   onboarded: false,

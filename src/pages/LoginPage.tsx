@@ -1,4 +1,4 @@
-import { useSlide, useSlidingPill } from '../hooks/useMotion'
+import { useSlide } from '../hooks/useMotion'
 import { useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { resetPassword, signIn, signUp, useAuth } from '../lib/auth'
@@ -26,7 +26,6 @@ export default function LoginPage() {
   const [success, setSuccess] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [visible, setVisible] = useState(false)
-  const tabs = useSlidingPill<HTMLDivElement>(isSignUp)
   const form = useSlide<HTMLFormElement>(
     showResetPassword ? 2 : Number(isSignUp),
     18,
@@ -132,37 +131,19 @@ export default function LoginPage() {
 
   return (
     <AuthLayout>
-      <div ref={tabs} className="auth-tabs" aria-label="Account options">
-        <button
-          type="button"
-          disabled={busy}
-          aria-pressed={!isSignUp}
-          onClick={() => changeMode('login')}
-        >
-          Sign in
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          aria-pressed={isSignUp}
-          onClick={() => changeMode('signup')}
-        >
-          Create account
-        </button>
-      </div>
       <h1>
         {showResetPassword
           ? 'Reset password'
           : isSignUp
             ? 'Create an account'
-            : 'Welcome back.'}
+            : 'Welcome back'}
       </h1>
       <p>
         {showResetPassword
           ? 'Enter your email and we’ll send you a reset link.'
           : isSignUp
-            ? 'Set up your space to start planning together.'
-            : 'Sign in to your shared space.'}
+            ? 'Create a shared planner for you and your partner.'
+            : 'Sign in to your shared planner.'}
       </p>
       <form
         ref={form}
@@ -173,7 +154,6 @@ export default function LoginPage() {
           <label>
             Display name
             <span className="input-wrap">
-              <Icon name="person" />
               <input
                 name="username"
                 autoComplete="nickname"
@@ -188,7 +168,6 @@ export default function LoginPage() {
         <label>
           Email address
           <span className="input-wrap">
-            <Icon name="mail" />
             <input
               name="email"
               type="email"
@@ -216,7 +195,6 @@ export default function LoginPage() {
               )}
             </div>
             <div className="input-wrap">
-              <Icon name="lock" />
               <input
                 id="password"
                 type={visible ? 'text' : 'password'}
@@ -257,17 +235,26 @@ export default function LoginPage() {
               : isSignUp
                 ? 'Create account'
                 : 'Sign in'}
-          <Icon name="arrow" size={18} />
         </button>
       </form>
-      {showResetPassword && (
+      <div className="auth-switch">
+        {!showResetPassword &&
+          (isSignUp ? 'Already have an account? ' : 'New to OG Life? ')}
         <button
-          className="text-action mt-4"
-          onClick={() => changeMode('login')}
+          className="text-action"
+          type="button"
+          disabled={busy}
+          onClick={() =>
+            changeMode(isSignUp || showResetPassword ? 'login' : 'signup')
+          }
         >
-          Back to sign in
+          {showResetPassword
+            ? 'Back to sign in'
+            : isSignUp
+              ? 'Sign in'
+              : 'Create account'}
         </button>
-      )}
+      </div>
     </AuthLayout>
   )
 }

@@ -308,7 +308,6 @@ export default function OgLifeApp() {
 
   return (
     <div className="app-frame">
-      <div className="mist-sky" aria-hidden="true" />
       <AppHeader
         screen={screen}
         name={greetingName}

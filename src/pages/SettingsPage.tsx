@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { AppearancePicker } from '../components/AppearancePicker'
 import { AppHeader } from '../components/AppHeader'
-import { Icon } from '../components/Design'
 import { useInstallPrompt } from '../contexts/InstallPromptContext'
 import { signOut, updateUsername, useAuth } from '../lib/auth'
 import { ProfilePhoto, Partners, Customize } from '../components/Personalize'
@@ -61,7 +60,6 @@ export default function SettingsPage() {
 
   return (
     <div className="app-frame">
-      <div className="mist-sky" aria-hidden="true" />
       <AppHeader
         screen="settings"
         name={currentUsername || user?.email || ''}
@@ -69,9 +67,6 @@ export default function SettingsPage() {
       <main className="app-scroll">
         <div className="workspace">
           <div className="page-title">
-            <span className="icon-tile">
-              <Icon name="person" />
-            </span>
             <h1>Account</h1>
           </div>
           {message && (
