@@ -1,0 +1,1151 @@
+:root {
+  --serif: Literata, Georgia, serif;
+  --writing: Kalam, 'Segoe Print', cursive;
+  --field-line: #867760aa;
+  --field: #efe8dc;
+  --control: color-mix(in srgb, var(--ink) 6%, transparent);
+  --soft: color-mix(in srgb, var(--pine) 9%, var(--surface));
+  --glass-selected: var(--field);
+  --shine: #fff4;
+  --frost: var(--surface);
+  --warm: #8f3929;
+  --ribbon: linear-gradient(90deg, #582118, #a04935 15%, #8d382b 78%, #62271a);
+  --notch: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  --cloth:
+    url('/fibre.svg'),
+    repeating-linear-gradient(0deg, #fff1 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, #14090215 0 1px, transparent 1px 3px);
+  --paper:
+    url('/fibre.svg'),
+    radial-gradient(ellipse at 70% 8%, var(--field), transparent 80%),
+    var(--surface);
+  --gutter: linear-gradient(
+    90deg,
+    #25180c4a,
+    #261e1321 5px,
+    #3e2d1712 10px,
+    transparent 24px
+  );
+  --margin-rule: color-mix(in srgb, var(--warm) 29%, transparent);
+  --shadow: 0 2px 6px #24150413;
+}
+:root[data-appearance='dark'] {
+  --field-line: #eadcc672;
+  --field: #39342c;
+  --warm: #f6ad8d;
+  --shine: #fff1;
+  --soft: color-mix(in srgb, var(--pine) 12%, var(--surface));
+}
+h1,
+h2,
+.app-frame .page-title h1,
+.app-frame .shop-title h1,
+.app-frame .cal-toolbar h1 {
+  font-family: var(--serif);
+  font-weight: 550;
+  letter-spacing: -0.025em;
+  line-height: 1.24;
+}
+.app-frame :is(.page-title, .shop-title, .cal-toolbar) h1 {
+  font-size: clamp(29px, 3vw, 39px);
+}
+h2 {
+  font-size: clamp(21px, 2vw, 26px);
+  font-weight: 500;
+}
+.app-frame {
+  background: var(--gutter), var(--paper);
+}
+.app-scroll {
+  overflow-x: hidden;
+}
+.workspace {
+  padding-block: 30px 64px;
+  min-height: 100%;
+}
+.app-frame .panel {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+.app-frame :is(.home-card, .shopping-items, .shopping-entry, .settings-card) {
+  padding: 0;
+}
+.app-frame .settings-card {
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+.settings-grid,
+.groceries .shopping-layout {
+  column-gap: clamp(25px, 6vw, 82px);
+}
+.primary,
+.secondary,
+.danger,
+.small-primary,
+.app-frame .primary,
+.app-frame .secondary,
+.app-frame .small-primary,
+.notice,
+.event-schedule,
+.input-wrap,
+.form-stack label > input:not([type='checkbox']),
+.form-stack select,
+.form-stack textarea,
+.appearance-picker button,
+.icon-tile,
+.invite-banner {
+  border-radius: 5px 9px 5px 8px;
+}
+.primary,
+.secondary,
+.danger,
+.small-primary,
+.text-action,
+.app-frame .segmented button,
+.form-stack label,
+.label-line {
+  font-size: 15px;
+  font-weight: 600;
+}
+.primary,
+.small-primary {
+  box-shadow:
+    inset 0 0 0 1px #0001,
+    0 2px 2px #1a171315;
+}
+.input-wrap,
+.form-stack label > input:not([type='checkbox']),
+.form-stack select,
+.form-stack textarea {
+  background: var(--field);
+}
+.input-wrap:focus-within {
+  box-shadow: 0 1px var(--pine);
+  border-color: var(--pine);
+}
+.input-wrap input:focus {
+  outline: none;
+}
+.app-frame .sheet {
+  background: var(--paper);
+  border-radius: 8px 18px 8px 22px;
+  box-shadow:
+    0 28px 80px #190e0955,
+    2px 3px var(--canvas);
+}
+.sheet::backdrop {
+  background: #1d120b77;
+}
+.app-frame .sheet .event-header {
+  background: var(--surface);
+}
+.app-frame .sheet textarea[maxlength='2000'] {
+  font: 400 20px/27px var(--writing);
+  padding: 9px 12px;
+  background:
+    repeating-linear-gradient(transparent 0 26px, var(--line) 26px 27px) 0 6px,
+    var(--field);
+}
+.app-frame .round-button,
+.page-tools .avatar,
+.app-frame .cal-nav,
+.app-frame .cal-arrows {
+  background: transparent;
+  box-shadow: none;
+  border: 1px solid var(--line);
+}
+.app-frame .segmented {
+  background: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 0;
+  gap: 6px;
+}
+.app-frame .segmented button {
+  padding: 8px 13px;
+  border-radius: 0;
+}
+.app-frame .segmented [aria-pressed='true'] {
+  background: none;
+  box-shadow: inset 0 -2px var(--pine);
+  color: var(--pine);
+}
+.app-frame [data-pill]::before {
+  background: var(--pine);
+  height: 3px;
+  top: calc(100% - 2px);
+  border-radius: 100% 10% 70% 10%;
+  box-shadow: none;
+}
+.app-frame .cal-toolbar .segmented button {
+  min-height: 42px;
+}
+.app-frame .cal-nav,
+.app-frame .cal-arrows {
+  border: none;
+}
+.cal-nav button:nth-child(2) {
+  font-size: 15px;
+}
+.cal-num,
+.cal-stamp,
+.day-plan .week-strip b {
+  font-family: var(--serif);
+  font-weight: 500;
+}
+.cal .cal-grid .cal-num,
+.day-plan .week-strip button b {
+  border-radius: 49% 53% 45% 55% / 56% 45% 55% 44%;
+}
+.cal .cal-detail {
+  padding: 12px 0 0;
+}
+.cal .cal-month {
+  border-block: 1px solid var(--line);
+}
+.cal-layout {
+  column-gap: clamp(24px, 4vw, 60px);
+}
+.day-ribbon {
+  color: var(--muted);
+  width: 38px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+}
+.day-ribbon[aria-pressed='true'] {
+  color: var(--warm);
+}
+.day-ribbon[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.cal-day[data-bookmarked]::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 4%;
+  background: var(--ribbon);
+  clip-path: var(--notch);
+  width: 10%;
+  max-width: 12px;
+  height: 20%;
+}
+.app-frame .check-item span {
+  background: none;
+  border: 1.5px solid var(--muted);
+  border-radius: 2px 4px 2px 5px;
+  rotate: -3deg;
+  color: var(--pine);
+}
+.app-frame .check-item.bought span {
+  border-color: var(--pine);
+}
+.check-item.bought span svg {
+  scale: 1.65;
+  translate: 2px -3px;
+}
+.app-frame .check-item.bought path {
+  stroke-width: 2.4;
+}
+.app-frame .shop-item b,
+.entry-row b,
+.agenda-details b,
+.cal-description b,
+.shopping-entry .recent-items button span {
+  font: 400 20px/1.35 var(--writing);
+  letter-spacing: 0;
+}
+.app-frame .shop-item small,
+.entry-row small,
+.data-row small,
+.cal-description small,
+.activity-row small {
+  font-size: 14px;
+}
+.shop-item small,
+.quantity,
+.app-frame .count,
+.app-frame .agenda-row .next-label {
+  background: transparent;
+  padding: 0;
+  font-size: 14px;
+}
+.app-frame .shop-item svg:last-child {
+  color: var(--muted);
+}
+.app-frame .shop-tools,
+.app-frame .shop-entry-heading {
+  margin-bottom: 20px;
+}
+.shop-rows li:last-child,
+.entry-row:last-of-type {
+  border-bottom: 1px solid var(--line);
+}
+.app-frame .trip-bar {
+  background: var(--paper);
+}
+.wallpapers {
+  flex-wrap: wrap;
+}
+.wallpapers button,
+.wallpapers .photo-choice {
+  min-width: 50px;
+  border-radius: 5px;
+}
+.wallpapers .paper-choice {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.notebook {
+  max-width: 840px;
+  margin: auto;
+}
+.notebook .panel-heading,
+.note-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.notebook .panel-heading {
+  margin-bottom: 24px;
+}
+.note-tools {
+  margin-bottom: 23px;
+  flex-wrap: wrap;
+}
+.note-tools .input-wrap {
+  flex: 1;
+  min-width: min(100%, 260px);
+  margin: 0;
+}
+.note-tools .segmented {
+  justify-content: space-between;
+}
+.notebook .entry-row {
+  min-height: 76px;
+}
+.notebook .entry-row b {
+  font-size: 22px;
+  -webkit-line-clamp: 6;
+}
+.notebook .entry-row small {
+  display: block;
+  margin-top: 3px;
+}
+@media (max-width: 680px) {
+  .app-frame .sheet {
+    border-radius: 12px 19px 0 0;
+  }
+  .app-frame .cal-toolbar h1 {
+    font-size: clamp(21px, 6.1vw, 33px);
+  }
+  .cal .cal-toolbar {
+    margin-bottom: 15px;
+  }
+  .cal .cal-toolbar .segmented {
+    margin-right: 100px;
+    gap: 0;
+  }
+  .cal .cal-toolbar .segmented button,
+  .app-frame .shop-tools .segmented button {
+    padding: 6px 8px;
+    font-size: 14px;
+  }
+  .cal .cal-nav button {
+    min-width: 32px;
+  }
+  .cal .cal-nav button:nth-child(2) {
+    font-size: 14px;
+    padding: 0 3px;
+  }
+  .cal .cal-month {
+    padding-inline: 0;
+  }
+  .cal .cal-detail {
+    padding-top: 5px;
+  }
+  .cal .cal-grid .cal-weekday {
+    font-size: 11px;
+  }
+  .cal .cal-arrows button {
+    min-width: 36px;
+  }
+  .cal .cal-day[data-bookmarked]::after {
+    width: 7px;
+    height: 13px;
+  }
+  .cal-toolbar .cal-add {
+    font-size: 14px;
+    padding-inline: 10px;
+  }
+  .app-frame .shop-title h1 {
+    font-size: clamp(24px, 7vw, 34px);
+  }
+  .app-frame .shop-title .primary {
+    font-size: 14px;
+    padding: 8px 13px;
+  }
+  .app-frame .shopping-items {
+    padding: 0;
+  }
+  .app-frame .shop-tools {
+    gap: 7px;
+  }
+  .app-frame .shopping-entry .recent-items button {
+    border-radius: 5px;
+  }
+  .shopping-entry .recent-items button span {
+    font-size: 16px;
+  }
+  .notebook .new-note {
+    padding: 8px 12px;
+  }
+  .notebook .new-note span {
+    display: none;
+  }
+  .notebook .panel-heading h1 {
+    font-size: clamp(22px, 6.6vw, 32px);
+  }
+  .note-tools .segmented {
+    width: 100%;
+    gap: 0;
+  }
+  .note-tools .segmented button {
+    padding: 7px;
+    font-size: 15px;
+  }
+}
+@media (max-width: 380px) {
+  .cal .cal-toolbar .segmented {
+    margin-right: 80px;
+  }
+  .cal .cal-toolbar .segmented button,
+  .app-frame .shop-tools .segmented button {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+  .cal .cal-nav button {
+    min-width: 27px;
+  }
+  .app-frame .shop-title .primary {
+    font-size: 13px;
+    padding: 7px 10px;
+  }
+  .home-card .agenda-actions .text-action {
+    font-size: 13px;
+  }
+}
+/* Margin's BookPage and Screen. The running head and paper stay still,
+   while only the ink below the rule scrolls. */
+:root {
+  --leaf: #f3eddf;
+  --track: #afa595;
+  --stock-wash: #c4b7a4;
+  --stock-fiber: #b9ae9c;
+  --stock-deep: #c2b9aa;
+  --stock-card: #e4dcd0;
+}
+:root[data-appearance='dark'] {
+  --leaf: #28241f;
+  --track: #6b6258;
+  --stock-wash: #51463b;
+  --stock-fiber: #968875;
+  --stock-deep: #110e0b;
+  --stock-card: #3f3831;
+}
+.book-stage {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  justify-content: center;
+  overflow: hidden;
+}
+.bound-volume {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+  max-width: 980px;
+  box-shadow:
+    0 10px 40px #1a171392,
+    0 0 0 5px #523322;
+}
+.bound-volume:has(.overview),
+.bound-volume:has(.notebook) {
+  max-width: 720px;
+}
+.app-frame {
+  position: relative;
+  overflow: hidden;
+  background: var(--leaf);
+  --left: max(30px, env(safe-area-inset-left));
+  --right: max(18px, env(safe-area-inset-right));
+}
+.app-scroll {
+  scrollbar-width: none;
+  scroll-padding-bottom: 98px;
+}
+.app-frame .workspace {
+  padding: 10px var(--right) calc(96px + env(safe-area-inset-bottom))
+    var(--left);
+}
+.page-stock,
+.page-stock > * {
+  position: absolute;
+  pointer-events: none;
+}
+.page-stock {
+  inset: 0;
+  overflow: hidden;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--stock-deep) 40%, transparent) 6px,
+      #1a171308 6px 14px,
+      transparent 14px 18px,
+      #352e2636 18px 19px,
+      transparent 19px
+    ),
+    radial-gradient(ellipse 1.5px 1px at 18% 12%, #b9ae9c33, transparent),
+    radial-gradient(ellipse 1px 2px at 74% 28%, #b9ae9c44, transparent),
+    radial-gradient(ellipse 2px 1px at 41% 47%, #b9ae9c36, transparent);
+}
+.page-stock i:first-child {
+  top: -80px;
+  left: -40px;
+  right: 40px;
+  height: 320px;
+  background: var(--stock-wash);
+  opacity: 0.3;
+  border-radius: 0 0 140px 220px;
+}
+.page-stock i:nth-child(2) {
+  bottom: 18%;
+  right: -60px;
+  width: 70%;
+  height: 200px;
+  background: var(--stock-card);
+  opacity: 0.28;
+  border-top-left-radius: 180px;
+  rotate: 8deg;
+}
+.page-stock i:nth-child(3) {
+  top: 16%;
+  left: -10%;
+  width: 78%;
+  height: 120px;
+  background: var(--stock-fiber);
+  opacity: 0.1;
+  rotate: -7deg;
+}
+.page-stock i:nth-child(4) {
+  top: 46%;
+  right: -14%;
+  width: 62%;
+  height: 90px;
+  background: var(--stock-card);
+  opacity: 0.2;
+  rotate: 5deg;
+}
+.page-stock i:nth-child(5) {
+  top: 24%;
+  left: -8%;
+  width: 70%;
+  height: 1px;
+  background: var(--stock-fiber);
+  opacity: 0.22;
+  rotate: -4deg;
+}
+.page-stock i:nth-child(6) {
+  top: 58%;
+  left: 10%;
+  width: 72%;
+  height: 1px;
+  background: var(--ink);
+  opacity: 0.04;
+  rotate: 1deg;
+}
+.binding-layer {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform-origin: left center;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  backface-visibility: hidden;
+  color: #dbb77d;
+  background-image:
+    linear-gradient(
+      90deg,
+      #180d07be,
+      #fff2 3.5%,
+      #170d0888 6.8%,
+      #ffe1ac22 8.2%,
+      transparent 14%,
+      #ffc99109 85%,
+      #0906047a
+    ),
+    var(--cloth);
+}
+.binding-layer .foil {
+  display: flex;
+  width: 79%;
+  height: 90%;
+  margin-left: 7%;
+  row-gap: 12px;
+}
+.binding-layer .foil > * {
+  align-self: center;
+}
+.binding-layer .foil .book-name {
+  font-size: clamp(48px, 12vw, 92px);
+}
+.binding-layer .foil .engraving {
+  width: 72%;
+  max-height: 42%;
+  margin-top: 8%;
+}
+.overview,
+.page-strip,
+.app-frame .cal,
+.app-frame .groceries,
+.app-frame .notebook,
+.app-frame .trip {
+  font: 400 18px/1.4 var(--writing);
+}
+.app-frame
+  :is(
+    h1,
+    h2,
+    .shop-title h1,
+    .page-title h1,
+    .cal-toolbar h1,
+    .cal-detail h2,
+    .notebook .panel-heading h1
+  ) {
+  font: 400 26px/36px var(--writing);
+  letter-spacing: normal;
+}
+.app-frame h2,
+.app-frame .cal-detail h2 {
+  font-size: 22px;
+  line-height: 30px;
+}
+.overview {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.overview section {
+  min-width: 0;
+}
+.date-entry {
+  padding-top: 6px;
+  display: grid;
+  gap: 4px;
+}
+.date-entry p {
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 1.7px;
+  text-transform: uppercase;
+}
+.date-entry[data-wallpaper] {
+  background-size: cover;
+  background-position: center;
+  color: #fff;
+  padding: 22px 14px;
+}
+.date-entry[data-wallpaper='dusk'] {
+  background-color: #72445a;
+  background-blend-mode: normal, luminosity;
+}
+.page-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-block: 1px solid var(--track);
+  padding: 4px 0;
+}
+.page-strip button {
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+  padding: 8px 0 9px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  font-size: 19px;
+  line-height: 24px;
+}
+.page-strip small {
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.page-strip button[data-past],
+.page-strip small {
+  color: var(--muted);
+}
+.page-strip [aria-pressed='true'] {
+  background: var(--stock-card);
+  border-color: var(--track);
+  font-weight: 700;
+}
+.page-strip button[aria-pressed='true'],
+.page-strip [aria-pressed='true'] small {
+  color: var(--ink);
+}
+.ink-marks {
+  height: 6px;
+  display: flex;
+  gap: 3px;
+}
+.ink-marks i {
+  width: 5px;
+  height: 5px;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+}
+.chapter,
+.writing-line,
+.list-ink {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  min-height: 44px;
+  gap: 8px;
+}
+.chapter {
+  font-size: 22px;
+  line-height: 30px;
+}
+.chapter small,
+.writing-line small,
+.list-ink small {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+  margin-left: auto;
+  text-align: right;
+  max-width: 44%;
+}
+.chapter > span {
+  font-size: 17px;
+}
+.writing-line {
+  font-size: 17px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  margin-top: 2px;
+}
+.plan-line,
+.list-ink {
+  color: var(--ink);
+  font-size: 19px;
+}
+.plan-line small:first-child {
+  margin: 0;
+  min-width: 49px;
+  text-align: left;
+}
+.writing-line .check-item {
+  margin: 0 -4px 0 -12px;
+}
+.ink-link,
+.overview .text-action {
+  font-size: 15px;
+  min-height: 36px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--ink);
+  font-weight: 400;
+}
+.measure {
+  height: 1.5px;
+  background: var(--track);
+  margin: 4px 0 2px;
+}
+.measure span {
+  display: block;
+  background: var(--ink);
+  height: 100%;
+}
+.overview .board .panel-heading {
+  margin-bottom: 2px;
+}
+.overview .board .round-button {
+  border: 0;
+}
+.overview .board .entry-row {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding-block: 7px;
+  min-height: 44px;
+}
+.overview .board .entry-row > svg {
+  display: none;
+}
+.overview .entry-row button:last-child {
+  font-family: var(--writing);
+}
+.overview .board .empty-line {
+  font: 400 17px/24px var(--writing);
+  padding: 8px 0;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.overview button:active,
+.overview a:active,
+.page-strip button:active {
+  opacity: 0.55;
+}
+.app-frame .cal-toolbar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 10px;
+  margin-bottom: 16px;
+}
+.cal-toolbar .cal-nav {
+  justify-self: end;
+}
+.app-frame .cal-toolbar .segmented {
+  grid-column: 1/-1;
+  grid-row: 2;
+  margin: 0 115px 0 0;
+  max-width: none;
+  gap: 3px;
+}
+.app-frame .cal-toolbar .segmented button {
+  flex: 1;
+  padding: 5px 4px;
+  min-height: 40px;
+}
+.app-frame .cal-toolbar .cal-add {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
+  min-height: 40px;
+}
+.app-frame :is(.cal-add, .cal-create, .new-note, .shop-title .primary) {
+  background: none;
+  color: var(--ink);
+  font: 400 17px/1.4 var(--writing);
+  box-shadow: none;
+  padding-inline: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.app-frame
+  :is(
+    .cal-nav button,
+    .segmented button,
+    .cal-num,
+    .cal-weekday,
+    .cal-time,
+    .cal-stamp,
+    .cal-description small,
+    .cal-later button,
+    .shop-item small,
+    .entry-row small,
+    .cal-status
+  ) {
+  font-family: var(--writing);
+  font-weight: 400;
+}
+.app-frame .cal-num {
+  font-size: 18px;
+}
+.cal .cal-grid .cal-day[aria-pressed='true'] .cal-num,
+.cal .cal-date[aria-current] .cal-stamp {
+  background: var(--stock-card);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: 0 0 0 1px var(--track);
+}
+.cal .cal-day[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--track);
+}
+.cal .cal-grid .cal-num {
+  border-radius: 10px;
+}
+.cal .cal-weekday,
+.cal .section-label {
+  font: 400 12px/16px var(--writing);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.cal .cal-nav,
+.cal .cal-jump svg,
+.cal .segmented [aria-pressed='true'] {
+  color: var(--ink);
+}
+.cal[data-view='Day'] .cal-layout {
+  display: block;
+}
+.cal[data-view='Day'] .cal-detail {
+  touch-action: pan-y pinch-zoom;
+  min-height: 50dvh;
+}
+.cal[data-view='Day'] .cal-detail-head {
+  padding-bottom: 8px;
+}
+.cal .cal-create {
+  justify-content: flex-start;
+}
+.cal .cal-event > svg:last-child {
+  display: none;
+}
+.cal .cal-list {
+  padding: 0;
+}
+.app-frame .segmented button,
+.app-frame .cal-nav button {
+  font-size: 16px;
+}
+.app-frame .segmented[data-pill]::before {
+  background: var(--ink);
+  height: 2px;
+}
+.app-frame :is(.groceries, .shopping-preview, .notebook) .input-wrap {
+  border: 0;
+  border-bottom: 1px solid var(--track);
+  background: transparent;
+  padding-inline: 2px;
+  border-radius: 0;
+}
+.app-frame .groceries .input-wrap input,
+.notebook .input-wrap input {
+  font: 400 17px/1.5 var(--writing);
+}
+.app-frame .groceries .recent-items button,
+.app-frame .shop-tool {
+  background: none;
+  border-radius: 0;
+  color: var(--ink);
+}
+.app-frame .groceries .shop-item > svg:last-child {
+  display: none;
+}
+.app-frame .notebook .new-note span {
+  display: inline;
+}
+.app-frame .notebook .panel-heading {
+  margin-bottom: 10px;
+}
+.leaf-stack {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+}
+.turning-paper {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+.turning-paper .leaf-ink,
+.leaf-stack:has(.turning-paper) > .leaf-ink {
+  background: var(--leaf);
+  min-height: 100%;
+}
+.turning-paper.reverse {
+  z-index: -1;
+}
+.turning-paper i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(
+    90deg,
+    #36241726,
+    var(--canvas) 8%,
+    var(--field) 45%,
+    var(--surface) 64%,
+    #33271d47
+  );
+  clip-path: polygon(5% 1%, 80% 4%, 95% 50%, 80% 96%, 5% 99%, 19% 50%);
+}
+@media (min-width: 681px) {
+  .app-frame {
+    --left: clamp(45px, 5vw, 68px);
+    --right: clamp(30px, 4vw, 48px);
+  }
+  .running-head {
+    margin-top: 30px;
+  }
+  .app-frame .workspace {
+    padding-top: 16px;
+  }
+  .overview .date-entry h1 {
+    font-size: 32px;
+    line-height: 42px;
+  }
+  .app-frame .cal-layout {
+    column-gap: 25px;
+  }
+  .cal-layout .cal-day {
+    min-height: 84px;
+  }
+  .app-frame .shopping-layout {
+    column-gap: 32px;
+  }
+  .app-frame .cal-toolbar .segmented button {
+    flex: 0 1 auto;
+    padding-inline: 20px;
+  }
+}
+@media (max-width: 680px) {
+  .app-frame .cal-toolbar h1 {
+    font-size: clamp(20px, 6.1vw, 26px);
+  }
+  .app-frame .cal-toolbar .segmented {
+    margin-right: 56px;
+  }
+  .app-frame .cal-toolbar .cal-add-long {
+    display: none;
+  }
+  .app-frame .cal-toolbar .segmented button {
+    font-size: 15px;
+    padding-inline: 1px;
+  }
+  .cal .cal-nav button {
+    min-width: 30px;
+  }
+  .app-frame .cal-nav button {
+    font-size: 14px;
+  }
+  .cal .cal-day[aria-pressed='true'] {
+    box-shadow: none;
+  }
+  .app-frame .notebook .new-note span {
+    display: none;
+  }
+  .app-frame .notebook .panel-heading h1 {
+    font-size: 23px;
+  }
+  .app-frame .shop-title h1 {
+    font-size: 24px;
+  }
+  .app-frame .shop-title .primary {
+    font-size: 16px;
+  }
+  .app-frame .shop-title .primary svg {
+    display: none;
+  }
+  .edge-pencil {
+    top: 12%;
+    width: 24px;
+    min-height: 45px;
+  }
+  .edge-pencil::before {
+    inset: 0 -6px 0 10px;
+  }
+  .edge-pencil svg {
+    margin-left: 11px;
+    width: 12px;
+  }
+}
+@media (max-width: 370px) {
+  .app-frame .cal-toolbar .segmented button,
+  .app-frame .shop-tools .segmented button {
+    font-size: 13px;
+  }
+  .app-frame .cal-toolbar h1 {
+    font-size: 19px;
+  }
+  .app-frame .shop-title h1,
+  .app-frame .notebook .panel-heading h1 {
+    font-size: 21px;
+  }
+  .app-frame .cal-nav button {
+    min-width: 24px;
+  }
+}
+.app-frame .cal-nav button {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.app-frame .cal .cal-toolbar h1 {
+  font-size: clamp(19px, 6.1vw, 26px);
+}
+.app-frame .cal .cal-detail h2 {
+  font-size: 23px;
+}
+.app-frame .cal .cal-range {
+  font-size: 22px;
+}
+.cal [data-day][aria-current] .cal-num {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.app-frame .cal .cal-toolbar .cal-nav button:nth-child(2) {
+  min-width: 40px;
+}
+.app-frame .cal .cal-toolbar .cal-nav {
+  gap: 0;
+}
+.turning-paper.reverse {
+  z-index: 0;
+}
+.leaf-stack:has(.reverse) > .leaf-ink {
+  position: relative;
+  z-index: 1;
+}
+.turning-paper.reverse i {
+  display: none;
+}
+.hold-notch[hidden] {
+  display: none;
+}
+@media (max-width: 360px) {
+  .app-frame .cal .cal-toolbar h1 {
+    font-size: 18px;
+  }
+  .app-frame .cal .cal-toolbar .cal-jump {
+    gap: 3px;
+  }
+  .app-frame .cal .cal-toolbar .cal-nav button {
+    min-width: 24px;
+    padding: 0;
+  }
+  .app-frame .cal .cal-toolbar .cal-nav button:nth-child(2) {
+    min-width: 34px;
+  }
+  .app-frame .cal .cal-toolbar .cal-nav button svg {
+    width: 15px;
+  }
+  .app-frame .cal .cal-toolbar .segmented {
+    margin-right: 48px;
+  }
+  .app-frame .cal .cal-toolbar .cal-add {
+    font-size: 15px;
+  }
+}
+.app-frame .trip-bar {
+  position: relative;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.app-frame .trip-item b,
+.app-frame .trip-item .quantity {
+  font-weight: 400;
+}
+.app-frame .trip-progress progress {
+  height: 3px;
+}
+.app-frame .undo-toast {
+  bottom: calc(78px + env(safe-area-inset-bottom));
+}

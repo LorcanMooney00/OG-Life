@@ -1,4 +1,4 @@
-import { useSlide, useShoppingMotion } from './hooks/useMotion'
+import { useShoppingMotion } from './hooks/useMotion'
 import { Icon } from './components/Design'
 import {
   useEffectEvent,
@@ -9,7 +9,7 @@ import {
 } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useSpace } from './lib/space'
-import { QuickAdd, type Action } from './components/QuickAdd'
+import { EntryBoard, QuickAdd, type Action } from './components/QuickAdd'
 import { HomeView } from './components/HomeView'
 import { CalendarView } from './components/CalendarView'
 import { AppHeader, type Screen } from './components/AppHeader'
@@ -45,14 +45,15 @@ export default function OgLifeApp() {
     searchParams.has('add') ? 'menu' : null,
   )
   const tab = searchParams.get('screen')
-  const screen: Screen = tab === 'calendar' || tab === 'shopping' ? tab : 'home'
+  const screen: Screen =
+    tab === 'calendar' || tab === 'shopping' || tab === 'notes' ? tab : 'home'
   const requestedDay = searchParams.get('date')
   const calendarDate =
     requestedDay && /^\d{4}-\d{2}-\d{2}$/.test(requestedDay)
       ? parseYmd(requestedDay)
       : new Date()
-  const openCalendar = (date: Date) =>
-    setSearchParams({ screen: 'calendar', date: toYmd(date) })
+  const openCalendar = (date: Date, view = 'Day') =>
+    setSearchParams({ screen: 'calendar', date: toYmd(date), view })
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [dashboardEvents, setDashboardEvents] = useState<CalendarEvent[]>([])
   const [shopping, setShopping] = useState<ShoppingItem[]>([])
@@ -281,22 +282,13 @@ export default function OgLifeApp() {
       )
   }
 
-  // Tick the clock every minute so the Home hero’s “in 1h 23m” countdown stays
-  // honest without us recomputing the heavier event slices on a timer.
+  // Refresh the date, time of day and overdue reminders while the planner is open.
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 60_000)
     return () => window.clearInterval(id)
   }, [])
 
-  const greetingName =
-    (user?.user_metadata?.username as string | undefined)?.trim() ||
-    user?.email?.split('@')[0] ||
-    'there'
-  const workspace = useSlide<HTMLDivElement>(
-    ['home', 'calendar', 'shopping'].indexOf(screen),
-    32,
-  )
   const { pullY, refreshing, pulling } = usePullToRefresh({
     scrollRef: mainRef,
     enabled: Boolean(userId),
@@ -310,7 +302,9 @@ export default function OgLifeApp() {
     <div className="app-frame">
       <AppHeader
         screen={screen}
-        name={greetingName}
+        date={calendarDate}
+        events={dashboardEvents}
+        items={shopping}
         onAdd={() => setAction('menu')}
       />
       {action && (
@@ -330,7 +324,11 @@ export default function OgLifeApp() {
             handleEventsChange([...events, event])
             if (screen === 'calendar')
               setSearchParams(
-                { screen: 'calendar', date: event.eventDate },
+                {
+                  screen: 'calendar',
+                  date: event.eventDate,
+                  view: searchParams.get('view') ?? 'Month',
+                },
                 { replace: true },
               )
           }}
@@ -343,7 +341,6 @@ export default function OgLifeApp() {
           pulling={pulling}
         />
         <div
-          ref={workspace}
           data-pulling={pulling || undefined}
           className="workspace"
           style={{
@@ -378,7 +375,14 @@ export default function OgLifeApp() {
               <button onClick={clearInstallMessage}>Dismiss</button>
             </div>
           )}
-          {screen === 'home' ? (
+          {screen === 'notes' ? (
+            <EntryBoard
+              key={searchParams.get('entry')}
+              now={now}
+              create={setAction}
+              full
+            />
+          ) : screen === 'home' ? (
             <HomeView
               create={setAction}
               today={now}
@@ -401,9 +405,13 @@ export default function OgLifeApp() {
                 ) : (
                   <CalendarView
                     selected={calendarDate}
-                    onSelect={(date) =>
+                    requestedView={searchParams.get('view')}
+                    onSelect={(
+                      date,
+                      view = searchParams.get('view') ?? 'Month',
+                    ) =>
                       setSearchParams(
-                        { screen: 'calendar', date: toYmd(date) },
+                        { screen: 'calendar', date: toYmd(date), view },
                         { replace: true },
                       )
                     }
@@ -417,6 +425,10 @@ export default function OgLifeApp() {
                 <ShoppingSkeleton />
               ) : (
                 <ShoppingListView
+                  onCloseIndexed={() =>
+                    setSearchParams({ screen: 'shopping' }, { replace: true })
+                  }
+                  focusItem={searchParams.get('item')}
                   items={shopping}
                   beforeTrip={beforeTrip}
                   onTripChange={setBeforeTrip}

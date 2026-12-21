@@ -1,35 +1,24 @@
 import './AuthLayout.css'
-import { useEffect, useState, type ReactNode } from 'react'
-import { Brand, WeekStrip } from './Design'
+import type { ReactNode } from 'react'
+import { Landscape } from './Landscape'
 
 export function AuthLayout({ children }: { children: ReactNode }) {
-  const [today, setToday] = useState(() => new Date())
-  useEffect(() => {
-    const midnight = new Date(today)
-    midnight.setHours(24, 0, 0, 0)
-    const timer = window.setTimeout(
-      () => setToday(new Date()),
-      midnight.getTime() - Date.now(),
-    )
-    return () => clearTimeout(timer)
-  }, [today])
-
   return (
-    <main className="auth-page">
+    <main className="auth-page desk">
       <div className="auth-shell">
-        <Brand />
+        <aside className="binding">
+          <div className="foil">
+            <div className="book-name">OG Life</div>
+            <span className="printers-mark" aria-hidden="true">
+              ◆
+            </span>
+            <p>Shared planner</p>
+            <Landscape />
+          </div>
+        </aside>
         <section className="auth-pane">
           <div className="auth-content">{children}</div>
         </section>
-        <aside className="auth-landscape" aria-label="This week">
-          <div className="auth-week">
-            <h2>
-              {today.toLocaleDateString(undefined, { month: 'long' })}{' '}
-              <span>{today.getFullYear()}</span>
-            </h2>
-            <WeekStrip date={today} />
-          </div>
-        </aside>
       </div>
     </main>
   )

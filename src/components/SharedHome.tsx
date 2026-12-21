@@ -1,18 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useSpace, relativeTime } from '../lib/space'
-import {
-  addDays,
-  formatNextWhen,
-  formatShortDayLabel,
-  toYmd,
-} from '../lib/date'
-import {
-  collectOccurrencesInRange,
-  findNextOccurrence,
-} from '../lib/calendarOccurrences'
+import { addDays, formatShortDayLabel, toYmd } from '../lib/date'
+import { collectOccurrencesInRange } from '../lib/calendarOccurrences'
 import type { CalendarEvent } from '../types'
 import { Icon, Sheet, SheetClose } from './Design'
-import { Pair, Portrait, Setup } from './Personalize'
+import { Portrait, Setup } from './Personalize'
 import { EventSheet } from './EventSheet'
 import { useAuth } from '../lib/auth'
 
@@ -110,18 +102,8 @@ export function EveningPlanner({
   )
 }
 
-export function SharedHero({
-  today,
-  events,
-  openCalendar,
-  ready,
-}: {
-  today: Date
-  events: CalendarEvent[]
-  openCalendar: (date: Date) => void
-  ready: boolean
-}) {
-  const { me, partners, prefs, invites } = useSpace()
+export function OverviewSetup() {
+  const { prefs, invites } = useSpace()
   const { user } = useAuth()
   const [setup, setSetup] = useState<number | null>(() =>
     user &&
@@ -130,115 +112,8 @@ export function SharedHero({
       ? 0
       : null,
   )
-  const linked = partners.length > 0
-  const next = useMemo(
-    () =>
-      findNextOccurrence(
-        linked ? events.filter((e) => !e.assignedTo) : events,
-        today,
-        180,
-      ),
-    [events, linked, today],
-  )
-  const when = next && formatNextWhen(next.date, next.event.eventTime, today)
-  const days = next
-    ? Math.round(
-        (next.date.getTime() -
-          new Date(
-            today.getFullYear(),
-            today.getMonth(),
-            today.getDate(),
-          ).getTime()) /
-          86400000,
-      )
-    : 0
-  const countdown =
-    days > 1 ? 'in ' + days + ' days' : next?.event.eventTime && when?.countdown
-  const greeting =
-    today.getHours() < 12
-      ? 'Good morning'
-      : today.getHours() < 18
-        ? 'Good afternoon'
-        : 'Good evening'
-  const title =
-    prefs.title.trim() ||
-    (linked
-      ? [me, ...partners].map((p) => p.name.split(' ')[0]).join(' & ')
-      : greeting + ', ' + me.name.split(' ')[0])
-  const photo = prefs.wallpaper.startsWith('data:image/jpeg;')
-    ? prefs.wallpaper
-    : prefs.wallpaper
-      ? '/coast.webp'
-      : null
   return (
     <>
-      <section
-        className="home-hero shared-hero"
-        data-scene={
-          !photo ? 'mist' : prefs.wallpaper === 'dusk' ? 'dusk' : 'photo'
-        }
-      >
-        <div
-          className="hero-landscape"
-          aria-hidden="true"
-          style={photo ? { backgroundImage: 'url(' + photo + ')' } : undefined}
-        />
-        <div className="hero-people">
-          <button className="people-link" onClick={() => setSetup(1)}>
-            <Pair />
-            {linked
-              ? 'Our space'
-              : invites.length
-                ? 'Invitations'
-                : 'Invite a partner'}
-            <Icon name="next" size={15} />
-          </button>
-          <button
-            className="hero-edit"
-            aria-label="Personalise Home"
-            onClick={() => setSetup(2)}
-          >
-            <Icon name="sliders" size={19} />
-          </button>
-        </div>
-        <div className="hero-main">
-          <div className="hero-title">
-            <p>
-              {today.toLocaleDateString(undefined, {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-              })}
-            </p>
-            <h1>{title}</h1>
-          </div>
-          {ready &&
-            (next && when ? (
-              <button
-                className="hero-next"
-                onClick={() => openCalendar(next.date)}
-              >
-                <span className="hero-next-label">
-                  {partners.length ? 'Next shared event' : 'Next up'}
-                  <Icon name="next" size={16} />
-                </span>
-                <b>{next.event.title}</b>
-                <span>
-                  {when.when}
-                  {countdown && ' · ' + countdown}
-                </span>
-              </button>
-            ) : (
-              <button className="hero-next" onClick={() => openCalendar(today)}>
-                <span className="hero-next-label">
-                  {linked ? 'Shared calendar' : 'Your calendar'}
-                  <Icon name="next" size={16} />
-                </span>
-                <b>Open calendar</b>
-              </button>
-            ))}
-        </div>
-      </section>
       {invites.some((i) => i.incoming) && (
         <button className="invite-banner" onClick={() => setSetup(1)}>
           <Icon name="mail" />

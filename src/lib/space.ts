@@ -25,6 +25,7 @@ export type Preferences = {
   onboarded: boolean
   showActivity: boolean
   showShopping: boolean
+  markedDay: string
 }
 export const defaults: Preferences = {
   accent: 'forest',
@@ -33,6 +34,7 @@ export const defaults: Preferences = {
   onboarded: false,
   showActivity: true,
   showShopping: true,
+  markedDay: '',
 }
 export function localPrefs(id: string): Preferences {
   try {

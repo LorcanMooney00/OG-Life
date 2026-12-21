@@ -60,14 +60,11 @@ export default function SettingsPage() {
 
   return (
     <div className="app-frame">
-      <AppHeader
-        screen="settings"
-        name={currentUsername || user?.email || ''}
-      />
+      <AppHeader screen="settings" />
       <main className="app-scroll">
         <div className="workspace">
           <div className="page-title">
-            <h1>Account</h1>
+            <h1>Settings</h1>
           </div>
           {message && (
             <p className="notice" role="status">
@@ -108,7 +105,7 @@ export default function SettingsPage() {
               <Partners />
             </section>
             <section className="panel settings-card">
-              <h2>Personalise Home</h2>
+              <h2>Personalise Overview</h2>
               <Customize />
             </section>
             <AppearancePicker />

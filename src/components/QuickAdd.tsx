@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useSpace, relativeTime, type Entry } from '../lib/space'
 import { toYmd, formatShortDayLabel, formatClockTime } from '../lib/date'
 import type { CalendarEvent, ShoppingItem } from '../types'
@@ -215,15 +216,18 @@ export function QuickAdd({
 }
 
 export function EntryBoard({
+  full = false,
   now,
   create,
 }: {
+  full?: boolean
   now: Date
   create: (action: Action) => void
 }) {
   const { entries, partners, me, saveEntry, online, ready } = useSpace()
   const [editing, setEditing] = useState<Entry | null>(null)
-  const [expanded, setExpanded] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const [query, setQuery] = useState('')
   const [error, setError] = useState(false)
   const [saving, setSaving] = useState('')
   const reminders = entries
@@ -231,8 +235,27 @@ export function EntryBoard({
     .sort((a, b) => Date.parse(a.due_at!) - Date.parse(b.due_at!))
   const notes = entries.filter((e) => !e.due_at)
   const finished = entries.filter((e) => e.done)
-  const visible = expanded
-    ? [...reminders, ...notes, ...finished]
+  const groups: Record<string, Entry[]> = {
+    All: [...reminders, ...notes, ...finished],
+    Notes: notes,
+    Reminders: reminders,
+    Done: finished,
+  }
+  const indexed = full
+    ? entries.find((entry) => entry.id === params.get('entry'))
+    : undefined
+  const active = editing ?? indexed
+  const selectedFilter = params.get('filter')
+  const filter =
+    selectedFilter && Object.hasOwn(groups, selectedFilter)
+      ? selectedFilter
+      : 'All'
+  const visible = full
+    ? groups[filter].filter((entry) =>
+        entry.body
+          .toLocaleLowerCase()
+          .includes(query.trim().toLocaleLowerCase()),
+      )
     : [...reminders.slice(0, 3), ...notes.slice(0, 2)]
   const toggle = async (entry: Entry) => {
     setSaving(entry.id)
@@ -245,19 +268,69 @@ export function EntryBoard({
       setSaving('')
     }
   }
+  if (!full && ready && !entries.length)
+    return (
+      <section>
+        <h2>
+          <Link className="chapter" to="/app?screen=notes">
+            Notes &amp; reminders<small>Blank</small>
+          </Link>
+        </h2>
+        <button className="writing-line" onClick={() => create('note')}>
+          Write a note
+        </button>
+      </section>
+    )
   return (
-    <section className="panel home-card board">
+    <section className={full ? 'notebook board' : 'panel home-card board'}>
       <div className="panel-heading">
-        <h2>Notes & reminders</h2>
+        {full ? (
+          <h1>Notes & reminders</h1>
+        ) : (
+          <h2>
+            <Link to="/app?screen=notes">Notes & reminders</Link>
+          </h2>
+        )}
         <button
-          className="round-button"
+          className={full ? 'primary new-note' : 'round-button'}
           aria-label="New note"
           disabled={!ready}
           onClick={() => create('note')}
         >
           <Icon name="plus" />
+          {full && <span>New note</span>}
         </button>
       </div>
+      {full && (
+        <div className="note-tools">
+          <div className="segmented" role="group" aria-label="Filter entries">
+            {Object.keys(groups).map((label) => (
+              <button
+                key={label}
+                aria-pressed={filter === label}
+                onClick={() =>
+                  setParams(
+                    { screen: 'notes', filter: label },
+                    { replace: true },
+                  )
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <label className="input-wrap">
+            <Icon name="search" size={18} />
+            <input
+              aria-label="Search notes and reminders"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search notes and reminders"
+            />
+          </label>
+        </div>
+      )}
       {ready && !online && <p className="series-note">On this device only</p>}
       {visible.map((entry) => {
         const due = entry.due_at ? new Date(entry.due_at) : null
@@ -304,6 +377,22 @@ export function EntryBoard({
           </div>
         )
       })}
+      {!ready && (
+        <p role="status" className="empty-line">
+          Loading notes…
+        </p>
+      )}
+      {ready && entries.length > 0 && !visible.length && (
+        <p className="empty-line">
+          {!full
+            ? 'All reminders complete.'
+            : query.trim()
+              ? 'No matching entries.'
+              : filter === 'Done'
+                ? 'No completed reminders.'
+                : 'No ' + filter.toLowerCase() + ' yet.'}
+        </p>
+      )}
       {ready && !entries.length && (
         <p className="empty-line">
           Leave a note or set a time for something you need to do.
@@ -319,21 +408,21 @@ export function EntryBoard({
           <Icon name="bell" size={16} />
           Add reminder
         </button>
-        {(expanded || entries.length > visible.length) && (
-          <button
-            className="text-action card-action"
-            onClick={() => setExpanded(!expanded)}
-          >
-            {expanded ? 'Show less' : 'View all (' + entries.length + ')'}
-          </button>
+        {!full && entries.length > 0 && (
+          <Link className="text-action card-action" to="/app?screen=notes">
+            All notes & reminders <Icon name="arrow" size={16} />
+          </Link>
         )}
       </div>
-      {editing && (
+      {active && (
         <EntryEditor
           date={now}
-          reminder={!!editing.due_at}
-          entry={editing}
-          close={() => setEditing(null)}
+          reminder={!!active.due_at}
+          entry={active}
+          close={() => {
+            setEditing(null)
+            if (indexed) setParams({ screen: 'notes' }, { replace: true })
+          }}
         />
       )}
     </section>

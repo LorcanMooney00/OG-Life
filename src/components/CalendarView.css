@@ -685,20 +685,3 @@
     font-size: 12px;
   }
 }
-
-.cal:not([data-view='Month']) .cal-toolbar {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  margin-top: -12px;
-  padding-block: 12px;
-  margin-bottom: 8px;
-  background: color-mix(in srgb, var(--canvas) 92%, transparent);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-}
-@media (prefers-reduced-transparency: reduce) {
-  .cal:not([data-view='Month']) .cal-toolbar {
-    background: var(--canvas);
-  }
-}

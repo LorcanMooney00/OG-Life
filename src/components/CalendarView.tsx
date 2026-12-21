@@ -8,22 +8,24 @@ import {
 } from '../lib/calendarOccurrences'
 import { addDays, formatLongDate, parseYmd, toYmd } from '../lib/date'
 import type { CalendarEvent } from '../types'
-import { Icon, Sheet, SheetClose } from './Design'
+import { TurningPage } from './TurningPage'
+import { Icon, Sheet, SheetClose, WeekStrip } from './Design'
 import { EventSheet } from './EventSheet'
 import { useSpace, ownerTone } from '../lib/space'
 import { CalendarSchedule, EventRow } from './CalendarSchedule'
 import './CalendarView.css'
 
 type Props = {
+  requestedView: string | null
   events: CalendarEvent[]
   selected: Date
   ready: boolean
   loadFailed: boolean
-  onSelect: (date: Date) => void
+  onSelect: (date: Date, view?: string) => void
   onChange: (events: CalendarEvent[]) => void
 }
 
-const views = ['Month', 'Week', 'Agenda'] as const
+const views = ['Day', 'Week', 'Month', 'Agenda'] as const
 const monthName = new Intl.DateTimeFormat(undefined, { month: 'long' })
 const shortDate = new Intl.DateTimeFormat(undefined, {
   month: 'short',
@@ -83,6 +85,7 @@ function MonthPicker({
 }
 
 export function CalendarView({
+  requestedView,
   events,
   selected,
   ready,
@@ -91,7 +94,7 @@ export function CalendarView({
   onChange,
 }: Props) {
   const space = useSpace()
-  const [view, setView] = useState<(typeof views)[number]>('Month')
+  const view = views.find((v) => v === requestedView) ?? 'Month'
   const [editor, setEditor] = useState<CalendarEvent | Date | null>(null)
   const [jump, setJump] = useState(false)
   const [query, setQuery] = useState('')
@@ -120,21 +123,26 @@ export function CalendarView({
   const upcoming = [...byDay.values()]
     .filter((group) => group[0].ymd > selectedKey)
     .slice(0, 3)
+  const isDay = view === 'Day'
   const isWeek = view === 'Week'
   const start = mondayOf(selected)
   const end = addDays(start, 6)
   const modes = useSlidingPill<HTMLDivElement>(view)
-  const periodContent = useSlide<HTMLDivElement>(
-    isWeek ? Date.parse(toYmd(start)) : Date.UTC(year, month, 1),
-    38,
+  const periodPage = isDay
+    ? Date.parse(selectedKey)
+    : isWeek
+      ? Date.parse(toYmd(start))
+      : Date.UTC(year, month, 1)
+  const detailTitle = useSlide<HTMLDivElement>(
+    isDay ? 0 : Date.parse(selectedKey),
+    14,
   )
-  const detailTitle = useSlide<HTMLDivElement>(Date.parse(selectedKey), 14)
-  const changeView = (next: typeof view) => {
-    setView(next)
+  const changeView = (next: typeof view, date = selected) => {
+    onSelect(date, next)
     setQuery('')
     root.current?.scrollIntoView({ block: 'start' })
   }
-  // Keep the first event clear of the mobile dock without hiding the month.
+  // Keep the first event clear of the hold control without hiding the month.
   const selectDay = (date: Date) => {
     onSelect(date)
     requestAnimationFrame(() => {
@@ -151,14 +159,15 @@ export function CalendarView({
     })
   }
   const goToDay = (date: Date) => {
-    changeView('Month')
-    selectDay(date)
+    changeView('Day', date)
   }
   const shift = (step: number) => {
     onSelect(
-      isWeek
-        ? addDays(selected, 7 * step)
-        : inMonth(selected, year, month + step),
+      isDay
+        ? addDays(selected, step)
+        : isWeek
+          ? addDays(selected, 7 * step)
+          : inMonth(selected, year, month + step),
     )
     root.current?.scrollIntoView({ block: 'start' })
   }
@@ -190,7 +199,7 @@ export function CalendarView({
         : 'Loading events…'}
     </p>
   )
-  const period = isWeek ? 'week' : 'month'
+  const period = isDay ? 'day' : isWeek ? 'week' : 'month'
 
   return (
     <div className="cal" ref={root} data-view={view}>
@@ -211,9 +220,9 @@ export function CalendarView({
             <Icon name="prev" />
           </button>
           <button
+            aria-label="Today"
             onClick={() => {
-              onSelect(new Date())
-              changeView(view === 'Agenda' ? 'Month' : view)
+              changeView(view === 'Agenda' ? 'Month' : view, new Date())
             }}
           >
             Today
@@ -250,208 +259,262 @@ export function CalendarView({
           </span>
         </button>
       </div>
-      {view === 'Month' ? (
-        <div className="cal-layout">
-          <section
-            className="panel cal-month"
-            aria-label={monthName.format(selected) + ' ' + year}
-            {...swipe}
-          >
-            <div ref={periodContent} className="cal-grid">
-              {grid.days.slice(0, 7).map((d) => (
-                <span className="cal-weekday" key={d.getDay()}>
-                  {weekday.format(d)}
-                </span>
-              ))}
-              {grid.days.map((date) => {
-                const key = toYmd(date)
-                const rows = byDay.get(key) ?? []
-                const active = key === selectedKey
-                return (
-                  <button
-                    key={key}
-                    className="cal-day"
-                    data-day={key}
-                    data-outside={date.getMonth() !== month || undefined}
-                    onClick={() => selectDay(date)}
-                    onKeyDown={(e) => navigateGrid(e, date)}
-                    aria-label={
-                      formatLongDate(date) +
-                      (ready
-                        ? ', ' +
-                          rows.length +
-                          (rows.length === 1 ? ' event' : ' events')
-                        : '')
-                    }
-                    aria-current={key === today ? 'date' : undefined}
-                    tabIndex={active ? 0 : -1}
-                    aria-pressed={active}
-                    title={
-                      rows.map(({ event }) => event.title).join('\n') ||
-                      undefined
-                    }
-                  >
-                    <span className="cal-num">{date.getDate()}</span>
-                    <span className="cal-marks" aria-hidden="true">
-                      {rows.slice(0, 3).map(({ event }) => (
-                        <span
-                          className="cal-chip"
-                          data-kind={ownerTone(event, space)}
-                          key={event.id}
-                        >
-                          {event.title}
-                        </span>
-                      ))}
-                      {rows.length > 2 && (
-                        <span className="cal-more">
-                          +{rows.length - 2} more
-                        </span>
-                      )}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-            {space.partners.length > 0 && (
-              <div className="cal-key">
-                <span data-kind="together">Together</span>
-                <span data-kind="self">You</span>
-                <span data-kind="partner">
-                  {space.partners.length > 1
-                    ? 'Partners'
-                    : space.partners[0].name}
-                </span>
-              </div>
-            )}
-          </section>
-          <section
-            ref={details}
-            className="panel cal-detail"
-            aria-label="Selected day"
-          >
-            <div className="cal-detail-head" aria-live="polite">
-              <div ref={detailTitle}>
-                <p className="section-label">
-                  {selectedKey === today ? 'Today · ' : ''}
-                  {selected.toLocaleDateString(undefined, { weekday: 'long' })}
-                </p>
-                <h2>
-                  {selected.toLocaleDateString(undefined, {
-                    day: 'numeric',
-                    month: 'long',
-                  })}
-                </h2>
-              </div>
-              <div className="cal-arrows">
-                <button
-                  aria-label="Previous day"
-                  onClick={() => onSelect(addDays(selected, -1))}
-                >
-                  <Icon name="prev" size={18} />
-                </button>
-                <button
-                  aria-label="Next day"
-                  onClick={() => onSelect(addDays(selected, 1))}
-                >
-                  <Icon name="next" size={18} />
-                </button>
-              </div>
-            </div>
-            {!ready ? (
-              loading
+      <TurningPage key={view} page={periodPage}>
+        {view === 'Month' || isDay ? (
+          <div className="cal-layout">
+            {isDay ? (
+              <WeekStrip
+                date={selected}
+                counts={
+                  new Map([...byDay].map(([key, rows]) => [key, rows.length]))
+                }
+                onSelect={onSelect}
+              />
             ) : (
-              <>
-                {dayEvents.length ? (
-                  dayEvents.map(({ event }) => (
-                    <EventRow key={event.id} event={event} onEdit={setEditor} />
-                  ))
-                ) : (
-                  <p className="cal-status">No events scheduled.</p>
-                )}
-                <button
-                  className="cal-create"
-                  onClick={() => setEditor(selected)}
-                >
-                  <Icon name="plus" size={17} />
-                  Add to {shortDate.format(selected)}
-                </button>
-                {upcoming.length > 0 && (
-                  <div className="cal-later">
-                    <h3 className="section-label">Coming up</h3>
-                    {upcoming.map(([first, ...others]) => (
+              <section
+                className="panel cal-month"
+                aria-label={monthName.format(selected) + ' ' + year}
+                {...swipe}
+              >
+                <div className="cal-grid">
+                  {grid.days.slice(0, 7).map((d) => (
+                    <span className="cal-weekday" key={d.getDay()}>
+                      {weekday.format(d)}
+                    </span>
+                  ))}
+                  {grid.days.map((date) => {
+                    const key = toYmd(date)
+                    const rows = byDay.get(key) ?? []
+                    const active = key === selectedKey
+                    return (
                       <button
-                        key={first.ymd}
-                        onClick={() => {
-                          onSelect(first.date)
-                          details.current
-                            ?.querySelector('h2')
-                            ?.scrollIntoView({ block: 'nearest' })
-                        }}
+                        key={key}
+                        className="cal-day"
+                        data-day={key}
+                        data-bookmarked={
+                          space.prefs.markedDay === key || undefined
+                        }
+                        data-outside={date.getMonth() !== month || undefined}
+                        onClick={() => selectDay(date)}
+                        onKeyDown={(e) => navigateGrid(e, date)}
+                        aria-label={
+                          formatLongDate(date) +
+                          (ready
+                            ? ', ' +
+                              rows.length +
+                              (rows.length === 1 ? ' event' : ' events')
+                            : '')
+                        }
+                        aria-current={key === today ? 'date' : undefined}
+                        tabIndex={active ? 0 : -1}
+                        aria-pressed={active}
+                        title={
+                          rows.map(({ event }) => event.title).join('\n') ||
+                          undefined
+                        }
                       >
-                        <span className="cal-stamp">
-                          <small>{weekday.format(first.date)}</small>
-                          {first.date.getDate()}
-                        </span>
-                        <span className="cal-next-name">
-                          {first.event.title}
-                          {others.length > 0 && (
-                            <small> +{others.length} more</small>
+                        <span className="cal-num">{date.getDate()}</span>
+                        <span className="cal-marks" aria-hidden="true">
+                          {rows.slice(0, 3).map(({ event }) => (
+                            <span
+                              className="cal-chip"
+                              data-kind={ownerTone(event, space)}
+                              key={event.id}
+                            >
+                              {event.title}
+                            </span>
+                          ))}
+                          {rows.length > 2 && (
+                            <span className="cal-more">
+                              +{rows.length - 2} more
+                            </span>
                           )}
                         </span>
-                        <Icon name="next" size={15} />
                       </button>
-                    ))}
+                    )
+                  })}
+                </div>
+                {space.partners.length > 0 && (
+                  <div className="cal-key">
+                    <span data-kind="together">Together</span>
+                    <span data-kind="self">You</span>
+                    <span data-kind="partner">
+                      {space.partners.length > 1
+                        ? 'Partners'
+                        : space.partners[0].name}
+                    </span>
                   </div>
                 )}
-              </>
+              </section>
             )}
-          </section>
-        </div>
-      ) : (
-        <section className="panel cal-list">
-          {isWeek ? (
-            <h2 className="cal-range">
-              {shortDate.format(start)} – {shortDate.format(end)}
-            </h2>
-          ) : (
-            <div className="cal-search">
-              <Icon name="search" size={18} />
-              <input
-                type="search"
-                aria-label="Search events this month"
-                placeholder={'Search ' + monthName.format(selected) + ' events'}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-              {query && (
-                <button className="text-action" onClick={() => setQuery('')}>
-                  Clear
+
+            <section
+              {...(isDay ? swipe : {})}
+              ref={details}
+              className="panel cal-detail"
+              aria-label="Selected day"
+            >
+              <div className="cal-detail-head" aria-live="polite">
+                <div ref={detailTitle}>
+                  <p className="section-label">
+                    {selectedKey === today ? 'Today · ' : ''}
+                    {selected.toLocaleDateString(undefined, {
+                      weekday: 'long',
+                    })}
+                  </p>
+                  <h2>
+                    {selected.toLocaleDateString(undefined, {
+                      day: 'numeric',
+                      month: 'long',
+                    })}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  className="day-ribbon"
+                  aria-pressed={space.prefs.markedDay === selectedKey}
+                  title={
+                    space.prefs.markedDay === selectedKey
+                      ? 'Remove bookmark'
+                      : 'Bookmark this day on the shelf'
+                  }
+                  aria-label={
+                    space.prefs.markedDay === selectedKey
+                      ? 'Remove bookmark'
+                      : 'Bookmark this day on the shelf'
+                  }
+                  onClick={() =>
+                    space.customize({
+                      markedDay:
+                        space.prefs.markedDay === selectedKey
+                          ? ''
+                          : selectedKey,
+                    })
+                  }
+                >
+                  <Icon name="ribbon" size={23} />
                 </button>
+                {!isDay && (
+                  <div className="cal-arrows">
+                    <button
+                      aria-label="Previous day"
+                      onClick={() => onSelect(addDays(selected, -1))}
+                    >
+                      <Icon name="prev" size={18} />
+                    </button>
+                    <button
+                      aria-label="Next day"
+                      onClick={() => onSelect(addDays(selected, 1))}
+                    >
+                      <Icon name="next" size={18} />
+                    </button>
+                  </div>
+                )}
+              </div>
+              {!ready ? (
+                loading
+              ) : (
+                <>
+                  {dayEvents.length
+                    ? dayEvents.map(({ event }) => (
+                        <EventRow
+                          key={event.id}
+                          event={event}
+                          onEdit={setEditor}
+                        />
+                      ))
+                    : !isDay && (
+                        <p className="cal-status">No events scheduled.</p>
+                      )}
+                  <button
+                    className="cal-create"
+                    onClick={() => setEditor(selected)}
+                  >
+                    <Icon name="plus" size={17} />
+                    {isDay
+                      ? 'Write a plan for this day'
+                      : 'Add to ' + shortDate.format(selected)}
+                  </button>
+                  {upcoming.length > 0 && (
+                    <div className="cal-later">
+                      <h3 className="section-label">Coming up</h3>
+                      {upcoming.map(([first, ...others]) => (
+                        <button
+                          key={first.ymd}
+                          onClick={() => {
+                            onSelect(first.date)
+                            details.current
+                              ?.querySelector('h2')
+                              ?.scrollIntoView({ block: 'nearest' })
+                          }}
+                        >
+                          <span className="cal-stamp">
+                            <small>{weekday.format(first.date)}</small>
+                            {first.date.getDate()}
+                          </span>
+                          <span className="cal-next-name">
+                            {first.event.title}
+                            {others.length > 0 && (
+                              <small> +{others.length} more</small>
+                            )}
+                          </span>
+                          <Icon name="next" size={15} />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </section>
+          </div>
+        ) : (
+          <section className="panel cal-list">
+            {isWeek ? (
+              <h2 className="cal-range">
+                {shortDate.format(start)} – {shortDate.format(end)}
+              </h2>
+            ) : (
+              <div className="cal-search">
+                <Icon name="search" size={18} />
+                <input
+                  type="search"
+                  aria-label="Search events this month"
+                  placeholder={
+                    'Search ' + monthName.format(selected) + ' events'
+                  }
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                {query && (
+                  <button className="text-action" onClick={() => setQuery('')}>
+                    Clear
+                  </button>
+                )}
+              </div>
+            )}
+            <div {...swipe}>
+              {ready ? (
+                <CalendarSchedule
+                  days={
+                    isWeek
+                      ? Array.from({ length: 7 }, (_, i) => addDays(start, i))
+                      : grid.days.filter((day) => day.getMonth() === month)
+                  }
+                  byDay={byDay}
+                  showEmpty={isWeek}
+                  today={today}
+                  query={query}
+                  onSelect={goToDay}
+                  onAdd={setEditor}
+                  onEdit={setEditor}
+                />
+              ) : (
+                loading
               )}
             </div>
-          )}
-          <div ref={periodContent} {...swipe}>
-            {ready ? (
-              <CalendarSchedule
-                days={
-                  isWeek
-                    ? Array.from({ length: 7 }, (_, i) => addDays(start, i))
-                    : grid.days.filter((day) => day.getMonth() === month)
-                }
-                byDay={byDay}
-                showEmpty={isWeek}
-                today={today}
-                query={query}
-                onSelect={goToDay}
-                onAdd={setEditor}
-                onEdit={setEditor}
-              />
-            ) : (
-              loading
-            )}
-          </div>
-        </section>
-      )}
+          </section>
+        )}
+      </TurningPage>
       {jump && (
         <MonthPicker
           selected={selected}

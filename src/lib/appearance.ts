@@ -17,7 +17,7 @@ function apply(mode: Appearance) {
   document.documentElement.dataset.appearance = dark ? 'dark' : 'light'
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', dark ? '#101514' : '#f5f6f5')
+    ?.setAttribute('content', dark ? '#28241f' : '#f3eddf')
 }
 
 export function setAppearance(mode: Appearance) {

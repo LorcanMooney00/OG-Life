@@ -1,20 +1,40 @@
 @import 'tailwindcss';
 
 @font-face {
-  font-family: Inter;
-  src: url('@fontsource-variable/inter/files/inter-latin-standard-normal.woff2')
+  font-family: Literata;
+  src: url('@fontsource-variable/literata/files/literata-latin-standard-normal.woff2')
     format('woff2');
-  font-weight: 100 900;
+  font-weight: 200 900;
   font-display: swap;
 }
-
+@font-face {
+  font-family: 'Source Sans 3';
+  src: url('@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2')
+    format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Kalam;
+  src: url('@fontsource/kalam/files/kalam-latin-400-normal.woff2')
+    format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Kalam;
+  src: url('@fontsource/kalam/files/kalam-latin-700-normal.woff2')
+    format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
 @theme {
-  --color-canvas: #f5f6f5;
-  --color-surface: #ffffff;
-  --color-ink: #18201e;
-  --color-muted: #606a67;
+  --color-canvas: #d6cfc2;
+  --color-surface: #e4dcd0;
+  --color-ink: #1a1713;
+  --color-muted: #5c554c;
   --color-pine: #173f39;
-  --color-line: #1428201c;
+  --color-line: #59493638;
 }
 :root {
   --canvas: var(--color-canvas);
@@ -24,12 +44,12 @@
   --pine: var(--color-pine);
   --line: var(--color-line);
   font-family:
-    Inter,
+    'Source Sans 3',
     -apple-system,
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  letter-spacing: -0.015em;
+  letter-spacing: normal;
   font-optical-sizing: auto;
   color: var(--ink);
   background: var(--canvas);
@@ -80,16 +100,6 @@ button:disabled {
 }
 svg {
   flex-shrink: 0;
-}
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 22px;
-  font-weight: 665;
-  line-height: 1;
-  letter-spacing: -0.045em;
-  white-space: nowrap;
 }
 h1,
 h2 {
@@ -290,17 +300,6 @@ textarea::placeholder {
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
 }
-.dock {
-  display: flex;
-  gap: 3px;
-  background: var(--control);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
-  border: none;
-  border-radius: 100px;
-  padding: 4px;
-}
-.dock a,
 .account-link {
   display: flex;
   align-items: center;
@@ -311,11 +310,6 @@ textarea::placeholder {
   color: var(--muted);
   font-size: 13px;
   font-weight: 600;
-}
-.dock a[aria-current],
-.account-link[aria-current] {
-  color: var(--pine);
-  background: var(--glass-selected);
 }
 .account-link {
   justify-self: end;
@@ -730,23 +724,6 @@ textarea::placeholder {
     display: flex;
     justify-content: space-between;
   }
-  .dock {
-    position: fixed;
-    z-index: 30;
-    bottom: max(12px, env(safe-area-inset-bottom));
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(340px, calc(100% - 32px));
-    padding: 5px;
-  }
-  .dock a {
-    flex: 1;
-    flex-direction: column;
-    gap: 2px;
-    font-size: 11px;
-    line-height: 1.2;
-    padding: 7px 10px;
-  }
   .workspace {
     padding: 20px max(16px, env(safe-area-inset-right))
       calc(92px + env(safe-area-inset-bottom))
@@ -790,7 +767,6 @@ textarea::placeholder {
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .dock,
   .sheet {
     background: var(--surface);
   }
@@ -981,11 +957,11 @@ textarea::placeholder {
 /* Apply the selected appearance to native form controls too. */
 :root[data-appearance='dark'] {
   color-scheme: dark;
-  --color-canvas: #101514;
-  --color-surface: #191f1e;
-  --color-line: #d8e6e11e;
-  --color-ink: #f2f5f4;
-  --color-muted: #a8b5b1;
+  --color-canvas: #211e1a;
+  --color-surface: #302c26;
+  --color-line: #eadcc636;
+  --color-ink: #f2e9da;
+  --color-muted: #c4b8a7;
   --color-pine: #b6ddd0;
 }
 :where(:root[data-appearance='dark']) {
@@ -1073,7 +1049,7 @@ textarea::placeholder {
 }
 [data-option='dark'] .theme-sample i,
 [data-option='system'] .theme-sample i:last-child {
-  background: #101514;
+  background: #211e1a;
 }
 [data-option='dark'] i::before,
 [data-option='system'] i:last-child::before {

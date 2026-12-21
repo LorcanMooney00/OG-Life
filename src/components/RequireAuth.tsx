@@ -1,3 +1,4 @@
+import { BookStage } from './AppHeader'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { SpaceProvider } from '../contexts/SpaceProvider'
 import { useAuth } from '../lib/auth'
@@ -41,7 +42,9 @@ export function RequireAuth() {
 
   return (
     <SpaceProvider key={user.id} user={user}>
-      <Outlet />
+      <BookStage>
+        <Outlet />
+      </BookStage>
     </SpaceProvider>
   )
 }

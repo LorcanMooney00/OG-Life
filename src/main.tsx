@@ -6,7 +6,7 @@ import { initAppearance } from './lib/appearance'
 import App from './App.tsx'
 import { InstallPromptProvider } from './contexts/InstallPromptProvider'
 import { AuthProvider } from './contexts/AuthProvider'
-import './mist.css'
+import './notebook.css'
 import './motion.css'
 
 initAppearance()

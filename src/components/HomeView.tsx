@@ -1,23 +1,19 @@
-import { useSlide } from '../hooks/useMotion'
+import { Link } from 'react-router-dom'
 import { useMemo, useState } from 'react'
-import { useSpace, ownerTone, attendee } from '../lib/space'
-import { SharedHero, EveningPlanner, ActivityFeed } from './SharedHome'
+import { useSpace, attendee } from '../lib/space'
+import { OverviewSetup, EveningPlanner, ActivityFeed } from './SharedHome'
 import { EntryBoard, type Action } from './QuickAdd'
-import { Icon, WeekStrip } from './Design'
-import { EventSheet } from './EventSheet'
+import { WeekStrip } from './Design'
 import { ShoppingEditSheet } from './shopping/ShoppingEditSheet'
-import { ShoppingComposer } from './shopping/ShoppingComposer'
 import {
   addDays,
   anniversaryCountdownLabel,
   formatClockTime,
-  formatNextWhen,
-  formatShortDayLabel,
   toYmd,
 } from '../lib/date'
+import { mondayOf } from '../lib/calendarGrid'
 import {
   collectOccurrencesInRange,
-  findNextOccurrence,
   findUpcomingAnniversaries,
   type EventOccurrence,
 } from '../lib/calendarOccurrences'
@@ -34,8 +30,30 @@ type Props = {
   inStore: boolean
   onAddEvent: (event: CalendarEvent) => void
   onShoppingChange: (items: ShoppingItem[]) => void
-  openCalendar: (date: Date) => void
+  openCalendar: (date: Date, view?: string) => void
   openShopping: () => void
+}
+
+function Chapter({
+  title,
+  meta,
+  open,
+  arrow = false,
+}: {
+  title: string
+  meta: string
+  open: () => void
+  arrow?: boolean
+}) {
+  return (
+    <h2>
+      <button className="chapter" onClick={open}>
+        {title}
+        <small>{meta}</small>
+        {arrow && <span aria-hidden="true">↗</span>}
+      </button>
+    </h2>
+  )
 }
 
 export function HomeView({
@@ -54,97 +72,65 @@ export function HomeView({
 }: Props) {
   const space = useSpace()
   const [planning, setPlanning] = useState(false)
-  const [picked, setPicked] = useState<Date | null>(null)
   const [editingItem, setEditingItem] = useState<ShoppingItem | null>(null)
-  const [adding, setAdding] = useState(false)
-  const [expanded, setExpanded] = useState(false)
-  const weekStart = addDays(today, -((today.getDay() + 6) % 7))
-  const selected =
-    picked &&
-    toYmd(picked) >= toYmd(weekStart) &&
-    toYmd(picked) < toYmd(addDays(weekStart, 7))
-      ? picked
-      : today
-  const isToday = toYmd(selected) === toYmd(today)
-  const { occurrences, next, celebrations } = useMemo(
+  const first = mondayOf(today)
+  const end = addDays(first, 6)
+  const key = toYmd(today)
+  const { occurrences, celebrations } = useMemo(
     () => ({
       occurrences: collectOccurrencesInRange(
         events,
-        addDays(today, -6),
+        mondayOf(today),
         addDays(today, 14),
       ),
-      next: findNextOccurrence(events, today, 30),
       celebrations: findUpcomingAnniversaries(events, today, 7),
     }),
-    [events, today],
+    [today, events],
   )
-  const selectedEvents = occurrences.filter((o) => o.ymd === toYmd(selected))
-  const nextIndex = selectedEvents.findIndex(
-    (o) => o.event.id === next?.event.id && o.ymd === next.ymd,
-  )
-  const previewStart = Math.max(
-    0,
-    Math.min(nextIndex, selectedEvents.length - 3),
-  )
-  const visibleEvents = expanded
-    ? selectedEvents
-    : selectedEvents.slice(previewStart, previewStart + 3)
-  const upcoming = occurrences
-    .filter((o) => o.ymd > toYmd(today) && o.ymd !== toYmd(selected))
-    .slice(0, 3)
-  if (
-    !upcoming.length &&
-    next &&
-    next.ymd > toYmd(selected) &&
-    next.ymd > toYmd(addDays(today, 14))
-  ) {
-    upcoming.push(next)
-  }
-  const dayContent = useSlide<HTMLDivElement>(Date.parse(toYmd(selected)), 16)
+  const counts = new Map<string, number>()
+  for (const { ymd } of occurrences) counts.set(ymd, (counts.get(ymd) ?? 0) + 1)
+  const day = occurrences.filter((o) => o.ymd === key)
+  const week = occurrences.filter((o) => o.ymd > key && o.ymd <= toYmd(end))
+  const hour = today.getHours()
+  const part =
+    hour < 5 || hour >= 22
+      ? 'night'
+      : hour < 12
+        ? 'morning'
+        : hour < 17
+          ? 'afternoon'
+          : 'evening'
   const remaining = items.filter((item) => !item.purchased)
-
-  function agendaRow(o: EventOccurrence, showDate = false) {
-    const isNext = next?.event.id === o.event.id && next.ymd === o.ymd
-    const clock = formatClockTime(o.event.eventTime) ?? 'All day'
-    const countdown =
-      isNext &&
-      o.event.eventTime &&
-      formatNextWhen(o.date, o.event.eventTime, today).countdown
+  const photo = space.prefs.wallpaper
+  const artwork = photo.startsWith('data:image/jpeg;')
+    ? photo
+    : photo === 'mist'
+      ? '/moonrise.webp'
+      : '/coast.webp'
+  function entry(o: EventOccurrence, withDay = false) {
     return (
       <button
-        key={o.event.id + o.ymd}
-        className="data-row agenda-row"
-        data-kind={ownerTone(o.event, space)}
+        key={o.ymd + o.event.id}
+        className="writing-line plan-line"
         onClick={() => openCalendar(o.date)}
       >
-        <span className="row-date">
-          {showDate ? formatShortDayLabel(o.date) : clock}
-        </span>
-        <span className="agenda-details">
-          <b>{o.event.title}</b>
-          {space.partners.length > 0 && (
-            <small>{attendee(o.event, space)}</small>
-          )}
-          {showDate ? (
-            <small>{clock}</small>
-          ) : (
-            o.event.notes && <small>{o.event.notes}</small>
-          )}
-        </span>
-        {isNext && <span className="next-label">{countdown || 'Next up'}</span>}
-        <Icon name="next" size={15} />
+        <small>
+          {withDay
+            ? o.date.toLocaleDateString(undefined, { weekday: 'short' })
+            : (formatClockTime(o.event.eventTime) ?? 'All day')}
+        </small>
+        <span>{o.event.title}</span>
+        {withDay ? (
+          <small>{formatClockTime(o.event.eventTime) ?? 'All day'}</small>
+        ) : (
+          space.partners.length > 0 && <small>{attendee(o.event, space)}</small>
+        )}
       </button>
     )
   }
-
   return (
-    <>
-      <SharedHero
-        today={today}
-        events={events}
-        openCalendar={openCalendar}
-        ready={calendarReady}
-      />
+    <div className="overview">
+      <OverviewSetup />
       {planning && (
         <EveningPlanner
           today={today}
@@ -153,214 +139,206 @@ export function HomeView({
           onAddEvent={onAddEvent}
         />
       )}
-      <div className="glance">
-        <button onClick={() => setPlanning(true)} disabled={!calendarReady}>
-          <Icon name="moon" size={18} />
-          <span>Free evenings</span>
-        </button>
-        <button onClick={openShopping}>
-          <Icon name="shopping" size={18} />
-          <span>{inStore ? 'Resume shop' : 'Shopping'}</span>
-          <b>{shoppingReady ? remaining.length : '–'}</b>
-        </button>
-        <button
-          onClick={() =>
-            document.getElementById('home-board')?.scrollIntoView({
-              block: 'start',
-              behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
-                .matches
-                ? 'instant'
-                : 'smooth',
+      <div
+        className="date-entry"
+        data-wallpaper={
+          photo ? (photo === 'dusk' ? 'dusk' : 'photo') : undefined
+        }
+        style={
+          photo
+            ? {
+                backgroundImage:
+                  'linear-gradient(90deg,#181411bc,#1f130f38),url(' +
+                  artwork +
+                  ')',
+              }
+            : undefined
+        }
+      >
+        <p>
+          {today.toLocaleDateString(undefined, { weekday: 'long' })} {part}
+        </p>
+        <h1>
+          {today.toLocaleDateString(undefined, {
+            month: 'long',
+            day: 'numeric',
+            year: 'numeric',
+          })}
+        </h1>
+      </div>
+      <WeekStrip
+        date={today}
+        counts={counts}
+        onSelect={(date) => openCalendar(date)}
+      />
+      <section>
+        <Chapter
+          title="Today"
+          meta={
+            !calendarReady
+              ? ''
+              : day.length
+                ? day.length + (day.length === 1 ? ' event' : ' events')
+                : 'No events yet'
+          }
+          open={() => openCalendar(today)}
+          arrow={day.length > 0}
+        />
+        {!calendarReady ? (
+          <p className="writing-line">
+            {agendaFailed
+              ? 'Agenda unavailable. Pull down to retry.'
+              : 'Loading events…'}
+          </p>
+        ) : (
+          <>
+            {day.slice(0, 4).map((o) => entry(o))}
+            {!day.length ? (
+              <button className="writing-line" onClick={() => create('event')}>
+                Write a plan for today
+              </button>
+            ) : (
+              <button
+                className="ink-link"
+                onClick={() =>
+                  day.length > 4 ? openCalendar(today) : create('event')
+                }
+              >
+                {day.length > 4 ? 'See all events' : 'Add an event'}
+              </button>
+            )}
+          </>
+        )}
+      </section>
+      <section>
+        <Chapter
+          title="This week"
+          meta={
+            first.toLocaleDateString(undefined, {
+              day: 'numeric',
+              month: 'long',
+            }) +
+            ' – ' +
+            end.toLocaleDateString(undefined, {
+              day: 'numeric',
+              month: first.getMonth() !== end.getMonth() ? 'short' : undefined,
             })
           }
-        >
-          <Icon name="bell" size={18} />
-          <span>Reminders</span>
-          <b>
-            {space.ready
-              ? space.entries.filter((row) => row.due_at && !row.done).length
-              : '–'}
-          </b>
-        </button>
-      </div>
-      <div className="home-columns">
-        <div className="home-stack">
-          <section className="panel home-card day-plan">
-            <WeekStrip
-              date={today}
-              selected={selected}
-              markedDays={new Set(occurrences.map((o) => o.ymd))}
-              onSelect={(day) => {
-                setPicked(day)
-                setExpanded(false)
-              }}
-            />
-            <div className="panel-heading">
-              <h2>{isToday ? 'Today' : formatShortDayLabel(selected)}</h2>
-              <button
-                className="secondary quick-event"
-                disabled={!calendarReady}
-                onClick={() => setAdding(true)}
-              >
-                <Icon name="plus" size={16} />
-                Add event
-              </button>
+          open={() => openCalendar(today, 'Week')}
+          arrow={week.length > 0}
+        />
+        {week.slice(0, 3).map((o) => entry(o, true))}
+        {calendarReady && !week.length && (
+          <button
+            className="writing-line"
+            onClick={() => openCalendar(today, 'Week')}
+          >
+            Plan the week
+          </button>
+        )}
+        {calendarReady && (
+          <button className="ink-link" onClick={() => setPlanning(true)}>
+            Find free evenings
+          </button>
+        )}
+      </section>
+      {celebrations.length > 0 && (
+        <section>
+          <h2>Celebrations</h2>
+          {celebrations.map(({ occurrence, daysUntil, yearsSince }) => (
+            <button
+              key={occurrence.event.id + occurrence.ymd}
+              className="writing-line"
+              onClick={() => openCalendar(occurrence.date)}
+            >
+              <span>{occurrence.event.title}</span>
+              <small>
+                {anniversaryCountdownLabel(daysUntil)}
+                {yearsSince > 0
+                  ? ' · ' + yearsSince + (yearsSince === 1 ? ' year' : ' years')
+                  : ''}
+              </small>
+            </button>
+          ))}
+        </section>
+      )}
+      {space.prefs.showShopping && (
+        <section>
+          <Chapter
+            title={inStore ? 'Resume shop' : 'Shopping'}
+            meta={
+              shoppingReady
+                ? items.length
+                  ? items.length -
+                    remaining.length +
+                    ' of ' +
+                    items.length +
+                    ' bought'
+                  : 'Blank'
+                : ''
+            }
+            open={openShopping}
+            arrow={items.length > 0}
+          />
+          {shoppingReady && items.length > 0 && (
+            <div className="measure">
+              <span
+                style={{
+                  width:
+                    (100 * (items.length - remaining.length)) / items.length +
+                    '%',
+                }}
+              />
             </div>
-            <div ref={dayContent} aria-live="polite">
-              {!calendarReady ? (
-                <p className="empty-line">
-                  {agendaFailed
-                    ? 'Your agenda is unavailable. Refresh to try again.'
-                    : 'Loading events…'}
-                </p>
-              ) : !selectedEvents.length ? (
-                <p className="empty-line">
-                  {isToday
-                    ? 'Your calendar is clear today.'
-                    : 'No events scheduled.'}
-                </p>
-              ) : (
-                <>{visibleEvents.map((o) => agendaRow(o))}</>
-              )}
-            </div>
-            <div className="agenda-actions">
-              {selectedEvents.length > 3 && (
-                <button
-                  className="text-action card-action"
-                  aria-expanded={expanded}
-                  onClick={() => setExpanded(!expanded)}
-                >
-                  {expanded
-                    ? 'Show less'
-                    : 'Show all ' + selectedEvents.length + ' events'}
-                </button>
-              )}
-              <button
-                className="text-action card-action"
-                onClick={() => openCalendar(selected)}
-              >
-                Open calendar
-                <Icon name="arrow" size={16} />
-              </button>
-            </div>
-          </section>
-          {upcoming.length > 0 && (
-            <section className="panel home-card upcoming">
-              <h2>Coming up</h2>
-              {upcoming.map((o) => agendaRow(o, true))}
-            </section>
           )}
-          {celebrations.length > 0 && (
-            <section className="panel home-card celebrations">
-              <div className="panel-heading">
-                <h2>Celebrations</h2>
-              </div>
-              {celebrations.map(({ occurrence, daysUntil, yearsSince }) => (
-                <button
-                  className="data-row"
-                  key={occurrence.event.id + occurrence.ymd}
-                  onClick={() => openCalendar(occurrence.date)}
-                >
-                  <span className="row-date">
-                    {formatShortDayLabel(occurrence.date)}
-                  </span>
-                  <span>
-                    <b>{occurrence.event.title}</b>
-                    <small>
-                      {anniversaryCountdownLabel(daysUntil)}
-                      {yearsSince > 0 &&
-                        ` · ${yearsSince} ${yearsSince === 1 ? 'year' : 'years'}`}
-                    </small>
-                  </span>
-                  <Icon name="next" size={16} />
-                </button>
-              ))}
-            </section>
-          )}
-        </div>
-        <div className="home-stack">
-          <div id="home-board">
-            <EntryBoard now={today} create={create} />
-          </div>
-          {space.prefs.showShopping && (
-            <section className="panel home-card shopping-preview">
-              <div className="panel-heading">
-                <h2>Shopping list</h2>
-                {shoppingReady && (
-                  <span className="count">{remaining.length}</span>
+          {remaining.slice(0, 3).map((item) => (
+            <div key={item.id} className="writing-line" data-shop-row="">
+              <button
+                className="check-item"
+                aria-label={'Mark ' + item.name + ' as bought'}
+                onClick={() =>
+                  onShoppingChange(
+                    items.map((row) =>
+                      row.id === item.id ? { ...row, purchased: true } : row,
+                    ),
+                  )
+                }
+              >
+                <span />
+              </button>
+              <button className="list-ink" onClick={() => setEditingItem(item)}>
+                {item.name}
+                {item.quantity && item.quantity !== '1' && (
+                  <small>{item.quantity}</small>
                 )}
-                <button
-                  className="round-button"
-                  aria-label="Open shopping list"
-                  onClick={openShopping}
-                >
-                  <Icon name="arrow" size={17} />
+              </button>
+            </div>
+          ))}
+          {shoppingReady &&
+            (!remaining.length ? (
+              <button
+                className="writing-line"
+                onClick={() => create('shopping')}
+              >
+                Add to the list
+              </button>
+            ) : (
+              remaining.length > 3 && (
+                <button className="ink-link" onClick={openShopping}>
+                  {remaining.length - 3} more on the list
                 </button>
-              </div>
-              {!shoppingReady ? (
-                <p className="empty-line">Loading your list…</p>
-              ) : (
-                <>
-                  {inStore && (
-                    <button
-                      className="secondary resume-shop"
-                      onClick={openShopping}
-                    >
-                      <Icon name="cart" size={18} />
-                      Resume shop
-                      <Icon name="arrow" size={16} />
-                    </button>
-                  )}
-                  <ShoppingComposer items={items} onChange={onShoppingChange} />
-                  {!remaining.length ? (
-                    <p className="empty-line">Your shopping list is clear.</p>
-                  ) : (
-                    remaining.slice(0, 5).map((i) => (
-                      <div data-shop-row="" key={i.id} className="data-row">
-                        <button
-                          className="check-item"
-                          aria-label={`Mark ${i.name} as bought`}
-                          onClick={() =>
-                            onShoppingChange(
-                              items.map((item) =>
-                                item.id === i.id
-                                  ? { ...item, purchased: true }
-                                  : item,
-                              ),
-                            )
-                          }
-                        >
-                          <span />
-                        </button>
-                        <button
-                          className="shop-item"
-                          onClick={() => setEditingItem(i)}
-                        >
-                          <b>{i.name}</b>
-                          {i.quantity && i.quantity !== '1' && (
-                            <small>{i.quantity}</small>
-                          )}
-                          <Icon name="next" size={15} />
-                        </button>
-                      </div>
-                    ))
-                  )}
-                  {remaining.length > 5 && !inStore && (
-                    <button
-                      className="text-action card-action"
-                      onClick={openShopping}
-                    >
-                      View all {remaining.length} items{' '}
-                      <Icon name="arrow" size={15} />
-                    </button>
-                  )}
-                </>
-              )}
-            </section>
-          )}
-          {space.prefs.showActivity && <ActivityFeed today={today} />}
-        </div>
-      </div>
+              )
+            ))}
+        </section>
+      )}
+      <EntryBoard now={today} create={create} />
+      {space.prefs.showActivity && <ActivityFeed today={today} />}
+      <Link className="chapter" to="/app/settings">
+        Settings
+        <small>
+          {space.partners.length ? 'Manage your space' : 'Invite a partner'}
+        </small>
+      </Link>
       {editingItem && (
         <ShoppingEditSheet
           item={editingItem}
@@ -379,13 +357,6 @@ export function HomeView({
           }}
         />
       )}
-      {adding && (
-        <EventSheet
-          date={toYmd(selected)}
-          onClose={() => setAdding(false)}
-          onSave={onAddEvent}
-        />
-      )}
-    </>
+    </div>
   )
 }

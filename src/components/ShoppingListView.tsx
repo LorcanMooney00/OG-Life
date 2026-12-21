@@ -29,6 +29,8 @@ import { ShoppingEditSheet } from './shopping/ShoppingEditSheet'
 import { Icon, Sheet, SheetClose } from './Design'
 
 type Props = {
+  focusItem?: string | null
+  onCloseIndexed: () => void
   items: ShoppingItem[]
   beforeTrip: Set<string> | null
   onTripChange: (previous: Set<string> | null) => void
@@ -36,6 +38,8 @@ type Props = {
 }
 
 export function ShoppingListView({
+  focusItem,
+  onCloseIndexed,
   items,
   onChange,
   beforeTrip,
@@ -49,6 +53,12 @@ export function ShoppingListView({
   const [reordering, setReordering] = useState(false)
   const remaining = items.length - purchased
   const [editing, setEditing] = useState<ShoppingItem | null>(null)
+  const indexed = items.find((item) => item.id === focusItem)
+  const activeEdit = editing ?? indexed
+  function closeEditor() {
+    setEditing(null)
+    if (indexed) onCloseIndexed()
+  }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -81,7 +91,7 @@ export function ShoppingListView({
         i.id === id ? { ...i, name: next.name, quantity: next.quantity } : i,
       ),
     )
-    setEditing(null)
+    closeEditor()
   }
 
   const clearPurchased = () => {
@@ -158,15 +168,30 @@ export function ShoppingListView({
     setShowCompleted(false)
   }
 
+  const editor = activeEdit && (
+    <ShoppingEditSheet
+      key={activeEdit.id}
+      item={activeEdit}
+      onClose={() => closeEditor()}
+      onSave={(next) => saveEdit(activeEdit.id, next)}
+      onDelete={() => {
+        remove(activeEdit.id)
+        closeEditor()
+      }}
+    />
+  )
   if (beforeTrip)
     return (
-      <ShopMode
-        items={items}
-        previous={beforeTrip}
-        onChange={onChange}
-        onToggle={toggle}
-        onExit={() => switchMode(false)}
-      />
+      <>
+        <ShopMode
+          items={items}
+          previous={beforeTrip}
+          onChange={onChange}
+          onToggle={toggle}
+          onExit={() => switchMode(false)}
+        />
+        {editor}
+      </>
     )
 
   return (
@@ -385,18 +410,7 @@ export function ShoppingListView({
           </div>
         </Sheet>
       )}
-      {editing && (
-        <ShoppingEditSheet
-          key={editing.id}
-          item={editing}
-          onClose={() => setEditing(null)}
-          onSave={(next) => saveEdit(editing.id, next)}
-          onDelete={() => {
-            remove(editing.id)
-            setEditing(null)
-          }}
-        />
-      )}
+      {editor}
     </div>
   )
 }

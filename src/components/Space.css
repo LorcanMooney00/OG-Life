@@ -37,20 +37,6 @@
   background: var(--pine);
   color: var(--surface);
 }
-.dock .universal-add {
-  height: 40px;
-  width: 40px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  border-radius: 50%;
-  box-shadow:
-    inset 0 1px 1px #fff4,
-    0 3px 8px #081e2319;
-  padding: 0;
-  margin-left: 4px;
-}
 .app-bar .avatar,
 .portrait {
   overflow: hidden;
@@ -70,8 +56,6 @@
 .pair,
 .hero-people,
 .people-link,
-.hero-main,
-.hero-next-label,
 .entry-row,
 .activity-row,
 .partner-row,
@@ -110,7 +94,6 @@
   background: #f2d5be;
   color: #673925;
 }
-.hero-next-label svg:last-child,
 .invite-banner svg:last-child,
 .add-options button > svg,
 .partner-row .text-action,
@@ -365,26 +348,11 @@
   outline-offset: 2px;
 }
 @media (hover: hover) {
-  .app-frame :is(.primary, .small-primary):hover,
-  .dock .universal-add:hover {
+  .app-frame :is(.primary, .small-primary):hover {
     filter: brightness(0.92);
   }
 }
 @media (max-width: 680px) {
-  .app-bar .dock {
-    width: min(382px, calc(100% - 24px));
-    align-items: center;
-    gap: 2px;
-  }
-  .dock a:not(.universal-add) {
-    min-width: 0;
-    padding: 7px 4px;
-  }
-  .dock .universal-add {
-    height: 47px;
-    width: 47px;
-    margin: 0 1px 0 3px;
-  }
   .home-columns {
     grid-template-columns: minmax(0, 1fr);
     margin-top: 12px;
@@ -392,12 +360,6 @@
   }
   .home-columns .shopping-preview {
     grid-row: auto;
-  }
-  .day-plan {
-    grid-row: 1;
-  }
-  #home-board {
-    grid-row: 2;
   }
   .day-plan .week-strip {
     margin-bottom: 14px;
@@ -416,8 +378,5 @@
   .wallpapers .photo-choice,
   .wallpapers button {
     font-size: 12px;
-  }
-  .dock a:not(.universal-add) {
-    font-size: 10px;
   }
 }

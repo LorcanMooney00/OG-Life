@@ -32,8 +32,8 @@ export default defineConfig(({ mode }) => {
           description:
             'A shared calendar, shopping list, notes and reminders for two.',
           ...(manifestId ? { id: manifestId } : {}),
-          theme_color: '#f5f6f5',
-          background_color: '#f5f6f5',
+          theme_color: '#f3eddf',
+          background_color: '#f3eddf',
           display: 'standalone',
           display_override: ['standalone', 'browser'],
           orientation: 'portrait-primary',

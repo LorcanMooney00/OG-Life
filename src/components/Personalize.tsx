@@ -136,12 +136,19 @@ export function Customize() {
         </div>
       </div>
       <div>
-        <h3>Home wallpaper</h3>
+        <h3>Page artwork</h3>
         <div className="wallpapers">
           <button
             aria-pressed={!prefs.wallpaper}
-            className="moonrise"
+            className="paper-choice"
             onClick={() => customize({ wallpaper: '' })}
+          >
+            Paper
+          </button>
+          <button
+            aria-pressed={prefs.wallpaper === 'mist'}
+            className="moonrise"
+            onClick={() => customize({ wallpaper: 'mist' })}
           >
             Mist
           </button>
@@ -209,7 +216,7 @@ export function Customize() {
         />
       </label>
       <p className="series-note">
-        Home settings and wallpaper stay on this device.
+        Artwork, preferences and your calendar bookmark stay on this device.
       </p>
       {error && <p role="alert">{error}</p>}
     </div>
@@ -380,7 +387,7 @@ export function Setup({
   if (initial !== 0) {
     const title =
       initial === 2
-        ? 'Personalise Home'
+        ? 'Personalise Overview'
         : partners.length
           ? 'Your people'
           : 'Invite your partner'
@@ -434,7 +441,7 @@ export function Setup({
           onClick={() => (step === 2 ? close() : setStep(step + 1))}
         >
           {step === 2
-            ? 'Go to Home'
+            ? 'Open Overview'
             : step === 1 && !partners.length
               ? 'Continue for now'
               : 'Continue'}

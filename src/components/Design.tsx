@@ -9,6 +9,8 @@ import {
 import { toYmd } from '../lib/date'
 
 const paths = {
+  shelf: 'M3 4h4v16H3z M9 3h4v17H9z M15 5l3-1 4 15-3 1z M2 22h21',
+  ribbon: 'M5 3Q13 3.5 19 3L19 21 12 16 5 21Z M8 6h8',
   bell: 'M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7m5 10a2 2 0 0 0 4 0',
   note: 'M4 3h16v12l-6 6H4z M14 21v-6h6M8 8h8m-8 4h5',
   sliders:
@@ -66,60 +68,54 @@ export function Icon({
   )
 }
 
-export function Brand() {
-  return (
-    <span className="brand">
-      <img src="/favicon.svg" width="34" height="34" alt="" />
-      OG Life
-    </span>
-  )
-}
-
 export function WeekStrip({
   date,
-  selected = date,
-  markedDays,
+  counts,
   onSelect,
 }: {
   date: Date
-  selected?: Date
-  markedDays?: Set<string>
-  onSelect?: (day: Date) => void
+  counts: Map<string, number>
+  onSelect: (day: Date) => void
 }) {
   const start = new Date(date)
   start.setDate(date.getDate() - ((date.getDay() + 6) % 7))
+  const today = toYmd(new Date())
   return (
-    <div className="week-strip">
-      {Array.from({ length: 7 }, (_, index) => {
+    <div className="page-strip">
+      {Array.from({ length: 7 }, (_, i) => {
         const day = new Date(start)
-        day.setDate(start.getDate() + index)
-        const current = day.toDateString() === date.toDateString()
-        const content = (
-          <>
-            <small>
-              {day.toLocaleDateString(undefined, { weekday: 'short' })}
-            </small>
-            <b>{day.getDate()}</b>
-          </>
-        )
-        return onSelect ? (
+        day.setDate(start.getDate() + i)
+        const key = toYmd(day)
+        const n = counts.get(key) ?? 0
+        return (
           <button
-            key={index}
-            aria-current={current ? 'date' : undefined}
-            aria-pressed={toYmd(day) === toYmd(selected)}
-            data-marked={markedDays?.has(toYmd(day)) || undefined}
+            key={key}
+            aria-current={key === today ? 'date' : undefined}
+            aria-pressed={key === toYmd(date)}
+            data-past={key < today || undefined}
             aria-label={
-              day.toDateString() +
-              (markedDays?.has(toYmd(day)) ? ', events scheduled' : '')
+              'Open ' +
+              day.toLocaleDateString(undefined, {
+                weekday: 'long',
+                month: 'long',
+                day: 'numeric',
+              }) +
+              ', ' +
+              n +
+              (n === 1 ? ' event' : ' events')
             }
             onClick={() => onSelect(day)}
           >
-            {content}
+            <small>
+              {day.toLocaleDateString(undefined, { weekday: 'narrow' })}
+            </small>
+            <span>{day.getDate()}</span>
+            <span className="ink-marks">
+              {Array.from({ length: Math.min(n, 4) }, (_, j) => (
+                <i key={j} />
+              ))}
+            </span>
           </button>
-        ) : (
-          <span key={index} aria-current={current ? 'date' : undefined}>
-            {content}
-          </span>
         )
       })}
     </div>

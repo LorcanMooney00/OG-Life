@@ -4,7 +4,7 @@ const reduced = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const ease = 'cubic-bezier(.2,.8,.2,1)'
 
-// Keep the actual controls mounted and focused. Only the glass underneath moves.
+// Keep the actual controls mounted and focused. Only the marker underneath moves.
 export function useSlidingPill<T extends HTMLElement>(
   selection: string | boolean,
 ) {
@@ -48,10 +48,16 @@ export function useSlide<T extends HTMLElement>(
     if (!direction || !ref.current || reduced()) return
     const motion = ref.current.animate(
       [
-        { translate: direction * distance + 'px 0', opacity: 0.45 },
-        { translate: '0 0', opacity: 1 },
+        {
+          translate: direction * distance + 'px 0',
+          opacity: 0.38,
+        },
+        {
+          translate: '0 0',
+          opacity: 1,
+        },
       ],
-      { duration: 280, easing: ease },
+      { duration: 240, easing: ease },
     )
     return () => motion.cancel()
   }, [position, distance])
