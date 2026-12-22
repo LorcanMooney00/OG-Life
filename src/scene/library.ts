@@ -1,5 +1,13 @@
 import { bindings } from '../lib/bindings'
-import { cardArt, coverArt, pageArt, spineArt, type Stock } from './art'
+import type { Look } from '../lib/notebooks'
+import {
+  cardArt,
+  coverArt,
+  handFont,
+  pageArt,
+  spineArt,
+  type Stock,
+} from './art'
 import {
   backMesh,
   coverMesh,
@@ -36,6 +44,14 @@ const EDGE = '#e3d3b0'
 
 let library: Library | null = null
 let loading: Promise<Library | null> | null = null
+let look: Look | null = null
+
+/** Binds the books with someone's own names, cloth, handwriting and paper. */
+export function dressLibrary(next: Look) {
+  look = next
+  void document.fonts.load('400 20px ' + handFont(next.hand))
+  readyLibrary()?.dress(next)
+}
 
 function image(src: string) {
   const el = new Image()
@@ -44,7 +60,7 @@ function image(src: string) {
 }
 
 /** Null when this device cannot draw the books. The app works without them. */
-export function prepareLibrary(labels: readonly string[]) {
+export function prepareLibrary() {
   if (library?.renderer.lost) {
     library.renderer.canvas.remove()
     library = null
@@ -63,7 +79,7 @@ export function prepareLibrary(labels: readonly string[]) {
   ])
     .then(([wood, grain]) => {
       library = new Library(
-        labels,
+        look!,
         wood as HTMLImageElement,
         grain as HTMLImageElement,
       )
@@ -90,7 +106,7 @@ class Library {
   private wood: Picture
   private grain: Picture
   private card: Picture
-  private spines: Picture[]
+  private spines: { name: string; art: Picture }[]
   private cover: { key: string; art: Picture } | null = null
   private pages: { key: string; title: Picture; ruled: Picture } | null = null
   private room: Room | null = null
@@ -100,23 +116,29 @@ class Library {
   /** Set when a book is chosen from the shelf, so it is the one that moves. */
   picked = false
   private still = false
-  private labels: readonly string[]
+  private look: Look
 
-  constructor(
-    labels: readonly string[],
-    wood: HTMLImageElement,
-    grain: HTMLImageElement,
-  ) {
-    this.labels = labels
+  constructor(look: Look, wood: HTMLImageElement, grain: HTMLImageElement) {
+    this.look = look
     this.renderer = new Renderer(
       matchMedia('(pointer: coarse), (max-width: 680px)').matches,
     )
     this.wood = this.renderer.picture(wood)
     this.grain = this.renderer.picture(grain)
     this.card = this.renderer.picture(cardArt())
-    this.spines = labels.map((label, i) =>
-      this.renderer.picture(spineArt(i, label)),
-    )
+    this.spines = look.covers.map(({ name }, i) => ({
+      name,
+      art: this.renderer.picture(spineArt(i, name)),
+    }))
+  }
+
+  dress(look: Look) {
+    this.look = look
+    look.covers.forEach(({ name }, i) => {
+      if (this.spines[i].name === name) return
+      this.renderer.drop(this.spines[i].art)
+      this.spines[i] = { name, art: this.renderer.picture(spineArt(i, name)) }
+    })
   }
 
   private mount(host: HTMLElement) {
@@ -340,8 +362,9 @@ class Library {
         back: this.card,
       },
     ]
-    bindings.forEach(({ thick, tall, cloth }, i) => {
+    bindings.forEach(({ thick, tall }, i) => {
       if (i === skip) return
+      const { cloth } = this.look.covers[i]
       const volume = this.shelved(thick * k, tall * k)
       const { position, turnX } = this.standing(i, volume, 1)
       const at = place(
@@ -356,7 +379,7 @@ class Library {
           model: at,
           kind: LEATHER,
           colour: cloth,
-          art: this.spines[i],
+          art: this.spines[i].art,
           grainScale: 1.1,
         },
         ...['cover', 'back'].map((part) => ({
@@ -482,15 +505,20 @@ class Library {
   }
 
   private artwork(index: number, aspect: number, stock: Stock) {
-    const key = [index, aspect.toFixed(2)].join()
+    const { covers, hand, paper: sheet } = this.look
+    const cover = covers[index]
+    const key = [index, aspect.toFixed(2), cover.name, cover.plate].join('\n')
     if (this.cover?.key !== key) {
       if (this.cover) this.renderer.drop(this.cover.art)
       this.cover = {
         key,
-        art: this.renderer.picture(coverArt(index, this.labels[index], aspect)),
+        art: this.renderer.picture(coverArt(index, cover, aspect)),
       }
     }
-    const paper = key + JSON.stringify(stock)
+    // Draw it again if the handwriting had not arrived the first time.
+    const written = document.fonts.check('400 20px ' + handFont(hand))
+    const paper =
+      key + JSON.stringify([stock, cover.owner, hand, sheet, written])
     if (this.pages?.key !== paper) {
       if (this.pages) {
         this.renderer.drop(this.pages.title)
@@ -498,10 +526,8 @@ class Library {
       }
       this.pages = {
         key: paper,
-        title: this.renderer.picture(
-          pageArt(aspect, stock, this.labels[index]),
-        ),
-        ruled: this.renderer.picture(pageArt(aspect, stock, null)),
+        title: this.renderer.picture(pageArt(aspect, stock, this.look, cover)),
+        ruled: this.renderer.picture(pageArt(aspect, stock, this.look, null)),
       }
     }
     return { cover: this.cover.art, ...this.pages }
@@ -541,7 +567,8 @@ class Library {
       0,
     ]
     const art = this.artwork(index, width / height, stock)
-    const { cloth, thick, tall } = bindings[index]
+    const { thick, tall } = bindings[index]
+    const { cloth } = this.look.covers[index]
     const phone = width > vw * 0.9
 
     const start = launch ? 420 : 0
@@ -629,7 +656,7 @@ class Library {
           model,
           kind: LEATHER,
           colour: cloth,
-          art: this.spines[index],
+          art: this.spines[index].art,
           grainScale: 1.1,
         },
         {

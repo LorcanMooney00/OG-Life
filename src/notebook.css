@@ -1372,3 +1372,38 @@ h2 {
     justify-content: flex-end;
   }
 }
+
+/* Handwriting and paper apply everywhere, or to one sample. */
+[data-hand='everyday'] {
+  --writing: Kalam, 'Segoe Print', cursive;
+}
+[data-hand='printed'] {
+  --writing: 'Patrick Hand', Kalam, cursive;
+}
+[data-hand='flowing'] {
+  --writing: Caveat, Kalam, cursive;
+}
+[data-hand='typed'] {
+  --writing: var(--serif);
+}
+:root,
+[data-paper='plain'] {
+  --paper-marks: none;
+}
+[data-paper='dotted'] {
+  --paper-marks: radial-gradient(
+      circle at center,
+      color-mix(in srgb, var(--ink) 15%, transparent) 1px,
+      transparent 1.4px
+    )
+    0 0 / 22px 22px;
+}
+[data-paper='squared'] {
+  --mark: color-mix(in srgb, var(--ink) 7%, transparent);
+  --paper-marks:
+    linear-gradient(var(--mark) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(90deg, var(--mark) 1px, transparent 1px) 0 0 / 22px 22px;
+}
+.app-frame .workspace {
+  background: var(--paper-marks);
+}

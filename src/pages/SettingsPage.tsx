@@ -13,6 +13,7 @@ import { signOut, updateUsername, useAuth } from '../lib/auth'
 import { outboxFor } from '../lib/sync'
 import { Sheet, SheetClose } from '../components/Design'
 import { ProfilePhoto, Partners, Customize } from '../components/Personalize'
+import { NotebookStudio } from '../components/NotebookStudio'
 import { NotificationSettings } from '../components/NotificationSettings'
 
 function FullScreenSetting() {
@@ -215,6 +216,10 @@ export default function SettingsPage() {
             <section className="panel settings-card">
               <h2>Your partner</h2>
               <Partners />
+            </section>
+            <section className="panel settings-card studio-card">
+              <h2>Your notebooks</h2>
+              <NotebookStudio />
             </section>
             <section className="panel settings-card">
               <h2>Personalise Overview</h2>

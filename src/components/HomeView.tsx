@@ -321,7 +321,11 @@ export function HomeView({
       <Link className="chapter" to="/app/settings">
         Settings
         <small>
-          {space.partners.length ? 'Manage your space' : 'Invite a partner'}
+          {!space.partners.length
+            ? 'Invite a partner'
+            : space.prefs.books || space.prefs.hand || space.prefs.paper
+              ? 'Manage your space'
+              : 'Make it yours'}
         </small>
         <Icon name="next" size={16} />
       </Link>

@@ -21,6 +21,7 @@ import {
   type Invitation,
   type Preferences,
 } from '../lib/space'
+import { lookOf } from '../lib/notebooks'
 import '../components/Space.css'
 
 type Data = {
@@ -210,6 +211,16 @@ export function SpaceProvider({
       delete document.documentElement.dataset.accent
     }
   }, [prefs.accent])
+  const { hand, paper } = lookOf(prefs, me, data.partners)
+  useEffect(() => {
+    const page = document.documentElement.dataset
+    page.hand = hand
+    page.paper = paper
+    return () => {
+      delete page.hand
+      delete page.paper
+    }
+  }, [hand, paper])
   function local(entries: Entry[]) {
     localStorage.setItem(offlineKey, JSON.stringify(entries))
     setData((prev) => ({ ...prev, entries }))

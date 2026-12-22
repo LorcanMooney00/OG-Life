@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { CalendarEvent } from '../types'
+import type { BookId, Cover, Hand, Paper } from './notebooks'
 
 export type Person = { id: string; name: string; avatar?: string | null }
 export type Entry = {
@@ -29,6 +30,9 @@ export type Preferences = {
   checkedEvents?: Record<string, boolean>
   pinnedNote?: string
   markedDay: string
+  books?: Partial<Record<BookId, Cover>>
+  hand?: Hand
+  paper?: Paper
 }
 export const defaults: Preferences = {
   accent: 'forest',

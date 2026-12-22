@@ -15,21 +15,17 @@ import { mondayOf } from '../lib/calendarGrid'
 import { collectOccurrencesInRange } from '../lib/calendarOccurrences'
 import type { CalendarEvent, ShoppingItem } from '../types'
 import { animateBooks } from '../lib/bookAnimation'
-import { bindings } from '../lib/bindings'
-import { prepareLibrary, readyLibrary, type ShelfSpots } from '../scene/library'
+import { books, lookOf, type BookId } from '../lib/notebooks'
+import {
+  dressLibrary,
+  prepareLibrary,
+  readyLibrary,
+  type ShelfSpots,
+} from '../scene/library'
 import { FullscreenShortcut } from './FullscreenShortcut'
 import './Bookshelf.css'
 
-const books = [
-  { id: 'home', label: 'Overview', url: '/app' },
-  { id: 'calendar', label: 'Calendar', url: '/app?screen=calendar' },
-  { id: 'shopping', label: 'Shopping', url: '/app?screen=shopping' },
-  { id: 'notes', label: 'Notes', url: '/app?screen=notes' },
-  { id: 'personal', label: 'Personal', url: '/app?screen=personal' },
-  { id: 'settings', label: 'Settings', url: '/app/settings' },
-] as const
-const labels = books.map((book) => book.label)
-type Section = (typeof books)[number]['id']
+type Section = BookId
 export type Screen = Exclude<Section, 'settings'>
 type Contents = { events?: CalendarEvent[]; items?: ShoppingItem[] }
 
@@ -42,6 +38,11 @@ function folio(date: Date) {
   )
 }
 
+function useCovers() {
+  const { prefs, me, partners } = useSpace()
+  return lookOf(prefs, me, partners)
+}
+
 function Index({
   events = [],
   items = [],
@@ -49,11 +50,17 @@ function Index({
   choose,
 }: Contents & { back: () => void; choose: (url: string) => void }) {
   const { entries, prefs } = useSpace()
+  const { covers } = useCovers()
   const [query, setQuery] = useState('')
   const today = new Date()
   const q = query.toLocaleLowerCase().trim()
   const matches = [
-    ...books.map((b) => ({ heading: 'Book', title: b.label, url: b.url })),
+    ...books.map((b, i) => ({
+      // A renamed book can still be found by what it is.
+      heading: covers[i].name === b.label ? 'Book' : 'Book · ' + b.label,
+      title: covers[i].name,
+      url: b.url,
+    })),
     ...(prefs.markedDay
       ? [
           {
@@ -118,7 +125,9 @@ export function AppHeader({
   items,
 }: Contents & { screen: Section; onAdd?: () => void; date?: Date }) {
   const { prefs, invites } = useSpace()
+  const { covers } = useCovers()
   const current = books.find((book) => book.id === screen)!
+  const name = covers[books.indexOf(current)].name
   const navigate = useNavigate()
   const shelf = useRef<HTMLDialogElement>(null)
   const scene = useRef<{ leave: () => void; stop: () => void } | null>(null)
@@ -132,8 +141,8 @@ export function AppHeader({
   const marked = prefs.markedDay
   useEffect(() => () => clearTimeout(hold.current), [])
   useEffect(() => {
-    document.title = current.label + ' · OG Life'
-  }, [current.label])
+    document.title = name + ' · OG Life'
+  }, [name])
   function reset() {
     setOpen(false)
     setLifted(-1)
@@ -150,7 +159,7 @@ export function AppHeader({
         scene.current = library.showShelf(host, animateBooks(), setSpots)
     }
     if (readyLibrary()) show()
-    else void prepareLibrary(labels).then(show)
+    else void prepareLibrary().then(show)
     return () => {
       gone = true
       scene.current?.stop()
@@ -246,20 +255,20 @@ export function AppHeader({
           {prefs.title.trim() || 'OG Life'}
         </Link>
         <nav className="book-tabs" aria-label="Books">
-          {books.map((book) => (
+          {books.map((book, i) => (
             <Link
               key={book.id}
               to={book.url}
               aria-current={book.id === screen ? 'page' : undefined}
             >
-              {book.label}
+              {covers[i].name}
             </Link>
           ))}
         </nav>
         {screen === 'home' || screen === 'calendar' || screen === 'personal' ? (
           <span className="folio">{folio(date)}</span>
         ) : (
-          <span className="page-label">{current.label}</span>
+          <span className="page-label">{name}</span>
         )}
         <FullscreenShortcut />
         {onAdd && (
@@ -284,7 +293,7 @@ export function AppHeader({
       </header>
       <button
         className="hold-notch"
-        aria-label={current.label + '. Open bookshelf'}
+        aria-label={name + '. Open bookshelf'}
         aria-haspopup="dialog"
         aria-expanded={open}
         onPointerDown={start}
@@ -303,7 +312,7 @@ export function AppHeader({
           dragging.current = false
         }}
       >
-        {notch(current.label, 'All books')}
+        {notch(name, 'All books')}
       </button>
       <dialog
         className="bookshelf"
@@ -332,13 +341,11 @@ export function AppHeader({
                     <div
                       key={book.id}
                       className="book-slot"
-                      style={
-                        spots?.books[i] ?? { background: bindings[i].cloth }
-                      }
+                      style={spots?.books[i] ?? { background: covers[i].cloth }}
                     >
                       <button
                         aria-current={book.id === screen ? 'page' : undefined}
-                        aria-label={book.label}
+                        aria-label={covers[i].name}
                         data-lifted={i === lifted || undefined}
                         onPointerEnter={() => setLifted(i)}
                         onPointerLeave={() => setLifted(-1)}
@@ -349,7 +356,7 @@ export function AppHeader({
                         onBlur={() => setLifted(-1)}
                         onClick={() => choose(book.url)}
                       >
-                        <span>{book.label}</span>
+                        <span>{covers[i].name}</span>
                       </button>
                       {book.id === 'calendar' && marked && (
                         <button
@@ -388,7 +395,7 @@ export function AppHeader({
               aria-label="Close bookshelf"
               onClick={close}
             >
-              {notch(books[lifted]?.label ?? current.label, 'Close')}
+              {notch(covers[lifted]?.name ?? name, 'Close')}
             </button>
             {browsing && (
               <Index
@@ -417,6 +424,11 @@ export function BookStage({ children }: { children: ReactNode }) {
     0,
     books.findIndex((book) => book.id === section),
   )
+  const look = useCovers()
+  const cover = look.covers[index]
+  const dressed = JSON.stringify(look)
+  // Before the opening below, so the book that opens is the one they made.
+  useLayoutEffect(() => dressLibrary(JSON.parse(dressed)), [dressed])
   const previous = useRef(index)
   const stage = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -426,7 +438,7 @@ export function BookStage({ children }: { children: ReactNode }) {
     if (!root) return
     if (!animateBooks()) {
       // The shelf still needs its artwork, but nothing has to wait for it.
-      const later = window.setTimeout(() => void prepareLibrary(labels), 600)
+      const later = window.setTimeout(() => void prepareLibrary(), 600)
       return () => clearTimeout(later)
     }
     let stop: (() => void) | undefined
@@ -472,19 +484,19 @@ export function BookStage({ children }: { children: ReactNode }) {
     // Show the page rather than wait for artwork on a slow connection.
     const waiting = window.setTimeout(finish, 1500)
     if (readyLibrary()) play()
-    else void prepareLibrary(labels).then(play)
+    else void prepareLibrary().then(play)
     return finish
   }, [index])
   return (
     <div
       ref={stage}
       className="book-stage desk"
-      style={{ '--binding': bindings[index].cloth } as CSSProperties}
+      style={{ '--binding': cover.cloth } as CSSProperties}
     >
       <div className="bound-volume">{children}</div>
       <div className="hold-notch leaving-notch" aria-hidden="true">
         <i />
-        <span>{books[index].label}</span>
+        <span>{cover.name}</span>
         <small>Close</small>
       </div>
     </div>

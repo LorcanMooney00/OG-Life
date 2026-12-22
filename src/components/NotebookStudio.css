@@ -1,0 +1,115 @@
+.studio {
+  margin-top: 18px;
+}
+.studio-books {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.studio-books button {
+  aspect-ratio: 0.78;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 8px 12px 16px;
+  border-radius: 3px 8px 8px 3px;
+  color: #fff8e8;
+  background:
+    linear-gradient(90deg, #0003 9px, #0006 10px 11px, #fff1 13px, #0002 100%),
+    var(--cloth);
+  box-shadow: 0 3px 8px #1a171340;
+}
+.studio-books button[aria-pressed='true'] {
+  outline: 2px solid var(--pine);
+  outline-offset: 3px;
+}
+.studio-books svg {
+  width: 38%;
+  fill: none;
+  stroke: #e9c680;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.studio-books span {
+  max-width: 100%;
+  font: 550 var(--text-small)/20px var(--serif);
+}
+.studio h3 {
+  font: 600 var(--text-small)/22px var(--print);
+  margin-bottom: 12px;
+}
+.studio .swatches {
+  display: grid;
+  grid-template-columns: repeat(5, 44px);
+  gap: 12px 16px;
+}
+.studio .swatches button {
+  width: 44px;
+  height: 44px;
+  box-shadow: inset 0 0 0 1px #fff3;
+}
+.studio .swatches + .text-action {
+  margin-top: 8px;
+}
+.studio-hands,
+.studio-papers {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.studio-papers {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.studio-hands button,
+.studio-papers button {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 12px 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 5px 9px 5px 8px;
+  background: var(--leaf);
+  color: var(--muted);
+  font: 500 var(--text-small)/20px var(--print);
+}
+.studio-hands b {
+  color: var(--ink);
+  font: 400 var(--text-entry)/28px var(--writing);
+}
+.studio-hands button[aria-pressed='true'],
+.studio-papers button[aria-pressed='true'] {
+  border-color: var(--pine);
+  box-shadow: inset 0 0 0 1px var(--pine);
+  color: var(--pine);
+  font-weight: 600;
+}
+.studio-papers button {
+  padding: 6px 6px 8px;
+}
+.studio-papers i {
+  width: 100%;
+  height: 58px;
+  border-radius: 3px;
+  background: var(--paper-marks) var(--leaf);
+}
+@media (min-width: 681px) {
+  .settings-grid > .studio-card {
+    grid-column: 1 / -1;
+  }
+  .studio-books {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .settings-card .studio .swatches {
+    grid-template-columns: repeat(10, 44px);
+  }
+  .settings-card .studio-hands {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .sheet .studio-books {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

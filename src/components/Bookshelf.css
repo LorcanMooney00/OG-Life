@@ -89,6 +89,15 @@
   background: currentColor;
   margin-bottom: 5px;
 }
+/* Tall enough that a clipped name keeps the tails of its letters. */
+.hold-notch span {
+  line-height: 24px;
+  margin-block: -2px;
+  max-width: 126px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .hold-notch small {
   font: 600 var(--text-caption)/16px var(--print);
   letter-spacing: 0;
@@ -305,6 +314,7 @@
   .running-head .book-tabs {
     display: flex;
     flex: 1;
+    min-width: 0;
     justify-content: center;
     gap: 12px;
     font: 500 var(--text-small)/20px var(--print);

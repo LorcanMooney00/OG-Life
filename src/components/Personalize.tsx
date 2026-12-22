@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useSpace, type Person } from '../lib/space'
 import { supabase } from '../lib/supabaseClient'
 import { Icon, Sheet, SheetClose } from './Design'
+import { NotebookStudio } from './NotebookStudio'
 
 export function Portrait({ person }: { person: Person }) {
   return (
@@ -429,7 +430,7 @@ export function Setup({
           [
             'Welcome, ' + me.name,
             partners.length ? 'Your people' : 'Invite your partner',
-            'Make it yours',
+            'Make these notebooks yours',
           ][step]
         }
       </h2>
@@ -444,7 +445,7 @@ export function Setup({
       ) : step === 1 ? (
         <Partners />
       ) : (
-        <Customize />
+        <NotebookStudio />
       )}
       <div className="setup-buttons">
         {step > 0 && (

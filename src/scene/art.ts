@@ -1,6 +1,8 @@
 import { bindings } from '../lib/bindings'
+import { hands, type Look } from '../lib/notebooks'
 
 type Pen = CanvasRenderingContext2D
+type Cover = Look['covers'][number]
 
 const LEATHER = 'rgb(128,0,0)'
 // Red is the height of the leather, green is gold foil. Foil sits pressed in.
@@ -26,6 +28,10 @@ function emblem(c: Pen, index: number, x: number, y: number, size: number) {
   c.restore()
 }
 
+/** Foil is drawn by colour, so an emoji in a name would come out wrong. */
+const lettering = (text: string) =>
+  text.replace(/\p{Extended_Pictographic}|\u200d|\ufe0f/gu, '').trim()
+
 /** Titles shrink to fit instead of running off the leather. */
 function fit(c: Pen, text: string, weight: number, size: number, room: number) {
   const family = 'Literata, Georgia, serif'
@@ -34,7 +40,8 @@ function fit(c: Pen, text: string, weight: number, size: number, room: number) {
   if (width > room) c.font = `${weight} ${(size * room) / width}px ${family}`
 }
 
-export function coverArt(index: number, label: string, aspect: number) {
+export function coverArt(index: number, cover: Cover, aspect: number) {
+  const label = lettering(cover.name) || 'Notebook'
   const h = 1100
   const w = Math.min(1700, h * aspect)
   const c = canvas(w, h, LEATHER)
@@ -129,13 +136,14 @@ export function coverArt(index: number, label: string, aspect: number) {
   c.rotate(Math.PI / 4)
   c.fillRect(-m * 0.008, -m * 0.008, m * 0.016, m * 0.016)
   c.restore()
-  c.font = `600 ${m * 0.034}px "Source Sans 3", sans-serif`
-  c.letterSpacing = m * 0.012 + 'px'
-  c.fillText('OG LIFE', cx + m * 0.006, h - edge - m * 0.075)
+  const plate = lettering(cover.plate) || 'OG Life'
+  fit(c, plate, 500, m * 0.075, (right - left) * 0.7)
+  c.fillText(plate, cx, h - edge - m * 0.09)
   return c.canvas
 }
 
-export function spineArt(index: number, label: string) {
+export function spineArt(index: number, name: string) {
+  const label = lettering(name) || 'Notebook'
   const { thick, tall } = bindings[index]
   const h = 1024
   const w = (thick / tall) * h
@@ -174,14 +182,43 @@ export function spineArt(index: number, label: string) {
 
 export type Stock = { leaf: string; ink: string; rule: string; margin: string }
 
-/** `title` is null for a ruled sheet. */
-export function pageArt(aspect: number, stock: Stock, title: string | null) {
+export function handFont(hand: Look['hand']) {
+  return `"${hands[hand].font}"`
+}
+
+function inked(c: Pen, text: string, size: number, family: string, y: number) {
+  const { width } = c.canvas
+  c.font = `400 ${size}px ${family}, Kalam, cursive`
+  const room = (width * 0.72) / c.measureText(text).width
+  if (room < 1) c.font = `400 ${size * room}px ${family}, Kalam, cursive`
+  c.fillText(text, width / 2, y)
+}
+
+/** The first page carries the title and who it belongs to. The rest are blank
+ * sheets, drawn when `cover` is null. */
+export function pageArt(
+  aspect: number,
+  stock: Stock,
+  { hand, paper }: Pick<Look, 'hand' | 'paper'>,
+  cover: Cover | null,
+) {
   const h = 1200
   const w = Math.min(1700, h * aspect)
   const c = canvas(w, h, stock.leaf)
   const m = Math.min(w, h)
-  if (title === null) {
+  if (!cover) {
     c.fillStyle = stock.rule
+    if (paper !== 'plain') {
+      const step = h / 34
+      if (paper === 'squared') c.globalAlpha = 0.4
+      for (let y = step; y < h; y += step) {
+        if (paper === 'squared') c.fillRect(0, y, w, 1.6)
+        else for (let x = step; x < w; x += step) c.fillRect(x - 2, y - 2, 4, 4)
+      }
+      if (paper === 'squared')
+        for (let x = step; x < w; x += step) c.fillRect(x, 0, 1.6, h)
+      return c.canvas
+    }
     for (let y = h * 0.1; y < h * 0.96; y += h * 0.04)
       c.fillRect(w * 0.04, y, w * 0.92, 1.6)
     c.globalAlpha = 0.45
@@ -191,10 +228,15 @@ export function pageArt(aspect: number, stock: Stock, title: string | null) {
   }
   c.fillStyle = c.strokeStyle = stock.ink
   c.textAlign = 'center'
-  c.font = `400 ${m * 0.125}px Kalam, cursive`
-  c.fillText(title, w / 2, h * 0.47, w * 0.8)
+  const family = handFont(hand)
+  inked(c, cover.name, m * 0.125, family, h * 0.4)
   c.globalAlpha = 0.6
-  c.fillRect(w / 2 - m * 0.07, h * 0.51, m * 0.14, 3)
+  c.fillRect(w / 2 - m * 0.07, h * 0.44, m * 0.14, 3)
+  c.globalAlpha = 0.8
+  c.font = `500 ${m * 0.058}px "Source Sans 3", sans-serif`
+  c.fillText('This notebook belongs to', w / 2, h * 0.53)
+  c.globalAlpha = 1
+  inked(c, cover.owner, m * 0.105, family, h * 0.53 + m * 0.14)
   return c.canvas
 }
 
