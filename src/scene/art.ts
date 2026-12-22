@@ -208,7 +208,7 @@ export function pageArt(
   const m = Math.min(w, h)
   if (!cover) {
     c.fillStyle = stock.rule
-    if (paper !== 'plain') {
+    if (paper === 'dotted' || paper === 'squared') {
       const step = h / 34
       if (paper === 'squared') c.globalAlpha = 0.4
       for (let y = step; y < h; y += step) {

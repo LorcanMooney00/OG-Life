@@ -515,7 +515,7 @@ h2 {
     color-mix(in srgb, var(--stock-deep) 40%, transparent) 6px,
     #1a171308 6px 14px,
     transparent 14px 18px,
-    #352e2636 18px 19px,
+    var(--binding-line, #352e2636) 18px 19px,
     transparent 19px
   );
 }
@@ -956,7 +956,8 @@ h2 {
 }
 .turning-paper .leaf-ink,
 .leaf-stack:has(.turning-paper) > .leaf-ink {
-  background: var(--leaf);
+  background: var(--paper-marks) var(--leaf);
+  background-position: var(--paper-from, 0 0);
   min-height: 100%;
 }
 .turning-paper.reverse {
@@ -1385,6 +1386,21 @@ h2 {
 [data-paper='plain'] {
   --paper-marks: none;
 }
+/* A swatch of the sheet that turns as a book opens. */
+i[data-paper='lined'] {
+  --paper-marks:
+    linear-gradient(
+      90deg,
+      transparent 13px,
+      color-mix(in srgb, var(--warm) 75%, transparent) 13px 14px,
+      transparent 14px
+    ),
+    linear-gradient(
+        transparent 12px,
+        color-mix(in srgb, var(--track) 70%, transparent) 12px
+      )
+      0 0 / 100% 13px;
+}
 [data-paper='dotted'] {
   --paper-marks: radial-gradient(
       circle at center,
@@ -1401,6 +1417,87 @@ h2 {
 }
 .app-frame .workspace {
   background: var(--paper-marks);
+}
+
+/* On lined paper the writing sits on the lines. Each entry draws the one under
+   it from edge to edge, and blank lines carry on below the last entry, so a
+   line never runs through a word and looks like something crossed out. */
+:root[data-paper='lined'] {
+  --rule-ink: color-mix(in srgb, var(--track) 62%, transparent);
+  --bleed: 100vw;
+  --binding-line: transparent;
+}
+:root[data-paper='lined'] .page-stock::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--left) - 12px);
+  width: 1px;
+  background: color-mix(in srgb, var(--warm) 75%, transparent);
+}
+:root[data-paper='lined']
+  :is(
+    .overview > .home-card,
+    .overview > .chapter,
+    .overview .ink-link:last-child:not(.week-heading .ink-link),
+    .overview .week-heading,
+    .overview section > h2,
+    .overview .shop-summary,
+    .overview .writing-line:not(.plan-line),
+    .event-line,
+    .cal-detail-head,
+    .cal-later button,
+    .cal-group,
+    .shop-rows li,
+    .trip-list li,
+    .notebook .entry-row,
+    .overview .board .entry-row,
+    .goal-line,
+    .goal-draft > div
+  ) {
+  border-image: linear-gradient(
+      transparent calc(100% - 1px),
+      var(--rule-ink) calc(100% - 1px)
+    )
+    fill 0 / 0 / 0 var(--bleed);
+}
+:root[data-paper='lined'] .cal-group .event-line {
+  --bleed: 0px;
+}
+:root[data-paper='lined'] .cal-group .event-line:last-child {
+  border-image: none;
+  border-color: transparent;
+}
+:root[data-paper='lined'] .overview > section:not(.home-card) {
+  padding-bottom: 0;
+  border-color: transparent;
+}
+:root[data-paper='lined'] .workspace {
+  position: relative;
+  overflow: clip;
+}
+:root[data-paper='lined']
+  .workspace
+  > :is(.overview, .cal, .groceries, .notebook, .personal-book, .trip) {
+  position: relative;
+}
+:root[data-paper='lined']
+  .workspace
+  > :is(.overview, .cal, .groceries, .notebook, .personal-book, .trip)::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  inset-inline: -100vw;
+  height: 100vh;
+  pointer-events: none;
+  background: linear-gradient(transparent 39px, var(--rule-ink) 39px) 0 0 / 100%
+    40px;
+}
+/* Side by side, each column keeps to its own lines. */
+@media (min-width: 681px) {
+  :root[data-paper='lined'] :is(.cal-layout, .shopping-layout) {
+    --bleed: 0px;
+  }
 }
 
 .new-entries {

@@ -42,6 +42,9 @@ describe('notebooks', () => {
     const { covers } = lookOf({ title: 'The Burrow' }, me, [sam])
     expect(covers[4]).toMatchObject({ plate: 'Alex', owner: 'Alex' })
   })
+  it('offers lined paper', () => {
+    expect(lookOf({ title: '', paper: 'lined' }, me, []).paper).toBe('lined')
+  })
   it('ignores saved choices it does not recognise', () => {
     const saved = {
       title: '',

@@ -36,6 +36,7 @@ export type Hand = keyof typeof hands
 
 export const papers = {
   plain: 'Plain',
+  lined: 'Lined',
   dotted: 'Dotted',
   squared: 'Squared',
 } as const

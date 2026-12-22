@@ -61,9 +61,6 @@
   gap: 10px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.studio-papers {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
 .studio-hands button,
 .studio-papers button {
   display: grid;
@@ -106,7 +103,7 @@
   .settings-card .studio .swatches {
     grid-template-columns: repeat(10, 44px);
   }
-  .settings-card .studio-hands {
+  .settings-card :is(.studio-hands, .studio-papers) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .sheet .studio-books {

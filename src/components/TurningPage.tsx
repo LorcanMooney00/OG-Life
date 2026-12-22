@@ -41,6 +41,14 @@ export class TurningPage extends Component<Props> {
     const curl = document.createElement('i')
     frame.append(copy, curl)
     sheet.after(frame)
+    // Line the turning sheets up with the pattern on the page behind them.
+    const page = sheet.closest('.workspace')?.getBoundingClientRect()
+    const at = sheet.getBoundingClientRect()
+    if (page)
+      sheet.parentElement!.style.setProperty(
+        '--paper-from',
+        `${page.left - at.left}px ${page.top - at.top}px`,
+      )
     const forward = prev.page < this.props.page
     const front = forward ? copy : sheet
     if (!forward) frame.classList.add('reverse')
