@@ -112,9 +112,15 @@ class Library {
   private room: Room | null = null
   private raised = bindings.map(() => 0)
   private target = -1
+  /** How far the shelf has arrived, from 0 to 1, and how fast it is moving. */
+  private shown = 0
+  private speed = 0
   private frame = 0
+  private vanish?: Animation
   /** Set when a book is chosen from the shelf, so it is the one that moves. */
   picked = false
+  /** Whether an opening book still hides the page beneath it. */
+  covering = false
   private still = false
   private look: Look
 
@@ -143,6 +149,7 @@ class Library {
 
   private mount(host: HTMLElement) {
     const { canvas } = this.renderer
+    this.vanish?.cancel()
     if (canvas.parentElement !== host) host.prepend(canvas)
     canvas.style.opacity = ''
     const { width, height } = host.getBoundingClientRect()
@@ -444,15 +451,15 @@ class Library {
     this.raised.fill(0)
     this.target = -1
     this.picked = false
-    let entrance = animate ? 0 : 1
+    this.shown = animate ? 0 : 1
+    this.speed = 0
     let leaving = false
     let last = 0
     const tick = (now: number) => {
       const step = last ? Math.min(40, now - last) : 16
       if (last) this.renderer.pace(now - last)
       last = now
-      entrance = clamp(entrance + (leaving ? -step / 260 : step / 620))
-      let moving = leaving ? entrance > 0 : entrance < 1
+      let moving = this.approach(Number(!leaving), leaving ? 14 : 10.5, step)
       this.raised.forEach((value, i) => {
         const goal = Number(i === this.target)
         const next = this.still
@@ -461,7 +468,7 @@ class Library {
         this.raised[i] = Math.abs(goal - next) < 0.004 ? goal : next
         moving ||= this.raised[i] !== goal
       })
-      this.paintShelf(leaving ? smooth(entrance) : out(entrance))
+      this.paintShelf(this.shown)
       if (moving) this.frame = requestAnimationFrame(tick)
       else last = this.frame = 0
     }
@@ -471,7 +478,7 @@ class Library {
     const arrange = () => {
       if (!this.mount(host)) return
       place(this.spots())
-      this.paintShelf(out(entrance))
+      this.paintShelf(this.shown)
       this.wake()
     }
     this.frame = 0
@@ -495,13 +502,29 @@ class Library {
   }
   private wake = () => {}
 
+  /** A spring keeps its speed when it is turned back, so it never jumps. */
+  private approach(goal: number, pull: number, step: number) {
+    const t = step / 1000
+    const away = this.shown - goal
+    const push = (this.speed + pull * away) * t
+    const ease = Math.exp(-pull * t)
+    this.shown = goal + (away + push) * ease
+    this.speed = (this.speed - pull * push) * ease
+    if (Math.abs(this.shown - goal) > 0.001 || Math.abs(this.speed) > 0.01)
+      return true
+    this.shown = goal
+    this.speed = 0
+    return false
+  }
+
   lift(index: number) {
     this.target = index
     this.wake()
   }
 
-  pick() {
+  pick(index: number) {
     this.picked = true
+    this.lift(index)
   }
 
   private artwork(index: number, aspect: number, stock: Stock) {
@@ -550,6 +573,8 @@ class Library {
   ) {
     cancelAnimationFrame(this.frame)
     const fromShelf = this.picked || launch
+    // A book can be chosen before the shelf has quite arrived.
+    const late = this.picked ? 1 - this.shown : 0
     if (!this.picked) this.raised.fill(0)
     this.picked = false
     const bounds = host.getBoundingClientRect()
@@ -591,6 +616,8 @@ class Library {
     const away = eye * 0.6
 
     const paint = (t: number) => {
+      this.covering = t < last + turning * 0.3
+      const behind = late * Math.exp(-t / 110)
       const pull = smooth(clamp((t - start) / 430))
       const swing = fromShelf ? smooth(clamp((t - start - 270) / 630)) : 1
       const slide = fromShelf ? 1 : out(clamp(t / 460))
@@ -617,7 +644,8 @@ class Library {
       let model = desk
       if (swing < 1) {
         const from = this.standing(index, volume, sized)
-        from.position[2] += pull * (shelfWidth * sized * 1.06 + 40 * k)
+        from.position[2] +=
+          pull * (shelfWidth * sized * 1.06 + 40 * k) + 260 * k * behind
         from.position[1] += pull * 14 * k
         const arc = Math.sin(Math.PI * swing)
         model = place(
@@ -637,7 +665,12 @@ class Library {
       if (fromShelf && t < land + 60) {
         // The camera drops from the shelf to the desk below it.
         const drop = smooth(clamp((t - start - 330) / 500))
-        items.push(...this.shelfItems(place([0, drop * vh * 2.6, 0]), index))
+        items.push(
+          ...this.shelfItems(
+            place([0, drop * vh * 2.6, 260 * k * behind]),
+            index,
+          ),
+        )
       }
       items.push({
         solid: renderer.saved('desk'),
@@ -737,7 +770,7 @@ class Library {
           mix(radius, Math.max(vw, vh) * 0.52, swing),
         ],
         settle: zoom,
-        dim: fromShelf ? mix(SHELF_LIGHT, 1, swing) : 1,
+        dim: fromShelf ? mix(mix(SHELF_LIGHT, 0.4, behind), 1, swing) : 1,
       })
       renderer.canvas.style.opacity = String(1 - clamp((t - end) / fade))
     }
@@ -745,19 +778,32 @@ class Library {
     let elapsed = 0
     let before = 0
     let over = false
-    const stop = () => {
+    const stop = (gently = false) => {
       if (over) return
       over = true
       cancelAnimationFrame(this.frame)
       this.frame = 0
-      renderer.canvas.style.opacity = ''
-      if (renderer.canvas.parentElement === host) renderer.canvas.remove()
+      this.covering = false
+      const { canvas } = renderer
+      const clear = () => {
+        canvas.style.opacity = ''
+        if (canvas.parentElement === host) canvas.remove()
+      }
+      if (gently && !renderer.lost) {
+        this.vanish = canvas.animate({ opacity: 0 }, 180)
+        this.vanish.onfinish = clear
+      } else clear()
       done()
     }
     const tick = (now: number) => {
       // A long frame while a page loads should not skip part of the turn.
       if (before) {
-        elapsed += Math.min(40, now - before) / PACE
+        const step = Math.min(40, now - before)
+        elapsed += step / PACE
+        // Books the finger only passed over settle back into the row.
+        this.raised.forEach((value, i) => {
+          if (i !== index) this.raised[i] = value * Math.exp(-step / 70)
+        })
         renderer.pace(now - before)
       }
       before = now

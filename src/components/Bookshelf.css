@@ -297,14 +297,6 @@
       transform: translate(-50%, 100%);
     }
   }
-  dialog.bookshelf[open]:not([data-still]) {
-    animation: reveal-desk 260ms ease-out both;
-  }
-  @keyframes reveal-desk {
-    from {
-      opacity: 0;
-    }
-  }
 }
 .fullscreen-shortcut {
   display: grid;

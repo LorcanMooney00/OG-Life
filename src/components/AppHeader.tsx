@@ -26,6 +26,11 @@ import { Icon } from './Design'
 import { FullscreenShortcut } from './FullscreenShortcut'
 import './Bookshelf.css'
 
+/** A double tap is one press: the second tap is never a new instruction. */
+const ONE_PRESS = 400
+/** Nobody can aim at a book before they have seen the shelf. */
+const SEEN = 200
+
 type Section = BookId
 export type Screen = Exclude<Section, 'settings'>
 type Contents = { events?: CalendarEvent[]; items?: ShoppingItem[] }
@@ -155,7 +160,12 @@ export function AppHeader({
   const [lifted, setLifted] = useState(-1)
   const [open, setOpen] = useState(false)
   const hold = useRef<number | undefined>(undefined)
+  const pressedAt = useRef(0)
   const dragging = useRef(false)
+  const fade = useRef<Animation | undefined>(undefined)
+  const openedAt = useRef(-Infinity)
+  const closedAt = useRef(-Infinity)
+  const pressedHere = useRef(false)
   const marked = prefs.markedDay
   useEffect(() => () => clearTimeout(hold.current), [])
   useEffect(() => {
@@ -187,32 +197,54 @@ export function AppHeader({
   useEffect(() => {
     readyLibrary()?.lift(lifted)
   }, [lifted])
+  const since = (moment: { current: number }) =>
+    performance.now() - moment.current
+  /** Always sets off from what is on screen, so interrupting it never jumps. */
+  function fadeTo(opacity: number, duration: number, done?: () => void) {
+    const dialog = shelf.current!
+    const from = getComputedStyle(dialog).opacity
+    fade.current?.cancel()
+    fade.current = dialog.animate([{ opacity: from }, { opacity }], {
+      duration,
+      fill: 'both',
+      easing: 'ease-out',
+    })
+    fade.current.onfinish = () => done?.()
+  }
   function close() {
     const dialog = shelf.current
-    if (!dialog || dialog.inert) return
+    if (!dialog?.open || dialog.inert) return
     if (!animateBooks()) {
       dismiss()
       return
     }
     dialog.inert = true
     scene.current?.leave()
-    const fade = dialog.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: 260,
-      fill: 'forwards',
-      easing: 'ease-in',
-    })
-    fade.onfinish = () => {
-      dialog.inert = false
-      dismiss()
-      fade.cancel()
-    }
+    fadeTo(0, 280, dismiss)
   }
   function dismiss() {
-    shelf.current?.close()
+    const dialog = shelf.current
+    if (dialog) {
+      dialog.inert = false
+      dialog.close()
+    }
+    fade.current?.cancel()
     reset()
   }
   function reveal() {
-    shelf.current?.showModal()
+    clearTimeout(hold.current)
+    const dialog = shelf.current
+    if (!dialog || dialog.open) return
+    dialog.showModal()
+    openedAt.current = performance.now()
+    pressedHere.current = false
+    if (animateBooks()) {
+      fade.current = dialog.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 260,
+        fill: 'both',
+        easing: 'ease-out',
+      })
+    }
     setOpen(true)
     haptic()
   }
@@ -220,22 +252,41 @@ export function AppHeader({
     const destination = books.findIndex(
       (book) => url === book.url || url.startsWith(book.url + '&'),
     )
-    if (!browsing && spots && books[destination] !== current)
-      readyLibrary()?.pick()
+    haptic()
     // The keyed header keeps the dialog in place until the destination
     // commits. Closing it before navigate() exposes a frame of the old page.
-    if (books[destination] === current) close()
-    haptic()
-    navigate(url)
+    if (books[destination] === current) {
+      close()
+      navigate(url)
+      return
+    }
+    const leave = () => {
+      if (!browsing && spots) readyLibrary()?.pick(destination)
+      navigate(url)
+    }
+    // Chosen while the shelf is still appearing: let it finish, but quickly.
+    if (fade.current?.playState === 'running') fadeTo(1, 110, leave)
+    else leave()
   }
   function start(e: PointerEvent<HTMLButtonElement>) {
     if (!e.isPrimary || e.button !== 0) return
+    clearTimeout(hold.current)
+    // The second tap on Close lands here once the shelf has gone.
+    dragging.current = since(closedAt) < ONE_PRESS
+    if (dragging.current) return
     e.currentTarget.setPointerCapture(e.pointerId)
-    dragging.current = false
-    hold.current = window.setTimeout(() => {
-      dragging.current = true
-      reveal()
-    }, 240)
+    pressedAt.current = e.clientY
+    hold.current = window.setTimeout(pullOut, 240)
+  }
+  function pullOut() {
+    dragging.current = true
+    reveal()
+  }
+  function move(e: PointerEvent<HTMLButtonElement>) {
+    if (!e.isPrimary || !e.buttons) return
+    if (dragging.current) {
+      if (shelf.current?.open) setLifted(target(e))
+    } else if (pressedAt.current - e.clientY > 12) pullOut()
   }
   // The spines are unequal widths. Hit-test their live horizontal positions
   // so a finger can stay below the titles while dragging across the shelf.
@@ -253,7 +304,7 @@ export function AppHeader({
   function finish(e: PointerEvent<HTMLButtonElement>) {
     if (!e.isPrimary) return
     clearTimeout(hold.current)
-    if (dragging.current && shelf.current?.open) {
+    if (dragging.current && shelf.current?.open && since(openedAt) > SEEN) {
       const index = target(e)
       if (index >= 0) choose(books[index].url)
     }
@@ -303,10 +354,7 @@ export function AppHeader({
         aria-haspopup="dialog"
         aria-expanded={open}
         onPointerDown={start}
-        onPointerMove={(e) => {
-          if (dragging.current && shelf.current?.open && e.buttons)
-            setLifted(target(e))
-        }}
+        onPointerMove={move}
         onPointerUp={finish}
         onPointerCancel={() => {
           clearTimeout(hold.current)
@@ -345,13 +393,22 @@ export function AppHeader({
       )}
       <dialog
         className="bookshelf"
-        data-still={(open && !animateBooks()) || undefined}
         aria-label="Bookshelf"
         ref={shelf}
         onClose={reset}
         onCancel={(e) => {
           e.preventDefault()
           close()
+        }}
+        // Letting go of the press that opened the shelf, or the second half of
+        // a double tap, lands on Close. Only a press that began here counts.
+        onPointerDownCapture={(e) => {
+          pressedHere.current =
+            since(openedAt) > ONE_PRESS ||
+            !(e.target as Element).closest('.hold-notch')
+        }}
+        onClickCapture={(e) => {
+          if (e.detail && !pressedHere.current) e.stopPropagation()
         }}
         onClick={(e) => {
           if (e.target === e.currentTarget) close()
@@ -427,7 +484,10 @@ export function AppHeader({
               }
               hidden={browsing}
               aria-label="Close bookshelf"
-              onClick={close}
+              onClick={() => {
+                closedAt.current = performance.now()
+                close()
+              }}
             >
               {notch(covers[lifted]?.name ?? name, 'Close')}
             </button>
@@ -443,6 +503,21 @@ export function AppHeader({
         )}
       </dialog>
     </>
+  )
+}
+
+/** Ignores the click that belongs to the press happening now, and no other. */
+function dropClick(root: HTMLElement) {
+  function drop(e: MouseEvent) {
+    if (!e.detail) return
+    e.preventDefault()
+    e.stopPropagation()
+  }
+  root.addEventListener('click', drop, true)
+  window.addEventListener(
+    'pointerdown',
+    () => root.removeEventListener('click', drop, true),
+    { capture: true, once: true },
   )
 }
 
@@ -475,11 +550,23 @@ export function BookStage({ children }: { children: ReactNode }) {
       const later = window.setTimeout(() => void prepareLibrary(), 600)
       return () => clearTimeout(later)
     }
-    let stop: (() => void) | undefined
+    let stop: ((gently?: boolean) => void) | undefined
+    let began = -Infinity
+    function skip(e: Event) {
+      // The second tap on a chosen book is not a wish to skip it.
+      const echo = performance.now() - began < ONE_PRESS
+      // The links between books are always in the same place. Nobody means to
+      // press anything else on a page they cannot see yet.
+      const known = (e.target as Element).closest('.running-head, .hold-notch')
+      if (echo || (readyLibrary()?.covering && !known)) dropClick(root!)
+      if (echo) return
+      stop?.(true)
+      finish()
+    }
     function finish() {
       stop?.()
       root!.classList.remove('opening-book')
-      root!.removeEventListener('pointerdown', finish, true)
+      root!.removeEventListener('pointerdown', skip, true)
       window.removeEventListener('keydown', finish)
       document.removeEventListener('visibilitychange', finish)
       clearTimeout(waiting)
@@ -492,6 +579,7 @@ export function BookStage({ children }: { children: ReactNode }) {
       if (!library) return finish()
       clearTimeout(waiting)
       root!.toggleAttribute('data-picked', library.picked)
+      if (library.picked) began = performance.now()
       const style = getComputedStyle(root!)
       const colour = (name: string) => style.getPropertyValue(name).trim()
       stop = library.openBook(
@@ -512,7 +600,7 @@ export function BookStage({ children }: { children: ReactNode }) {
       )
     }
     root.classList.add('opening-book')
-    root.addEventListener('pointerdown', finish, true)
+    root.addEventListener('pointerdown', skip, true)
     window.addEventListener('keydown', finish)
     document.addEventListener('visibilitychange', finish)
     // Show the page rather than wait for artwork on a slow connection.
