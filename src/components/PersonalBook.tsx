@@ -16,7 +16,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useSpace } from '../lib/space'
-import { addDays, toYmd } from '../lib/date'
+import { addDays, parseYmd, toYmd } from '../lib/date'
 import { mondayOf } from '../lib/calendarGrid'
 import { createId } from '../lib/id'
 import { haptic } from '../lib/haptics'
@@ -86,7 +86,11 @@ function GoalLine({
           <div className="goal-repeat">
             {goal.until ? (
               <span>
-                {repeats[goal.repeat]} · Ends {goal.until}
+                {repeats[goal.repeat]} · Ends{' '}
+                {parseYmd(goal.until).toLocaleDateString(undefined, {
+                  day: 'numeric',
+                  month: 'short',
+                })}
               </span>
             ) : (
               <>
@@ -384,7 +388,7 @@ export function PersonalBook({
                 onChange={(e) => changeDraft({ text: e.target.value })}
               />
               <button aria-label="Add goal" disabled={!draft.text.trim()}>
-                <Icon name="plus" />
+                Add
               </button>
             </div>
             <fieldset className="goal-options">

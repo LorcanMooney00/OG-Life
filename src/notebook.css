@@ -37,6 +37,9 @@
   );
   --margin-rule: color-mix(in srgb, var(--warm) 29%, transparent);
   --shadow: 0 2px 6px #24150413;
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6.8 12.1 4.3 4.6Q16 9 22 2.8'/%3E%3C/svg%3E");
+  --calendar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.5h16v13.5H4zM4 11h16M8.5 3.5v5M15.5 3.5v5'/%3E%3C/svg%3E");
+  --clock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 7v5l3.4 2.2'/%3E%3C/svg%3E");
 }
 :root[data-appearance='dark'] {
   --field-line: #eadcc672;
@@ -96,8 +99,6 @@ h2 {
 .app-frame .primary,
 .app-frame .secondary,
 .app-frame .small-primary,
-.notice,
-.event-schedule,
 .input-wrap,
 .form-stack label > input:not([type='checkbox']),
 .form-stack select,
@@ -114,6 +115,7 @@ h2 {
 .text-action,
 .app-frame .segmented button,
 .form-stack label,
+.settings-card > .toggle-row,
 .label-line {
   font-size: var(--text-small);
   font-weight: 600;
@@ -137,6 +139,55 @@ h2 {
 .input-wrap input:focus {
   outline: none;
 }
+/* In a notebook you write on a line, not in a box. Focus inks the line in. */
+.app-frame
+  :is(
+    .form-stack label > input:not([type='checkbox'], .sr-only),
+    .form-stack select
+  ) {
+  background: transparent;
+  border-width: 0 0 1px;
+  border-color: var(--track);
+  border-radius: 0;
+  padding-inline: 2px;
+}
+.app-frame
+  :is(
+    .form-stack label > :is(input:not([type='checkbox']), select, textarea)
+  ):focus-visible,
+.app-frame .input-wrap:focus-within,
+.shelf-index input:focus-visible {
+  outline: 2px solid transparent;
+  border-color: var(--pine);
+  box-shadow: 0 1px var(--pine);
+}
+.goal-draft > div input:focus-visible {
+  outline: 2px solid transparent;
+}
+.goal-draft > div:has(input:focus-visible) {
+  border-color: var(--pine);
+  box-shadow: 0 1px var(--pine);
+}
+.input-wrap input::-webkit-search-cancel-button {
+  display: none;
+}
+::-webkit-calendar-picker-indicator {
+  width: 19px;
+  height: 19px;
+  padding: 0;
+  background: var(--pine);
+  -webkit-mask: var(--calendar) center / contain no-repeat;
+  mask: var(--calendar) center / contain no-repeat;
+  cursor: pointer;
+}
+[type='time']::-webkit-calendar-picker-indicator {
+  -webkit-mask-image: var(--clock);
+  mask-image: var(--clock);
+}
+.app-frame .form-stack .handwritten,
+.batch-preview span {
+  font: 400 var(--text-entry)/28px var(--writing);
+}
 .app-frame .sheet {
   background: var(--paper);
   border-radius: 8px 18px 8px 22px;
@@ -144,18 +195,24 @@ h2 {
     0 28px 80px #190e0955,
     2px 3px var(--canvas);
 }
-.sheet::backdrop {
-  background: #1d120b77;
-}
 .app-frame .sheet .event-header {
   background: var(--surface);
 }
-.app-frame .sheet textarea[maxlength='2000'] {
+.app-frame .sheet textarea {
   font: 400 var(--text-entry)/28px var(--writing);
   padding: 9px 12px;
+  resize: none;
+  field-sizing: content;
+  min-height: 76px;
+  max-height: 45dvh;
+  /* Each rule sits just under its own line of writing, and scrolls with it. */
   background:
-    repeating-linear-gradient(transparent 0 26px, var(--line) 26px 27px) 0 6px,
+    linear-gradient(var(--field) 0 0) 0 0 / 100% 8px no-repeat local,
+    linear-gradient(transparent 27px, var(--line) 27px) 0 5px / 100% 28px local,
     var(--field);
+}
+.app-frame .sheet textarea:is([rows='5'], [rows='6']) {
+  min-height: 160px;
 }
 .app-frame .round-button,
 .page-tools .avatar,
@@ -244,8 +301,10 @@ h2 {
 .app-frame .check-item span {
   background: none;
   border: 1.5px solid var(--muted);
-  border-radius: 2px 4px 2px 5px;
-  rotate: -3deg;
+  border-radius: 1px;
+  rotate: -1.5deg;
+  width: 18px;
+  height: 18px;
   color: var(--pine);
 }
 .app-frame .check-item.bought span {
@@ -321,6 +380,9 @@ h2 {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+}
+.note-tools {
+  align-items: stretch;
 }
 .notebook .panel-heading {
   margin-bottom: 24px;
@@ -667,6 +729,10 @@ h2 {
   background-position: center;
   color: #fff;
   padding: 22px 14px;
+  margin-bottom: 12px;
+  border: 5px solid #faf6ec;
+  border-radius: 1px;
+  box-shadow: 0 1px 4px #24150455;
 }
 .date-entry[data-wallpaper='dusk'] {
   background-color: #72445a;
@@ -700,6 +766,13 @@ h2 {
 .page-strip button[data-past],
 .page-strip small {
   color: var(--muted);
+}
+/* Today stays marked when another day is open. */
+.page-strip [aria-current]:not([aria-pressed='true']) > span:first-of-type {
+  color: var(--pine);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
 }
 .page-strip [aria-pressed='true'] {
   background: var(--stock-card);
@@ -767,7 +840,7 @@ h2 {
   margin: 0 -4px 0 -12px;
 }
 .ink-link,
-.overview .text-action {
+.overview :not(.sheet-heading) > .text-action {
   font: 600 var(--text-small)/20px var(--print);
   min-height: 40px;
   text-decoration: underline;
@@ -776,9 +849,7 @@ h2 {
 }
 .measure {
   height: 3px;
-  background: var(--line);
-  border-radius: 3px;
-  overflow: hidden;
+  background: linear-gradient(var(--track) 0 0) 0 100% / 100% 1px no-repeat;
   margin: 0 0 8px;
 }
 .measure span {
@@ -916,7 +987,7 @@ h2 {
   background: var(--ink);
   height: 2px;
 }
-.app-frame :is(.groceries, .shopping-preview, .notebook) .input-wrap {
+.app-frame :is(.composer, .groceries, .notebook) .input-wrap {
   border: 0;
   border-bottom: 1px solid var(--track);
   background: transparent;
@@ -926,6 +997,16 @@ h2 {
 .app-frame .groceries .input-wrap input,
 .notebook .input-wrap input {
   font: 400 var(--text-body)/24px var(--print);
+}
+.app-frame .composer .input-wrap input:not(.add-quantity) {
+  font: 400 var(--text-entry)/28px var(--writing);
+}
+.app-frame .composer .small-primary {
+  margin-right: 0;
+}
+.app-frame :is(.groceries, .trip) h2.section-label {
+  font: 600 var(--text-caption)/18px var(--print);
+  letter-spacing: 1px;
 }
 .app-frame .groceries .recent-items button,
 .app-frame .shop-tool {
@@ -1164,6 +1245,12 @@ h2 {
 .ruled:nth-child(odd) {
   background-color: #f6efdf;
 }
+:root[data-appearance='dark'] .ruled {
+  background-color: #322d26;
+}
+:root[data-appearance='dark'] .ruled:nth-child(odd) {
+  background-color: var(--leaf);
+}
 .calendar-leaf.ruled::before {
   content: '';
   position: absolute;
@@ -1275,7 +1362,7 @@ h2 {
 .workspace > .notice.install {
   flex-wrap: nowrap;
   gap: 14px;
-  padding: 6px 14px;
+  padding: 2px 0 2px 12px;
 }
 .workspace > .notice.install > span {
   flex: 1;
@@ -1437,9 +1524,8 @@ i[data-paper='lined'] {
 }
 :root[data-paper='lined']
   :is(
-    .overview > .home-card,
     .overview > .chapter,
-    .overview .ink-link:last-child:not(.week-heading .ink-link),
+    .overview .ink-link:last-child:not(:where(.week-heading *)),
     .overview .week-heading,
     .overview section > h2,
     .overview .shop-summary,
@@ -1452,6 +1538,7 @@ i[data-paper='lined'] {
     .trip-list li,
     .notebook .entry-row,
     .overview .board .entry-row,
+    .activity-row,
     .goal-line,
     .goal-draft > div
   ) {
@@ -1468,9 +1555,19 @@ i[data-paper='lined'] {
   border-image: none;
   border-color: transparent;
 }
-:root[data-paper='lined'] .overview > section:not(.home-card) {
+:root[data-paper='lined'] .overview > section {
   padding-bottom: 0;
   border-color: transparent;
+}
+:root[data-paper='lined'] .activity-row {
+  border-color: transparent;
+}
+:root[data-paper='lined'] .overview .measure {
+  background: none;
+  margin-top: -2px;
+}
+:root[data-paper='lined'] .trip {
+  padding-bottom: 0;
 }
 :root[data-paper='lined'] .workspace {
   position: relative;
@@ -1483,10 +1580,17 @@ i[data-paper='lined'] {
 }
 :root[data-paper='lined']
   .workspace
-  > :is(.overview, .cal, .groceries, .notebook, .personal-book, .trip)::after {
+  > :is(.overview, .cal, .groceries, .notebook, .trip)::after {
+  top: 100%;
+}
+/* A goal page is taller than its writing, so these begin under the last word. */
+:root[data-paper='lined']
+  :is(
+    .workspace > :is(.overview, .cal, .groceries, .notebook, .trip),
+    .personal-page
+  )::after {
   content: '';
   position: absolute;
-  top: 100%;
   inset-inline: -100vw;
   height: 100vh;
   pointer-events: none;
@@ -1524,7 +1628,7 @@ i[data-paper='lined'] {
 @media (max-width: 680px) {
   .app-frame .cal-toolbar .cal-add,
   .new-entries,
-  .trip-bar .round-button {
+  .trip-bar .trip-add {
     display: none;
   }
   .app-frame .cal .cal-toolbar .segmented {

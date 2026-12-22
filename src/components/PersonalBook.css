@@ -93,7 +93,6 @@
   text-decoration: underline;
 }
 .goal-erase {
-  font: 400 var(--text-entry)/28px var(--writing);
   color: var(--muted);
 }
 .goal-grip {
@@ -113,9 +112,7 @@
   min-height: 44px;
 }
 .goal-draft button {
-  border-radius: 50%;
-  background: var(--control);
-  height: 40px;
+  padding-inline: 8px 2px;
 }
 .goal-options {
   display: flex;

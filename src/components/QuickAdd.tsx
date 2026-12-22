@@ -223,7 +223,7 @@ export function QuickAdd({
         <h2>
           {action === 'entry' ? 'Add to notes' : 'What would you like to add?'}
         </h2>
-        <SheetClose className="round-button" />
+        <SheetClose>Cancel</SheetClose>
       </div>
       <div className="add-options">
         {(action === 'entry' ? options.slice(2) : options).map(
@@ -373,6 +373,15 @@ export function EntryBoard({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search notes and reminders"
             />
+            {query && (
+              <button
+                type="button"
+                className="text-action"
+                onClick={() => setQuery('')}
+              >
+                Clear
+              </button>
+            )}
           </label>
         </div>
       )}

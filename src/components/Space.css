@@ -33,10 +33,6 @@
   background: var(--soft);
   color: var(--pine);
 }
-.app-frame .check-item.bought span {
-  background: var(--pine);
-  color: var(--surface);
-}
 .app-bar .avatar,
 .portrait {
   overflow: hidden;
@@ -77,8 +73,9 @@
 .portrait {
   display: inline-grid;
   place-items: center;
-  background: #cbe1da;
-  color: #1d4940;
+  background: var(--stock-card);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--track);
   width: 38px;
   height: 38px;
   border-radius: 50%;
@@ -169,7 +166,8 @@
   margin: -7px -11px -7px -12px;
 }
 .entry-row > svg {
-  color: var(--warm);
+  width: 21px;
+  color: var(--muted);
 }
 .entry-row button:last-child {
   flex: 1;
@@ -198,8 +196,8 @@
   color: var(--warm);
   font-weight: 600;
 }
-.activity h2 {
-  margin-bottom: 12px;
+.activity > h2 + .activity-row {
+  border-top: 0;
 }
 .activity-row {
   font-size: var(--text-small);
@@ -227,9 +225,7 @@
 }
 .evenings .available {
   color: var(--pine);
-  background: var(--soft);
-  border-radius: 14px;
-  padding: 5px 9px;
+  font-weight: 600;
 }
 .evenings button b {
   font-weight: 550;
@@ -268,9 +264,8 @@
   border-top: 1px solid var(--line);
 }
 .invitation {
-  background: var(--soft);
-  border-radius: 14px;
-  padding: 16px;
+  border-block: 1px solid var(--line);
+  padding: 14px 0;
   margin-bottom: 15px;
 }
 .invitation p {
@@ -280,7 +275,6 @@
 }
 .invitation .secondary {
   margin-right: 12px;
-  background: var(--surface);
   min-height: 40px;
 }
 .customize h3 {
@@ -323,7 +317,7 @@
   flex: 1;
   height: 65px;
   border-radius: 12px;
-  background-color: #555c68;
+  background-color: #5f5346;
   background-position: center;
   background-size: cover;
   color: white;

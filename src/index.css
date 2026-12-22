@@ -173,8 +173,8 @@ h2 {
   color: var(--pine);
 }
 .danger {
-  background: #f9ebe5;
-  color: #983d31;
+  background: color-mix(in srgb, var(--warm) 11%, var(--surface));
+  color: var(--warm);
 }
 .text-action {
   font-size: var(--text-caption);
@@ -190,24 +190,17 @@ h2 {
     text-decoration: underline;
   }
 }
+/* A line in the margin, drawn the way an event is. */
 .notice {
-  color: #24583d;
-  background: #e8f1e4;
-  border: 1px solid #d5e0d0;
-  border-radius: 12px;
-  padding: 13px 15px;
+  color: var(--ink);
+  border-left: 3px solid var(--pine);
+  padding: 4px 0 4px 12px;
   font-size: var(--text-small);
   line-height: 1.45;
 }
 .notice.error {
-  background: #f9ece6;
-  border-color: #e9cfc5;
-  color: #84382b;
-}
-.notice.quiet {
-  color: var(--ink);
-  background: var(--soft);
-  border-color: var(--line);
+  border-color: var(--warm);
+  color: var(--warm);
 }
 .field-error {
   color: var(--warm);
@@ -442,6 +435,9 @@ textarea::placeholder {
   background: var(--soft);
   color: var(--pine);
 }
+.icon-tile {
+  background: none;
+}
 .round-button {
   min-width: 40px;
   min-height: 40px;
@@ -558,10 +554,7 @@ textarea::placeholder {
   margin: 0;
 }
 .event-schedule {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  padding: 0 14px;
-  border-radius: 14px;
+  border-block: 1px solid var(--line);
 }
 .event-form .event-schedule label {
   display: flex;
@@ -586,6 +579,9 @@ textarea::placeholder {
   color: var(--pine);
   min-height: 44px;
 }
+.form-stack .event-schedule label > input:not([type='checkbox']) {
+  width: auto;
+}
 .event-form textarea {
   margin-top: 0;
 }
@@ -603,9 +599,6 @@ textarea::placeholder {
   }
   .event-form .event-schedule label {
     font-size: var(--text-small);
-  }
-  .event-schedule {
-    padding-inline: 10px;
   }
 }
 .series-note {
@@ -707,9 +700,7 @@ textarea::placeholder {
   box-shadow: 0 24px 80px #102a1b40;
 }
 .sheet::backdrop {
-  background: #19302570;
-  -webkit-backdrop-filter: blur(5px);
-  backdrop-filter: blur(5px);
+  background: #1d120b8c;
 }
 .sheet-heading {
   margin-bottom: 20px;
@@ -728,28 +719,30 @@ textarea::placeholder {
   justify-content: space-between;
   align-items: center;
 }
+/* The same pen-drawn box and tick as an event or a goal. */
 .toggle-row input {
   appearance: none;
-  height: 26px;
-  width: 44px;
-  border-radius: 30px;
-  background: #b6c1b4;
+  position: relative;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-right: 3px;
+  border: 1.5px solid var(--muted);
+  border-radius: 1px;
+  rotate: -1.5deg;
   cursor: pointer;
-  padding: 3px;
 }
 .toggle-row input::after {
   content: '';
-  display: block;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: white;
-}
-.toggle-row input:checked {
+  position: absolute;
+  inset: -7px;
   background: var(--pine);
+  -webkit-mask: var(--tick) center / contain no-repeat;
+  mask: var(--tick) center / contain no-repeat;
+  clip-path: inset(0 100% 0 0);
 }
 .toggle-row input:checked::after {
-  transform: translateX(18px);
+  clip-path: inset(0);
 }
 .loading-card span {
   display: block;
@@ -811,22 +804,10 @@ textarea::placeholder {
       max(24px, env(safe-area-inset-bottom))
       max(20px, env(safe-area-inset-left));
   }
-  .sheet::before {
-    content: '';
-    display: block;
-    width: 34px;
-    height: 4px;
-    margin: -10px auto 16px;
-    background: var(--field-line);
-    border-radius: 20px;
-  }
 }
 @media (prefers-reduced-transparency: reduce) {
   .sheet {
     background: var(--surface);
-  }
-  .sheet::backdrop {
-    backdrop-filter: none;
   }
 }
 
@@ -965,13 +946,12 @@ textarea::placeholder {
   width: max-content;
   max-width: calc(100% - 32px);
   padding: 4px 16px;
-  background: #183829eb;
-  color: #fff;
+  background: var(--stock-card);
+  color: var(--ink);
+  border: 1px solid var(--track);
   font-size: var(--text-small);
-  border-radius: 16px;
-  box-shadow: 0 5px 25px #0e321837;
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  border-radius: 5px 9px 5px 8px;
+  box-shadow: 0 3px 9px #2415042e;
 }
 .undo-toast span {
   white-space: nowrap;
@@ -983,7 +963,7 @@ textarea::placeholder {
   white-space: nowrap;
   min-height: 44px;
   font-weight: 650;
-  color: #dcf4ac;
+  color: var(--pine);
 }
 @media (max-width: 680px) {
   .undo-toast {
@@ -1021,15 +1001,6 @@ textarea::placeholder {
   --color-muted: #c4b8a7;
   --color-pine: #b6ddd0;
 }
-:where(:root[data-appearance='dark']) {
-  .danger,
-  .notice.error {
-    color: #ffccd8;
-    background: #522d43;
-    border-color: #83526d;
-  }
-}
-
 @media (max-width: 680px) {
   .sheet {
     max-width: 100vw;
@@ -1077,47 +1048,32 @@ textarea::placeholder {
   overflow: hidden;
   height: 68px;
 }
+/* A small page of this planner: cream or dark leaf, margin and ruled lines. */
 .theme-sample i {
   flex: 1;
-  background: #e8edea;
-  padding-top: 10px;
-}
-.theme-sample i::before,
-.theme-sample i::after {
-  content: '';
-  display: block;
-  margin: auto;
-}
-.theme-sample i::before {
-  height: 30px;
-  width: 78%;
-  border-radius: 6px;
+  --page: #f3eddf;
+  --pen: #1a1713;
+  --rule: #afa595;
+  --margin: #8f3929;
   background:
-    linear-gradient(#52796c 0 0) 7px 8px / 52% 4px no-repeat,
-    linear-gradient(#cad4d2 0 0) 7px 17px / 73% 4px no-repeat,
-    #fff;
-}
-.theme-sample i::after {
-  height: 11px;
-  margin-top: 7px;
-  width: 58%;
-  border-radius: 8px;
-  background: #adc3bb;
+    linear-gradient(var(--pen) 0 0) 24px 13px / 34% 3px no-repeat,
+    linear-gradient(var(--pen) 0 0) 24px 30px / 46% 2px no-repeat,
+    linear-gradient(var(--pen) 0 0) 24px 45px / 40% 2px no-repeat,
+    linear-gradient(
+      90deg,
+      transparent 14px,
+      var(--margin) 14px 15px,
+      #0000 15px
+    ),
+    linear-gradient(transparent 14px, var(--rule) 14px) 0 7px / 100% 15px,
+    var(--page);
 }
 [data-option='dark'] .theme-sample i,
 [data-option='system'] .theme-sample i:last-child {
-  background: #211e1a;
-}
-[data-option='dark'] i::before,
-[data-option='system'] i:last-child::before {
-  background:
-    linear-gradient(#accec3 0 0) 7px 8px / 52% 4px no-repeat,
-    linear-gradient(#7d918c 0 0) 7px 17px / 73% 4px no-repeat,
-    #303c39;
-}
-[data-option='dark'] i::after,
-[data-option='system'] i:last-child::after {
-  background: #637d75;
+  --page: #28241f;
+  --pen: #f2e9da;
+  --rule: #6b6258;
+  --margin: #f6ad8d;
 }
 .appearance-picker button:not([data-option='system']) i:last-child {
   display: none;

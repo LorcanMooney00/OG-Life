@@ -33,11 +33,8 @@ export function ShoppingRow({ item, onToggle, onOpenEdit, draggable }: Props) {
     transform: CSS.Transform.toString(transform),
     transition,
     zIndex: isDragging ? 10 : undefined,
-    boxShadow: isDragging
-      ? '0 16px 32px rgba(0,0,0,0.45), 0 4px 12px rgba(0,0,0,0.35)'
-      : undefined,
-    backgroundColor: isDragging ? 'var(--surface)' : undefined,
-    borderRadius: isDragging ? 10 : undefined,
+    boxShadow: isDragging ? '0 6px 15px #1a17131c' : undefined,
+    backgroundColor: isDragging ? 'var(--leaf)' : undefined,
   }
 
   return (

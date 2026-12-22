@@ -35,6 +35,7 @@ export function ShoppingEditSheet({ item, onClose, onSave, onDelete }: Props) {
         <label>
           Item name
           <input
+            className="handwritten"
             autoFocus
             required
             maxLength={MAX_ITEM_NAME}

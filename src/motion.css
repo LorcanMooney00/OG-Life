@@ -49,10 +49,10 @@
     animation: pop 325ms var(--spring);
   }
   .toggle-row input {
-    transition: background-color 200ms ease;
+    transition: border-color 200ms ease;
   }
   .toggle-row input::after {
-    transition: transform 290ms var(--spring);
+    transition: clip-path 260ms ease-out;
   }
   .cal-num,
   .cal-day,

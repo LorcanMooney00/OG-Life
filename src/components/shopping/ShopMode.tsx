@@ -49,12 +49,12 @@ export function ShopMode({
             {remaining.length ? remaining.length + ' left' : 'All done'}
           </h1>
           <button
-            className="round-button"
+            className="trip-add"
             data-add-here=""
-            aria-label="Add to this shop"
             onClick={() => setAdding(true)}
           >
-            <Icon name="plus" />
+            <Icon name="plus" size={18} />
+            Add item
           </button>
           <button className="primary" onClick={onExit}>
             Finish shop
