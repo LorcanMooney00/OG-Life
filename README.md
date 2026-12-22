@@ -28,7 +28,7 @@ npm run build
 
 ### Saving and offline use
 
-Calendar and shopping changes appear at once and go into a queue on the device (`src/lib/outbox.ts`). The queue is sent in order, retried after a dropped connection, and survives a reload. If the server refuses a change, it is undone on screen and named in a message. The last loaded lists are kept in `localStorage`, so the app opens without a connection. Signing out clears both.
+Calendar changes, ticked-off events and shopping changes appear at once and go into a queue on the device (`src/lib/outbox.ts`). The queue is sent in order, retried after a dropped connection, and survives a reload. If the server refuses a change, it is undone on screen and named in a message. The last loaded lists are kept in `localStorage`, so the app opens without a connection. Signing out clears both.
 
 Notes, reminders and partner settings can be read offline but need a connection to save.
 
@@ -107,8 +107,9 @@ Run these in order in the Supabase SQL Editor:
 4. `supabase/calendar_event_reminders.sql` — 30-min-before reminders
 5. `supabase/calendar_event_advance_reminders.sql` — day/week-before reminders
 6. `supabase/shared_space.sql` — partner invitations, profile thumbnails, shared notes, reminders, activity, event assignments and end times
+7. `supabase/event_checks.sql` — shared ticks on calendar events
 
-7. Deploy `send-push-notification` with its configured webhook secret and OneSignal secrets. Run `supabase/notification_delivery.sql` after the other scripts.
+8. Deploy `send-push-notification` with its configured webhook secret and OneSignal secrets. Run `supabase/notification_delivery.sql` after the other scripts.
 
 The shared space migration keeps existing links and events and disables instant linking by email. In-app invitations require a confirmed OG Life account and expire after seven days. Linked partners can see all plans regardless of assignment.
 

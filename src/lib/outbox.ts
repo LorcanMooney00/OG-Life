@@ -1,12 +1,15 @@
 import type { CalendarEvent, ShoppingItem } from '../types'
+import type { EventTick } from './eventChecks'
 
 /**
  * A change that has been applied on screen but may not have reached the server.
  * `prev` and `next` hold only the rows that differ.
  */
-export type Change =
+export type PlannerChange =
   | { kind: 'calendar'; prev: CalendarEvent[]; next: CalendarEvent[] }
   | { kind: 'shopping'; prev: ShoppingItem[]; next: ShoppingItem[] }
+export type Change =
+  PlannerChange | { kind: 'tick'; prev: EventTick[]; next: EventTick[] }
 
 export type OutboxState = {
   pending: number

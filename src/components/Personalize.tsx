@@ -104,7 +104,7 @@ export function ProfilePhoto() {
   )
 }
 export function Customize() {
-  const { prefs, customize: store } = useSpace()
+  const { prefs, customize: store, ticksShared } = useSpace()
   const [error, setError] = useState('')
   const customize = (changes: Parameters<typeof store>[0]) =>
     setError(
@@ -221,8 +221,8 @@ export function Customize() {
         />
       </label>
       <p className="series-note">
-        Artwork, preferences, ticked-off events and your calendar bookmark stay
-        on this device.
+        Artwork, preferences{ticksShared ? '' : ', ticked-off events'} and your
+        calendar bookmark stay on this device.
       </p>
       {error && (
         <p className="notice error" role="alert">

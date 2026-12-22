@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useSpace } from '../lib/space'
+import { tickId } from '../lib/eventChecks'
 import { haptic } from '../lib/haptics'
 import type { CalendarEvent } from '../types'
 
@@ -13,14 +14,11 @@ export function EventCheck({
   ymd: string
   children: ReactNode
 }) {
-  const { prefs, customize } = useSpace()
-  const key = event.recurrence === 'none' ? event.id : event.id + ':' + ymd
-  const checked = prefs.checkedEvents?.[key] === true
+  const { ticks, setTicked } = useSpace()
+  const id = tickId(event, ymd)
+  const checked = ticks.has(id)
   function toggle() {
-    const checkedEvents = { ...prefs.checkedEvents }
-    if (checked) delete checkedEvents[key]
-    else checkedEvents[key] = true
-    customize({ checkedEvents })
+    setTicked([id], event.title, !checked)
     haptic(checked ? 'light' : 'success')
   }
   return (

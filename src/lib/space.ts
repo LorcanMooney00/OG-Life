@@ -25,6 +25,7 @@ export type Preferences = {
   onboarded: boolean
   showActivity: boolean
   showShopping: boolean
+  /** Ticks made before they could be shared. Uploaded, then removed. */
   checkedEvents?: Record<string, boolean>
   pinnedNote?: string
   markedDay: string
@@ -61,6 +62,10 @@ export type Space = {
   prefs: Preferences
   /** Returns false when this device could not store the change. */
   customize: (changes: Partial<Preferences>) => boolean
+  /** Ids of ticked-off events. See tickId. */
+  ticks: ReadonlySet<string>
+  ticksShared: boolean
+  setTicked: (ids: string[], title: string, ticked: boolean) => void
   saveEntry: (draft: Partial<Entry>) => Promise<void>
   removeEntry: (id: string) => Promise<void>
 }

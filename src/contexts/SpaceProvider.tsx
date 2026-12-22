@@ -1,7 +1,16 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabaseClient'
+import { fetchTicks, importTicks } from '../lib/eventChecks'
 import { createId } from '../lib/id'
+import { outboxFor } from '../lib/sync'
 import { readCache, writeCache } from '../lib/deviceCache'
 import {
   SpaceContext,
@@ -54,8 +63,76 @@ export function SpaceProvider({
     avatar: data.avatar,
   }
   const offlineKey = 'og:local-notes:' + id
+  const customize = useCallback(
+    (changes: Partial<Preferences>) => {
+      const next = { ...latestPrefs.current, ...changes }
+      try {
+        localStorage.setItem('og:home:' + id, JSON.stringify(next))
+      } catch {
+        setError(
+          'Couldn’t save that preference. This device’s storage is full.',
+        )
+        return false
+      }
+      latestPrefs.current = next
+      setPrefs(next)
+      return true
+    },
+    [id],
+  )
+
+  // Null until the shared table answers. Until then ticks stay in preferences.
+  const [shared, setShared] = useState(() => readCache<string[]>(id, 'ticks'))
+  const ticks = useMemo(
+    () => new Set(shared ?? Object.keys(prefs.checkedEvents ?? {})),
+    [shared, prefs.checkedEvents],
+  )
+  useEffect(() => {
+    if (shared) writeCache(id, 'ticks', shared)
+  }, [id, shared])
+  const refreshTicks = useCallback(async () => {
+    const outbox = outboxFor(id)
+    if (!supabase || outbox.snapshot().pending) return
+    const revision = outbox.revision()
+    let rows = await fetchTicks(supabase)
+    if (!rows) return
+    const local = Object.keys(latestPrefs.current.checkedEvents ?? {})
+    if (local.length) {
+      await importTicks(supabase, local)
+      rows = (await fetchTicks(supabase)) ?? rows
+      const left = { ...latestPrefs.current.checkedEvents }
+      for (const key of local) delete left[key]
+      customize({ checkedEvents: left })
+    }
+    // A tick made while this was loading is newer than these rows.
+    if (revision === outbox.revision()) setShared(rows)
+  }, [id, customize])
+  function setTicked(ids: string[], title: string, ticked: boolean) {
+    if (!shared) {
+      const checkedEvents = { ...latestPrefs.current.checkedEvents }
+      for (const key of ids) {
+        if (ticked) checkedEvents[key] = true
+        else delete checkedEvents[key]
+      }
+      customize({ checkedEvents })
+      return
+    }
+    const rest = shared.filter((key) => !ids.includes(key))
+    setShared(ticked ? [...ids, ...rest] : rest)
+    const rows = ids.map((key) => ({ id: key, title }))
+    outboxFor(id).push({
+      kind: 'tick',
+      prev: ticked ? [] : rows,
+      next: ticked ? rows : [],
+    })
+  }
+
   const refresh = useCallback(async () => {
     if (!supabase) return
+    // Saved ticks stay on screen if this fails, and the next refresh retries.
+    const loadingTicks = refreshTicks().catch((e) =>
+      console.error('Could not load ticked events', e),
+    )
     const request = ++seq.current
     try {
       const [profile, links, invites] = await Promise.all([
@@ -112,7 +189,8 @@ export function SpaceProvider({
       if (request === seq.current)
         setError('Couldn’t refresh your notes and partner details.')
     }
-  }, [id, offlineKey])
+    await loadingTicks
+  }, [id, offlineKey, refreshTicks])
   useEffect(() => {
     const first = window.setTimeout(refresh, 0)
     const visible = () => {
@@ -132,18 +210,6 @@ export function SpaceProvider({
       delete document.documentElement.dataset.accent
     }
   }, [prefs.accent])
-  function customize(changes: Partial<Preferences>) {
-    const next = { ...latestPrefs.current, ...changes }
-    try {
-      localStorage.setItem('og:home:' + id, JSON.stringify(next))
-    } catch {
-      setError('Couldn’t save that preference. This device’s storage is full.')
-      return false
-    }
-    latestPrefs.current = next
-    setPrefs(next)
-    return true
-  }
   function local(entries: Entry[]) {
     localStorage.setItem(offlineKey, JSON.stringify(entries))
     setData((prev) => ({ ...prev, entries }))
@@ -207,6 +273,9 @@ export function SpaceProvider({
         refresh,
         prefs,
         customize,
+        ticks,
+        ticksShared: shared !== null,
+        setTicked,
         saveEntry,
         removeEntry,
       }}

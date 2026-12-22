@@ -9,7 +9,7 @@ import {
 import { calendarGrid } from '../lib/calendarGrid'
 import { toYmd } from '../lib/date'
 import { readCache, writeCache } from '../lib/deviceCache'
-import { minimalChange, type Change } from '../lib/outbox'
+import { minimalChange, type PlannerChange } from '../lib/outbox'
 import { applyChange } from '../lib/planner'
 import { supabase } from '../lib/supabaseClient'
 import {
@@ -148,7 +148,7 @@ export function usePlannerData(userId: string, year: number, month: number) {
   }, [loadedMonth, monthKey, agenda, year, month])
 
   const commit = useCallback(
-    (change: Change) => {
+    (change: PlannerChange) => {
       if (change.kind === 'shopping')
         setShopping((rows) => applyChange(rows ?? [], change))
       else {
@@ -180,17 +180,17 @@ export function usePlannerData(userId: string, year: number, month: number) {
       void refresh()
     },
     dismissRejected: outbox.dismiss,
-    changeEvents(next: CalendarEvent[]): Change | null {
+    changeEvents(next: CalendarEvent[]): PlannerChange | null {
       const rows = minimalChange(events ?? none, next)
       if (!rows) return null
-      const change: Change = { kind: 'calendar', ...rows }
+      const change: PlannerChange = { kind: 'calendar', ...rows }
       commit(change)
       return change
     },
-    changeShopping(next: ShoppingItem[]): Change | null {
+    changeShopping(next: ShoppingItem[]): PlannerChange | null {
       const rows = minimalChange(shopping ?? none, next)
       if (!rows) return null
-      const change: Change = { kind: 'shopping', ...rows }
+      const change: PlannerChange = { kind: 'shopping', ...rows }
       commit(change)
       return change
     },

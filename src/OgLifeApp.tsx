@@ -22,12 +22,18 @@ import { usePlannerData } from './hooks/usePlannerData'
 import { usePullToRefresh } from './hooks/usePullToRefresh'
 import { parseYmd, toYmd } from './lib/date'
 import { readCache, writeCache } from './lib/deviceCache'
-import type { Change } from './lib/outbox'
+import type { PlannerChange } from './lib/outbox'
 import { invertChange } from './lib/planner'
 import { useSpace } from './lib/space'
 import type { CalendarEvent, ShoppingItem } from './types'
 
-type Undo = { id: number; message: string; change: Change }
+type Undo = {
+  id: number
+  message: string
+  change: PlannerChange
+  /** Deleting an event also deletes its ticks. */
+  ticks: string[]
+}
 const UNDO_MS = 7000
 
 export default function OgLifeApp() {
@@ -111,13 +117,21 @@ export default function OgLifeApp() {
     const id = window.setTimeout(() => setUndo(null), UNDO_MS)
     return () => clearTimeout(id)
   }, [undo])
-  const offerUndo = (message: string, change: Change | null) =>
-    setUndo(change && { id: Date.now(), message, change })
+  const offerUndo = (
+    message: string,
+    change: PlannerChange | null,
+    ticks: string[] = [],
+  ) => setUndo(change && { id: Date.now(), message, change, ticks })
 
   const handleEventsChange = (next: CalendarEvent[]) => {
     const removed = events.find((e) => !next.some((row) => row.id === e.id))
     const change = data.changeEvents(next)
-    if (removed) offerUndo(removed.title + ' deleted', change)
+    if (removed)
+      offerUndo(
+        removed.title + ' deleted',
+        change,
+        [...space.ticks].filter((id) => id.startsWith(removed.id)),
+      )
     else setUndo(null)
   }
 
@@ -170,6 +184,7 @@ export default function OgLifeApp() {
       releaseFromTrip(change.next)
     }
     data.commit(change)
+    if (undo.ticks.length) space.setTicked(undo.ticks, undo.message, true)
     setUndo(null)
   }
 
