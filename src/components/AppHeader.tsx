@@ -1,4 +1,5 @@
 import {
+  Fragment,
   createContext,
   useContext,
   useEffect,
@@ -153,14 +154,18 @@ export function AppHeader({
       matchMedia('(prefers-reduced-motion: reduce)').matches
     )
       return
+    const mobile = matchMedia('(pointer: coarse), (max-width: 680px)').matches
     const pull = volume.animate(
       [
         {
-          transform: 'perspective(1200px) rotateX(0deg) rotateZ(0deg) scale(1)',
+          transform: mobile
+            ? 'rotate(0deg) scale(1,1)'
+            : 'perspective(1200px) rotateX(0deg) rotateZ(0deg) scale(1)',
         },
         {
-          transform:
-            'perspective(1200px) rotateX(30deg) rotateZ(-7deg) scale(.5)',
+          transform: mobile
+            ? 'rotate(-6deg) scale(.59,.53)'
+            : 'perspective(1200px) rotateX(30deg) rotateZ(-7deg) scale(.5)',
         },
       ],
       { duration: 420, easing: 'ease-in-out', fill: 'both' },
@@ -219,6 +224,7 @@ export function AppHeader({
         ? {
             slot: book.getBoundingClientRect(),
             shelfY: scene.getBoundingClientRect().top,
+            tabLabel: books[lifted]?.label ?? current.label,
           }
         : null,
     )
@@ -459,6 +465,11 @@ export function BookStage({ children }: { children: ReactNode }) {
             <span>Find a page</span>
           </div>
         </div>
+        <div className="hold-notch" hidden>
+          <i />
+          <span />
+          <small>Choose</small>
+        </div>
       </div>
       <div className="moving-spine" aria-hidden="true">
         <ShelfSpine index={index} label={books[index].label} />
@@ -472,15 +483,24 @@ export function BookStage({ children }: { children: ReactNode }) {
           {children}
         </Pickup.Provider>
         {leaves.map(({ tint }, i) => (
-          <div
-            key={i}
-            aria-hidden="true"
-            style={{ backgroundColor: tint }}
-            className={i ? 'opening-leaf' : 'opening-leaf title-sheet'}
-          >
-            {i ? <Ruling /> : <span>{books[index].label}</span>}
-            <div className="glint" />
-          </div>
+          <Fragment key={i}>
+            <div
+              aria-hidden="true"
+              style={{ backgroundColor: tint, zIndex: 59 - i }}
+              className={i ? 'opening-leaf' : 'opening-leaf title-sheet'}
+            >
+              {i ? <Ruling /> : <span>{books[index].label}</span>}
+              <div className="glint" />
+            </div>
+            <div
+              aria-hidden="true"
+              style={{ backgroundColor: tint, zIndex: 5 + i }}
+              className="leaf-back"
+            >
+              {i > 0 && <Ruling />}
+              <div className="glint" />
+            </div>
+          </Fragment>
         ))}
         <BookBinding label={books[index].label} cloth={bindings[index].cloth} />
       </div>

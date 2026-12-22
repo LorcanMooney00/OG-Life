@@ -10,14 +10,13 @@ function ease(p: number) {
   return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2
 }
 
-export type PickupPosition = { slot: DOMRect; shelfY: number }
+export type PickupPosition = { slot: DOMRect; shelfY: number; tabLabel: string }
 
 function progress(t: number, start: number, duration: number) {
   return Math.max(0, Math.min(1, (t - start) / duration))
 }
 
-// One frame owns every part of the book, including the side swap. In
-// particular, the front and back of a board can't advance independently.
+// One frame drives the shelf, camera and both sides of every sheet.
 export function openVolume(
   root: HTMLElement,
   index: number,
@@ -26,13 +25,14 @@ export function openVolume(
 ) {
   const plane = root.querySelector<HTMLElement>('.bound-volume')!
   const shelf = root.querySelector<HTMLElement>('.opening-shelf')!
+  const tab = shelf.querySelector<HTMLElement>('.hold-notch')!
   const rack = shelf.querySelector<HTMLElement>('.shelf-stage')!
   const spine = shelf.querySelectorAll<HTMLElement>('.book-slot')[index]
   const moving = root.querySelector<HTMLElement>('.moving-spine')!
   const cover = plane.querySelector<HTMLElement>('.binding-layer')!
-  const outside = cover.querySelector<HTMLElement>('.board-front')!
-  const lining = cover.querySelector<HTMLElement>('.board-inside')!
+  const lining = plane.querySelector<HTMLElement>('.binding-back')!
   const shade = cover.querySelector<HTMLElement>('.board-shade')!
+  const innerShade = lining.querySelector<HTMLElement>('.board-shade')!
   const foil = cover.querySelector<HTMLElement>('.gilt-light')!
   const edges = plane.querySelector<HTMLElement>('.book-edges')!
   const lamp = root.querySelector<HTMLElement>('.desk-lamp')!
@@ -40,12 +40,14 @@ export function openVolume(
     el,
     drift: Number(el.dataset.drift),
   }))
+  const backs = plane.querySelectorAll<HTMLElement>('.leaf-back')
   const pages = Array.from(
     plane.querySelectorAll<HTMLElement>('.opening-leaf'),
     (el, i) => ({
       el,
       ...leaves[i],
-      title: el.querySelector('span'),
+      back: backs[i],
+      backGlint: backs[i].querySelector<HTMLElement>('.glint')!,
       glint: el.querySelector<HTMLElement>('.glint')!,
     }),
   )
@@ -58,7 +60,8 @@ export function openVolume(
   const open = land + 260
   const first = open + 340
   const zoomStart = first + 200
-  const end = first + Math.max(...leaves.map((l) => l.delay + l.duration)) + 100
+  const settled = first + Math.max(...leaves.map((l) => l.delay + l.duration))
+  const end = settled + 100
   const mobile = matchMedia('(pointer: coarse), (max-width:680px)').matches
   const initialScale = slot ? slot.height / (bounds.height + 24) : 0.48
   // The final sixth of the spine SVG is the exposed side of the book.
@@ -73,20 +76,28 @@ export function openVolume(
   const surfaces = [
     plane,
     shelf,
+    tab,
     rack,
     spine,
     moving,
     cover,
-    outside,
+    innerShade,
     lining,
     shade,
     foil,
     edges,
     lamp,
-    ...pages.flatMap(({ el, title, glint }) =>
-      title ? [el, title, glint] : [el, glint],
-    ),
+    ...pages.flatMap(({ el, back, glint, backGlint }) => [
+      el,
+      back,
+      glint,
+      backGlint,
+    ]),
   ]
+  if (pickup) {
+    tab.querySelector('span')!.textContent = pickup.tabLabel
+    tab.hidden = false
+  }
   if (slot) {
     shelf.style.visibility = 'visible'
     spine.style.opacity = '0'
@@ -97,24 +108,34 @@ export function openVolume(
   lamp.style.visibility = 'visible'
   edges.style.visibility = 'visible'
 
-  // Never send a singular transform to the GPU. Keep a single textured
-  // surface for each sheet, changing sides only while it is edge-on.
-  function fold(el: HTMLElement, turn: number, bow: number, layer: number) {
+  // Each side stays in its own stack. Fade the last few pixels at the
+  // hinge before the texture gets narrow enough to alias into a streak.
+  function project(turn: number, bow: number) {
     const lift = Math.sin(Math.PI * turn)
-    const width = Math.cos(Math.PI * turn) * (1 - 0.055 * lift)
-    el.style.visibility = Math.abs(width) < 0.003 ? 'hidden' : 'visible'
-    el.style.zIndex = String(turn < 0.5 ? 60 - layer : 4 + layer)
-    if (Math.abs(width) < 0.003) return
-    el.style.transform = mobile
-      ? `skewY(${-bow * lift}deg) scaleX(${width})`
-      : `perspective(2400px) rotateY(${-180 * turn}deg) skewY(${-bow * lift}deg) scaleX(${1 - 0.055 * lift})`
+    const width = 1 - 0.055 * lift
+    return mobile
+      ? `skewY(${-bow * lift}deg) scaleX(${Math.cos(Math.PI * turn) * width})`
+      : `perspective(2400px) rotateY(${-180 * turn}deg) skewY(${-bow * lift}deg) scaleX(${width})`
+  }
+  function fold(
+    front: HTMLElement,
+    back: HTMLElement,
+    turn: number,
+    bow: number,
+    leftOpacity: number,
+  ) {
+    const edge = 0.006
+    front.style.transform = project(Math.min(turn, 0.5 - edge), bow)
+    back.style.transform = project(Math.max(turn, 0.5 + edge), bow)
+    front.style.opacity = String(progress(0.5 - turn, 0, edge))
+    back.style.opacity = String(leftOpacity * progress(turn - 0.5, 0, edge))
   }
   let shelfGone = false
   function paint(t: number) {
     const p = progress(t, start, land - start)
     const travel = (1 - Math.cos(Math.PI * p)) / 2
     const lift = Math.sin(Math.PI * p)
-    const zoom = progress(t, zoomStart, end - zoomStart)
+    const zoom = progress(t, zoomStart, settled - zoomStart)
     const remaining = Math.pow(1 - zoom * zoom, 3)
     const scale =
       p < 1
@@ -133,6 +154,11 @@ export function openVolume(
     plane.style.opacity = face < 0.002 ? '0' : '1'
     plane.style.transform = `${world} translateX(${(thickness / 2) * side}px) scaleX(${Math.max(0.002, face)})`
     if (slot && !shelfGone) {
+      if (pickup) {
+        const slide = ease(progress(t, 0, 250))
+        tab.style.transform = `translate(-50%,${100 * slide}%)`
+        tab.style.opacity = String(1 - slide)
+      }
       const retreat = ease(
         progress(
           t,
@@ -150,10 +176,13 @@ export function openVolume(
       }
     }
     const turn = ease(progress(t, open, 860))
-    fold(cover, turn, 0, 0)
-    outside.style.opacity = turn < 0.5 ? '1' : '0'
-    lining.style.opacity = turn < 0.5 ? '0' : '1'
-    shade.style.opacity = String(0.34 * Math.sin(Math.PI * turn))
+    // Let the shadow from the left stack recede before the camera stops.
+    const leftOpacity = 1 - ease(progress(zoom, 0.78, 0.22))
+    fold(cover, lining, turn, 0, leftOpacity)
+    shade.style.opacity = String(0.34 * Math.sin(Math.PI * Math.min(turn, 0.5)))
+    innerShade.style.opacity = String(
+      0.34 * Math.sin(Math.PI * Math.max(turn, 0.5)),
+    )
     foil.style.opacity = String(0.52 * travel * Math.max(0, 1 - 2 * turn))
     foil.style.transform = `translateX(${52 - 63 * travel - 70 * turn}%)`
     lamp.style.opacity = String(travel * depth)
@@ -162,24 +191,14 @@ export function openVolume(
       for (const { el, drift } of motes) {
         el.style.transform = `translate(${(drift * 0.35 * t) / end}px,${(-drift * t) / end}px)`
       }
-    pages.forEach(({ el, delay, duration, bow, title, glint }, i) => {
-      const previous = pages[i - 1]
-      const next = pages[i + 1]
-      // Retain one flat sheet behind the turning ones on each side.
-      if (
-        t < (previous ? first + previous.delay : open) - 100 ||
-        (next && t > first + next.delay + next.duration)
-      ) {
-        el.style.visibility = 'hidden'
-        return
-      }
+    pages.forEach(({ el, back, delay, duration, bow, glint, backGlint }) => {
       const q = progress(t, first + delay, duration)
       const angle = q * q * (3 - 2 * q)
-      fold(el, angle, bow, i + 1)
-      if (title) title.style.opacity = angle < 0.5 ? '1' : '0'
+      fold(el, back, angle, bow, leftOpacity)
       if (!mobile) {
-        glint.style.opacity = String(Math.sin(Math.PI * angle))
-        glint.style.transform = `translateX(${32 - 65 * angle}%)`
+        const light = angle < 0.5 ? glint : backGlint
+        light.style.opacity = String(Math.sin(Math.PI * angle))
+        light.style.transform = `translateX(${32 - 65 * angle}%)`
       }
     })
   }
@@ -198,9 +217,9 @@ export function openVolume(
       style.transform = ''
       style.opacity = ''
       style.visibility = ''
-      style.zIndex = ''
     }
     moving.style.width = ''
+    tab.hidden = true
     for (const { el } of motes) el.style.transform = ''
     root.removeEventListener('pointerdown', clear, true)
     window.removeEventListener('keydown', clear)

@@ -3,8 +3,8 @@
 }
 .desk-lamp,
 .book-edges,
-.binding-layer,
-.opening-leaf {
+:is(.binding-layer, .binding-back),
+:is(.opening-leaf, .leaf-back) {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -48,17 +48,23 @@
       transparent calc(87% + 5px)
     );
 }
-.binding-layer,
-.opening-leaf {
+:is(.binding-layer, .binding-back),
+:is(.opening-leaf, .leaf-back) {
   transform-origin: left center;
   overflow: hidden;
   container-type: size;
   border-radius: 0 8px 8px 0;
 }
-.binding-layer {
+:is(.binding-layer, .binding-back) {
   inset: -12px -12px -12px -2px;
   color: #ffe0a2;
   box-shadow: -12px 22px 34px #1a171380;
+}
+.binding-layer {
+  z-index: 60;
+}
+.binding-back {
+  z-index: 4;
 }
 .board-front,
 .board-inside,
@@ -155,14 +161,13 @@
   width: auto;
   height: auto;
   background: #e4dcd0;
-  opacity: 0;
 }
-.opening-leaf {
+:is(.opening-leaf, .leaf-back) {
   background-color: #f8f1df;
   border: 1px solid #bdb3a4;
 }
 .board-inside::after,
-.opening-leaf::before {
+:is(.opening-leaf, .leaf-back)::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -195,7 +200,7 @@
   height: 2px;
   background: #352e26;
 }
-.opening-leaf .glint {
+:is(.opening-leaf, .leaf-back) .glint {
   mask-image: linear-gradient(90deg, transparent, black 14% 86%, transparent);
   position: absolute;
   inset: 0;
@@ -217,7 +222,7 @@
   pointer-events: none;
   z-index: 2;
 }
-.opening-leaf {
+:is(.opening-leaf, .leaf-back) {
   box-shadow: -12px 9px 22px #1a17132e;
 }
 .board-front .engraving g {
@@ -251,14 +256,14 @@
   }
 }
 @media (pointer: coarse), (max-width: 680px) {
-  .opening-leaf .glint,
+  :is(.opening-leaf, .leaf-back) .glint,
   .desk-lamp i {
     display: none;
   }
-  .opening-leaf {
+  :is(.opening-leaf, .leaf-back) {
     box-shadow: -4px 3px 7px #1a17132e;
   }
-  .binding-layer {
+  :is(.binding-layer, .binding-back) {
     box-shadow: -6px 12px 14px #1a17135c;
   }
   .board-front .engraving {
@@ -266,16 +271,13 @@
   }
 }
 
-/* Only promote surfaces for the lifetime of a turn. In particular keep
-   the cover grain and lettering at a stable raster scale during pickup. */
-.opening-book
-  :is(
-    .bound-volume,
-    .moving-spine,
-    .binding-layer,
-    .opening-leaf,
-    .shelf-stage
-  ) {
+/* Keep the same surfaces in the compositor for the entire opening.
+   The right stack starts on the cover and the left stack ends on page four. */
+.opening-book :is(.binding-layer, .binding-back, .opening-leaf, .leaf-back) {
+  visibility: visible;
+  will-change: transform, opacity;
+}
+.opening-book :is(.bound-volume, .moving-spine, .shelf-stage) {
   will-change: transform;
 }
 .opening-book .app-frame {

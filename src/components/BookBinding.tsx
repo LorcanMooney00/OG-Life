@@ -100,6 +100,13 @@ export function BookBinding({
           <Landscape />
           <div className="gilt-light" />
         </div>
+        <div className="board-shade" />
+      </div>
+      <div
+        className="binding-back"
+        style={{ backgroundColor: cloth }}
+        aria-hidden="true"
+      >
         <div className="board-inside" />
         <div className="board-shade" />
       </div>
