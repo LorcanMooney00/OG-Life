@@ -1,3 +1,4 @@
+import { animateBooks } from '../lib/bookAnimation'
 import { Component, createRef, type ReactNode } from 'react'
 
 type Props = { page: number; children: ReactNode }
@@ -16,7 +17,7 @@ export class TurningPage extends Component<Props> {
       !Number.isFinite(prev.page) ||
       !Number.isFinite(this.props.page) ||
       prev.page === this.props.page ||
-      matchMedia('(prefers-reduced-motion: reduce)').matches
+      !animateBooks()
     )
       return null
     const copy = el.cloneNode(true) as HTMLElement

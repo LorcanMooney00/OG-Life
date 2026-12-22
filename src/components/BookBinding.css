@@ -235,7 +235,7 @@
 .moving-spine .spine-art {
   width: 120%;
 }
-.opening-book .bound-volume {
+.layered-book .bound-volume {
   z-index: 3;
 }
 @container (min-aspect-ratio: 3/4) {
@@ -273,13 +273,41 @@
 
 /* Keep the same surfaces in the compositor for the entire opening.
    The right stack starts on the cover and the left stack ends on page four. */
-.opening-book :is(.binding-layer, .binding-back, .opening-leaf, .leaf-back) {
+.layered-book :is(.binding-layer, .binding-back, .opening-leaf, .leaf-back) {
   visibility: visible;
   will-change: transform, opacity;
 }
-.opening-book :is(.bound-volume, .moving-spine, .shelf-stage) {
+.layered-book :is(.bound-volume, .moving-spine, .shelf-stage) {
   will-change: transform;
 }
-.opening-book .app-frame {
+.layered-book .app-frame {
   isolation: isolate;
+}
+
+/* The phone's page stays in place. Only the book drawing covers it. */
+.book-canvas {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+.painted-book .book-canvas {
+  display: block;
+}
+.painted-book .bound-volume {
+  isolation: isolate;
+}
+.painted-book .opening-shelf {
+  z-index: 1;
+}
+dialog.bookshelf[data-still][open],
+.bookshelf[data-still] .shelf-stage {
+  animation: none;
+}
+.bookshelf[data-still] .book-slot > button:first-child {
+  transition: none;
+  transform: none;
 }

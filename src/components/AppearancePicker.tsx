@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { getAppearance, setAppearance } from '../lib/appearance'
+import { bookAnimationsEnabled, setBookAnimations } from '../lib/bookAnimation'
 import { Icon } from './Design'
 
 export function AppearancePicker() {
+  const [animated, setAnimated] = useState(bookAnimationsEnabled)
   const [mode, setMode] = useState(getAppearance)
   return (
     <section className="panel settings-card">
@@ -34,6 +36,17 @@ export function AppearancePicker() {
           </button>
         ))}
       </div>
+      <label className="toggle-row">
+        Book animations
+        <input
+          type="checkbox"
+          checked={animated}
+          onChange={(e) => {
+            setBookAnimations(e.target.checked)
+            setAnimated(e.target.checked)
+          }}
+        />
+      </label>
     </section>
   )
 }

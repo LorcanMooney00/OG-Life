@@ -1,3 +1,5 @@
+import { mobileBook } from './mobileBook'
+
 // Margin's openingFlip clock, in milliseconds from the title page lifting.
 export const leaves = [
   { delay: 0, duration: 1080, bow: 2.4, tint: '#f8f1df' },
@@ -63,6 +65,10 @@ export function openVolume(
   const settled = first + Math.max(...leaves.map((l) => l.delay + l.duration))
   const end = settled + 100
   const mobile = matchMedia('(pointer: coarse), (max-width:680px)').matches
+  const drawing = mobile ? mobileBook(root, bounds, index, leaves) : null
+  if (mobile && !drawing) return
+  const lastLift = first + leaves[leaves.length - 1].delay
+  const zoomEnd = drawing ? lastLift + 60 : settled
   const initialScale = slot ? slot.height / (bounds.height + 24) : 0.48
   // The final sixth of the spine SVG is the exposed side of the book.
   const thickness = slot ? slot.width / 1.2 / initialScale : 0
@@ -104,18 +110,21 @@ export function openVolume(
     moving.style.width = thickness + 'px'
     moving.style.visibility = 'visible'
   }
-  root.classList.add('opening-book')
-  lamp.style.visibility = 'visible'
-  edges.style.visibility = 'visible'
+  root.classList.add('opening-book', drawing ? 'painted-book' : 'layered-book')
+  if (drawing) {
+    shelf.style.visibility = 'visible'
+    if (!slot) rack.style.visibility = 'hidden'
+  } else {
+    lamp.style.visibility = 'visible'
+    edges.style.visibility = 'visible'
+  }
 
   // Each side stays in its own stack. Fade the last few pixels at the
   // hinge before the texture gets narrow enough to alias into a streak.
   function project(turn: number, bow: number) {
     const lift = Math.sin(Math.PI * turn)
     const width = 1 - 0.055 * lift
-    return mobile
-      ? `skewY(${-bow * lift}deg) scaleX(${Math.cos(Math.PI * turn) * width})`
-      : `perspective(2400px) rotateY(${-180 * turn}deg) skewY(${-bow * lift}deg) scaleX(${width})`
+    return `perspective(2400px) rotateY(${-180 * turn}deg) skewY(${-bow * lift}deg) scaleX(${width})`
   }
   function fold(
     front: HTMLElement,
@@ -135,7 +144,7 @@ export function openVolume(
     const p = progress(t, start, land - start)
     const travel = (1 - Math.cos(Math.PI * p)) / 2
     const lift = Math.sin(Math.PI * p)
-    const zoom = progress(t, zoomStart, settled - zoomStart)
+    const zoom = progress(t, zoomStart, zoomEnd - zoomStart)
     const remaining = Math.pow(1 - zoom * zoom, 3)
     const scale =
       p < 1
@@ -151,8 +160,6 @@ export function openVolume(
       : `perspective(1200px) translate(${dx}px,${dy}px) rotateX(${tilt}deg) rotateZ(${roll}deg) scale(${scale})`
     const face = slot ? Math.sin((travel * Math.PI) / 2) : 1
     const side = slot ? Math.cos((travel * Math.PI) / 2) : 0
-    plane.style.opacity = face < 0.002 ? '0' : '1'
-    plane.style.transform = `${world} translateX(${(thickness / 2) * side}px) scaleX(${Math.max(0.002, face)})`
     if (slot && !shelfGone) {
       if (pickup) {
         const slide = ease(progress(t, 0, 250))
@@ -167,15 +174,31 @@ export function openVolume(
         ),
       )
       rack.style.transform = `translateY(${rackY - (bounds.height + Math.abs(rackY)) * retreat}px)`
-      shelf.style.opacity = String(1 - progress(t, land, open - land))
-      moving.style.visibility = side < 0.005 ? 'hidden' : 'visible'
-      moving.style.transform = `${world} translateX(${-(bounds.width / 2 + 16) * face}px) scaleX(${Math.max(0.005, side)})`
+      if (!drawing)
+        shelf.style.opacity = String(1 - progress(t, land, open - land))
+      moving.style.opacity = String(progress(side, 0.025, 0.08))
+      moving.style.transform = `${world} translateX(${-(bounds.width / 2 + 16) * face}px) scaleX(${Math.max(0.025, side)})`
       if (t >= open) {
-        shelf.style.visibility = 'hidden'
+        rack.style.visibility = 'hidden'
+        if (!drawing) shelf.style.visibility = 'hidden'
         shelfGone = true
       }
     }
     const turn = ease(progress(t, open, 860))
+    const offset = (thickness / 2) * side
+    if (drawing) {
+      // The book fills the viewport before removing the wood behind it.
+      shelf.style.opacity = String(1 - progress(t, zoomEnd, 80))
+      drawing.paint(
+        t - first,
+        { dx, dy, roll, tilt, scale, face, turn, depth, travel },
+        offset,
+        progress(t, zoomEnd + 80, 120),
+      )
+      return
+    }
+    plane.style.opacity = face < 0.002 ? '0' : '1'
+    plane.style.transform = `${world} translateX(${offset}px) scaleX(${Math.max(0.002, face)})`
     // Let the shadow from the left stack recede before the camera stops.
     const leftOpacity = 1 - ease(progress(zoom, 0.78, 0.22))
     fold(cover, lining, turn, 0, leftOpacity)
@@ -187,19 +210,16 @@ export function openVolume(
     foil.style.transform = `translateX(${52 - 63 * travel - 70 * turn}%)`
     lamp.style.opacity = String(travel * depth)
     edges.style.opacity = String(depth)
-    if (!mobile)
-      for (const { el, drift } of motes) {
-        el.style.transform = `translate(${(drift * 0.35 * t) / end}px,${(-drift * t) / end}px)`
-      }
+    for (const { el, drift } of motes) {
+      el.style.transform = `translate(${(drift * 0.35 * t) / end}px,${(-drift * t) / end}px)`
+    }
     pages.forEach(({ el, back, delay, duration, bow, glint, backGlint }) => {
       const q = progress(t, first + delay, duration)
       const angle = q * q * (3 - 2 * q)
       fold(el, back, angle, bow, leftOpacity)
-      if (!mobile) {
-        const light = angle < 0.5 ? glint : backGlint
-        light.style.opacity = String(Math.sin(Math.PI * angle))
-        light.style.transform = `translateX(${32 - 65 * angle}%)`
-      }
+      const light = angle < 0.5 ? glint : backGlint
+      light.style.opacity = String(Math.sin(Math.PI * angle))
+      light.style.transform = `translateX(${32 - 65 * angle}%)`
     })
   }
   let frame = 0
@@ -210,7 +230,9 @@ export function openVolume(
     if (stopped) return
     stopped = true
     cancelAnimationFrame(frame)
-    root.classList.remove('opening-book')
+    root.classList.remove('opening-book', 'painted-book', 'layered-book')
+    drawing?.canvas.removeEventListener('contextlost', clear)
+    drawing?.dispose()
     // React owns the cloth colour, ruling and slot sizes even if a new
     // route interrupts the turn. Only clear the properties painted here.
     for (const { style } of surfaces) {
@@ -235,6 +257,7 @@ export function openVolume(
   }
   paint(0)
   frame = requestAnimationFrame(tick)
+  drawing?.canvas.addEventListener('contextlost', clear)
   root.addEventListener('pointerdown', clear, true)
   window.addEventListener('keydown', clear)
   document.addEventListener('visibilitychange', clear)

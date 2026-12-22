@@ -16,6 +16,7 @@ import { addDays, formatLongDate, parseYmd } from '../lib/date'
 import { mondayOf } from '../lib/calendarGrid'
 import { collectOccurrencesInRange } from '../lib/calendarOccurrences'
 import type { CalendarEvent, ShoppingItem } from '../types'
+import { animateBooks } from '../lib/bookAnimation'
 import { bindings } from '../lib/bindings'
 import { DeskWood, ShelfFrame, ShelfSpine } from './ShelfArt'
 import { BookBinding, Ruling, DeskLamp } from './BookBinding'
@@ -151,21 +152,18 @@ export function AppHeader({
     if (
       !open ||
       !volume ||
-      matchMedia('(prefers-reduced-motion: reduce)').matches
+      matchMedia('(pointer: coarse), (max-width: 680px)').matches ||
+      !animateBooks()
     )
       return
-    const mobile = matchMedia('(pointer: coarse), (max-width: 680px)').matches
     const pull = volume.animate(
       [
         {
-          transform: mobile
-            ? 'rotate(0deg) scale(1,1)'
-            : 'perspective(1200px) rotateX(0deg) rotateZ(0deg) scale(1)',
+          transform: 'perspective(1200px) rotateX(0deg) rotateZ(0deg) scale(1)',
         },
         {
-          transform: mobile
-            ? 'rotate(-6deg) scale(.59,.53)'
-            : 'perspective(1200px) rotateX(30deg) rotateZ(-7deg) scale(.5)',
+          transform:
+            'perspective(1200px) rotateX(30deg) rotateZ(-7deg) scale(.5)',
         },
       ],
       { duration: 420, easing: 'ease-in-out', fill: 'both' },
@@ -179,7 +177,7 @@ export function AppHeader({
   function close() {
     const dialog = shelf.current
     if (!dialog || dialog.inert) return
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!animateBooks()) {
       dismiss()
       return
     }
@@ -336,6 +334,7 @@ export function AppHeader({
       </button>
       <dialog
         className="bookshelf"
+        data-still={(open && !animateBooks()) || undefined}
         aria-label="Bookshelf"
         ref={shelf}
         onClose={reset}
@@ -444,7 +443,7 @@ export function BookStage({ children }: { children: ReactNode }) {
     const slot = pickup.current
     pickup.current = null
     previous.current = index
-    if (!root || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!root || !animateBooks()) return
     return openVolume(root, index, from, slot)
   }, [index])
   return (
@@ -504,6 +503,7 @@ export function BookStage({ children }: { children: ReactNode }) {
         ))}
         <BookBinding label={books[index].label} cloth={bindings[index].cloth} />
       </div>
+      <canvas className="book-canvas" width="1" height="1" aria-hidden="true" />
       <DeskLamp />
     </div>
   )
