@@ -1,0 +1,751 @@
+import { bindings } from '../lib/bindings'
+import { cardArt, coverArt, pageArt, spineArt, type Stock } from './art'
+import {
+  backMesh,
+  coverMesh,
+  leafMesh,
+  liningMesh,
+  pagesMesh,
+  spineDepth,
+  spineMesh,
+  type Volume,
+} from './book'
+import { apply, Mesh, place, type Matrix, type Point } from './geometry'
+import { Renderer, type Item, type Picture } from './renderer'
+import { BRASS, EDGES, LEATHER, PAPER, PLAIN, WINDOW, WOOD } from './shaders'
+
+type Room = {
+  k: number
+  gap: number
+  deck: number
+  top: number
+  books: { x: number; z: number }[]
+}
+type Box = { left: number; top: number; width: number; height: number }
+export type ShelfSpots = { books: Box[]; card: Box }
+
+const BOARD = 6
+const LIP = 9
+const THICK = 26
+const LEAVES = 4
+/** The shelf sits further from the page's calibrated light. */
+const SHELF_LIGHT = 1.6
+const EDGE = '#e3d3b0'
+
+let library: Library | null = null
+let loading: Promise<Library | null> | null = null
+
+function image(src: string) {
+  const el = new Image()
+  el.src = src
+  return el.decode().then(() => el)
+}
+
+/** Null when this device cannot draw the books. The app works without them. */
+export function prepareLibrary(labels: readonly string[]) {
+  if (library?.renderer.lost) {
+    library.renderer.canvas.remove()
+    library = null
+    loading = null
+  }
+  loading ??= Promise.all([
+    image('/walnut.webp'),
+    image('/leather.webp'),
+    ...[
+      '500 20px Literata',
+      '600 20px Literata',
+      '600 20px "Source Sans 3"',
+      '400 20px Kalam',
+      '700 20px Kalam',
+    ].map((font) => document.fonts.load(font)),
+  ])
+    .then(([wood, grain]) => {
+      library = new Library(
+        labels,
+        wood as HTMLImageElement,
+        grain as HTMLImageElement,
+      )
+      return library
+    })
+    .catch((error) => {
+      console.warn('Book artwork is unavailable', error)
+      return null
+    })
+  return loading
+}
+
+export function readyLibrary() {
+  return library && !library.renderer.lost ? library : null
+}
+
+const clamp = (n: number) => Math.max(0, Math.min(1, n))
+const mix = (a: number, b: number, t: number) => a + (b - a) * t
+const smooth = (t: number) => t * t * t * (t * (6 * t - 15) + 10)
+const out = (t: number) => 1 - Math.pow(1 - t, 3)
+
+class Library {
+  readonly renderer: Renderer
+  private wood: Picture
+  private grain: Picture
+  private card: Picture
+  private spines: Picture[]
+  private cover: { key: string; art: Picture } | null = null
+  private pages: { key: string; title: Picture; ruled: Picture } | null = null
+  private room: Room | null = null
+  private raised = bindings.map(() => 0)
+  private target = -1
+  private frame = 0
+  /** Set when a book is chosen from the shelf, so it is the one that moves. */
+  picked = false
+  private still = false
+  private labels: readonly string[]
+
+  constructor(
+    labels: readonly string[],
+    wood: HTMLImageElement,
+    grain: HTMLImageElement,
+  ) {
+    this.labels = labels
+    this.renderer = new Renderer(
+      matchMedia('(pointer: coarse), (max-width: 680px)').matches,
+    )
+    this.wood = this.renderer.picture(wood)
+    this.grain = this.renderer.picture(grain)
+    this.card = this.renderer.picture(cardArt())
+    this.spines = labels.map((label, i) =>
+      this.renderer.picture(spineArt(i, label)),
+    )
+  }
+
+  private mount(host: HTMLElement) {
+    const { canvas } = this.renderer
+    if (canvas.parentElement !== host) host.prepend(canvas)
+    canvas.style.opacity = ''
+    const { width, height } = host.getBoundingClientRect()
+    if (!width || !height) return false
+    if (width !== this.renderer.width || height !== this.renderer.height) {
+      this.renderer.resize(width, height)
+      this.build()
+    }
+    return true
+  }
+
+  /** The bookcase never moves on its own, so it is only built once per size. */
+  private build() {
+    const { width, height } = this.renderer
+    const k = Math.min(width / 372, height / 800)
+    const deck = -height * 0.215
+    const top = deck + 498 * k
+    // Short screens draw thin books, so leave room to tap between them.
+    const gap = Math.max(3.5 * k, Math.min(14, 36 - 45 * k))
+    const total =
+      bindings.reduce((sum, b) => sum + b.thick * k, 0) +
+      gap * (bindings.length - 1)
+    let x = -total / 2
+    const books = bindings.map(({ thick }, i) => {
+      const spot = { x: x + (thick * k) / 2, z: [0, -5, 3, -7, -1, -4][i] * k }
+      x += thick * k + gap
+      return spot
+    })
+    this.room = { k, gap, deck, top, books }
+
+    const back = -300 * k
+    const front = 40 * k
+    const half = width * 1.1 + 200
+    const low = -height * 0.5 - 150 * k
+    const bay = Math.max(430 * k, total / 2 + 90 * k)
+    const grain = 760 * k
+    const frame = new Mesh()
+      .box(
+        [-half, deck - 36 * k, back],
+        [half, deck, front],
+        3 * k,
+        grain,
+        0.13,
+      )
+      .box([-half, top, back], [half, top + 40 * k, front], 3 * k, grain, 0.57)
+      .box(
+        [-half, top + 40 * k, back],
+        [half, height, front - 16 * k],
+        3 * k,
+        grain,
+        0.31,
+      )
+      .box([-half, low - 90 * k, back], [half, low, front], 3 * k, grain, 0.71)
+    for (const side of [-1, 1])
+      frame.box(
+        [side * bay - 19 * k, low, back],
+        [side * bay + 19 * k, top, front - 6 * k],
+        3 * k,
+        grain,
+        side * 0.23,
+      )
+    this.renderer.solid('frame', frame)
+
+    const wall = new Mesh()
+    const plank = 118 * k
+    const count = Math.ceil(half / plank)
+    for (let i = -count; i < count; i++)
+      wall.box(
+        [i * plank + 0.8 * k, low, back - 12 * k],
+        [(i + 1) * plank - 0.8 * k, top, back],
+        2.4 * k,
+        grain * 0.8,
+        i * 0.37,
+      )
+    this.renderer.solid('wall', wall)
+
+    const brass = new Mesh()
+    for (const side of [-1, 1]) {
+      const at = side * (total / 2 + 9 * k)
+      brass.box(
+        [at - 3.5 * k, deck, -150 * k],
+        [at + 3.5 * k, deck + 178 * k, -8 * k],
+        2 * k,
+        grain,
+      )
+      const foot = [at, at + side * 62 * k].sort((a, b) => a - b)
+      if (width > 700)
+        brass.box(
+          [foot[0], deck, -150 * k],
+          [foot[1], deck + 6 * k, -8 * k],
+          2 * k,
+          grain,
+        )
+    }
+    this.renderer.solid('brass', brass)
+
+    const pot = new Mesh()
+    if (width > 700)
+      pot.lathe(
+        (
+          [
+            [0, 0],
+            [38, 0],
+            [43, 4],
+            [58, 34],
+            [66, 68],
+            [64, 100],
+            [50, 130],
+            [31, 150],
+            [24, 162],
+            [23, 178],
+            [29, 190],
+            [31, 193],
+            [28, 195],
+            [21, 184],
+            [19, 160],
+            [0, 150],
+          ] as [number, number][]
+        ).flatMap(([r, h], i, all) => {
+          // Round off the corners between the measured points.
+          const [r0, h0] = all[Math.max(0, i - 1)]
+          const [r2, h2] = all[Math.min(all.length - 1, i + 1)]
+          const [r3, h3] = all[Math.min(all.length - 1, i + 2)]
+          return [0, 0.25, 0.5, 0.75].map((t): [number, number] => {
+            const curve = (a: number, b: number, c: number, d: number) =>
+              b +
+              0.5 *
+                t *
+                (c -
+                  a +
+                  t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))
+            return [
+              Math.max(0, curve(r0, r, r2, r3)) * k,
+              curve(h0, h, h2, h3) * k,
+            ]
+          })
+        }),
+        total / 2 + 158 * k,
+        deck,
+        -110 * k,
+        72,
+      )
+    this.renderer.solid('pot', pot)
+
+    this.renderer.solid(
+      'card',
+      new Mesh().sheet(-82 * k, -32 * k, 82 * k, 32 * k, 0),
+    )
+    bindings.forEach(({ thick, tall }, i) => {
+      const volume = this.shelved(thick * k, tall * k)
+      this.renderer.solid('spine' + i, spineMesh(volume))
+      this.renderer.solid('cover' + i, coverMesh(volume))
+      this.renderer.solid('back' + i, backMesh(volume))
+      this.renderer.solid('pages' + i, pagesMesh(volume))
+    })
+    const far = Math.max(width, height) * 3
+    this.renderer.solid(
+      'desk',
+      new Mesh().sheet(-far, -far, far, far, 0, Math.max(720, height)),
+    )
+  }
+
+  private shelved(thick: number, tall: number): Volume {
+    const board = 0.007 * tall
+    const lip = 0.01 * tall
+    return {
+      width: tall * 0.68,
+      height: tall - 2 * lip,
+      thick: thick - 2 * board,
+      board,
+      lip,
+      open: 0,
+    }
+  }
+
+  /** Stands a book on the shelf with its spine facing out. */
+  private standing(i: number, volume: Volume, scale: number) {
+    const { deck, books, k } = this.room!
+    const lift = this.raised[i]
+    const deep = volume.width / 2 + 1 + spineDepth(volume)
+    return {
+      position: [
+        books[i].x + (volume.thick / 2) * scale,
+        deck + (bindings[i].tall * k) / 2 + 15 * k * lift,
+        books[i].z - deep * scale + 58 * k * lift,
+      ] as Point,
+      turnX: 2.5 * lift,
+    }
+  }
+
+  private shelfItems(model: Matrix, skip = -1): Item[] {
+    const { k, top } = this.room!
+    const get = (name: string) => this.renderer.saved(name)
+    const shift: Point = [model[12], model[13], model[14]]
+    const items: Item[] = [
+      { solid: get('frame'), model, kind: WOOD, art: this.wood },
+      {
+        solid: get('wall'),
+        model,
+        kind: WOOD,
+        art: this.wood,
+        colour: '#e6cdbb',
+      },
+      { solid: get('brass'), model, kind: BRASS, colour: '#a8927a' },
+      { solid: get('pot'), model, kind: PLAIN, colour: '#b9b19d' },
+      {
+        solid: get('card'),
+        model: place(
+          [shift[0], top + 10 * k + shift[1], 43 * k + shift[2]],
+          1,
+          0,
+          0,
+          1.5,
+        ),
+        kind: PAPER,
+        art: this.card,
+        back: this.card,
+      },
+    ]
+    bindings.forEach(({ thick, tall, cloth }, i) => {
+      if (i === skip) return
+      const volume = this.shelved(thick * k, tall * k)
+      const { position, turnX } = this.standing(i, volume, 1)
+      const at = place(
+        position.map((n, axis) => n + shift[axis]) as Point,
+        1,
+        90,
+        turnX,
+      )
+      items.push(
+        {
+          solid: get('spine' + i),
+          model: at,
+          kind: LEATHER,
+          colour: cloth,
+          art: this.spines[i],
+          grainScale: 1.1,
+        },
+        ...['cover', 'back'].map((part) => ({
+          solid: get(part + i),
+          model: at,
+          kind: PLAIN,
+          colour: cloth,
+        })),
+        { solid: get('pages' + i), model: at, kind: EDGES, colour: EDGE },
+      )
+    })
+    return items
+  }
+
+  private pool(): Point {
+    const { deck, k } = this.room!
+    return [-30 * k, deck + 270 * k, 385 * k]
+  }
+
+  private paintShelf(entrance: number) {
+    const { k } = this.room!
+    this.renderer.draw(
+      this.shelfItems(place([0, 0, 260 * k * (1 - entrance)])),
+      this.grain,
+      {
+        depth: 0,
+        pool: this.pool(),
+        settle: 0,
+        dim: mix(0.4, SHELF_LIGHT, entrance),
+      },
+    )
+  }
+
+  private spots(): ShelfSpots {
+    const { deck, gap, k, books, top } = this.room!
+    const box = (x: number, y: number, w: number, h: number, z: number) => {
+      const [left, upper] = this.renderer.project([x - w / 2, y + h, z])
+      const [right, lower] = this.renderer.project([x + w / 2, y, z])
+      return {
+        left,
+        top: upper,
+        width: right - left,
+        height: lower - upper,
+      }
+    }
+    return {
+      books: bindings.map(({ thick, tall }, i) =>
+        box(books[i].x, deck, thick * k + gap, tall * k, books[i].z),
+      ),
+      card: box(0, top - 22 * k, 164 * k, 64 * k, 43 * k),
+    }
+  }
+
+  /** Shows the bookcase and keeps it drawn until the returned function runs. */
+  showShelf(
+    host: HTMLElement,
+    animate: boolean,
+    place: (spots: ShelfSpots) => void,
+  ) {
+    cancelAnimationFrame(this.frame)
+    this.still = !animate
+    this.raised.fill(0)
+    this.target = -1
+    this.picked = false
+    let entrance = animate ? 0 : 1
+    let leaving = false
+    let last = 0
+    const tick = (now: number) => {
+      const step = last ? Math.min(40, now - last) : 16
+      if (last) this.renderer.pace(now - last)
+      last = now
+      entrance = clamp(entrance + (leaving ? -step / 260 : step / 620))
+      let moving = leaving ? entrance > 0 : entrance < 1
+      this.raised.forEach((value, i) => {
+        const goal = Number(i === this.target)
+        const next = this.still
+          ? goal
+          : value + (goal - value) * (1 - Math.exp(-step / 70))
+        this.raised[i] = Math.abs(goal - next) < 0.004 ? goal : next
+        moving ||= this.raised[i] !== goal
+      })
+      this.paintShelf(leaving ? smooth(entrance) : out(entrance))
+      if (moving) this.frame = requestAnimationFrame(tick)
+      else last = this.frame = 0
+    }
+    this.wake = () => {
+      if (!this.frame) this.frame = requestAnimationFrame(tick)
+    }
+    const arrange = () => {
+      if (!this.mount(host)) return
+      place(this.spots())
+      this.paintShelf(out(entrance))
+      this.wake()
+    }
+    this.frame = 0
+    arrange()
+    const watch = new ResizeObserver(arrange)
+    watch.observe(host)
+    return {
+      leave: () => {
+        leaving = true
+        this.wake()
+      },
+      stop: () => {
+        watch.disconnect()
+        cancelAnimationFrame(this.frame)
+        this.frame = 0
+        this.wake = () => {}
+        if (this.renderer.canvas.parentElement === host)
+          this.renderer.canvas.remove()
+      },
+    }
+  }
+  private wake = () => {}
+
+  lift(index: number) {
+    this.target = index
+    this.wake()
+  }
+
+  pick() {
+    this.picked = true
+  }
+
+  private artwork(index: number, aspect: number, stock: Stock) {
+    const key = [index, aspect.toFixed(2)].join()
+    if (this.cover?.key !== key) {
+      if (this.cover) this.renderer.drop(this.cover.art)
+      this.cover = {
+        key,
+        art: this.renderer.picture(coverArt(index, this.labels[index], aspect)),
+      }
+    }
+    const paper = key + JSON.stringify(stock)
+    if (this.pages?.key !== paper) {
+      if (this.pages) {
+        this.renderer.drop(this.pages.title)
+        this.renderer.drop(this.pages.ruled)
+      }
+      this.pages = {
+        key: paper,
+        title: this.renderer.picture(
+          pageArt(aspect, stock, this.labels[index]),
+        ),
+        ruled: this.renderer.picture(pageArt(aspect, stock, null)),
+      }
+    }
+    return { cover: this.cover.art, ...this.pages }
+  }
+
+  /**
+   * One shot, from the shelf to the open page. The last leaf turns over a
+   * clear window, so the page underneath is the real one from the start.
+   */
+  openBook(
+    host: HTMLElement,
+    page: DOMRect,
+    index: number,
+    {
+      launch = false,
+      side = 1,
+      stock,
+    }: { launch?: boolean; side?: number; stock: Stock },
+    done: () => void,
+  ) {
+    cancelAnimationFrame(this.frame)
+    const fromShelf = this.picked || launch
+    if (!this.picked) this.raised.fill(0)
+    this.picked = false
+    const bounds = host.getBoundingClientRect()
+    if (!this.mount(host) || !page.width || !page.height) {
+      done()
+      return () => {}
+    }
+    const { renderer } = this
+    const { eye, width: vw, height: vh } = renderer
+    const { k } = this.room!
+    const { width, height } = page
+    const centre: Point = [
+      page.left - bounds.left + width / 2 - vw / 2,
+      vh / 2 - (page.top - bounds.top) - height / 2,
+      0,
+    ]
+    const art = this.artwork(index, width / height, stock)
+    const { cloth, thick, tall } = bindings[index]
+    const phone = width > vw * 0.9
+
+    const start = launch ? 420 : 0
+    const land = fromShelf ? start + 900 : 420
+    const opening = land - 60
+    const leaves = opening + 330
+    const stagger = 150
+    const turning = 720
+    const last = leaves + stagger * (LEAVES - 1) + 130
+    const lifts = Array.from({ length: LEAVES }, (_, i) =>
+      i === LEAVES - 1 ? last : leaves + stagger * i,
+    )
+    // On a phone the second half of the last turn happens off screen.
+    const end = last + turning * (phone ? 0.68 : 0.94)
+    const fade = 170
+
+    const sized = (tall * k) / (height + 2 * LIP)
+    const shelfThick = (thick * k) / sized - 2 * BOARD
+    const shelfWidth = Math.min(width, height * 0.68)
+    const away = eye * 0.6
+
+    const paint = (t: number) => {
+      const pull = smooth(clamp((t - start) / 430))
+      const swing = fromShelf ? smooth(clamp((t - start - 270) / 630)) : 1
+      const slide = fromShelf ? 1 : out(clamp(t / 460))
+      const open = smooth(clamp((t - opening) / 760))
+      const zoom = smooth(clamp((t - opening - 180) / (last - opening - 180)))
+      const volume: Volume = {
+        width: mix(shelfWidth, width, swing),
+        height,
+        thick: mix(shelfThick, THICK, swing),
+        open,
+        board: BOARD,
+        lip: LIP,
+      }
+      const depth = away * (1 - zoom)
+      const drift = Math.min(width * 0.24, 230) * open * (1 - zoom)
+      const rest: Point = [
+        centre[0] * zoom + drift + (1 - slide) * side * vw * 1.5,
+        centre[1] * zoom,
+        -depth,
+      ]
+      const tiltX = -27 * (1 - zoom)
+      const tiltZ = 5.5 * (1 - zoom)
+      const desk = place(rest, 1, 0, tiltX, tiltZ)
+      let model = desk
+      if (swing < 1) {
+        const from = this.standing(index, volume, sized)
+        from.position[2] += pull * (shelfWidth * sized * 1.06 + 40 * k)
+        from.position[1] += pull * 14 * k
+        const arc = Math.sin(Math.PI * swing)
+        model = place(
+          [
+            mix(from.position[0], rest[0], swing),
+            mix(from.position[1], rest[1], swing) + arc * 26 * k,
+            mix(from.position[2], rest[2], swing) + arc * 60 * k,
+          ],
+          Math.pow(sized, 1 - swing),
+          90 * (1 - swing),
+          mix(from.turnX + 3 * pull, tiltX, swing),
+          tiltZ * swing,
+        )
+      }
+
+      const items: Item[] = []
+      if (fromShelf && t < land + 60) {
+        // The camera drops from the shelf to the desk below it.
+        const drop = smooth(clamp((t - start - 330) / 500))
+        items.push(...this.shelfItems(place([0, drop * vh * 2.6, 0]), index))
+      }
+      items.push({
+        solid: renderer.saved('desk'),
+        model: place(apply(desk, [0, 0, -THICK - BOARD]), 1, 0, tiltX, tiltZ),
+        kind: WOOD,
+        art: this.wood,
+        colour: '#dccabf',
+        casts: false,
+      })
+      const shelfParts = items.length
+      const part = (name: string, mesh: Mesh) =>
+        renderer.solid('open-' + name, mesh)
+      items.push(
+        {
+          solid: part('spine', spineMesh(volume)),
+          model,
+          kind: LEATHER,
+          colour: cloth,
+          art: this.spines[index],
+          grainScale: 1.1,
+        },
+        {
+          solid: part('back', backMesh(volume)),
+          model,
+          kind: PLAIN,
+          colour: cloth,
+        },
+        {
+          solid: part('cover', coverMesh(volume)),
+          model,
+          kind: LEATHER,
+          colour: cloth,
+          art: art.cover,
+          grainScale: 5.5,
+        },
+        {
+          solid: part('pages', pagesMesh(volume)),
+          model,
+          kind: EDGES,
+          colour: EDGE,
+        },
+      )
+      if (open > 0)
+        items.push({
+          solid: part('lining', liningMesh(volume)),
+          model,
+          kind: PLAIN,
+          colour: this.endpaper(cloth),
+        })
+      if (swing === 1)
+        lifts.forEach((at, i) => {
+          const raw = clamp((t - at) / turning)
+          const turn = mix(raw, smooth(raw), 0.75)
+          items.push({
+            solid: part(
+              'leaf' + i,
+              leafMesh(volume, turn, (LEAVES - i) * 0.5, (i + 1) * 0.5),
+            ),
+            model,
+            kind: PAPER,
+            art: i ? art.ruled : art.title,
+            back: art.ruled,
+          })
+        })
+      if (t >= last)
+        items.push({
+          solid: part(
+            'window',
+            new Mesh().sheet(
+              -width / 2,
+              -height / 2,
+              width / 2,
+              height / 2,
+              0.1,
+            ),
+          ),
+          model,
+          kind: WINDOW,
+        })
+      if (fromShelf && t < land + 60) {
+        // Leave the shelf's own depth and shadow behind once out of the row.
+        const free = clamp((t - start - 300) / 120)
+        const landed = smooth(clamp((t - land + 120) / 180))
+        for (const item of items.slice(shelfParts)) {
+          item.held = free > 0
+          item.shelter = free * (1 - landed)
+        }
+        // The book's own shadow arrives on the desk as it lands.
+        items[shelfParts - 1].shelter = 1 - landed
+      }
+      const [px, py, radius] = this.pool()
+      renderer.draw(items, this.grain, {
+        depth,
+        pool: [
+          mix(px, 0, swing),
+          mix(py, vh * 0.04, swing),
+          mix(radius, Math.max(vw, vh) * 0.52, swing),
+        ],
+        settle: zoom,
+        dim: fromShelf ? mix(SHELF_LIGHT, 1, swing) : 1,
+      })
+      renderer.canvas.style.opacity = String(1 - clamp((t - end) / fade))
+    }
+
+    let elapsed = 0
+    let before = 0
+    let over = false
+    const stop = () => {
+      if (over) return
+      over = true
+      cancelAnimationFrame(this.frame)
+      this.frame = 0
+      renderer.canvas.style.opacity = ''
+      if (renderer.canvas.parentElement === host) renderer.canvas.remove()
+      done()
+    }
+    const tick = (now: number) => {
+      // A long frame while a page loads should not skip part of the turn.
+      if (before) {
+        elapsed += Math.min(40, now - before)
+        renderer.pace(now - before)
+      }
+      before = now
+      if (elapsed >= end + fade || renderer.lost) return stop()
+      paint(elapsed)
+      this.frame = requestAnimationFrame(tick)
+    }
+    paint(0)
+    this.frame = requestAnimationFrame(tick)
+    return stop
+  }
+
+  private endpaper(cloth: string) {
+    const part = (i: number, to: number) =>
+      Math.round(mix(parseInt(cloth.slice(i, i + 2), 16), to, 0.42))
+        .toString(16)
+        .padStart(2, '0')
+    return '#' + part(1, 236) + part(3, 214) + part(5, 178)
+  }
+}

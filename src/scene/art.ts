@@ -1,0 +1,214 @@
+import { bindings } from '../lib/bindings'
+
+type Pen = CanvasRenderingContext2D
+
+const LEATHER = 'rgb(128,0,0)'
+// Red is the height of the leather, green is gold foil. Foil sits pressed in.
+const FOIL = 'rgb(92,255,0)'
+
+function canvas(width: number, height: number, fill: string) {
+  const el = document.createElement('canvas')
+  el.width = Math.round(width)
+  el.height = Math.round(height)
+  const c = el.getContext('2d')!
+  c.fillStyle = fill
+  c.fillRect(0, 0, el.width, el.height)
+  return c
+}
+
+function emblem(c: Pen, index: number, x: number, y: number, size: number) {
+  c.save()
+  c.translate(x - size / 2, y - size / 2)
+  c.scale(size / 100, size / 100)
+  c.lineCap = c.lineJoin = 'round'
+  c.lineWidth = Math.max(2.8, 190 / size)
+  c.stroke(new Path2D(bindings[index].emblem))
+  c.restore()
+}
+
+/** Titles shrink to fit instead of running off the leather. */
+function fit(c: Pen, text: string, weight: number, size: number, room: number) {
+  const family = 'Literata, Georgia, serif'
+  c.font = `${weight} ${size}px ${family}`
+  const width = c.measureText(text).width
+  if (width > room) c.font = `${weight} ${(size * room) / width}px ${family}`
+}
+
+export function coverArt(index: number, label: string, aspect: number) {
+  const h = 1100
+  const w = Math.min(1700, h * aspect)
+  const c = canvas(w, h, LEATHER)
+  const m = Math.min(w, h)
+  // The joint where the board folds.
+  const joint = c.createLinearGradient(0, 0, m * 0.13, 0)
+  joint.addColorStop(0, 'rgb(120,0,0)')
+  joint.addColorStop(0.42, 'rgb(118,0,0)')
+  joint.addColorStop(0.62, 'rgb(48,0,0)')
+  joint.addColorStop(0.84, 'rgb(136,0,0)')
+  joint.addColorStop(1, LEATHER)
+  c.fillStyle = joint
+  c.fillRect(0, 0, m * 0.13, h)
+
+  const left = m * 0.18
+  const edge = m * 0.065
+  const right = w - edge
+  const cx = (left + right) / 2
+  const frame = (inset: number, line: number, notch: number) => {
+    const [x0, y0, x1, y1] = [
+      left + inset,
+      edge + inset,
+      right - inset,
+      h - edge - inset,
+    ]
+    c.lineWidth = line
+    c.beginPath()
+    c.moveTo(x0 + notch, y0)
+    c.lineTo(x1 - notch, y0)
+    c.arc(x1, y0, notch, Math.PI, Math.PI / 2, true)
+    c.lineTo(x1, y1 - notch)
+    c.arc(x1, y1, notch, -Math.PI / 2, Math.PI, true)
+    c.lineTo(x0 + notch, y1)
+    c.arc(x0, y1, notch, 0, -Math.PI / 2, true)
+    c.lineTo(x0, y0 + notch)
+    c.arc(x0, y0, notch, Math.PI / 2, 0, true)
+    c.closePath()
+    c.stroke()
+  }
+  // A plain pressed line outside two gold ones.
+  c.strokeStyle = 'rgb(70,0,0)'
+  frame(-m * 0.022, m * 0.008, 0.01)
+  c.strokeStyle = c.fillStyle = FOIL
+  frame(m * 0.004, m * 0.0065, m * 0.05)
+  frame(m * 0.024, m * 0.003, m * 0.05)
+  for (const x of [left + m * 0.02, right - m * 0.02])
+    for (const y of [edge + m * 0.02, h - edge - m * 0.02]) {
+      c.beginPath()
+      c.arc(x, y, m * 0.0085, 0, Math.PI * 2)
+      c.fill()
+    }
+
+  const wide = aspect > 0.75
+  const ring = m * (wide ? 0.17 : 0.21)
+  const cy = h * (wide ? 0.36 : 0.35)
+  c.fillStyle = 'rgb(96,0,0)'
+  c.beginPath()
+  c.arc(cx, cy, ring, 0, Math.PI * 2)
+  c.fill()
+  c.lineWidth = m * 0.006
+  for (const r of [1, 1.09]) {
+    c.beginPath()
+    c.arc(cx, cy, ring * r, 0, Math.PI * 2)
+    c.stroke()
+    c.lineWidth = m * 0.0028
+  }
+  for (let i = 0; i < 36; i++) {
+    const a = (i / 36) * Math.PI * 2
+    c.fillStyle = FOIL
+    c.beginPath()
+    c.arc(
+      cx + ring * 1.17 * Math.cos(a),
+      cy + ring * 1.17 * Math.sin(a),
+      m * (i % 9 ? 0.0032 : 0.0075),
+      0,
+      Math.PI * 2,
+    )
+    c.fill()
+  }
+  emblem(c, index, cx, cy, ring * 1.16)
+
+  c.textAlign = 'center'
+  c.textBaseline = 'alphabetic'
+  const title = cy + ring * 1.17 + m * 0.2
+  fit(c, label, 500, m * 0.125, (right - left) * 0.8)
+  c.fillText(label, cx, title)
+  const rule = title + m * 0.062
+  c.fillRect(cx - m * 0.16, rule, m * 0.13, m * 0.0035)
+  c.fillRect(cx + m * 0.03, rule, m * 0.13, m * 0.0035)
+  c.save()
+  c.translate(cx, rule + m * 0.0018)
+  c.rotate(Math.PI / 4)
+  c.fillRect(-m * 0.008, -m * 0.008, m * 0.016, m * 0.016)
+  c.restore()
+  c.font = `600 ${m * 0.034}px "Source Sans 3", sans-serif`
+  c.letterSpacing = m * 0.012 + 'px'
+  c.fillText('OG LIFE', cx + m * 0.006, h - edge - m * 0.075)
+  return c.canvas
+}
+
+export function spineArt(index: number, label: string) {
+  const { thick, tall } = bindings[index]
+  const h = 1024
+  const w = (thick / tall) * h
+  const c = canvas(w, h, LEATHER)
+  c.strokeStyle = c.fillStyle = FOIL
+  for (const at of [0.075, 0.2, 0.36, 0.8, 0.925])
+    for (const side of [-1, 1]) {
+      c.fillRect(0, h * at + side * 18 - 1.6, w, 3.2)
+    }
+  c.fillRect(0, 9, w, 4)
+  c.fillRect(0, h - 13, w, 4)
+  // A darker label panel behind the title.
+  c.fillStyle = 'rgb(84,0,0)'
+  c.fillRect(0, h * 0.36 + 26, w, h * 0.44 - 52)
+  c.fillStyle = FOIL
+  c.lineWidth = 2.4
+  c.strokeRect(w * 0.13, h * 0.36 + 36, w * 0.74, h * 0.44 - 72)
+  emblem(c, index, w / 2, h * 0.28, w * 0.56)
+  c.save()
+  c.translate(w / 2, h * 0.58)
+  c.rotate(Math.PI / 2)
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  fit(c, label, 600, w * 0.44, h * 0.31)
+  c.fillText(label, 0, w * 0.02)
+  c.restore()
+  for (const y of [0.137, 0.862]) {
+    c.save()
+    c.translate(w / 2, h * y)
+    c.rotate(Math.PI / 4)
+    c.fillRect(-6, -6, 12, 12)
+    c.restore()
+  }
+  return c.canvas
+}
+
+export type Stock = { leaf: string; ink: string; rule: string; margin: string }
+
+/** `title` is null for a ruled sheet. */
+export function pageArt(aspect: number, stock: Stock, title: string | null) {
+  const h = 1200
+  const w = Math.min(1700, h * aspect)
+  const c = canvas(w, h, stock.leaf)
+  const m = Math.min(w, h)
+  if (title === null) {
+    c.fillStyle = stock.rule
+    for (let y = h * 0.1; y < h * 0.96; y += h * 0.04)
+      c.fillRect(w * 0.04, y, w * 0.92, 1.6)
+    c.globalAlpha = 0.45
+    c.fillStyle = stock.margin
+    c.fillRect(m * 0.12, 0, 1.8, h)
+    return c.canvas
+  }
+  c.fillStyle = c.strokeStyle = stock.ink
+  c.textAlign = 'center'
+  c.font = `400 ${m * 0.125}px Kalam, cursive`
+  c.fillText(title, w / 2, h * 0.47, w * 0.8)
+  c.globalAlpha = 0.6
+  c.fillRect(w / 2 - m * 0.07, h * 0.51, m * 0.14, 3)
+  return c.canvas
+}
+
+export function cardArt() {
+  const c = canvas(512, 200, '#d9c7a0')
+  c.strokeStyle = '#8b6f4a'
+  c.lineWidth = 3
+  c.strokeRect(14, 14, 484, 172)
+  c.fillStyle = '#2a1f17'
+  c.textAlign = 'center'
+  c.font = '700 66px Kalam, cursive'
+  c.fillText('Shelf index', 256, 98)
+  c.fillStyle = '#5c4a38'
+  c.font = '400 44px Kalam, cursive'
+  c.fillText('Find a page', 256, 152)
+  return c.canvas
+}

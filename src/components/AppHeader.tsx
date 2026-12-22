@@ -1,11 +1,9 @@
 import {
-  Fragment,
-  createContext,
-  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type PointerEvent,
   type ReactNode,
 } from 'react'
@@ -18,9 +16,7 @@ import { collectOccurrencesInRange } from '../lib/calendarOccurrences'
 import type { CalendarEvent, ShoppingItem } from '../types'
 import { animateBooks } from '../lib/bookAnimation'
 import { bindings } from '../lib/bindings'
-import { DeskWood, ShelfFrame, ShelfSpine } from './ShelfArt'
-import { BookBinding, Ruling, DeskLamp } from './BookBinding'
-import { leaves, openVolume, type PickupPosition } from './bookMotion'
+import { prepareLibrary, readyLibrary, type ShelfSpots } from '../scene/library'
 import { FullscreenShortcut } from './FullscreenShortcut'
 import './Bookshelf.css'
 
@@ -32,16 +28,9 @@ const books = [
   { id: 'personal', label: 'Personal', url: '/app?screen=personal' },
   { id: 'settings', label: 'Settings', url: '/app/settings' },
 ] as const
-function slotStyle(i: number) {
-  const { w, h } = bindings[i]
-  return {
-    width: ((Math.max(w, 43) * 1.2) / 390) * 100 + '%',
-    height: (h / 800) * 100 + '%',
-  }
-}
+const labels = books.map((book) => book.label)
 type Section = (typeof books)[number]['id']
 export type Screen = Exclude<Section, 'settings'>
-const Pickup = createContext<(slot: PickupPosition | null) => void>(() => {})
 type Contents = { events?: CalendarEvent[]; items?: ShoppingItem[] }
 
 function folio(date: Date) {
@@ -131,9 +120,9 @@ export function AppHeader({
   const { prefs, invites } = useSpace()
   const current = books.find((book) => book.id === screen)!
   const navigate = useNavigate()
-  const pickup = useContext(Pickup)
   const shelf = useRef<HTMLDialogElement>(null)
-  const pullback = useRef<Animation | null>(null)
+  const scene = useRef<{ leave: () => void; stop: () => void } | null>(null)
+  const [spots, setSpots] = useState<ShelfSpots | null>(null)
   const row = useRef<HTMLDivElement>(null)
   const [browsing, setBrowsing] = useState(false)
   const [lifted, setLifted] = useState(-1)
@@ -149,34 +138,28 @@ export function AppHeader({
     setOpen(false)
     setLifted(-1)
     setBrowsing(false)
+    setSpots(null)
   }
   useLayoutEffect(() => {
-    const volume = shelf.current?.closest('.bound-volume')
-    if (
-      !open ||
-      !volume ||
-      matchMedia('(pointer: coarse), (max-width: 680px)').matches ||
-      !animateBooks()
-    )
-      return
-    const pull = volume.animate(
-      [
-        {
-          transform: 'perspective(1200px) rotateX(0deg) rotateZ(0deg) scale(1)',
-        },
-        {
-          transform:
-            'perspective(1200px) rotateX(30deg) rotateZ(-7deg) scale(.5)',
-        },
-      ],
-      { duration: 420, easing: 'ease-in-out', fill: 'both' },
-    )
-    pullback.current = pull
+    const host = shelf.current
+    if (!open || !host) return
+    let gone = false
+    function show() {
+      const library = readyLibrary()
+      if (!gone && host && library)
+        scene.current = library.showShelf(host, animateBooks(), setSpots)
+    }
+    if (readyLibrary()) show()
+    else void prepareLibrary(labels).then(show)
     return () => {
-      pull.cancel()
-      pullback.current = null
+      gone = true
+      scene.current?.stop()
+      scene.current = null
     }
   }, [open])
+  useEffect(() => {
+    readyLibrary()?.lift(lifted)
+  }, [lifted])
   function close() {
     const dialog = shelf.current
     if (!dialog || dialog.inert) return
@@ -185,20 +168,12 @@ export function AppHeader({
       return
     }
     dialog.inert = true
-    const panel = dialog.querySelector('.shelf-stage')!
-    panel.animate(
-      [
-        { transform: getComputedStyle(panel).transform },
-        { transform: 'translateY(-105%)' },
-      ],
-      { duration: 310, easing: 'ease-in', fill: 'forwards' },
-    )
+    scene.current?.leave()
     const fade = dialog.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: 420,
+      duration: 260,
       fill: 'forwards',
       easing: 'ease-in',
     })
-    pullback.current?.reverse()
     fade.onfinish = () => {
       dialog.inert = false
       dismiss()
@@ -218,17 +193,8 @@ export function AppHeader({
     const destination = books.findIndex(
       (book) => url === book.url || url.startsWith(book.url + '&'),
     )
-    const scene = row.current?.closest('.shelf-stage')
-    const book = row.current?.children[destination]?.querySelector('button')
-    pickup(
-      !browsing && scene && book && books[destination] !== current
-        ? {
-            slot: book.getBoundingClientRect(),
-            shelfY: scene.getBoundingClientRect().top,
-            tabLabel: books[lifted]?.label ?? current.label,
-          }
-        : null,
-    )
+    if (!browsing && spots && books[destination] !== current)
+      readyLibrary()?.pick()
     // The keyed header keeps the dialog in place until the destination
     // commits. Closing it before navigate() exposes a frame of the old page.
     if (books[destination] === current) close()
@@ -362,16 +328,20 @@ export function AppHeader({
       >
         {open && (
           <>
-            <DeskWood />
-            <div className="shelf-stage" inert={browsing}>
-              <ShelfFrame />
+            <div
+              className="shelf-stage"
+              data-drawn={spots !== null || undefined}
+              inert={browsing}
+            >
               <div className="book-row" ref={row}>
                 {books.map((book, i) => {
                   return (
                     <div
                       key={book.id}
                       className="book-slot"
-                      style={slotStyle(i)}
+                      style={
+                        spots?.books[i] ?? { background: bindings[i].cloth }
+                      }
                     >
                       <button
                         aria-current={book.id === screen ? 'page' : undefined}
@@ -379,9 +349,14 @@ export function AppHeader({
                         data-lifted={i === lifted || undefined}
                         onPointerEnter={() => setLifted(i)}
                         onPointerLeave={() => setLifted(-1)}
+                        onFocus={(e) => {
+                          if (e.currentTarget.matches(':focus-visible'))
+                            setLifted(i)
+                        }}
+                        onBlur={() => setLifted(-1)}
                         onClick={() => choose(book.url)}
                       >
-                        <ShelfSpine index={i} label={book.label} />
+                        <span>{book.label}</span>
                       </button>
                       {book.id === 'calendar' && marked && (
                         <button
@@ -407,6 +382,7 @@ export function AppHeader({
               </div>
               <button
                 className="library-card"
+                style={spots?.card}
                 onClick={() => setBrowsing(true)}
               >
                 <b>Shelf index</b>
@@ -449,76 +425,75 @@ export function BookStage({ children }: { children: ReactNode }) {
     books.findIndex((book) => book.id === section),
   )
   const previous = useRef(index)
-  const pickup = useRef<PickupPosition | null>(null)
   const stage = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const root = stage.current
     const from = previous.current
-    const slot = pickup.current
-    pickup.current = null
     previous.current = index
-    if (!root || !animateBooks()) return
-    return openVolume(root, index, from, slot)
+    if (!root) return
+    if (!animateBooks()) {
+      // The shelf still needs its artwork, but nothing has to wait for it.
+      const later = window.setTimeout(() => void prepareLibrary(labels), 600)
+      return () => clearTimeout(later)
+    }
+    let stop: (() => void) | undefined
+    function finish() {
+      stop?.()
+      root!.classList.remove('opening-book')
+      root!.removeEventListener('pointerdown', finish, true)
+      window.removeEventListener('keydown', finish)
+      document.removeEventListener('visibilitychange', finish)
+      clearTimeout(waiting)
+      cancelled = true
+    }
+    let cancelled = false
+    function play() {
+      const library = readyLibrary()
+      if (cancelled) return
+      if (!library) return finish()
+      clearTimeout(waiting)
+      root!.toggleAttribute('data-picked', library.picked)
+      const style = getComputedStyle(root!)
+      const colour = (name: string) => style.getPropertyValue(name).trim()
+      stop = library.openBook(
+        root!,
+        root!.querySelector('.bound-volume')!.getBoundingClientRect(),
+        index,
+        {
+          launch: from === index,
+          side: Math.sign(index - from),
+          stock: {
+            leaf: colour('--leaf'),
+            ink: colour('--ink'),
+            rule: colour('--track'),
+            margin: colour('--warm'),
+          },
+        },
+        finish,
+      )
+    }
+    root.classList.add('opening-book')
+    root.addEventListener('pointerdown', finish, true)
+    window.addEventListener('keydown', finish)
+    document.addEventListener('visibilitychange', finish)
+    // Show the page rather than wait for artwork on a slow connection.
+    const waiting = window.setTimeout(finish, 1500)
+    if (readyLibrary()) play()
+    else void prepareLibrary(labels).then(play)
+    return finish
   }, [index])
   return (
-    <div ref={stage} className="book-stage desk">
-      <div className="bookshelf opening-shelf" inert aria-hidden="true">
-        <DeskWood />
-        <div className="shelf-stage">
-          <ShelfFrame />
-          <div className="book-row">
-            {books.map((book, i) => (
-              <div key={book.id} className="book-slot" style={slotStyle(i)}>
-                <ShelfSpine index={i} label={book.label} />
-              </div>
-            ))}
-          </div>
-          <div className="library-card">
-            <b>Shelf index</b>
-            <span>Find a page</span>
-          </div>
-        </div>
-        <div className="hold-notch" hidden>
-          <i />
-          <span />
-          <small>Close</small>
-        </div>
+    <div
+      ref={stage}
+      className="book-stage desk"
+      style={{ '--binding': bindings[index].cloth } as CSSProperties}
+    >
+      <div className="bound-volume">{children}</div>
+      <div className="hold-notch leaving-notch" aria-hidden="true">
+        <i />
+        <span>{books[index].label}</span>
+        <small>Close</small>
       </div>
-      <div className="moving-spine" aria-hidden="true">
-        <ShelfSpine index={index} label={books[index].label} />
-      </div>
-      <div className="bound-volume">
-        <Pickup.Provider
-          value={(slot) => {
-            pickup.current = slot
-          }}
-        >
-          {children}
-        </Pickup.Provider>
-        {leaves.map(({ tint }, i) => (
-          <Fragment key={i}>
-            <div
-              aria-hidden="true"
-              style={{ backgroundColor: tint, zIndex: 59 - i }}
-              className={i ? 'opening-leaf' : 'opening-leaf title-sheet'}
-            >
-              {i ? <Ruling /> : <span>{books[index].label}</span>}
-              <div className="glint" />
-            </div>
-            <div
-              aria-hidden="true"
-              style={{ backgroundColor: tint, zIndex: 5 + i }}
-              className="leaf-back"
-            >
-              {i > 0 && <Ruling />}
-              <div className="glint" />
-            </div>
-          </Fragment>
-        ))}
-        <BookBinding label={books[index].label} cloth={bindings[index].cloth} />
-      </div>
-      <canvas className="book-canvas" width="1" height="1" aria-hidden="true" />
-      <DeskLamp />
     </div>
   )
 }

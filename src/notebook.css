@@ -476,7 +476,7 @@ h2 {
   max-width: 980px;
   box-shadow:
     0 10px 40px #1a171392,
-    0 0 0 5px #523322;
+    0 0 0 5px color-mix(in srgb, var(--binding, #523322) 82%, black);
 }
 .bound-volume:has(.overview),
 .bound-volume:has(.notebook) {
@@ -1025,15 +1025,23 @@ h2 {
   transform-origin: left center;
   top: 0;
   bottom: 0;
-  background: linear-gradient(
-    90deg,
-    #36241726,
-    var(--canvas) 8%,
-    var(--field) 45%,
-    var(--surface) 64%,
-    #33271d47
-  );
-  clip-path: polygon(5% 1%, 80% 4%, 95% 50%, 80% 96%, 5% 99%, 19% 50%);
+  /* The back of the sheet, rolling over: dark in the fold, lit on the crown. */
+  background:
+    linear-gradient(
+      90deg,
+      #2a190c59,
+      #2a190c1f 14%,
+      transparent 34%,
+      #fff6e02e 56%,
+      transparent 74%,
+      #2a190c2e 92%,
+      #2a190c66
+    ),
+    var(--leaf);
+  /* Squashed sideways with the curl, so these widths are generous. */
+  box-shadow:
+    50px 0 90px #2a190c5c,
+    -30px 0 60px #2a190c38;
 }
 @media (min-width: 681px) {
   .app-frame {
@@ -1194,13 +1202,6 @@ h2 {
   bottom: calc(78px + env(safe-area-inset-bottom));
 }
 
-.opening-shelf {
-  visibility: hidden;
-  pointer-events: none;
-}
-.opening-shelf .shelf-stage {
-  animation: none;
-}
 .calendar-leaf {
   position: absolute;
   inset: 0;
