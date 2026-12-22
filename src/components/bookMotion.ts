@@ -10,291 +10,214 @@ function ease(p: number) {
   return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2
 }
 
-function hinge(bow: number, index: number) {
-  return Array.from({ length: 41 }, (_, i) => {
-    const p = i / 40
-    const turn = index === 0 ? ease(p) : p * p * (3 - 2 * p)
-    const lift = Math.sin(Math.PI * turn)
-    return {
-      transform: `perspective(2400px) rotateY(${-180 * turn}deg) skewY(${-bow * lift}deg) scaleX(${1 - 0.055 * lift})`,
-    }
-  })
+export type PickupPosition = { slot: DOMRect; shelfY: number }
+
+function progress(t: number, start: number, duration: number) {
+  return Math.max(0, Math.min(1, (t - start) / duration))
 }
 
+// One frame owns every part of the book, including the side swap. In
+// particular, the front and back of a board can't advance independently.
 export function openVolume(
   root: HTMLElement,
   index: number,
   from: number,
-  pickup: DOMRect | null,
+  pickup: PickupPosition | null,
 ) {
   const plane = root.querySelector<HTMLElement>('.bound-volume')!
   const shelf = root.querySelector<HTMLElement>('.opening-shelf')!
+  const rack = shelf.querySelector<HTMLElement>('.shelf-stage')!
   const spine = shelf.querySelectorAll<HTMLElement>('.book-slot')[index]
+  const moving = root.querySelector<HTMLElement>('.moving-spine')!
+  const cover = plane.querySelector<HTMLElement>('.binding-layer')!
+  const outside = cover.querySelector<HTMLElement>('.board-front')!
+  const lining = cover.querySelector<HTMLElement>('.board-inside')!
+  const shade = cover.querySelector<HTMLElement>('.board-shade')!
+  const foil = cover.querySelector<HTMLElement>('.gilt-light')!
+  const edges = plane.querySelector<HTMLElement>('.book-edges')!
+  const lamp = root.querySelector<HTMLElement>('.desk-lamp')!
+  const motes = Array.from(lamp.querySelectorAll('i'), (el) => ({
+    el,
+    drift: Number(el.dataset.drift),
+  }))
+  const pages = Array.from(
+    plane.querySelectorAll<HTMLElement>('.opening-leaf'),
+    (el, i) => ({
+      el,
+      ...leaves[i],
+      title: el.querySelector('span'),
+      glint: el.querySelector<HTMLElement>('.glint')!,
+    }),
+  )
   const launch = from === index
-  const slot = launch ? spine.getBoundingClientRect() : pickup
+  const slot = launch ? spine.getBoundingClientRect() : pickup?.slot
   const bounds = plane.getBoundingClientRect()
-  // Keep the full pickup and give each leaf room to cross the hinge.
+  if (!bounds.width || !bounds.height) return
   const start = launch ? 310 : 0
   const land = start + (slot ? 800 : 540)
   const open = land + 260
-  const coverDuration = 860
   const first = open + 340
   const zoomStart = first + 200
   const end = first + Math.max(...leaves.map((l) => l.delay + l.duration)) + 100
-  const animations: Animation[] = []
-  function play(
-    el: Element,
-    frames: Keyframe[],
-    delay: number,
-    duration: number,
-    easing = 'linear',
-  ) {
-    const animation = el.animate(frames, {
-      delay,
-      duration,
-      fill: 'backwards',
-      easing,
-    })
-    animations.push(animation)
-    return animation
-  }
-  // Keep the frame loop on compositor properties. Stacking changes once,
-  // edge-on, instead of interpolating z-index on every frame.
-  const mobile = matchMedia('(pointer: coarse), (max-width: 680px)').matches
-  const shown: HTMLElement[] = []
-  function show(el: HTMLElement) {
-    el.style.visibility = 'visible'
-    shown.push(el)
-  }
-  function turnSheet(
-    el: HTMLElement,
-    index: number,
-    bow: number,
-    at: number,
-    duration: number,
-  ) {
-    show(el)
-    el.style.zIndex = String(index ? 41 - index : 60)
-    const turn = play(el, hinge(bow, index), at, duration)
-    turn.effect?.updateTiming({ fill: 'both' })
-    const swap = play(
-      el,
-      [{ zIndex: index ? 10 + index : 4 }, { zIndex: index ? 10 + index : 4 }],
-      at + duration / 2,
-      1,
-    )
-    swap.effect?.updateTiming({ fill: 'forwards' })
-  }
-  if (slot) {
-    show(shelf)
-    const retreat = play(
-      shelf,
-      [{ opacity: 1 }, { opacity: 1, offset: land / open }, { opacity: 0 }],
-      0,
-      open,
-    )
-    retreat.effect?.updateTiming({ fill: 'both' })
-    retreat.onfinish = () => {
-      shelf.style.visibility = 'hidden'
-    }
-    play(
-      shelf.querySelector('.shelf-stage')!,
-      [{ transform: 'none' }, { transform: 'translateY(-105%)' }],
-      land * 0.62,
-      open - land * 0.62,
-      'ease-in-out',
-    )
-    play(spine, [{ opacity: 0 }, { opacity: 0 }], 0, open)
-  }
-
-  // Project the spine and board onto the same hinge. Their widths follow
-  // cosine and sine so the spine remains solid as the front rotates in.
+  const mobile = matchMedia('(pointer: coarse), (max-width:680px)').matches
+  const initialScale = slot ? slot.height / (bounds.height + 24) : 0.48
+  // The final sixth of the spine SVG is the exposed side of the book.
+  const thickness = slot ? slot.width / 1.2 / initialScale : 0
   const x = slot
-    ? slot.left + slot.width / 2 - bounds.left - bounds.width / 2
+    ? slot.left + slot.width / 2.4 - bounds.left - bounds.width / 2
     : Math.sign(index - from) * bounds.width * 0.75
   const y = slot
     ? slot.top + slot.height / 2 - bounds.top - bounds.height / 2
     : 0
-  const initialScale = slot ? slot.height / (bounds.height + 24) : 0.48
-  const thickness = slot ? slot.width / initialScale : 0
-  const restingScale = 0.59
-  const samples = Array.from({ length: 61 }, (_, i) => i / 60)
-  function pose(
-    dx: number,
-    dy: number,
-    scale: number,
-    tilt: number,
-    roll: number,
-  ) {
-    return `perspective(1200px) translate(${dx}px,${dy}px) rotateX(${tilt}deg) rotateZ(${roll}deg) scale(${scale})`
+  const rackY = pickup?.shelfY ?? 0
+  const surfaces = [
+    plane,
+    shelf,
+    rack,
+    spine,
+    moving,
+    cover,
+    outside,
+    lining,
+    shade,
+    foil,
+    edges,
+    lamp,
+    ...pages.flatMap(({ el, title, glint }) =>
+      title ? [el, title, glint] : [el, glint],
+    ),
+  ]
+  if (slot) {
+    shelf.style.visibility = 'visible'
+    spine.style.opacity = '0'
+    moving.style.width = thickness + 'px'
+    moving.style.visibility = 'visible'
   }
-  const pickupFrames = samples.map((p) => {
+  root.classList.add('opening-book')
+  lamp.style.visibility = 'visible'
+  edges.style.visibility = 'visible'
+
+  // Never send a singular transform to the GPU. Keep a single textured
+  // surface for each sheet, changing sides only while it is edge-on.
+  function fold(el: HTMLElement, turn: number, bow: number, layer: number) {
+    const lift = Math.sin(Math.PI * turn)
+    const width = Math.cos(Math.PI * turn) * (1 - 0.055 * lift)
+    el.style.visibility = Math.abs(width) < 0.003 ? 'hidden' : 'visible'
+    el.style.zIndex = String(turn < 0.5 ? 60 - layer : 4 + layer)
+    if (Math.abs(width) < 0.003) return
+    el.style.transform = mobile
+      ? `skewY(${-bow * lift}deg) scaleX(${width})`
+      : `perspective(2400px) rotateY(${-180 * turn}deg) skewY(${-bow * lift}deg) scaleX(${1 - 0.055 * lift})`
+  }
+  let shelfGone = false
+  function paint(t: number) {
+    const p = progress(t, start, land - start)
     const travel = (1 - Math.cos(Math.PI * p)) / 2
     const lift = Math.sin(Math.PI * p)
+    const zoom = progress(t, zoomStart, end - zoomStart)
+    const remaining = Math.pow(1 - zoom * zoom, 3)
     const scale =
-      initialScale + (restingScale - initialScale) * travel + 0.025 * lift
-    const world = pose(
-      x * (1 - ease(p)),
-      y * (1 - travel) - bounds.height * 0.04 * lift,
-      scale,
-      26 * ease(p),
-      -6 * travel + 2 * lift,
-    )
-    const angle = (travel * Math.PI) / 2
-    const face = slot ? Math.sin(angle) : 1
-    const side = slot ? Math.cos(angle) : 0
-    return { world, face, side, p }
-  })
-  if (slot) {
-    const movingSpine = root.querySelector<HTMLElement>('.moving-spine')!
-    movingSpine.style.width = thickness + 'px'
-    show(movingSpine)
-    const lift = play(
-      movingSpine,
-      pickupFrames.map(({ world, face, side }) => ({
-        transform: `${world} translateX(${-(bounds.width / 2 + 16) * face}px) scaleX(${side})`,
-      })),
-      start,
-      land - start,
-    )
-    lift.effect?.updateTiming({ fill: 'both' })
-    lift.onfinish = () => {
-      movingSpine.style.visibility = 'hidden'
+      p < 1
+        ? initialScale + (0.59 - initialScale) * travel + 0.025 * lift
+        : Math.pow(0.59, remaining)
+    const depth = (1 - scale) / 0.41
+    const dx = x * (1 - ease(p))
+    const dy = y * (1 - travel) - bounds.height * 0.04 * lift
+    const tilt = 26 * ease(p) * depth
+    const roll = -6 * travel * depth + 2 * lift
+    const world = mobile
+      ? `translate(${dx}px,${dy}px) rotate(${roll}deg) scale(${scale},${scale * Math.cos((tilt * Math.PI) / 180)})`
+      : `perspective(1200px) translate(${dx}px,${dy}px) rotateX(${tilt}deg) rotateZ(${roll}deg) scale(${scale})`
+    const face = slot ? Math.sin((travel * Math.PI) / 2) : 1
+    const side = slot ? Math.cos((travel * Math.PI) / 2) : 0
+    plane.style.opacity = face < 0.002 ? '0' : '1'
+    plane.style.transform = `${world} translateX(${(thickness / 2) * side}px) scaleX(${Math.max(0.002, face)})`
+    if (slot && !shelfGone) {
+      const retreat = ease(
+        progress(
+          t,
+          start + (land - start) * 0.55,
+          open - start - (land - start) * 0.55,
+        ),
+      )
+      rack.style.transform = `translateY(${rackY - (bounds.height + Math.abs(rackY)) * retreat}px)`
+      shelf.style.opacity = String(1 - progress(t, land, open - land))
+      moving.style.visibility = side < 0.005 ? 'hidden' : 'visible'
+      moving.style.transform = `${world} translateX(${-(bounds.width / 2 + 16) * face}px) scaleX(${Math.max(0.005, side)})`
+      if (t >= open) {
+        shelf.style.visibility = 'hidden'
+        shelfGone = true
+      }
     }
-  }
-  const camera = play(
-    plane,
-    [
-      ...pickupFrames.map(({ world, side, face, p }) => ({
-        transform: `${world} translateX(${(thickness / 2) * side}px) scaleX(${face})`,
-        offset: (start + p * (land - start)) / end,
-      })),
-      ...samples.map((p) => {
-        const settle = 1 - Math.pow(1 - p * p, 3)
-        const scale = Math.pow(restingScale, 1 - settle)
-        const depth = (1 - scale) / (1 - restingScale)
-        return {
-          transform:
-            pose(0, 0, scale, 26 * depth, -6 * depth) +
-            ' translateX(0px) scaleX(1)',
-          offset: (zoomStart + p * (end - zoomStart)) / end,
-        }
-      }),
-    ],
-    0,
-    end,
-  )
-  const cover = plane.querySelector<HTMLElement>('.binding-layer')!
-  const board = hinge(0, 0)
-  const hold = (
-    el: Element,
-    frames: Keyframe[],
-    delay: number,
-    duration: number,
-  ) => play(el, frames, delay, duration).effect?.updateTiming({ fill: 'both' })
-  turnSheet(cover, 0, 0, open, coverDuration)
-  hold(
-    cover.querySelector('.board-front')!,
-    [{ opacity: 1 }, { opacity: 0 }],
-    open + coverDuration / 2 - 2,
-    4,
-  )
-  hold(
-    cover.querySelector('.board-inside')!,
-    [{ opacity: 0 }, { opacity: 1 }],
-    open + coverDuration / 2 - 2,
-    4,
-  )
-  play(
-    cover.querySelector('.board-shade')!,
-    board.map((_, i) => ({ opacity: 0.34 * Math.sin(Math.PI * ease(i / 40)) })),
-    open,
-    coverDuration,
-  )
-  play(
-    cover.querySelector('.gilt-light')!,
-    [
-      { opacity: 0, transform: 'translateX(52%)' },
-      {
-        opacity: 0.52,
-        transform: 'translateX(-11%)',
-        offset: (land - start) / (open + coverDuration / 2 - start),
-      },
-      { opacity: 0, transform: 'translateX(-46%)' },
-    ],
-    start,
-    open + coverDuration / 2 - start,
-  )
-  if (!mobile) {
-    const lamp = root.querySelector<HTMLElement>('.desk-lamp')!
-    show(lamp)
-    play(
-      lamp,
-      [
-        { opacity: 0 },
-        { opacity: 1, offset: land / end },
-        { opacity: 1, offset: zoomStart / end },
-        { opacity: 0 },
-      ],
-      0,
-      end,
-    )
-    lamp.querySelectorAll('i').forEach((mote) => {
-      const d = Number(mote.dataset.drift)
-      play(
-        mote,
-        [
-          { transform: 'none' },
-          { transform: `translate(${d * 0.35}px,${-d}px)` },
-        ],
-        0,
-        end,
-      )
-    })
-  }
-  const edges = plane.querySelector<HTMLElement>('.book-edges')!
-  show(edges)
-  play(
-    edges,
-    [{ opacity: 1 }, { opacity: 1, offset: zoomStart / end }, { opacity: 0 }],
-    0,
-    end,
-  )
-  plane.querySelectorAll<HTMLElement>('.opening-leaf').forEach((el, i) => {
-    const { bow, delay, duration } = leaves[i]
-    const at = first + delay
-    turnSheet(el, i + 1, bow, at, duration)
-    const title = el.querySelector('span')
-    if (title)
-      play(
-        title,
-        [{ opacity: 1 }, { opacity: 0 }],
-        at + duration * 0.45,
-        duration * 0.05,
-      ).effect?.updateTiming({ fill: 'both' })
+    const turn = ease(progress(t, open, 860))
+    fold(cover, turn, 0, 0)
+    outside.style.opacity = turn < 0.5 ? '1' : '0'
+    lining.style.opacity = turn < 0.5 ? '0' : '1'
+    shade.style.opacity = String(0.34 * Math.sin(Math.PI * turn))
+    foil.style.opacity = String(0.52 * travel * Math.max(0, 1 - 2 * turn))
+    foil.style.transform = `translateX(${52 - 63 * travel - 70 * turn}%)`
+    lamp.style.opacity = String(travel * depth)
+    edges.style.opacity = String(depth)
     if (!mobile)
-      play(
-        el.querySelector('.glint')!,
-        [
-          { opacity: 0, transform: 'translateX(32%)' },
-          { opacity: 1, transform: 'translateX(0)' },
-          { opacity: 0, transform: 'translateX(-33%)' },
-        ],
-        at,
-        duration,
-      )
-  })
-  function clear() {
-    animations.forEach((a) => a.cancel())
-    shown.forEach((el) => {
-      el.style.removeProperty('visibility')
-      el.style.removeProperty('z-index')
+      for (const { el, drift } of motes) {
+        el.style.transform = `translate(${(drift * 0.35 * t) / end}px,${(-drift * t) / end}px)`
+      }
+    pages.forEach(({ el, delay, duration, bow, title, glint }, i) => {
+      const previous = pages[i - 1]
+      const next = pages[i + 1]
+      // Retain one flat sheet behind the turning ones on each side.
+      if (
+        t < (previous ? first + previous.delay : open) - 100 ||
+        (next && t > first + next.delay + next.duration)
+      ) {
+        el.style.visibility = 'hidden'
+        return
+      }
+      const q = progress(t, first + delay, duration)
+      const angle = q * q * (3 - 2 * q)
+      fold(el, angle, bow, i + 1)
+      if (title) title.style.opacity = angle < 0.5 ? '1' : '0'
+      if (!mobile) {
+        glint.style.opacity = String(Math.sin(Math.PI * angle))
+        glint.style.transform = `translateX(${32 - 65 * angle}%)`
+      }
     })
+  }
+  let frame = 0
+  let elapsed = 0
+  let last: number | undefined
+  let stopped = false
+  function clear() {
+    if (stopped) return
+    stopped = true
+    cancelAnimationFrame(frame)
+    root.classList.remove('opening-book')
+    // React owns the cloth colour, ruling and slot sizes even if a new
+    // route interrupts the turn. Only clear the properties painted here.
+    for (const { style } of surfaces) {
+      style.transform = ''
+      style.opacity = ''
+      style.visibility = ''
+      style.zIndex = ''
+    }
+    moving.style.width = ''
+    for (const { el } of motes) el.style.transform = ''
     root.removeEventListener('pointerdown', clear, true)
     window.removeEventListener('keydown', clear)
+    document.removeEventListener('visibilitychange', clear)
   }
-  camera.onfinish = clear
+  function tick(now: number) {
+    // A long frame during route loading should not skip the pickup or a leaf.
+    if (last !== undefined) elapsed += Math.min(48, now - last)
+    last = now
+    if (elapsed >= end) return clear()
+    paint(elapsed)
+    frame = requestAnimationFrame(tick)
+  }
+  paint(0)
+  frame = requestAnimationFrame(tick)
   root.addEventListener('pointerdown', clear, true)
   window.addEventListener('keydown', clear)
+  document.addEventListener('visibilitychange', clear)
   return clear
 }

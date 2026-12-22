@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   display,
   nativeDisplay,
+  observeFullscreen,
   prefersFullscreen,
   setBrowserFullscreen,
 } from '../lib/fullscreen'
@@ -27,9 +28,10 @@ function FullScreenSetting() {
         .finally(() => setBusy(false))
       return
     }
-    const sync = () => setActive(!!document.fullscreenElement)
-    document.addEventListener('fullscreenchange', sync)
-    return () => document.removeEventListener('fullscreenchange', sync)
+    return observeFullscreen(() => {
+      setActive(!!document.fullscreenElement)
+      setRemembered(prefersFullscreen())
+    })
   }, [])
 
   if (
@@ -63,7 +65,7 @@ function FullScreenSetting() {
       <p>
         {nativeDisplay
           ? 'Keep system bars hidden when OG Life reopens. Swipe from the edge to reveal them temporarily.'
-          : 'When you reopen OG Life, your first tap restores full screen. Back or Escape exits for this session.'}
+          : 'Your first tap after reopening restores full screen. Back or Escape exits for this session. Use the expand icon at the top to return.'}
       </p>
       <button
         type="button"

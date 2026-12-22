@@ -226,11 +226,12 @@
 .board-front svg:first-child rect {
   stroke-width: 2;
 }
-/* ShelfSpine includes a 20% side face. As the board rotates into view
-   the front face alone should extend the full distance to the joint. */
+/* Keep the illustrated side visible until the cover passes in front of it. */
 .moving-spine .spine-art {
   width: 120%;
-  clip-path: inset(-6% 16.66% 0 0);
+}
+.opening-book .bound-volume {
+  z-index: 3;
 }
 @container (min-aspect-ratio: 3/4) {
   .board-stamp {
@@ -251,7 +252,7 @@
 }
 @media (pointer: coarse), (max-width: 680px) {
   .opening-leaf .glint,
-  .desk-lamp {
+  .desk-lamp i {
     display: none;
   }
   .opening-leaf {
@@ -263,4 +264,20 @@
   .board-front .engraving {
     filter: none;
   }
+}
+
+/* Only promote surfaces for the lifetime of a turn. In particular keep
+   the cover grain and lettering at a stable raster scale during pickup. */
+.opening-book
+  :is(
+    .bound-volume,
+    .moving-spine,
+    .binding-layer,
+    .opening-leaf,
+    .shelf-stage
+  ) {
+  will-change: transform;
+}
+.opening-book .app-frame {
+  isolation: isolate;
 }

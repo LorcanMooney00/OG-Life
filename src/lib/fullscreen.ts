@@ -15,44 +15,79 @@ export function prefersFullscreen() {
   }
 }
 
+const fullscreenMode = matchMedia('(display-mode: fullscreen)')
+export function inFullscreen() {
+  return !!document.fullscreenElement || fullscreenMode.matches
+}
+
+export function observeFullscreen(sync: () => void) {
+  document.addEventListener('fullscreenchange', sync)
+  fullscreenMode.addEventListener('change', sync)
+  window.addEventListener('pageshow', sync)
+  // The first touch can restore fullscreen while Settings is mounting.
+  sync()
+  return () => {
+    document.removeEventListener('fullscreenchange', sync)
+    fullscreenMode.removeEventListener('change', sync)
+    window.removeEventListener('pageshow', sync)
+  }
+}
+
+let armed = false
+let pending: Promise<void> | undefined
+function enter() {
+  if (!pending) {
+    pending = document.documentElement
+      .requestFullscreen({ navigationUI: 'hide' })
+      .finally(() => {
+        pending = undefined
+      })
+  }
+  return pending
+}
+
 export async function setBrowserFullscreen(enabled: boolean) {
-  if (enabled && !document.fullscreenElement)
-    await document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+  if (enabled && !inFullscreen()) await enter()
   if (!enabled && document.fullscreenElement) await document.exitFullscreen()
+  armed = false
   try {
     if (enabled) localStorage.setItem(key, 'yes')
     else localStorage.removeItem(key)
   } catch {
-    /* Current session only when browser storage is disabled. */
+    // The current tab can still use fullscreen when storage is disabled.
   }
 }
 
-// Web fullscreen needs a fresh user gesture. Arm just one attempt per
-// opening, so Back or Escape can always leave the current session.
+// Chrome grants touch activation at pointerup. A long press or swipe may
+// never produce a click. Keep the preference separate from the current tab.
 export function initFullscreen() {
-  if (
-    nativeDisplay ||
-    !document.fullscreenEnabled ||
-    matchMedia('(display-mode: fullscreen)').matches
-  )
-    return
-  function restore(e: MouseEvent) {
-    if (!e.isTrusted) return
-    document.removeEventListener('click', restore, true)
+  if (nativeDisplay || !document.fullscreenEnabled) return
+  function arm() {
+    armed = !inFullscreen() && prefersFullscreen()
+  }
+  function restore(e: Event) {
+    if (!armed || !e.isTrusted || pending || document.hidden || inFullscreen())
+      return
     if (
-      !prefersFullscreen() ||
-      document.fullscreenElement ||
-      (e.target instanceof Element &&
-        e.target.closest('[data-display-control]'))
+      e.target instanceof Element &&
+      e.target.closest('[data-display-control], input[type=file]')
     )
       return
-    void setBrowserFullscreen(true).catch(() => {})
-  }
-  function arm() {
-    if (prefersFullscreen()) document.addEventListener('click', restore, true)
+    if (navigator.userActivation && !navigator.userActivation.isActive) return
+    armed = false
+    void enter().catch(() => {
+      armed = prefersFullscreen()
+    })
   }
   arm()
+  window.addEventListener('pageshow', arm)
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') arm()
+    if (!document.hidden) arm()
   })
+  document.addEventListener('pointerup', restore, true)
+  document.addEventListener('touchend', restore, {
+    passive: true,
+    capture: true,
+  })
+  document.addEventListener('click', restore, true)
 }

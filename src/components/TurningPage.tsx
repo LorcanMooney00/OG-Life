@@ -55,13 +55,24 @@ export class TurningPage extends Component<Props> {
     }
     const positions = Array.from({ length: 21 }, (_, i) => i / 20)
     const mobile = matchMedia('(pointer: coarse), (max-width: 680px)').matches
-    const fold = positions.map((p) => {
+    // The ink and the curl share one projected edge. Keep even the last
+    // frame invertible so Chrome never drops the sheet texture mid-turn.
+    const pageWidth = mobile ? sheet.offsetWidth : 0
+    const edges = positions.map((p) => {
+      const angle = (p * Math.PI) / 2
+      return Math.max(
+        0.001,
+        Math.cos(angle) / (1 + (Math.sin(angle) * pageWidth) / 1200),
+      )
+    })
+    const fold = positions.map((p, i) => {
       const arch = Math.sin(Math.PI * p)
       // A projected fold on phones avoids repainting a changing clip mask.
       if (mobile)
         return {
           transformOrigin: 'left center',
-          transform: `perspective(1200px) rotateY(${90 * p}deg) skewY(${-3 * arch}deg)`,
+          transform: `skewY(${-3 * arch}deg) scaleX(${edges[i]})`,
+          opacity: p === 1 ? 0 : 1,
         }
       return {
         transformOrigin: 'left center',
@@ -97,27 +108,24 @@ export class TurningPage extends Component<Props> {
       if (forward) turn = animation
     }
     this.turn = turn
-    const pageWidth = mobile ? sheet.offsetWidth : 0
-    curl.animate(
-      positions.map((p) => {
-        if (mobile) {
-          const angle = (p * Math.PI) / 2
-          const edge =
-            Math.cos(angle) / (1 + (Math.sin(angle) * pageWidth) / 1200)
-          const width = 0.12 * Math.sin(Math.PI * p)
-          return {
-            transform: `translateX(${100 * (edge - width)}%) scaleX(${width})`,
-            opacity: Math.min(1, width * 20),
+    if (forward)
+      curl.animate(
+        positions.map((p, i) => {
+          if (mobile) {
+            const width = 0.12 * Math.sin(Math.PI * p)
+            return {
+              transform: `translateX(${100 * (edges[i] - width)}%) scaleX(${Math.max(0.001, width)})`,
+              opacity: Math.min(1, width * 20),
+            }
           }
-        }
-        const radius = 0.22 * Math.sin(Math.PI * p)
-        return {
-          transform: `translateX(${100 * (1 - p - radius)}%) scaleX(${1.25 * radius})`,
-          opacity: Math.min(1, radius * 60),
-        }
-      }),
-      { ...timing, delay },
-    )
+          const radius = 0.22 * Math.sin(Math.PI * p)
+          return {
+            transform: `translateX(${100 * (1 - p - radius)}%) scaleX(${1.25 * radius})`,
+            opacity: Math.min(1, radius * 60),
+          }
+        }),
+        { ...timing, delay },
+      )
     const clear = () => {
       frame.remove()
       if (this.outgoing === frame) this.outgoing = null

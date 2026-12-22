@@ -18,7 +18,8 @@ import type { CalendarEvent, ShoppingItem } from '../types'
 import { bindings } from '../lib/bindings'
 import { DeskWood, ShelfFrame, ShelfSpine } from './ShelfArt'
 import { BookBinding, Ruling, DeskLamp } from './BookBinding'
-import { leaves, openVolume } from './bookMotion'
+import { leaves, openVolume, type PickupPosition } from './bookMotion'
+import { FullscreenShortcut } from './FullscreenShortcut'
 import './Bookshelf.css'
 
 const books = [
@@ -38,7 +39,7 @@ function slotStyle(i: number) {
 }
 type Section = (typeof books)[number]['id']
 export type Screen = Exclude<Section, 'settings'>
-const Pickup = createContext<(slot: DOMRect | null) => void>(() => {})
+const Pickup = createContext<(slot: PickupPosition | null) => void>(() => {})
 type Contents = { events?: CalendarEvent[]; items?: ShoppingItem[] }
 
 function folio(date: Date) {
@@ -187,13 +188,15 @@ export function AppHeader({
       { duration: 310, easing: 'ease-in', fill: 'forwards' },
     )
     const fade = dialog.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: 340,
+      duration: 420,
+      fill: 'forwards',
       easing: 'ease-in',
     })
     pullback.current?.reverse()
     fade.onfinish = () => {
       dialog.inert = false
       dismiss()
+      fade.cancel()
     }
   }
   function dismiss() {
@@ -209,13 +212,19 @@ export function AppHeader({
     const destination = books.findIndex(
       (book) => url === book.url || url.startsWith(book.url + '&'),
     )
+    const scene = row.current?.closest('.shelf-stage')
+    const book = row.current?.children[destination]?.querySelector('button')
     pickup(
-      !browsing && destination >= 0 && books[destination] !== current
-        ? (row.current?.children[destination]?.getBoundingClientRect() ?? null)
+      !browsing && scene && book && books[destination] !== current
+        ? {
+            slot: book.getBoundingClientRect(),
+            shelfY: scene.getBoundingClientRect().top,
+          }
         : null,
     )
+    // The keyed header keeps the dialog in place until the destination
+    // commits. Closing it before navigate() exposes a frame of the old page.
     if (books[destination] === current) close()
-    else dismiss()
     haptic()
     navigate(url)
   }
@@ -275,6 +284,7 @@ export function AppHeader({
             ? folio(date)
             : current.label}
         </span>
+        <FullscreenShortcut />
         {onAdd && (
           <button
             className="header-pencil"
@@ -420,7 +430,7 @@ export function BookStage({ children }: { children: ReactNode }) {
     books.findIndex((book) => book.id === section),
   )
   const previous = useRef(index)
-  const pickup = useRef<DOMRect | null>(null)
+  const pickup = useRef<PickupPosition | null>(null)
   const stage = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const root = stage.current
@@ -443,6 +453,10 @@ export function BookStage({ children }: { children: ReactNode }) {
                 <ShelfSpine index={i} label={book.label} />
               </div>
             ))}
+          </div>
+          <div className="library-card">
+            <b>Shelf index</b>
+            <span>Find a page</span>
           </div>
         </div>
       </div>

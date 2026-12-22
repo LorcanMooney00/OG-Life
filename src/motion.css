@@ -145,6 +145,11 @@
   .home-columns {
     animation-delay: 35ms;
   }
+  /* A copy of the previous page must not replay its entrance as it turns. */
+  .leaf-stack .turning-paper > .leaf-ink[aria-hidden],
+  .leaf-stack .turning-paper > .leaf-ink[aria-hidden] * {
+    animation: none;
+  }
   .undo-toast {
     animation-duration: 260ms;
   }

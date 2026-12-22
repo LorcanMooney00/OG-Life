@@ -308,6 +308,7 @@ export default function OgLifeApp() {
   return (
     <div className="app-frame">
       <AppHeader
+        key={screen}
         screen={screen}
         date={pageDate}
         events={dashboardEvents}
