@@ -20,10 +20,10 @@
   gap: 8px;
 }
 .personal-heading h1 {
-  font-size: 29px;
+  font-size: var(--text-title);
 }
 .personal-heading p {
-  font: 500 15px/21px var(--print);
+  font: 500 var(--text-small)/20px var(--print);
   color: var(--muted);
 }
 .personal-heading button,
@@ -35,7 +35,7 @@
   display: grid;
   place-items: center;
   color: var(--pine);
-  font: 600 15px var(--print);
+  font: 600 var(--text-small)/20px var(--print);
 }
 .personal-heading > div:last-child {
   margin-right: -8px;
@@ -67,7 +67,7 @@
   width: 100%;
   margin: 0;
   padding: 8px 0;
-  font: 400 20px/1.35 var(--writing);
+  font: 400 var(--text-entry)/28px var(--writing);
   overflow-wrap: anywhere;
 }
 .goal-tick svg {
@@ -81,7 +81,7 @@
   gap: 12px;
   padding: 0 0 6px 34px;
   flex-wrap: wrap;
-  font: 500 14px/18px var(--print);
+  font: 500 var(--text-small)/20px var(--print);
   color: var(--muted);
 }
 .goal-repeat button {
@@ -93,7 +93,7 @@
   text-decoration: underline;
 }
 .goal-erase {
-  font: 400 15px var(--writing);
+  font: 400 var(--text-entry)/28px var(--writing);
   color: var(--muted);
 }
 .goal-grip {
@@ -109,7 +109,7 @@
   flex: 1;
   min-width: 0;
   background: transparent;
-  font: 400 18px/1.4 var(--writing);
+  font: 400 var(--text-entry)/28px var(--writing);
   min-height: 44px;
 }
 .goal-draft button {
@@ -134,7 +134,7 @@
   place-items: center;
   min-height: 44px;
   padding-inline: 4px;
-  font: 400 clamp(13px, 3.8vw, 16px)/1.4 var(--writing);
+  font: 500 var(--text-small)/20px var(--print);
   color: var(--muted);
   cursor: pointer;
 }
@@ -182,7 +182,7 @@
   margin-top: 18px;
   gap: 6px;
   color: var(--muted);
-  font: 500 14px var(--print);
+  font: 500 var(--text-small)/20px var(--print);
 }
 @media (prefers-reduced-motion: reduce) {
   .personal-page .measure span {
@@ -191,7 +191,7 @@
 }
 .goal-start {
   color: var(--muted);
-  font: 500 14px var(--print);
+  font: 500 var(--text-small)/20px var(--print);
 }
 @media (prefers-reduced-motion: no-preference) {
   .goal-line {

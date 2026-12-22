@@ -443,9 +443,9 @@ export function CalendarView({
                             {first.date.getDate()}
                           </span>
                           <span className="cal-next-name">
-                            {first.event.title}
+                            <b>{first.event.title}</b>
                             {others.length > 0 && (
-                              <small> +{others.length} more</small>
+                              <small>+{others.length} more</small>
                             )}
                           </span>
                           <Icon name="next" size={15} />

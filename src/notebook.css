@@ -1,4 +1,12 @@
+/* Two voices. Handwriting is for titles and the things you write yourself.
+   Print is for everything around them: labels, times, names and controls. */
 :root {
+  --text-caption: 13px;
+  --text-small: 15px;
+  --text-body: 16px;
+  --text-entry: 20px;
+  --text-heading: 22px;
+  --text-title: 24px;
   --serif: Literata, Georgia, serif;
   --print: 'Source Sans 3', -apple-system, sans-serif;
   --writing: Kalam, 'Segoe Print', cursive;
@@ -48,10 +56,10 @@ h2,
   line-height: 1.24;
 }
 .app-frame :is(.page-title, .shop-title, .cal-toolbar) h1 {
-  font-size: clamp(29px, 3vw, 39px);
+  font-size: var(--text-title);
 }
 h2 {
-  font-size: clamp(21px, 2vw, 26px);
+  font-size: var(--text-title);
   font-weight: 500;
 }
 .app-frame {
@@ -107,7 +115,7 @@ h2 {
 .app-frame .segmented button,
 .form-stack label,
 .label-line {
-  font-size: 15px;
+  font-size: var(--text-small);
   font-weight: 600;
 }
 .primary,
@@ -143,7 +151,7 @@ h2 {
   background: var(--surface);
 }
 .app-frame .sheet textarea[maxlength='2000'] {
-  font: 400 20px/27px var(--writing);
+  font: 400 var(--text-entry)/28px var(--writing);
   padding: 9px 12px;
   background:
     repeating-linear-gradient(transparent 0 26px, var(--line) 26px 27px) 0 6px,
@@ -188,7 +196,7 @@ h2 {
   border: none;
 }
 .cal-nav button:nth-child(2) {
-  font-size: 15px;
+  font-size: var(--text-small);
 }
 .cal-num,
 .cal-stamp,
@@ -256,8 +264,11 @@ h2 {
 .entry-row b,
 .agenda-details b,
 .cal-description b,
+.cal-later .cal-next-name b,
+.app-frame .trip-item b,
+.event-form .event-title > input:not([type='checkbox']),
 .shopping-entry .recent-items button span {
-  font: 400 20px/1.35 var(--writing);
+  font: 400 var(--text-entry)/28px var(--writing);
   letter-spacing: 0;
 }
 .app-frame .shop-item small,
@@ -265,7 +276,7 @@ h2 {
 .data-row small,
 .cal-description small,
 .activity-row small {
-  font-size: 14px;
+  font-size: var(--text-small);
 }
 .shop-item small,
 .quantity,
@@ -273,7 +284,7 @@ h2 {
 .app-frame .agenda-row .next-label {
   background: transparent;
   padding: 0;
-  font-size: 14px;
+  font-size: var(--text-small);
 }
 .app-frame .shop-item svg:last-child {
   color: var(--muted);
@@ -294,7 +305,7 @@ h2 {
 }
 .wallpapers button,
 .wallpapers .photo-choice {
-  min-width: 50px;
+  min-width: 44px;
   border-radius: 5px;
 }
 .wallpapers .paper-choice {
@@ -332,7 +343,7 @@ h2 {
   min-height: 76px;
 }
 .notebook .entry-row b {
-  font-size: 22px;
+  font-size: var(--text-heading);
   -webkit-line-clamp: 6;
 }
 .notebook .entry-row small {
@@ -344,7 +355,7 @@ h2 {
     border-radius: 12px 19px 0 0;
   }
   .app-frame .cal-toolbar h1 {
-    font-size: clamp(21px, 6.1vw, 33px);
+    font-size: var(--text-title);
   }
   .cal .cal-toolbar {
     margin-bottom: 15px;
@@ -356,13 +367,13 @@ h2 {
   .cal .cal-toolbar .segmented button,
   .app-frame .shop-tools .segmented button {
     padding: 6px 8px;
-    font-size: 14px;
+    font-size: var(--text-small);
   }
   .cal .cal-nav button {
     min-width: 32px;
   }
   .cal .cal-nav button:nth-child(2) {
-    font-size: 14px;
+    font-size: var(--text-small);
     padding: 0 3px;
   }
   .cal .cal-month {
@@ -372,7 +383,7 @@ h2 {
     padding-top: 5px;
   }
   .cal .cal-grid .cal-weekday {
-    font-size: 11px;
+    font-size: var(--text-caption);
   }
   .cal .cal-arrows button {
     min-width: 36px;
@@ -382,14 +393,14 @@ h2 {
     height: 13px;
   }
   .cal-toolbar .cal-add {
-    font-size: 14px;
+    font-size: var(--text-small);
     padding-inline: 10px;
   }
   .app-frame .shop-title h1 {
-    font-size: clamp(24px, 7vw, 34px);
+    font-size: var(--text-title);
   }
   .app-frame .shop-title .primary {
-    font-size: 14px;
+    font-size: var(--text-small);
     padding: 8px 13px;
   }
   .app-frame .shopping-items {
@@ -402,7 +413,7 @@ h2 {
     border-radius: 5px;
   }
   .shopping-entry .recent-items button span {
-    font-size: 16px;
+    font-size: var(--text-body);
   }
   .notebook .new-note {
     padding: 8px 12px;
@@ -411,7 +422,7 @@ h2 {
     display: none;
   }
   .notebook .panel-heading h1 {
-    font-size: clamp(22px, 6.6vw, 32px);
+    font-size: var(--text-title);
   }
   .note-tools .segmented {
     width: 100%;
@@ -419,7 +430,7 @@ h2 {
   }
   .note-tools .segmented button {
     padding: 7px;
-    font-size: 15px;
+    font-size: var(--text-small);
   }
 }
 @media (max-width: 380px) {
@@ -429,17 +440,17 @@ h2 {
   .cal .cal-toolbar .segmented button,
   .app-frame .shop-tools .segmented button {
     padding-inline: 4px;
-    font-size: 13px;
+    font-size: var(--text-caption);
   }
   .cal .cal-nav button {
     min-width: 27px;
   }
   .app-frame .shop-title .primary {
-    font-size: 13px;
+    font-size: var(--text-caption);
     padding: 7px 10px;
   }
   .home-card .agenda-actions .text-action {
-    font-size: 13px;
+    font-size: var(--text-caption);
   }
 }
 /* Margin's BookPage and Screen. The running head and paper stay still,
@@ -504,73 +515,14 @@ h2 {
 .page-stock {
   inset: 0;
   overflow: hidden;
-  background:
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--stock-deep) 40%, transparent) 6px,
-      #1a171308 6px 14px,
-      transparent 14px 18px,
-      #352e2636 18px 19px,
-      transparent 19px
-    ),
-    radial-gradient(ellipse 1.5px 1px at 18% 12%, #b9ae9c33, transparent),
-    radial-gradient(ellipse 1px 2px at 74% 28%, #b9ae9c44, transparent),
-    radial-gradient(ellipse 2px 1px at 41% 47%, #b9ae9c36, transparent);
-}
-.page-stock i:first-child {
-  top: -80px;
-  left: -40px;
-  right: 40px;
-  height: 320px;
-  background: var(--stock-wash);
-  opacity: 0.1;
-  border-radius: 0 0 140px 220px;
-}
-.page-stock i:nth-child(2) {
-  bottom: 18%;
-  right: -60px;
-  width: 70%;
-  height: 200px;
-  background: var(--stock-card);
-  opacity: 0.1;
-  border-top-left-radius: 180px;
-  rotate: 8deg;
-}
-.page-stock i:nth-child(3) {
-  top: 16%;
-  left: -10%;
-  width: 78%;
-  height: 120px;
-  background: var(--stock-fiber);
-  opacity: 0.04;
-  rotate: -7deg;
-}
-.page-stock i:nth-child(4) {
-  top: 46%;
-  right: -14%;
-  width: 62%;
-  height: 90px;
-  background: var(--stock-card);
-  opacity: 0.2;
-  rotate: 5deg;
-}
-.page-stock i:nth-child(5) {
-  top: 24%;
-  left: -8%;
-  width: 70%;
-  height: 1px;
-  background: var(--stock-fiber);
-  opacity: 0.22;
-  rotate: -4deg;
-}
-.page-stock i:nth-child(6) {
-  top: 58%;
-  left: 10%;
-  width: 72%;
-  height: 1px;
-  background: var(--ink);
-  opacity: 0.04;
-  rotate: 1deg;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--stock-deep) 40%, transparent) 6px,
+    #1a171308 6px 14px,
+    transparent 14px 18px,
+    #352e2636 18px 19px,
+    transparent 19px
+  );
 }
 .overview,
 .page-strip,
@@ -578,25 +530,22 @@ h2 {
 .app-frame .groceries,
 .app-frame .notebook,
 .app-frame .trip {
-  font: 400 18px/1.4 var(--writing);
+  font: 400 var(--text-body)/24px var(--print);
 }
 .app-frame
   :is(
     h1,
-    h2,
     .shop-title h1,
     .page-title h1,
     .cal-toolbar h1,
-    .cal-detail h2,
     .notebook .panel-heading h1
   ) {
-  font: 400 26px/36px var(--writing);
+  font: 400 var(--text-title)/36px var(--writing);
   letter-spacing: normal;
 }
-.app-frame h2,
-.app-frame .cal-detail h2 {
-  font-size: 22px;
-  line-height: 30px;
+.app-frame :is(h2, .cal .cal-detail h2, .cal .cal-range) {
+  font: 400 var(--text-heading)/30px var(--writing);
+  letter-spacing: normal;
 }
 .overview {
   display: flex;
@@ -630,7 +579,7 @@ h2 {
   margin-left: auto;
 }
 .overview .date-entry h1 {
-  font-size: clamp(21px, 6.35vw, 27px);
+  font-size: var(--text-title);
   line-height: 1.35;
 }
 .date-entry {
@@ -651,7 +600,7 @@ h2 {
   gap: 10px;
 }
 .week-heading .ink-link {
-  font-size: 14px;
+  font-size: var(--text-small);
   text-decoration: none;
 }
 .week-heading h2 {
@@ -709,10 +658,10 @@ h2 {
 }
 .overview .board .entry-row b {
   -webkit-line-clamp: 2;
-  font-size: 18px;
+  font-size: var(--text-entry);
 }
 .overview .board .entry-row small {
-  font: 500 14px/18px var(--print);
+  font: 500 var(--text-small)/20px var(--print);
 }
 .overview .board .entry-row button:last-child {
   display: grid;
@@ -741,15 +690,15 @@ h2 {
   padding: 8px 0 9px;
   border-radius: 14px;
   border: 1px solid transparent;
-  font-size: 19px;
+  font-size: var(--text-entry);
   line-height: 24px;
 }
 .page-strip button > span:first-of-type {
-  font: 600 19px/24px var(--print);
+  font: 600 var(--text-entry)/28px var(--print);
   font-variant-numeric: tabular-nums;
 }
 .page-strip small {
-  font: 600 12px/16px var(--print);
+  font: 600 var(--text-caption)/18px var(--print);
   letter-spacing: 0.45px;
   text-transform: uppercase;
 }
@@ -788,23 +737,23 @@ h2 {
   gap: 8px;
 }
 .chapter {
-  font-size: 22px;
+  font-size: var(--text-heading);
   line-height: 30px;
 }
 .chapter small,
 .writing-line small,
 .list-ink small {
-  font: 500 14px/18px var(--print);
+  font: 500 var(--text-small)/20px var(--print);
   color: var(--muted);
   margin-left: auto;
   text-align: right;
   max-width: 44%;
 }
 .chapter > span {
-  font-size: 17px;
+  font-size: var(--text-body);
 }
 .writing-line {
-  font-size: 17px;
+  font-size: var(--text-body);
   color: var(--muted);
   border-bottom: 1px solid var(--line);
   margin-top: 2px;
@@ -812,7 +761,7 @@ h2 {
 .plan-line,
 .list-ink {
   color: var(--ink);
-  font-size: 19px;
+  font-size: var(--text-entry);
 }
 .plan-line small:first-child {
   margin: 0;
@@ -824,7 +773,7 @@ h2 {
 }
 .ink-link,
 .overview .text-action {
-  font: 600 15px/20px var(--print);
+  font: 600 var(--text-small)/20px var(--print);
   min-height: 40px;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -854,7 +803,7 @@ h2 {
   font-family: var(--writing);
 }
 .overview .board .empty-line {
-  font: 400 17px/24px var(--writing);
+  font: 400 var(--text-entry)/28px var(--writing);
   padding: 8px 0;
   margin: 0;
   border: 0;
@@ -895,7 +844,7 @@ h2 {
 .app-frame :is(.cal-add, .new-note, .shop-title .primary) {
   background: none;
   color: var(--ink);
-  font: 600 16px/1.4 var(--print);
+  font: 600 var(--text-body)/24px var(--print);
   box-shadow: none;
   padding-inline: 0;
   text-decoration: underline;
@@ -922,7 +871,7 @@ h2 {
   font-weight: 500;
 }
 .app-frame .cal-num {
-  font-size: 18px;
+  font-size: var(--text-entry);
 }
 .cal .cal-grid .cal-day[aria-pressed='true'] .cal-num,
 .cal .cal-date[aria-current] .cal-stamp {
@@ -939,7 +888,7 @@ h2 {
 }
 .cal .cal-weekday,
 .cal .section-label {
-  font: 600 12px/16px var(--print);
+  font: 600 var(--text-caption)/18px var(--print);
   letter-spacing: 1px;
   text-transform: uppercase;
 }
@@ -966,7 +915,7 @@ h2 {
 }
 .app-frame .segmented button,
 .app-frame .cal-nav button {
-  font-size: 16px;
+  font-size: var(--text-body);
 }
 .app-frame .segmented[data-pill]::before {
   background: var(--ink);
@@ -981,7 +930,7 @@ h2 {
 }
 .app-frame .groceries .input-wrap input,
 .notebook .input-wrap input {
-  font: 400 17px/1.5 var(--print);
+  font: 400 var(--text-body)/24px var(--print);
 }
 .app-frame .groceries .recent-items button,
 .app-frame .shop-tool {
@@ -1044,6 +993,9 @@ h2 {
     -30px 0 60px #2a190c38;
 }
 @media (min-width: 681px) {
+  :root {
+    --text-title: 28px;
+  }
   .app-frame {
     --left: clamp(45px, 5vw, 68px);
     --right: clamp(30px, 4vw, 48px);
@@ -1055,7 +1007,7 @@ h2 {
     padding-top: 16px;
   }
   .overview .date-entry h1 {
-    font-size: 32px;
+    font-size: var(--text-title);
     line-height: 42px;
   }
   .app-frame .cal-layout {
@@ -1074,7 +1026,7 @@ h2 {
 }
 @media (max-width: 680px) {
   .app-frame .cal-toolbar h1 {
-    font-size: clamp(20px, 6.1vw, 26px);
+    font-size: var(--text-title);
   }
   .app-frame .cal-toolbar .segmented {
     margin-right: 62px;
@@ -1083,26 +1035,26 @@ h2 {
     display: none;
   }
   .app-frame .cal-toolbar .segmented button {
-    font-size: 15px;
+    font-size: var(--text-small);
     padding-inline: 1px;
   }
   .cal .cal-nav button {
     min-width: 30px;
   }
   .app-frame .cal-nav button {
-    font-size: 14px;
+    font-size: var(--text-small);
   }
   .cal .cal-day[aria-pressed='true'] {
     box-shadow: none;
   }
   .app-frame .notebook .panel-heading h1 {
-    font-size: 23px;
+    font-size: var(--text-heading);
   }
   .app-frame .shop-title h1 {
-    font-size: 24px;
+    font-size: var(--text-heading);
   }
   .app-frame .shop-title .primary {
-    font-size: 16px;
+    font-size: var(--text-body);
   }
   .app-frame .shop-title .primary svg {
     display: none;
@@ -1111,14 +1063,14 @@ h2 {
 @media (max-width: 370px) {
   .app-frame .cal-toolbar .segmented button,
   .app-frame .shop-tools .segmented button {
-    font-size: 13px;
+    font-size: var(--text-caption);
   }
   .app-frame .cal-toolbar h1 {
-    font-size: 19px;
+    font-size: var(--text-entry);
   }
   .app-frame .shop-title h1,
   .app-frame .notebook .panel-heading h1 {
-    font-size: 21px;
+    font-size: var(--text-heading);
   }
   .app-frame .cal-nav button {
     min-width: 24px;
@@ -1129,13 +1081,13 @@ h2 {
   overflow-wrap: normal;
 }
 .app-frame .cal .cal-toolbar h1 {
-  font-size: clamp(19px, 6.1vw, 26px);
+  font-size: var(--text-title);
 }
 .app-frame .cal .cal-detail h2 {
-  font-size: 23px;
+  font-size: var(--text-heading);
 }
 .app-frame .cal .cal-range {
-  font-size: 22px;
+  font-size: var(--text-heading);
 }
 .cal [data-day][aria-current] .cal-num {
   background: transparent;
@@ -1163,10 +1115,10 @@ h2 {
 }
 @media (max-width: 360px) {
   .app-frame .cal .cal-toolbar h1 {
-    font-size: 18px;
+    font-size: var(--text-entry);
   }
   .app-frame .cal .cal-toolbar .cal-jump {
-    gap: 3px;
+    gap: 5px;
   }
   .app-frame .cal .cal-toolbar .cal-nav button {
     min-width: 24px;
@@ -1182,7 +1134,7 @@ h2 {
     margin-right: 48px;
   }
   .app-frame .cal .cal-toolbar .cal-add {
-    font-size: 15px;
+    font-size: var(--text-small);
   }
 }
 .app-frame .trip-bar {
@@ -1232,18 +1184,18 @@ h2 {
 }
 .app-frame .cal-time {
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--text-small);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .app-frame .cal-stamp small {
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 .app-frame .cal .cal-status,
 .app-frame .notebook .empty-line,
 .app-frame .settings-card p {
-  font-size: 16px;
+  font-size: var(--text-body);
   line-height: 1.45;
 }
 .app-frame .cal .cal-jump {
@@ -1266,10 +1218,10 @@ h2 {
     display: none;
   }
   .app-frame .cal .cal-toolbar .cal-nav button {
-    min-width: 28px;
+    min-width: 34px;
   }
   .app-frame .cal .cal-toolbar h1 {
-    font-size: 18px;
+    font-size: var(--text-entry);
   }
 }
 
@@ -1345,4 +1297,78 @@ h2 {
 }
 .app-frame .sheet :is(.primary, .secondary, .danger, .text-action) {
   font-family: var(--print);
+}
+
+/* Content rows. */
+.chapter,
+.writing-line,
+.list-ink {
+  font-family: var(--writing);
+}
+.overview > section,
+.overview > .home-card.panel,
+.overview > .chapter {
+  padding-block: 10px;
+}
+.overview section > button.writing-line {
+  color: var(--ink);
+  font-size: var(--text-entry);
+  line-height: 28px;
+}
+/* One rule between blocks, never two. */
+.overview section > .writing-line:last-child,
+.partner-tools > .partner-row:first-child {
+  border: 0;
+}
+.note-tools ~ .entry-row:not(.entry-row ~ .entry-row),
+.cal-search + div > .cal-group:first-child {
+  border-top: 0;
+}
+/* Leave room for event dots only where a week has some. */
+.page-strip:not(:has(.ink-marks i)) .ink-marks {
+  display: none;
+}
+/* Every event name on Overview starts at the same edge. */
+.overview .event-line .plan-line > small:first-child {
+  flex: 0 0 56px;
+  min-width: 0;
+}
+.overview .event-line .plan-line > span {
+  padding-left: 12px;
+  border-left: 3px solid transparent;
+}
+.overview .daily-lines .event-line .plan-line > span {
+  border-color: var(--pine);
+}
+.settings-card h3,
+.customize h3 {
+  font: 600 var(--text-small)/22px var(--print);
+}
+/* Quiet actions keep a full-size touch area without looking heavier. */
+.settings-card .text-action,
+.partner-row .text-action,
+.sheet-heading .text-action,
+.setup-top .text-action,
+.shelf-index > div button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.settings-card > .secondary + .text-action {
+  margin-left: 20px;
+}
+.wallpapers button,
+.wallpapers .photo-choice {
+  padding-inline: 4px;
+  line-height: 1.2;
+  overflow-wrap: normal;
+}
+@media (max-width: 370px) {
+  :root {
+    --text-title: 21px;
+  }
+  .app-frame .notebook .new-note {
+    min-width: 44px;
+    justify-content: flex-end;
+  }
 }

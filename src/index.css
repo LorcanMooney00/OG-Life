@@ -108,10 +108,10 @@ h2 {
   letter-spacing: -0.04em;
 }
 h1 {
-  font-size: clamp(29px, 3.25vw, 38px);
+  font-size: var(--text-title);
 }
 h2 {
-  font-size: 22px;
+  font-size: var(--text-heading);
 }
 button,
 p,
@@ -133,7 +133,7 @@ h2 {
   gap: 10px;
   min-height: 47px;
   border-radius: 13px;
-  font-size: 14px;
+  font-size: var(--text-small);
   font-weight: 650;
   padding: 10px 20px;
 }
@@ -152,7 +152,7 @@ h2 {
   color: #983d31;
 }
 .text-action {
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--pine);
 }
@@ -171,7 +171,7 @@ h2 {
   border: 1px solid #d5e0d0;
   border-radius: 12px;
   padding: 13px 15px;
-  font-size: 14px;
+  font-size: var(--text-small);
   line-height: 1.45;
 }
 .notice.error {
@@ -186,7 +186,7 @@ h2 {
 }
 .field-error {
   color: var(--warm);
-  font-size: 14px;
+  font-size: var(--text-small);
   font-weight: 600;
 }
 .full-message {
@@ -212,7 +212,7 @@ h2 {
 .label-line {
   display: block;
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--text-caption);
   line-height: 1.5;
   font-weight: 620;
 }
@@ -231,7 +231,7 @@ h2 {
   background: var(--surface);
   border: 1px solid var(--field-line);
   border-radius: 12px;
-  font-size: 16px;
+  font-size: var(--text-body);
   font-weight: 400;
 }
 input::placeholder,
@@ -286,12 +286,12 @@ textarea::placeholder {
   border-radius: 9px;
 }
 .week-strip small {
-  font-size: 10px;
+  font-size: var(--text-caption);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 .week-strip b {
-  font-size: 18px;
+  font-size: var(--text-entry);
   font-weight: 500;
   line-height: 1.2;
 }
@@ -333,7 +333,7 @@ textarea::placeholder {
   border-radius: 40px;
   padding: 9px 16px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 .account-link {
@@ -421,10 +421,10 @@ textarea::placeholder {
   min-width: 40px;
   min-height: 40px;
   border-radius: 99px;
-  font-size: 13px;
+  font-size: var(--text-caption);
 }
 .section-label {
-  font-size: 11px;
+  font-size: var(--text-caption);
   line-height: 1.4;
   font-weight: 625;
   text-transform: uppercase;
@@ -435,7 +435,7 @@ textarea::placeholder {
 .empty-line,
 .settings-card > p {
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--text-small);
   margin: 10px 0;
   line-height: 1.55;
 }
@@ -450,7 +450,7 @@ textarea::placeholder {
 }
 .data-row b,
 .shop-item b {
-  font-size: 15px;
+  font-size: var(--text-small);
   font-weight: 600;
 }
 .data-row small,
@@ -460,7 +460,7 @@ textarea::placeholder {
 .data-row small,
 .shop-item small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 .data-row > svg:last-child,
 .data-row > .text-action,
@@ -470,7 +470,7 @@ textarea::placeholder {
 .row-date {
   flex: 0 0 66px;
   color: var(--pine);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 .data-row .next-label {
@@ -492,7 +492,7 @@ textarea::placeholder {
   margin: 8px 0 26px;
 }
 .page-title h1 {
-  font-size: clamp(38px, 4.5vw, 55px);
+  font-size: var(--text-title);
 }
 .agenda-actions {
   display: flex;
@@ -514,12 +514,12 @@ textarea::placeholder {
   border-bottom: 1px solid var(--line);
 }
 .event-header h2 {
-  font-size: 24px;
+  font-size: var(--text-heading);
 }
 .event-header .text-action {
   justify-self: start;
   min-height: 40px;
-  font-size: 15px;
+  font-size: var(--text-small);
 }
 .event-header .primary {
   justify-self: end;
@@ -528,7 +528,7 @@ textarea::placeholder {
   border-radius: 24px;
 }
 .event-form .event-title > input:not([type='checkbox']) {
-  font-size: 18px;
+  font-size: var(--text-entry);
   font-weight: 550;
   margin: 0;
 }
@@ -544,7 +544,7 @@ textarea::placeholder {
   justify-content: space-between;
   min-height: 50px;
   gap: 6px;
-  font-size: 15px;
+  font-size: var(--text-small);
   font-weight: 500;
 }
 .event-schedule label + label {
@@ -571,21 +571,22 @@ textarea::placeholder {
     padding: 6px 16px 12px;
   }
   .event-header h2 {
-    font-size: 22px;
+    font-size: var(--text-heading);
   }
   .event-header .primary {
     padding-inline: 13px;
   }
   .event-form .event-schedule label {
-    font-size: 14px;
+    font-size: var(--text-small);
   }
   .event-schedule {
     padding-inline: 10px;
   }
 }
 .series-note {
-  font-size: 13px;
+  font-size: var(--text-small);
   color: var(--muted);
+  line-height: 1.45;
 }
 
 .empty-state {
@@ -594,7 +595,7 @@ textarea::placeholder {
   gap: 12px;
   padding: 28px 10px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--text-small);
 }
 .composer {
   margin-top: 18px;
@@ -609,7 +610,7 @@ textarea::placeholder {
   color: #415b43;
   border-radius: 20px;
   padding: 4px 10px;
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 .shop-rows li {
@@ -838,7 +839,7 @@ textarea::placeholder {
   margin-left: auto;
   min-height: 40px;
   padding: 8px 14px;
-  font-size: 13px;
+  font-size: var(--text-caption);
   gap: 5px;
   white-space: nowrap;
 }
@@ -873,7 +874,7 @@ textarea::placeholder {
   overflow: hidden;
 }
 .agenda-row .next-label {
-  font-size: 11px;
+  font-size: var(--text-caption);
   white-space: nowrap;
   padding: 4px 8px;
   background: #e9eee4;
@@ -881,7 +882,7 @@ textarea::placeholder {
 }
 .agenda-row .row-date {
   flex-basis: 60px;
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
 }
 .agenda-row > svg:last-child {
@@ -900,7 +901,7 @@ textarea::placeholder {
   color: var(--muted);
   padding: 9px 16px;
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--text-caption);
   border-radius: 22px;
 }
 .segmented [aria-pressed='true'] {
@@ -925,7 +926,7 @@ textarea::placeholder {
   min-width: 26px;
 }
 .shop-item b {
-  font-size: 16px;
+  font-size: var(--text-body);
 }
 .undo-toast {
   z-index: 40;
@@ -941,7 +942,7 @@ textarea::placeholder {
   padding: 4px 16px;
   background: #183829eb;
   color: #fff;
-  font-size: 14px;
+  font-size: var(--text-small);
   border-radius: 16px;
   box-shadow: 0 5px 25px #0e321837;
   -webkit-backdrop-filter: blur(16px);
@@ -969,7 +970,7 @@ textarea::placeholder {
   }
   .agenda-row .row-date {
     flex-basis: 53px;
-    font-size: 12px;
+    font-size: var(--text-caption);
   }
 }
 @media (max-width: 365px) {
@@ -1009,7 +1010,7 @@ textarea::placeholder {
 }
 @media (min-width: 681px) and (max-width: 900px) {
   .home-card .panel-heading h2 {
-    font-size: 24px;
+    font-size: var(--text-heading);
   }
   .shopping-preview .count {
     display: none;
@@ -1026,7 +1027,7 @@ textarea::placeholder {
   padding: 5px;
   border: 1px solid var(--line);
   border-radius: 16px;
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: 550;
   color: var(--muted);
 }

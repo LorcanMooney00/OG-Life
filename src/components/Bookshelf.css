@@ -30,8 +30,12 @@
   padding-bottom: 8px;
   gap: 12px;
   border-bottom: 1px solid var(--track);
-  font: 400 20px/24px var(--writing);
+  font: 400 var(--text-entry)/28px var(--writing);
   letter-spacing: -0.2px;
+}
+.running-head > a {
+  padding-block: 8px;
+  margin-block: -8px;
 }
 .running-head a {
   min-width: 0;
@@ -41,7 +45,7 @@
 }
 .running-head span,
 .hold-notch small {
-  font-size: 11px;
+  font-size: var(--text-caption);
   line-height: 14px;
   letter-spacing: 1.7px;
   color: var(--muted);
@@ -86,16 +90,15 @@
   margin-bottom: 5px;
 }
 .hold-notch small {
-  font:
-    600 10px/13px 'Source Sans 3',
-    sans-serif;
-  letter-spacing: 1.7px;
+  font: 600 var(--text-caption)/16px var(--print);
+  letter-spacing: 0;
+  text-transform: none;
   margin-top: 1px;
 }
 .running-head span {
   flex-shrink: 0;
   margin-left: auto;
-  font: 600 12px/16px var(--print);
+  font: 600 var(--text-caption)/18px var(--print);
   letter-spacing: 1.3px;
 }
 .header-pencil {
@@ -197,7 +200,7 @@
   padding: 6px 24px;
   background: #efe1c3;
   color: #2a1f17;
-  font: 400 14px/19px var(--writing);
+  font: 400 var(--text-entry)/28px var(--writing);
 }
 .shelf-index {
   position: absolute;
@@ -208,7 +211,7 @@
   margin: auto;
   width: min(100%, 600px);
   padding: max(26px, env(safe-area-inset-top)) 24px 96px;
-  font: 400 20px/28px var(--writing);
+  font: 400 var(--text-entry)/28px var(--writing);
 }
 .shelf-index div {
   display: flex;
@@ -216,8 +219,8 @@
   justify-content: space-between;
 }
 .shelf-index div button {
-  font-size: 16px;
-  text-decoration: underline;
+  font: 600 var(--text-small)/20px var(--print);
+  color: var(--pine);
 }
 .shelf-index input,
 .shelf-index > button {
@@ -232,7 +235,7 @@
 }
 .shelf-index small {
   display: block;
-  font-size: 14px;
+  font: 500 var(--text-small)/20px var(--print);
   color: var(--muted);
 }
 .shelf-index span {
@@ -287,7 +290,7 @@
   padding: 12px;
   background: var(--leaf);
   color: var(--ink);
-  font: 500 15px var(--print);
+  font: 500 var(--text-small)/20px var(--print);
   box-shadow: 0 3px 14px #0002;
 }
 
@@ -304,11 +307,11 @@
     flex: 1;
     justify-content: center;
     gap: 12px;
-    font: 500 15px/20px var(--print);
+    font: 500 var(--text-small)/20px var(--print);
     letter-spacing: 0;
   }
   .book-tabs a {
-    padding: 4px 2px;
+    padding: 8px 2px 6px;
     color: var(--muted);
     border-bottom: 2px solid transparent;
   }

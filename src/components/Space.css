@@ -83,7 +83,7 @@
   height: 38px;
   border-radius: 50%;
   font-weight: 650;
-  font-size: 15px;
+  font-size: var(--text-small);
   flex-shrink: 0;
 }
 .pair .portrait {
@@ -108,7 +108,7 @@
   color: var(--pine);
   margin-top: 14px;
   padding: 14px 18px;
-  font-size: 14px;
+  font-size: var(--text-small);
   font-weight: 600;
 }
 .home-columns {
@@ -141,7 +141,7 @@
 }
 .day-plan .week-strip small {
   font-weight: 550;
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 .agenda-row[data-kind='self'] .agenda-details {
   border-color: #9c83d6;
@@ -175,7 +175,7 @@
   flex: 1;
   min-width: 0;
   text-align: left;
-  font-size: 15px;
+  font-size: var(--text-small);
 }
 .entry-row b {
   font-weight: 550;
@@ -192,7 +192,7 @@
 .entry-row small,
 .activity-row small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 .entry-row [data-overdue] {
   color: var(--warm);
@@ -202,12 +202,12 @@
   margin-bottom: 12px;
 }
 .activity-row {
-  font-size: 14px;
+  font-size: var(--text-small);
 }
 .activity-row .portrait {
   width: 30px;
   height: 30px;
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 .activity-row small {
   margin-left: auto;
@@ -217,12 +217,12 @@
 .add-options button {
   width: 100%;
   text-align: left;
-  font-size: 15px;
+  font-size: var(--text-small);
   font-weight: 550;
 }
 .evenings button span {
   margin-left: auto;
-  font-size: 13px;
+  font-size: var(--text-caption);
   color: var(--muted);
 }
 .evenings .available {
@@ -248,7 +248,7 @@
 .profile-photo .portrait {
   height: 56px;
   width: 56px;
-  font-size: 22px;
+  font-size: var(--text-heading);
 }
 .profile-photo label,
 .photo-choice {
@@ -259,7 +259,7 @@
   outline: 2px solid var(--pine);
 }
 .setup-top {
-  font-size: 13px;
+  font-size: var(--text-caption);
   color: var(--muted);
   margin-bottom: 20px;
 }
@@ -275,7 +275,7 @@
 }
 .invitation p {
   font-weight: 550;
-  font-size: 14px;
+  font-size: var(--text-small);
   margin-bottom: 10px;
 }
 .invitation .secondary {
@@ -284,7 +284,7 @@
   min-height: 40px;
 }
 .customize h3 {
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: 600;
   margin-bottom: 10px;
 }
@@ -327,7 +327,7 @@
   background-position: center;
   background-size: cover;
   color: white;
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: 600;
   text-align: center;
 }
@@ -371,12 +371,12 @@
     border-radius: 12px;
   }
   .day-plan .week-strip small {
-    font-size: 10px;
+    font-size: var(--text-caption);
   }
 }
 @media (max-width: 365px) {
   .wallpapers .photo-choice,
   .wallpapers button {
-    font-size: 12px;
+    font-size: var(--text-caption);
   }
 }

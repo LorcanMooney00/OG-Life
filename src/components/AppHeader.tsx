@@ -240,14 +240,7 @@ export function AppHeader({
   )
   return (
     <>
-      <div className="page-stock" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
-      </div>
+      <div className="page-stock" aria-hidden="true" />
       <header className="running-head">
         <Link to="/app" aria-label="OG Life overview">
           {prefs.title.trim() || 'OG Life'}

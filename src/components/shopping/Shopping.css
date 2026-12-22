@@ -20,7 +20,7 @@
   margin: 0 0 22px;
 }
 .shop-title h1 {
-  font-size: clamp(34px, 3.8vw, 48px);
+  font-size: var(--text-title);
 }
 .shop-title .primary {
   min-height: 44px;
@@ -32,7 +32,7 @@
   grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.35fr);
 }
 .shop-entry-heading h2 {
-  font-size: 27px;
+  font-size: var(--text-title);
 }
 .shop-entry-heading {
   margin-bottom: 20px;
@@ -78,8 +78,7 @@
 }
 .shop-tools .segmented span {
   font-weight: 550;
-  font-size: 12px;
-  opacity: 0.85;
+  font-size: var(--text-caption);
 }
 .shop-item b {
   flex: 1;
@@ -100,7 +99,7 @@
   min-height: 44px;
 }
 .duplicate-note {
-  font-size: 13px;
+  font-size: var(--text-caption);
   color: var(--muted);
   margin: 10px 0;
 }
@@ -114,7 +113,7 @@
 }
 .batch-preview li {
   padding: 8px 0;
-  font-size: 14px;
+  font-size: var(--text-small);
   overflow-wrap: anywhere;
 }
 .batch-preview b {
@@ -134,12 +133,12 @@
   border-radius: 22px;
   gap: 6px;
   min-height: 38px;
-  font-size: 14px;
+  font-size: var(--text-small);
   font-weight: 550;
   text-align: left;
 }
 .recent-items small {
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 500;
   color: var(--muted);
 }
@@ -154,7 +153,7 @@
   padding: 12px 0;
   gap: 12px;
   min-height: 51px;
-  font-size: 15px;
+  font-size: var(--text-small);
   color: var(--ink);
 }
 .shopping-entry .recent-items button + button {
@@ -192,7 +191,7 @@
 }
 .trip-progress {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: 550;
 }
 .trip-progress progress {
@@ -236,10 +235,10 @@
 }
 .trip-item b {
   font-weight: 550;
-  font-size: 19px;
+  font-size: var(--text-entry);
 }
 .trip-item .quantity {
-  font-size: 15px;
+  font-size: var(--text-small);
   font-weight: 550;
 }
 .trip-item[aria-pressed='true'] b {
@@ -279,10 +278,10 @@
     margin-bottom: 16px;
   }
   .shop-title h1 {
-    font-size: clamp(27px, 8.7vw, 37px);
+    font-size: var(--text-title);
   }
   .shop-title .primary {
-    font-size: 13px;
+    font-size: var(--text-caption);
     padding: 8px 15px;
   }
   .groceries .shopping-layout {
@@ -326,7 +325,7 @@
     gap: 6px;
     flex-shrink: 0;
     min-height: 40px;
-    font-size: 14px;
+    font-size: var(--text-small);
     max-width: 84%;
   }
   .shopping-entry .recent-items button span,
@@ -376,7 +375,7 @@
     display: none;
   }
   .shop-tools .segmented button {
-    font-size: 12px;
+    font-size: var(--text-caption);
     padding-inline: 3px;
   }
   .shop-tools {
@@ -398,7 +397,7 @@
     gap: 5px;
   }
   .trip-bar .shop-title h1 {
-    font-size: 26px;
+    font-size: var(--text-title);
   }
 }
 .resume-shop {
