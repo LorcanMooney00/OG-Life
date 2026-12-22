@@ -1,0 +1,251 @@
+.book-stage {
+  position: relative;
+}
+.desk-lamp,
+.book-edges,
+.binding-layer,
+.opening-leaf {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+.desk-lamp {
+  z-index: 90;
+  background:
+    radial-gradient(
+      ellipse 94% 69% at 98% 2%,
+      #fff0c470,
+      #ffc5792e 32%,
+      #ffa76209 78%,
+      transparent
+    ),
+    radial-gradient(ellipse 78% 68% at 58% 43%, transparent 42%, #140e18a8);
+}
+.desk-lamp i {
+  position: absolute;
+  border-radius: 50%;
+  background: #ffe6ac;
+}
+.book-edges {
+  inset: 3px -5px -5px 2px;
+  border: solid #b9a281;
+  border-width: 0 5px 5px 0;
+  border-radius: 0 6px 7px 0;
+}
+.book-edges div {
+  position: absolute;
+  inset: -15px auto -12px -20px;
+  width: 24px;
+  border-radius: 8px 0 0 8px;
+  background-image:
+    linear-gradient(90deg, #0005, transparent 30%, #0005),
+    linear-gradient(
+      transparent 12%,
+      #d4af3799 12% calc(12% + 5px),
+      transparent calc(12% + 5px) 87%,
+      #d4af3799 87% calc(87% + 5px),
+      transparent calc(87% + 5px)
+    );
+}
+.binding-layer,
+.opening-leaf {
+  transform-origin: left center;
+  overflow: hidden;
+  container-type: size;
+  border-radius: 0 8px 8px 0;
+}
+.binding-layer {
+  inset: -12px -12px -12px -2px;
+  color: #ffe0a2;
+  box-shadow: -12px 22px 34px #1a171380;
+}
+.board-front,
+.board-inside,
+.board-shade,
+.board-front > svg:first-child,
+.book-ruling {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.board-front {
+  background: linear-gradient(
+    90deg,
+    #180d07bf,
+    #f8d4a229 3.5%,
+    #170d088c 6.8%,
+    #ffe1ac1f 8.2%,
+    #24120726 14%,
+    #ffc99109 85%,
+    #1609042b 98.5%,
+    #180c04a6
+  );
+  box-shadow:
+    inset 0 2px #ffe6a780,
+    inset -2px 0 #ffcd7f52,
+    inset 0 -4px #1c0c077a;
+}
+.board-stamp {
+  position: absolute;
+  top: 21%;
+  left: 14%;
+  right: 7%;
+  text-align: center;
+  font: 550 16cqw/1.34 var(--serif);
+  color: #ffebc5;
+  letter-spacing: -1px;
+  text-shadow: 0 2px 2px #1c100b;
+}
+.board-stamp i {
+  display: block;
+  margin: 16px auto;
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: #dbb77d;
+}
+.board-stamp::before {
+  content: '';
+  position: absolute;
+  top: calc(21.44cqw + 19px);
+  left: 23%;
+  width: 21%;
+  height: 1.5px;
+  background: #dbb77d;
+  box-shadow: 26cqw 0 #dbb77d;
+}
+.board-stamp span {
+  display: block;
+  font:
+    650 4.65cqw/1.2 'Source Sans 3',
+    sans-serif;
+  letter-spacing: 1cqw;
+  text-transform: uppercase;
+  color: #ffe0a2;
+}
+.board-front .engraving {
+  position: absolute;
+  width: 66%;
+  filter: drop-shadow(0 1px 0 #24120799);
+  left: 20.5%;
+  bottom: 14%;
+  max-height: 40%;
+}
+.gilt-light {
+  position: absolute;
+  inset: 0 -34%;
+  background: linear-gradient(
+    104deg,
+    transparent 24%,
+    #ffbf6517 36%,
+    #ffe7a742 48%,
+    #fff4ce57 52%,
+    #ffdc8e29 60%,
+    transparent 82%
+  );
+}
+.board-shade {
+  background: #1a1713;
+  opacity: 0;
+}
+.board-inside {
+  inset: 12px 12px 12px 2px;
+  width: auto;
+  height: auto;
+  background: #e4dcd0;
+  opacity: 0;
+}
+.opening-leaf {
+  background-color: #f8f1df;
+  border: 1px solid #bdb3a4;
+}
+.board-inside::after,
+.opening-leaf::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    #35241457,
+    #795c3a24 3.5%,
+    #fffdf34d 12%,
+    transparent 65%,
+    #b29b761f 91%,
+    #fffdf3a6 98.5%,
+    #725a3f59
+  );
+}
+.title-sheet span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  padding-bottom: 18%;
+  font: 400 12.5cqw/1.22 var(--writing);
+  letter-spacing: -0.6px;
+  color: #1a1713;
+}
+.title-sheet span::after {
+  content: '';
+  margin-top: 18px;
+  width: 56px;
+  height: 2px;
+  background: #352e26;
+}
+.opening-leaf .glint {
+  mask-image: linear-gradient(90deg, transparent, black 14% 86%, transparent);
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(
+    96deg,
+    transparent,
+    #523c2330 32%,
+    #fffdf275 62%,
+    transparent
+  );
+}
+
+.moving-spine {
+  position: absolute;
+  top: -12px;
+  bottom: -12px;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+.opening-leaf {
+  box-shadow: -12px 9px 22px #1a17132e;
+}
+.board-front .engraving g {
+  stroke-width: 2;
+}
+.board-front svg:first-child rect {
+  stroke-width: 2;
+}
+/* ShelfSpine includes a 20% side face. As the board rotates into view
+   the front face alone should extend the full distance to the joint. */
+.moving-spine .spine-art {
+  width: 120%;
+  clip-path: inset(-6% 16.66% 0 0);
+}
+@container (min-aspect-ratio: 3/4) {
+  .board-stamp {
+    top: 12%;
+    font-size: 13cqh;
+  }
+  .board-stamp::before {
+    top: calc(17.42cqh + 19px);
+  }
+  .board-stamp span {
+    font-size: 3.8cqh;
+    letter-spacing: 0.9cqh;
+  }
+  .board-front .engraving {
+    bottom: 9%;
+    height: 39%;
+  }
+}

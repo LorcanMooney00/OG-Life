@@ -35,8 +35,7 @@
 .cal-key,
 .cal-key span,
 .cal-description small,
-.cal-later button,
-.cal-create {
+.cal-later button {
   display: flex;
   align-items: center;
 }
@@ -235,14 +234,14 @@
 .cal-event {
   display: grid;
   width: 100%;
-  grid-template-columns: 62px minmax(0, 1fr) auto;
+  grid-template-columns: 66px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   text-align: left;
   min-height: 64px;
   padding: 14px 0;
 }
-.cal-event + .cal-event,
+.event-line + .event-line,
 .cal-later button + button {
   border-top: 1px solid var(--rule);
 }
@@ -287,18 +286,6 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   font-size: 13px;
-}
-.cal-create {
-  min-height: 42px;
-  background: var(--wash);
-  color: var(--pine);
-  width: 100%;
-  font-size: 14px;
-  font-weight: 600;
-  gap: 5px;
-  border-radius: 12px;
-  justify-content: center;
-  margin-top: 3px;
 }
 .cal-later {
   margin-top: 26px;
@@ -424,7 +411,6 @@
   .cal-arrows button:hover,
   .cal-day:not([aria-pressed='true']):hover,
   .cal-group-add:hover,
-  .cal-create:hover,
   .cal-picker button:not([aria-pressed='true']):hover {
     background: var(--tint);
   }

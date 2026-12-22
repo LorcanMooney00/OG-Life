@@ -1,9 +1,10 @@
+import { EventCheck } from './EventCheck'
 import { Link } from 'react-router-dom'
 import { useMemo, useState } from 'react'
 import { useSpace, attendee } from '../lib/space'
 import { OverviewSetup, EveningPlanner, ActivityFeed } from './SharedHome'
 import { EntryBoard, type Action } from './QuickAdd'
-import { WeekStrip } from './Design'
+import { Icon, WeekStrip } from './Design'
 import { ShoppingEditSheet } from './shopping/ShoppingEditSheet'
 import {
   addDays,
@@ -38,19 +39,17 @@ function Chapter({
   title,
   meta,
   open,
-  arrow = false,
 }: {
   title: string
   meta: string
   open: () => void
-  arrow?: boolean
 }) {
   return (
     <h2>
       <button className="chapter" onClick={open}>
         {title}
         <small>{meta}</small>
-        {arrow && <span aria-hidden="true">↗</span>}
+        <Icon name="next" size={16} />
       </button>
     </h2>
   )
@@ -73,8 +72,8 @@ export function HomeView({
   const space = useSpace()
   const [planning, setPlanning] = useState(false)
   const [editingItem, setEditingItem] = useState<ShoppingItem | null>(null)
-  const first = mondayOf(today)
-  const end = addDays(first, 6)
+  const end = addDays(mondayOf(today), 6)
+  const [expanded, setExpanded] = useState(false)
   const key = toYmd(today)
   const { occurrences, celebrations } = useMemo(
     () => ({
@@ -91,15 +90,6 @@ export function HomeView({
   for (const { ymd } of occurrences) counts.set(ymd, (counts.get(ymd) ?? 0) + 1)
   const day = occurrences.filter((o) => o.ymd === key)
   const week = occurrences.filter((o) => o.ymd > key && o.ymd <= toYmd(end))
-  const hour = today.getHours()
-  const part =
-    hour < 5 || hour >= 22
-      ? 'night'
-      : hour < 12
-        ? 'morning'
-        : hour < 17
-          ? 'afternoon'
-          : 'evening'
   const remaining = items.filter((item) => !item.purchased)
   const photo = space.prefs.wallpaper
   const artwork = photo.startsWith('data:image/jpeg;')
@@ -109,23 +99,26 @@ export function HomeView({
       : '/coast.webp'
   function entry(o: EventOccurrence, withDay = false) {
     return (
-      <button
-        key={o.ymd + o.event.id}
-        className="writing-line plan-line"
-        onClick={() => openCalendar(o.date)}
-      >
-        <small>
-          {withDay
-            ? o.date.toLocaleDateString(undefined, { weekday: 'short' })
-            : (formatClockTime(o.event.eventTime) ?? 'All day')}
-        </small>
-        <span>{o.event.title}</span>
-        {withDay ? (
-          <small>{formatClockTime(o.event.eventTime) ?? 'All day'}</small>
-        ) : (
-          space.partners.length > 0 && <small>{attendee(o.event, space)}</small>
-        )}
-      </button>
+      <EventCheck key={o.ymd + o.event.id} event={o.event} ymd={o.ymd}>
+        <button
+          className="writing-line plan-line"
+          onClick={() => openCalendar(o.date)}
+        >
+          <small>
+            {withDay
+              ? o.date.toLocaleDateString(undefined, { weekday: 'short' })
+              : (formatClockTime(o.event.eventTime) ?? 'All day')}
+          </small>
+          <span>{o.event.title}</span>
+          {withDay ? (
+            <small>{formatClockTime(o.event.eventTime) ?? 'All day'}</small>
+          ) : (
+            space.partners.length > 0 && (
+              <small>{attendee(o.event, space)}</small>
+            )
+          )}
+        </button>
+      </EventCheck>
     )
   }
   return (
@@ -155,14 +148,11 @@ export function HomeView({
             : undefined
         }
       >
-        <p>
-          {today.toLocaleDateString(undefined, { weekday: 'long' })} {part}
-        </p>
         <h1>
           {today.toLocaleDateString(undefined, {
+            weekday: 'long',
             month: 'long',
             day: 'numeric',
-            year: 'numeric',
           })}
         </h1>
       </div>
@@ -179,10 +169,9 @@ export function HomeView({
               ? ''
               : day.length
                 ? day.length + (day.length === 1 ? ' event' : ' events')
-                : 'No events yet'
+                : 'No events'
           }
           open={() => openCalendar(today)}
-          arrow={day.length > 0}
         />
         {!calendarReady ? (
           <p className="writing-line">
@@ -191,57 +180,34 @@ export function HomeView({
               : 'Loading events…'}
           </p>
         ) : (
-          <>
+          <div className="daily-lines">
             {day.slice(0, 4).map((o) => entry(o))}
-            {!day.length ? (
-              <button className="writing-line" onClick={() => create('event')}>
-                Write a plan for today
-              </button>
-            ) : (
-              <button
-                className="ink-link"
-                onClick={() =>
-                  day.length > 4 ? openCalendar(today) : create('event')
-                }
-              >
-                {day.length > 4 ? 'See all events' : 'Add an event'}
+            {day.length > 4 && (
+              <button className="ink-link" onClick={() => openCalendar(today)}>
+                See all {day.length} events
               </button>
             )}
-          </>
+          </div>
         )}
       </section>
-      <section>
-        <Chapter
-          title="This week"
-          meta={
-            first.toLocaleDateString(undefined, {
-              day: 'numeric',
-              month: 'long',
-            }) +
-            ' – ' +
-            end.toLocaleDateString(undefined, {
-              day: 'numeric',
-              month: first.getMonth() !== end.getMonth() ? 'short' : undefined,
-            })
-          }
-          open={() => openCalendar(today, 'Week')}
-          arrow={week.length > 0}
-        />
-        {week.slice(0, 3).map((o) => entry(o, true))}
-        {calendarReady && !week.length && (
-          <button
-            className="writing-line"
-            onClick={() => openCalendar(today, 'Week')}
-          >
-            Plan the week
-          </button>
-        )}
-        {calendarReady && (
-          <button className="ink-link" onClick={() => setPlanning(true)}>
-            Find free evenings
-          </button>
-        )}
-      </section>
+      {calendarReady && (
+        <section>
+          <div className="week-heading">
+            <h2>
+              <button
+                className="chapter"
+                onClick={() => openCalendar(today, 'Week')}
+              >
+                This week <Icon name="next" size={16} />
+              </button>
+            </h2>
+            <button className="ink-link" onClick={() => setPlanning(true)}>
+              Find free evenings
+            </button>
+          </div>
+          {week.slice(0, 3).map((o) => entry(o, true))}
+        </section>
+      )}
       {celebrations.length > 0 && (
         <section>
           <h2>Celebrations</h2>
@@ -264,24 +230,41 @@ export function HomeView({
       )}
       {space.prefs.showShopping && (
         <section>
-          <Chapter
-            title={inStore ? 'Resume shop' : 'Shopping'}
-            meta={
-              shoppingReady
-                ? items.length
-                  ? items.length -
-                    remaining.length +
-                    ' of ' +
-                    items.length +
-                    ' bought'
-                  : 'Blank'
-                : ''
-            }
-            open={openShopping}
-            arrow={items.length > 0}
-          />
+          <div className="shop-summary">
+            <Chapter
+              title={inStore ? 'Resume shop' : 'Shopping'}
+              meta={
+                shoppingReady
+                  ? remaining.length
+                    ? remaining.length + ' left'
+                    : items.length
+                      ? 'All bought'
+                      : 'Empty'
+                  : ''
+              }
+              open={openShopping}
+            />
+            {remaining.length > 0 && (
+              <button
+                className="show-items"
+                aria-expanded={expanded}
+                aria-label={
+                  expanded ? 'Hide shopping items' : 'Show shopping items'
+                }
+                onClick={() => setExpanded(!expanded)}
+              >
+                <Icon name="down" size={18} />
+              </button>
+            )}
+          </div>
           {shoppingReady && items.length > 0 && (
-            <div className="measure">
+            <div
+              className="measure"
+              role="progressbar"
+              aria-label="Items bought"
+              aria-valuenow={items.length - remaining.length}
+              aria-valuemax={items.length}
+            >
               <span
                 style={{
                   width:
@@ -291,43 +274,32 @@ export function HomeView({
               />
             </div>
           )}
-          {remaining.slice(0, 3).map((item) => (
-            <div key={item.id} className="writing-line" data-shop-row="">
-              <button
-                className="check-item"
-                aria-label={'Mark ' + item.name + ' as bought'}
-                onClick={() =>
-                  onShoppingChange(
-                    items.map((row) =>
-                      row.id === item.id ? { ...row, purchased: true } : row,
-                    ),
-                  )
-                }
-              >
-                <span />
-              </button>
-              <button className="list-ink" onClick={() => setEditingItem(item)}>
-                {item.name}
-                {item.quantity && item.quantity !== '1' && (
-                  <small>{item.quantity}</small>
-                )}
-              </button>
-            </div>
-          ))}
-          {shoppingReady &&
-            (!remaining.length ? (
-              <button
-                className="writing-line"
-                onClick={() => create('shopping')}
-              >
-                Add to the list
-              </button>
-            ) : (
-              remaining.length > 3 && (
-                <button className="ink-link" onClick={openShopping}>
-                  {remaining.length - 3} more on the list
+          {expanded &&
+            remaining.map((item) => (
+              <div key={item.id} className="writing-line" data-shop-row="">
+                <button
+                  className="check-item"
+                  aria-label={'Mark ' + item.name + ' as bought'}
+                  onClick={() =>
+                    onShoppingChange(
+                      items.map((row) =>
+                        row.id === item.id ? { ...row, purchased: true } : row,
+                      ),
+                    )
+                  }
+                >
+                  <span />
                 </button>
-              )
+                <button
+                  className="list-ink"
+                  onClick={() => setEditingItem(item)}
+                >
+                  {item.name}
+                  {item.quantity && item.quantity !== '1' && (
+                    <small>{item.quantity}</small>
+                  )}
+                </button>
+              </div>
             ))}
         </section>
       )}
@@ -338,6 +310,7 @@ export function HomeView({
         <small>
           {space.partners.length ? 'Manage your space' : 'Invite a partner'}
         </small>
+        <Icon name="next" size={16} />
       </Link>
       {editingItem && (
         <ShoppingEditSheet

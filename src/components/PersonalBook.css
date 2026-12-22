@@ -1,0 +1,206 @@
+.bound-volume:has(.personal-book) {
+  max-width: 720px;
+}
+.personal-page {
+  min-height: 62dvh;
+  touch-action: pan-y pinch-zoom;
+}
+.personal-heading,
+.personal-heading > div:last-child,
+.goal-draft > div,
+.personal-local,
+.goal-repeat,
+.goal-repeat button {
+  display: flex;
+  align-items: center;
+}
+.personal-heading {
+  justify-content: space-between;
+  margin-bottom: 16px;
+  gap: 8px;
+}
+.personal-heading h1 {
+  font-size: 29px;
+}
+.personal-heading p {
+  font: 500 15px/21px var(--print);
+  color: var(--muted);
+}
+.personal-heading button,
+.goal-erase,
+.goal-grip,
+.goal-draft button {
+  min-width: 40px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--pine);
+  font: 600 15px var(--print);
+}
+.personal-heading > div:last-child {
+  margin-right: -8px;
+}
+.personal-page .chapter {
+  margin-top: 16px;
+}
+.personal-page .measure span {
+  transition: width 0.25s ease;
+}
+.goal-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  position: relative;
+  min-height: 54px;
+  border-bottom: 1px solid var(--line);
+}
+.goal-line[data-dragging] {
+  z-index: 4;
+  background: var(--leaf);
+  box-shadow: 0 6px 15px #1a17131c;
+}
+.goal-line .goal-tick.event-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  width: 100%;
+  margin: 0;
+  padding: 8px 0;
+  font: 400 20px/1.35 var(--writing);
+  overflow-wrap: anywhere;
+}
+.goal-tick svg {
+  flex: none;
+}
+.goal-tick[aria-checked='true'] span {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.goal-repeat {
+  gap: 12px;
+  padding: 0 0 6px 34px;
+  flex-wrap: wrap;
+  font: 500 14px/18px var(--print);
+  color: var(--muted);
+}
+.goal-repeat button {
+  gap: 5px;
+  min-height: 32px;
+}
+.goal-repeat button + button {
+  color: var(--warm);
+  text-decoration: underline;
+}
+.goal-erase {
+  font: 400 15px var(--writing);
+  color: var(--muted);
+}
+.goal-grip {
+  touch-action: none;
+  color: var(--muted);
+  margin-right: -8px;
+}
+.goal-draft > div {
+  border-bottom: 1px solid var(--track);
+  padding-block: 5px;
+}
+.goal-draft > div input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  font: 400 18px/1.4 var(--writing);
+  min-height: 44px;
+}
+.goal-draft button {
+  border-radius: 50%;
+  background: var(--control);
+  height: 40px;
+}
+.goal-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  max-width: 370px;
+  min-width: 0;
+  gap: 0 4px;
+  padding-top: 3px;
+  margin-inline: -4px;
+}
+.goal-options label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding-inline: 4px;
+  font: 400 clamp(13px, 3.8vw, 16px)/1.4 var(--writing);
+  color: var(--muted);
+  cursor: pointer;
+}
+.goal-options input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.goal-options span {
+  position: relative;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.goal-options input:focus-visible + span {
+  outline: 2px solid var(--pine);
+  outline-offset: 5px;
+}
+.goal-options svg {
+  position: absolute;
+  inset: 100% 0 auto;
+  width: 100%;
+  height: 5px;
+  color: var(--pine);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+.goal-options input:checked + span {
+  color: var(--ink);
+  font-weight: 700;
+}
+.goal-options input:checked + span svg {
+  opacity: 1;
+  stroke-dashoffset: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .goal-options input:checked + span svg {
+    transition: stroke-dashoffset 220ms ease-out;
+  }
+}
+.personal-local {
+  margin-top: 18px;
+  gap: 6px;
+  color: var(--muted);
+  font: 500 14px var(--print);
+}
+@media (prefers-reduced-motion: reduce) {
+  .personal-page .measure span {
+    transition: none;
+  }
+}
+.goal-start {
+  color: var(--muted);
+  font: 500 14px var(--print);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .goal-line {
+    animation: goal-appear 220ms ease-out;
+  }
+  @keyframes goal-appear {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+}

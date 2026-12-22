@@ -29,7 +29,8 @@ export function EntryEditor({
   date: Date
   close: () => void
 }) {
-  const { me, partners, online, removeEntry, saveEntry } = useSpace()
+  const { me, partners, online, removeEntry, saveEntry, prefs, customize } =
+    useSpace()
   const [body, setBody] = useState(entry?.body ?? '')
   const [due, setDue] = useState(() => {
     if (entry?.due_at) return localInput(new Date(entry.due_at))
@@ -38,6 +39,7 @@ export function EntryEditor({
     if (start <= new Date()) return localInput(new Date(Date.now() + 3600000))
     return localInput(start)
   })
+  const pinned = !!entry && prefs.pinnedNote === entry.id
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -45,8 +47,10 @@ export function EntryEditor({
   async function run(remove = false) {
     setBusy(true)
     try {
-      if (remove && entry) await removeEntry(entry.id)
-      else
+      if (remove && entry) {
+        await removeEntry(entry.id)
+        if (pinned) customize({ pinnedNote: undefined })
+      } else
         await saveEntry({
           id: entry?.id,
           body: body.trim(),
@@ -109,6 +113,18 @@ export function EntryEditor({
         <button className="primary" disabled={busy || !body.trim()}>
           Save {reminder ? 'reminder' : 'note'}
         </button>
+        {entry && !reminder && (
+          <button
+            type="button"
+            className="secondary"
+            aria-pressed={pinned}
+            onClick={() =>
+              customize({ pinnedNote: pinned ? undefined : entry.id })
+            }
+          >
+            {pinned ? 'Unpin from Overview' : 'Pin to Overview'}
+          </button>
+        )}
         {entry?.created_by === me.id &&
           (confirm ? (
             <div className="field-pair">
@@ -224,7 +240,7 @@ export function EntryBoard({
   now: Date
   create: (action: Action) => void
 }) {
-  const { entries, partners, me, saveEntry, online, ready } = useSpace()
+  const { entries, partners, me, saveEntry, online, ready, prefs } = useSpace()
   const [editing, setEditing] = useState<Entry | null>(null)
   const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState('')
@@ -234,6 +250,7 @@ export function EntryBoard({
     .filter((e) => e.due_at && !e.done)
     .sort((a, b) => Date.parse(a.due_at!) - Date.parse(b.due_at!))
   const notes = entries.filter((e) => !e.due_at)
+  const pinnedNote = notes.find((n) => n.id === prefs.pinnedNote)
   const finished = entries.filter((e) => e.done)
   const groups: Record<string, Entry[]> = {
     All: [...reminders, ...notes, ...finished],
@@ -256,7 +273,10 @@ export function EntryBoard({
           .toLocaleLowerCase()
           .includes(query.trim().toLocaleLowerCase()),
       )
-    : [...reminders.slice(0, 3), ...notes.slice(0, 2)]
+    : [
+        ...reminders.slice(0, 2),
+        ...(pinnedNote ? [pinnedNote] : notes.slice(0, 1)),
+      ]
   const toggle = async (entry: Entry) => {
     setSaving(entry.id)
     setError(false)
@@ -268,39 +288,34 @@ export function EntryBoard({
       setSaving('')
     }
   }
-  if (!full && ready && !entries.length)
-    return (
-      <section>
+  return (
+    <section className={full ? 'notebook board' : 'board'}>
+      {full ? (
+        <div className="panel-heading">
+          <h1>Notes & reminders</h1>
+          <button
+            className="primary new-note"
+            aria-label="New note"
+            disabled={!ready}
+            onClick={() => create('note')}
+          >
+            <Icon name="plus" />
+            <span>New note</span>
+          </button>
+        </div>
+      ) : (
         <h2>
           <Link className="chapter" to="/app?screen=notes">
-            Notes &amp; reminders<small>Blank</small>
+            Notes & reminders
+            <small>
+              {reminders.length + notes.length > visible.length
+                ? 'View all'
+                : ''}
+            </small>
+            <Icon name="next" size={16} />
           </Link>
         </h2>
-        <button className="writing-line" onClick={() => create('note')}>
-          Write a note
-        </button>
-      </section>
-    )
-  return (
-    <section className={full ? 'notebook board' : 'panel home-card board'}>
-      <div className="panel-heading">
-        {full ? (
-          <h1>Notes & reminders</h1>
-        ) : (
-          <h2>
-            <Link to="/app?screen=notes">Notes & reminders</Link>
-          </h2>
-        )}
-        <button
-          className={full ? 'primary new-note' : 'round-button'}
-          aria-label="New note"
-          disabled={!ready}
-          onClick={() => create('note')}
-        >
-          <Icon name="plus" />
-          {full && <span>New note</span>}
-        </button>
-      </div>
+      )}
       {full && (
         <div className="note-tools">
           <div className="segmented" role="group" aria-label="Filter entries">
@@ -331,7 +346,9 @@ export function EntryBoard({
           </label>
         </div>
       )}
-      {ready && !online && <p className="series-note">On this device only</p>}
+      {ready && !online && (full || visible.length > 0) && (
+        <p className="series-note">On this device only</p>
+      )}
       {visible.map((entry) => {
         const due = entry.due_at ? new Date(entry.due_at) : null
         const author =
@@ -371,7 +388,10 @@ export function EntryBoard({
                         : formatShortDayLabel(due)) +
                       ' · ' +
                       formatClockTime(due.toTimeString().slice(0, 5))
-                  : author + ' · ' + relativeTime(entry.created_at, now)}
+                  : (entry === pinnedNote ? 'Pinned · ' : '') +
+                    author +
+                    ' · ' +
+                    relativeTime(entry.created_at, now)}
               </small>
             </button>
           </div>
@@ -382,10 +402,10 @@ export function EntryBoard({
           Loading notes…
         </p>
       )}
-      {ready && entries.length > 0 && !visible.length && (
+      {full && ready && !visible.length && (
         <p className="empty-line">
-          {!full
-            ? 'All reminders complete.'
+          {!entries.length
+            ? 'Leave a note or set a time for something you need to do.'
             : query.trim()
               ? 'No matching entries.'
               : filter === 'Done'
@@ -393,27 +413,19 @@ export function EntryBoard({
                 : 'No ' + filter.toLowerCase() + ' yet.'}
         </p>
       )}
-      {ready && !entries.length && (
-        <p className="empty-line">
-          Leave a note or set a time for something you need to do.
-        </p>
-      )}
       {error && <p role="alert">Could not update this reminder.</p>}
-      <div className="agenda-actions">
-        <button
-          className="text-action card-action"
-          disabled={!ready}
-          onClick={() => create('reminder')}
-        >
-          <Icon name="bell" size={16} />
-          Add reminder
-        </button>
-        {!full && entries.length > 0 && (
-          <Link className="text-action card-action" to="/app?screen=notes">
-            All notes & reminders <Icon name="arrow" size={16} />
-          </Link>
-        )}
-      </div>
+      {full && (
+        <div className="agenda-actions">
+          <button
+            className="text-action card-action"
+            disabled={!ready}
+            onClick={() => create('reminder')}
+          >
+            <Icon name="bell" size={16} />
+            Add reminder
+          </button>
+        </div>
+      )}
       {active && (
         <EntryEditor
           date={now}

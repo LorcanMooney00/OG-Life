@@ -69,11 +69,13 @@ export function Icon({
 }
 
 export function WeekStrip({
+  unit = 'event',
   date,
   counts,
   onSelect,
 }: {
   date: Date
+  unit?: string
   counts: Map<string, number>
   onSelect: (day: Date) => void
 }) {
@@ -102,12 +104,14 @@ export function WeekStrip({
               }) +
               ', ' +
               n +
-              (n === 1 ? ' event' : ' events')
+              ' ' +
+              unit +
+              (n === 1 ? '' : 's')
             }
             onClick={() => onSelect(day)}
           >
             <small>
-              {day.toLocaleDateString(undefined, { weekday: 'narrow' })}
+              {day.toLocaleDateString(undefined, { weekday: 'short' })}
             </small>
             <span>{day.getDate()}</span>
             <span className="ink-marks">

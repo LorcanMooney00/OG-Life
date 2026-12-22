@@ -1,10 +1,59 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AppearancePicker } from '../components/AppearancePicker'
 import { AppHeader } from '../components/AppHeader'
 import { useInstallPrompt } from '../contexts/InstallPromptContext'
 import { signOut, updateUsername, useAuth } from '../lib/auth'
 import { ProfilePhoto, Partners, Customize } from '../components/Personalize'
 import { NotificationSettings } from '../components/NotificationSettings'
+
+function FullScreenSetting() {
+  const [active, setActive] = useState(() => !!document.fullscreenElement)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    const sync = () => setActive(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', sync)
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
+
+  if (
+    !document.fullscreenEnabled ||
+    (!active && matchMedia('(display-mode: fullscreen)').matches)
+  )
+    return null
+
+  async function toggle() {
+    setFailed(false)
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else
+        await document.documentElement.requestFullscreen({
+          navigationUI: 'hide',
+        })
+    } catch {
+      setFailed(true)
+    }
+  }
+
+  return (
+    <section className="panel settings-card">
+      <h2>Full screen</h2>
+      <p>
+        Hide the browser and system bars where supported. Use Back or Escape to
+        exit.
+      </p>
+      <button type="button" className="secondary" onClick={toggle}>
+        {active ? 'Exit full screen' : 'Enter full screen'}
+      </button>
+      {failed && (
+        <p role="alert">
+          Your browser couldn’t switch display modes. Try opening OG Life in a
+          separate tab.
+        </p>
+      )}
+    </section>
+  )
+}
 
 export default function SettingsPage() {
   const { user } = useAuth()
@@ -109,6 +158,7 @@ export default function SettingsPage() {
               <Customize />
             </section>
             <AppearancePicker />
+            <FullScreenSetting />
             {user && <NotificationSettings userId={user.id} />}
             <section className="panel settings-card">
               <h2>Home screen</h2>

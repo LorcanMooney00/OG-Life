@@ -129,10 +129,10 @@ export function CalendarView({
   const end = addDays(start, 6)
   const modes = useSlidingPill<HTMLDivElement>(view)
   const periodPage = isDay
-    ? Date.parse(selectedKey)
+    ? Date.parse(selectedKey) / 86400000
     : isWeek
-      ? Date.parse(toYmd(start))
-      : Date.UTC(year, month, 1)
+      ? Date.parse(toYmd(start)) / 604800000
+      : year * 12 + month
   const detailTitle = useSlide<HTMLDivElement>(
     isDay ? 0 : Date.parse(selectedKey),
     14,
@@ -415,26 +415,18 @@ export function CalendarView({
                 loading
               ) : (
                 <>
-                  {dayEvents.length
-                    ? dayEvents.map(({ event }) => (
-                        <EventRow
-                          key={event.id}
-                          event={event}
-                          onEdit={setEditor}
-                        />
-                      ))
-                    : !isDay && (
-                        <p className="cal-status">No events scheduled.</p>
-                      )}
-                  <button
-                    className="cal-create"
-                    onClick={() => setEditor(selected)}
-                  >
-                    <Icon name="plus" size={17} />
-                    {isDay
-                      ? 'Write a plan for this day'
-                      : 'Add to ' + shortDate.format(selected)}
-                  </button>
+                  {dayEvents.length ? (
+                    dayEvents.map(({ event }) => (
+                      <EventRow
+                        ymd={selectedKey}
+                        key={event.id}
+                        event={event}
+                        onEdit={setEditor}
+                      />
+                    ))
+                  ) : (
+                    <p className="cal-status">No events scheduled.</p>
+                  )}
                   {upcoming.length > 0 && (
                     <div className="cal-later">
                       <h3 className="section-label">Coming up</h3>

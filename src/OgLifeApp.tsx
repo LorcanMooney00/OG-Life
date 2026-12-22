@@ -10,6 +10,7 @@ import {
 import { useSearchParams } from 'react-router-dom'
 import { useSpace } from './lib/space'
 import { EntryBoard, QuickAdd, type Action } from './components/QuickAdd'
+import { PersonalBook } from './components/PersonalBook'
 import { HomeView } from './components/HomeView'
 import { CalendarView } from './components/CalendarView'
 import { AppHeader, type Screen } from './components/AppHeader'
@@ -46,12 +47,18 @@ export default function OgLifeApp() {
   )
   const tab = searchParams.get('screen')
   const screen: Screen =
-    tab === 'calendar' || tab === 'shopping' || tab === 'notes' ? tab : 'home'
+    tab === 'calendar' ||
+    tab === 'shopping' ||
+    tab === 'notes' ||
+    tab === 'personal'
+      ? tab
+      : 'home'
   const requestedDay = searchParams.get('date')
-  const calendarDate =
+  const pageDate =
     requestedDay && /^\d{4}-\d{2}-\d{2}$/.test(requestedDay)
       ? parseYmd(requestedDay)
       : new Date()
+  const calendarDate = screen === 'personal' ? new Date() : pageDate
   const openCalendar = (date: Date, view = 'Day') =>
     setSearchParams({ screen: 'calendar', date: toYmd(date), view })
   const [events, setEvents] = useState<CalendarEvent[]>([])
@@ -302,10 +309,10 @@ export default function OgLifeApp() {
     <div className="app-frame">
       <AppHeader
         screen={screen}
-        date={calendarDate}
+        date={pageDate}
         events={dashboardEvents}
         items={shopping}
-        onAdd={() => setAction('menu')}
+        onAdd={screen === 'personal' ? undefined : () => setAction('menu')}
       />
       {action && (
         <QuickAdd
@@ -375,7 +382,18 @@ export default function OgLifeApp() {
               <button onClick={clearInstallMessage}>Dismiss</button>
             </div>
           )}
-          {screen === 'notes' ? (
+          {screen === 'personal' ? (
+            <PersonalBook
+              date={pageDate}
+              today={now}
+              select={(date) =>
+                setSearchParams(
+                  { screen: 'personal', date: toYmd(date) },
+                  { replace: true },
+                )
+              }
+            />
+          ) : screen === 'notes' ? (
             <EntryBoard
               key={searchParams.get('entry')}
               now={now}

@@ -13,8 +13,8 @@ export class TurningPage extends Component<Props> {
     const el = this.sheet.current
     if (
       !el ||
-      !prev.page ||
-      !this.props.page ||
+      !Number.isFinite(prev.page) ||
+      !Number.isFinite(this.props.page) ||
       prev.page === this.props.page ||
       matchMedia('(prefers-reduced-motion: reduce)').matches
     )
@@ -43,30 +43,52 @@ export class TurningPage extends Component<Props> {
     const forward = prev.page < this.props.page
     const front = forward ? copy : sheet
     if (!forward) frame.classList.add('reverse')
+    const extra = Math.min(
+      3,
+      Math.round(Math.abs(prev.page - this.props.page)) - 1,
+    )
+    const stagger = 85
     const timing = {
       duration: 440,
       easing: 'cubic-bezier(.32,.08,.23,1)',
       direction: forward ? ('normal' as const) : ('reverse' as const),
     }
     const positions = Array.from({ length: 21 }, (_, i) => i / 20)
-    const turn = front.animate(
-      positions.map((p) => {
-        const arch = Math.sin(Math.PI * p)
-        return {
-          transformOrigin: 'left center',
-          transform:
-            'perspective(1200px) rotateY(' +
-            -48 * p +
-            'deg) skewY(' +
-            -4 * arch +
-            'deg) scaleX(' +
-            (1 - 0.18 * arch) +
-            ')',
-          clipPath: 'inset(0 ' + p * 100 + '% 0 0)',
-        }
-      }),
-      timing,
-    )
+    const fold = positions.map((p) => {
+      const arch = Math.sin(Math.PI * p)
+      return {
+        transformOrigin: 'left center',
+        transform:
+          'perspective(1200px) rotateY(' +
+          -48 * p +
+          'deg) skewY(' +
+          -4 * arch +
+          'deg) scaleX(' +
+          (1 - 0.18 * arch) +
+          ')',
+        clipPath: 'inset(0 ' + p * 100 + '% 0 0)',
+      }
+    })
+    // Keep the live ink on top when turning back. Going forward, the
+    // old ink lifts first and the last ruled sheet reveals the destination.
+    const delay = forward ? 0 : extra * stagger
+    let turn = front.animate(fold, {
+      ...timing,
+      delay,
+      fill: forward ? 'both' : 'backwards',
+    })
+    for (let i = 1; i <= extra; i++) {
+      const leaf = document.createElement('div')
+      leaf.className = 'calendar-leaf ruled'
+      if (forward) frame.prepend(leaf)
+      else frame.append(leaf)
+      const animation = leaf.animate(fold, {
+        ...timing,
+        delay: (forward ? i : i - 1) * stagger,
+        fill: 'both',
+      })
+      if (forward) turn = animation
+    }
     this.turn = turn
     curl.animate(
       positions.map((p) => {
@@ -77,7 +99,7 @@ export class TurningPage extends Component<Props> {
           opacity: Math.min(1, radius * 60),
         }
       }),
-      timing,
+      { ...timing, delay },
     )
     const clear = () => {
       frame.remove()

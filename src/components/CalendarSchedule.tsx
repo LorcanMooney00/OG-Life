@@ -1,3 +1,4 @@
+import { EventCheck } from './EventCheck'
 import { useSpace, ownerTone, attendee } from '../lib/space'
 import { repeats } from '../lib/calendarLabels'
 import type { EventOccurrence } from '../lib/calendarOccurrences'
@@ -9,46 +10,49 @@ type Edit = (event: CalendarEvent) => void
 
 export function EventRow({
   event,
+  ymd,
   onEdit,
 }: {
   event: CalendarEvent
+  ymd: string
   onEdit: Edit
 }) {
   const space = useSpace()
   return (
-    <button
-      className="cal-event"
-      data-kind={ownerTone(event, space)}
-      onClick={() => onEdit(event)}
-    >
-      <span className="cal-time">
-        {formatClockTime(event.eventTime) ?? 'All day'}
-      </span>
-      <span className="cal-description">
-        <b>{event.title}</b>
-        {(space.partners.length > 0 || event.endTime) && (
-          <small>
-            {space.partners.length > 0 && attendee(event, space)}
-            {event.endTime &&
-              (space.partners.length ? ' · until ' : 'Until ') +
-                formatClockTime(event.endTime)}
-          </small>
-        )}
-        {event.isAnniversary && (
-          <small>
-            <Icon name="heart" size={13} /> Anniversary
-          </small>
-        )}
-        {event.recurrence !== 'none' && (
-          <small>
-            <Icon name="repeat" size={13} />
-            {repeats[event.recurrence]}
-          </small>
-        )}
-        {event.notes && <span className="cal-note">{event.notes}</span>}
-      </span>
-      <Icon name="next" size={15} />
-    </button>
+    <EventCheck event={event} ymd={ymd}>
+      <button
+        className="cal-event"
+        data-kind={ownerTone(event, space)}
+        onClick={() => onEdit(event)}
+      >
+        <span className="cal-time">
+          {formatClockTime(event.eventTime) ?? 'All day'}
+        </span>
+        <span className="cal-description">
+          <b>{event.title}</b>
+          {(space.partners.length > 0 || event.endTime) && (
+            <small>
+              {space.partners.length > 0 && attendee(event, space)}
+              {event.endTime &&
+                (space.partners.length ? ' · until ' : 'Until ') +
+                  formatClockTime(event.endTime)}
+            </small>
+          )}
+          {event.isAnniversary && (
+            <small>
+              <Icon name="heart" size={13} /> Anniversary
+            </small>
+          )}
+          {event.recurrence !== 'none' && (
+            <small>
+              <Icon name="repeat" size={13} />
+              {repeats[event.recurrence]}
+            </small>
+          )}
+          {event.notes && <span className="cal-note">{event.notes}</span>}
+        </span>
+      </button>
+    </EventCheck>
   )
 }
 
@@ -119,7 +123,7 @@ export function CalendarSchedule({
       <div>
         {entries.length ? (
           entries.map(({ event }) => (
-            <EventRow event={event} key={event.id} onEdit={onEdit} />
+            <EventRow ymd={key} event={event} key={event.id} onEdit={onEdit} />
           ))
         ) : (
           <button className="cal-free" onClick={() => onAdd(date)}>

@@ -25,6 +25,8 @@ export type Preferences = {
   onboarded: boolean
   showActivity: boolean
   showShopping: boolean
+  checkedEvents?: Record<string, boolean>
+  pinnedNote?: string
   markedDay: string
 }
 export const defaults: Preferences = {

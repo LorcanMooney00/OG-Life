@@ -191,7 +191,7 @@ h2 {
   line-height: 1.5;
   font-weight: 620;
 }
-.form-stack label > input:not([type='checkbox']),
+.form-stack label > input:not([type='checkbox'], .sr-only),
 .form-stack select,
 .form-stack textarea,
 .input-wrap {

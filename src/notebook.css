@@ -1,5 +1,6 @@
 :root {
   --serif: Literata, Georgia, serif;
+  --print: 'Source Sans 3', -apple-system, sans-serif;
   --writing: Kalam, 'Segoe Print', cursive;
   --field-line: #867760aa;
   --field: #efe8dc;
@@ -192,8 +193,9 @@ h2 {
 .cal-num,
 .cal-stamp,
 .day-plan .week-strip b {
-  font-family: var(--serif);
-  font-weight: 500;
+  font-family: var(--print);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 .cal .cal-grid .cal-num,
 .day-plan .week-strip button b {
@@ -489,11 +491,10 @@ h2 {
 }
 .app-scroll {
   scrollbar-width: none;
-  scroll-padding-bottom: 98px;
+  scroll-padding-bottom: 12px;
 }
 .app-frame .workspace {
-  padding: 10px var(--right) calc(96px + env(safe-area-inset-bottom))
-    var(--left);
+  padding: 10px var(--right) 22px var(--left);
 }
 .page-stock,
 .page-stock > * {
@@ -522,7 +523,7 @@ h2 {
   right: 40px;
   height: 320px;
   background: var(--stock-wash);
-  opacity: 0.3;
+  opacity: 0.1;
   border-radius: 0 0 140px 220px;
 }
 .page-stock i:nth-child(2) {
@@ -531,7 +532,7 @@ h2 {
   width: 70%;
   height: 200px;
   background: var(--stock-card);
-  opacity: 0.28;
+  opacity: 0.1;
   border-top-left-radius: 180px;
   rotate: 8deg;
 }
@@ -541,7 +542,7 @@ h2 {
   width: 78%;
   height: 120px;
   background: var(--stock-fiber);
-  opacity: 0.1;
+  opacity: 0.04;
   rotate: -7deg;
 }
 .page-stock i:nth-child(4) {
@@ -570,48 +571,6 @@ h2 {
   background: var(--ink);
   opacity: 0.04;
   rotate: 1deg;
-}
-.binding-layer {
-  position: absolute;
-  inset: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform-origin: left center;
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  backface-visibility: hidden;
-  color: #dbb77d;
-  background-image:
-    linear-gradient(
-      90deg,
-      #180d07be,
-      #fff2 3.5%,
-      #170d0888 6.8%,
-      #ffe1ac22 8.2%,
-      transparent 14%,
-      #ffc99109 85%,
-      #0906047a
-    ),
-    var(--cloth);
-}
-.binding-layer .foil {
-  display: flex;
-  width: 79%;
-  height: 90%;
-  margin-left: 7%;
-  row-gap: 12px;
-}
-.binding-layer .foil > * {
-  align-self: center;
-}
-.binding-layer .foil .book-name {
-  font-size: clamp(48px, 12vw, 92px);
-}
-.binding-layer .foil .engraving {
-  width: 72%;
-  max-height: 42%;
-  margin-top: 8%;
 }
 .overview,
 .page-strip,
@@ -642,21 +601,122 @@ h2 {
 .overview {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 0;
 }
 .overview section {
   min-width: 0;
 }
-.date-entry {
-  padding-top: 6px;
-  display: grid;
-  gap: 4px;
+.overview > section,
+.overview > .chapter {
+  padding-block: 6px;
+  border-bottom: 1px solid var(--line);
 }
-.date-entry p {
-  font-size: 11px;
-  line-height: 14px;
-  letter-spacing: 1.7px;
-  text-transform: uppercase;
+.overview > section:has(> .measure:last-child) {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.overview > .chapter {
+  border-bottom: 0;
+  min-height: 56px;
+}
+.overview .chapter svg {
+  flex: none;
+  color: var(--muted);
+}
+.overview .chapter small:empty {
+  display: none;
+}
+.overview .chapter:not(:has(small:not(:empty))) svg {
+  margin-left: auto;
+}
+.overview .date-entry h1 {
+  font-size: clamp(21px, 6.35vw, 27px);
+  line-height: 1.35;
+}
+.date-entry {
+  padding: 0 0 10px;
+}
+.overview .page-strip {
+  padding-block: 3px;
+}
+.overview .page-strip button {
+  padding-block: 5px;
+  gap: 1px;
+}
+.week-heading,
+.shop-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.week-heading .ink-link {
+  font-size: 14px;
+  text-decoration: none;
+}
+.week-heading h2 {
+  flex-shrink: 0;
+}
+.shop-summary h2 {
+  flex: 1;
+}
+.show-items {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  margin-right: -8px;
+  color: var(--pine);
+}
+.show-items::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 20px;
+  background: var(--line);
+}
+.show-items[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.overview .plan-line {
+  border: 0;
+  margin: 0;
+  min-height: 40px;
+  padding-block: 5px;
+}
+.overview .plan-line > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.overview .plan-line > small:first-child {
+  min-width: 65px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.daily-lines .plan-line > span {
+  padding-left: 12px;
+  border-left: 3px solid var(--pine);
+}
+.daily-lines .plan-line > small:first-child {
+  font-weight: 600;
+  color: var(--pine);
+}
+.overview .plan-line > small:last-child {
+  flex-shrink: 0;
+  max-width: 30%;
+}
+.overview .board .entry-row b {
+  -webkit-line-clamp: 2;
+  font-size: 18px;
+}
+.overview .board .entry-row small {
+  font: 500 14px/18px var(--print);
+}
+.overview .board .entry-row button:last-child {
+  display: grid;
+  gap: 2px;
 }
 .date-entry[data-wallpaper] {
   background-size: cover;
@@ -684,10 +744,13 @@ h2 {
   font-size: 19px;
   line-height: 24px;
 }
+.page-strip button > span:first-of-type {
+  font: 600 19px/24px var(--print);
+  font-variant-numeric: tabular-nums;
+}
 .page-strip small {
-  font-size: 11px;
-  line-height: 14px;
-  letter-spacing: 1px;
+  font: 600 12px/16px var(--print);
+  letter-spacing: 0.45px;
   text-transform: uppercase;
 }
 .page-strip button[data-past],
@@ -711,7 +774,7 @@ h2 {
 .ink-marks i {
   width: 5px;
   height: 5px;
-  border: 1px solid var(--muted);
+  background: currentColor;
   border-radius: 50%;
 }
 .chapter,
@@ -731,8 +794,7 @@ h2 {
 .chapter small,
 .writing-line small,
 .list-ink small {
-  font-size: 13px;
-  line-height: 18px;
+  font: 500 14px/18px var(--print);
   color: var(--muted);
   margin-left: auto;
   text-align: right;
@@ -762,32 +824,26 @@ h2 {
 }
 .ink-link,
 .overview .text-action {
-  font-size: 15px;
-  min-height: 36px;
+  font: 600 15px/20px var(--print);
+  min-height: 40px;
   text-decoration: underline;
   text-underline-offset: 3px;
-  color: var(--ink);
-  font-weight: 400;
+  color: var(--pine);
 }
 .measure {
-  height: 1.5px;
-  background: var(--track);
-  margin: 4px 0 2px;
+  height: 3px;
+  background: var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+  margin: 0 0 8px;
 }
 .measure span {
   display: block;
-  background: var(--ink);
+  background: var(--pine);
   height: 100%;
-}
-.overview .board .panel-heading {
-  margin-bottom: 2px;
-}
-.overview .board .round-button {
-  border: 0;
 }
 .overview .board .entry-row {
   border: 0;
-  border-bottom: 1px solid var(--line);
   padding-block: 7px;
   min-height: 44px;
 }
@@ -821,7 +877,7 @@ h2 {
 .app-frame .cal-toolbar .segmented {
   grid-column: 1/-1;
   grid-row: 2;
-  margin: 0 115px 0 0;
+  margin: 0 108px 0 0;
   max-width: none;
   gap: 3px;
 }
@@ -836,10 +892,10 @@ h2 {
   justify-self: end;
   min-height: 40px;
 }
-.app-frame :is(.cal-add, .cal-create, .new-note, .shop-title .primary) {
+.app-frame :is(.cal-add, .new-note, .shop-title .primary) {
   background: none;
   color: var(--ink);
-  font: 400 17px/1.4 var(--writing);
+  font: 600 16px/1.4 var(--print);
   box-shadow: none;
   padding-inline: 0;
   text-decoration: underline;
@@ -849,18 +905,21 @@ h2 {
   :is(
     .cal-nav button,
     .segmented button,
-    .cal-num,
     .cal-weekday,
     .cal-time,
-    .cal-stamp,
+    .cal-stamp small,
     .cal-description small,
     .cal-later button,
     .shop-item small,
     .entry-row small,
-    .cal-status
+    .cal-status,
+    .cal-free,
+    .notebook .empty-line,
+    .notebook .card-action,
+    .settings-card p
   ) {
-  font-family: var(--writing);
-  font-weight: 400;
+  font-family: var(--print);
+  font-weight: 500;
 }
 .app-frame .cal-num {
   font-size: 18px;
@@ -880,7 +939,7 @@ h2 {
 }
 .cal .cal-weekday,
 .cal .section-label {
-  font: 400 12px/16px var(--writing);
+  font: 600 12px/16px var(--print);
   letter-spacing: 1px;
   text-transform: uppercase;
 }
@@ -898,9 +957,6 @@ h2 {
 }
 .cal[data-view='Day'] .cal-detail-head {
   padding-bottom: 8px;
-}
-.cal .cal-create {
-  justify-content: flex-start;
 }
 .cal .cal-event > svg:last-child {
   display: none;
@@ -925,7 +981,7 @@ h2 {
 }
 .app-frame .groceries .input-wrap input,
 .notebook .input-wrap input {
-  font: 400 17px/1.5 var(--writing);
+  font: 400 17px/1.5 var(--print);
 }
 .app-frame .groceries .recent-items button,
 .app-frame .shop-tool {
@@ -1010,7 +1066,7 @@ h2 {
     font-size: clamp(20px, 6.1vw, 26px);
   }
   .app-frame .cal-toolbar .segmented {
-    margin-right: 56px;
+    margin-right: 62px;
   }
   .app-frame .cal-toolbar .cal-add-long {
     display: none;
@@ -1028,9 +1084,6 @@ h2 {
   .cal .cal-day[aria-pressed='true'] {
     box-shadow: none;
   }
-  .app-frame .notebook .new-note span {
-    display: none;
-  }
   .app-frame .notebook .panel-heading h1 {
     font-size: 23px;
   }
@@ -1042,18 +1095,6 @@ h2 {
   }
   .app-frame .shop-title .primary svg {
     display: none;
-  }
-  .edge-pencil {
-    top: 12%;
-    width: 24px;
-    min-height: 45px;
-  }
-  .edge-pencil::before {
-    inset: 0 -6px 0 10px;
-  }
-  .edge-pencil svg {
-    margin-left: 11px;
-    width: 12px;
   }
 }
 @media (max-width: 370px) {
@@ -1148,4 +1189,132 @@ h2 {
 }
 .app-frame .undo-toast {
   bottom: calc(78px + env(safe-area-inset-bottom));
+}
+
+.opening-shelf {
+  visibility: hidden;
+  pointer-events: none;
+}
+.opening-shelf .shelf-stage {
+  animation: none;
+}
+.calendar-leaf {
+  position: absolute;
+  inset: 0;
+  box-shadow: 4px 0 15px #523c2340;
+}
+.turning-paper:not(.reverse) > .leaf-ink {
+  position: relative;
+}
+.ruled {
+  background-color: #ebe2ce;
+}
+.ruled:nth-child(odd) {
+  background-color: #f6efdf;
+}
+.calendar-leaf.ruled::before {
+  content: '';
+  position: absolute;
+  inset: 12% 7% 8%;
+  background: repeating-linear-gradient(
+    transparent 0 29px,
+    #70563638 29px 30px
+  );
+}
+
+.app-frame .segmented button[aria-pressed='true'] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.app-frame .cal-time {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.app-frame .cal-stamp small {
+  font-size: 12px;
+  font-weight: 600;
+}
+.app-frame .cal .cal-status,
+.app-frame .notebook .empty-line,
+.app-frame .settings-card p {
+  font-size: 16px;
+  line-height: 1.45;
+}
+.app-frame .cal .cal-jump {
+  gap: 0.28em;
+}
+.app-frame .cal .cal-add,
+.app-frame .notebook .new-note,
+.app-frame .shop-title .primary {
+  color: var(--pine);
+  text-decoration: none;
+  gap: 3px;
+}
+@media (max-width: 680px) {
+  .app-frame .cal .cal-toolbar .cal-nav button {
+    min-width: 36px;
+  }
+}
+@media (max-width: 360px) {
+  .app-frame .notebook .new-note span {
+    display: none;
+  }
+  .app-frame .cal .cal-toolbar .cal-nav button {
+    min-width: 28px;
+  }
+  .app-frame .cal .cal-toolbar h1 {
+    font-size: 18px;
+  }
+}
+
+.event-line {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+}
+.event-check {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  margin-left: -10px;
+  border-radius: 8px;
+  touch-action: manipulation;
+}
+.event-check path:last-child {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+.event-check[aria-checked='true'] path:last-child {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+.event-line[data-checked] :is(.cal-description b, .plan-line > span) {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: var(--pine);
+}
+.event-line[data-checked] .cal-description::before {
+  background: var(--track);
+}
+.overview .event-line .plan-line {
+  min-height: 44px;
+  margin: 0;
+}
+.overview .event-line .plan-line > small:first-child {
+  min-width: 42px;
+}
+.overview .daily-lines .event-line .plan-line > small:first-child {
+  min-width: 58px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .event-check path:last-child {
+    transition:
+      stroke-dashoffset 220ms ease-out,
+      opacity 100ms;
+  }
 }
