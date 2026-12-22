@@ -302,3 +302,16 @@
     }
   }
 }
+@media (pointer: coarse), (max-width: 680px) {
+  /* Avoid offscreen filter buffers for each moving spine. */
+  .bookshelf > .shelf-art {
+    filter: none;
+    opacity: 0.53;
+  }
+  .book-slot > button:first-child,
+  .book-slot > button:first-child:is([data-lifted], :focus-visible) {
+    filter: none;
+    box-shadow: 4px 1px 5px #10070377;
+    transition-property: transform;
+  }
+}

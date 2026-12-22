@@ -8,10 +8,21 @@ class MainActivity : BridgeActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         registerPlugin(OgWidgetsPlugin::class.java)
+        registerPlugin(OgDisplayPlugin::class.java)
         registerPlugin(OgPushPlugin::class.java)
         super.onCreate(savedInstanceState)
         
         handleIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        OgDisplayPlugin.restore(this)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) OgDisplayPlugin.restore(this)
     }
 
     override fun onNewIntent(intent: Intent) {

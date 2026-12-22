@@ -249,3 +249,18 @@
     height: 39%;
   }
 }
+@media (pointer: coarse), (max-width: 680px) {
+  .opening-leaf .glint,
+  .desk-lamp {
+    display: none;
+  }
+  .opening-leaf {
+    box-shadow: -4px 3px 7px #1a17132e;
+  }
+  .binding-layer {
+    box-shadow: -6px 12px 14px #1a17135c;
+  }
+  .board-front .engraving {
+    filter: none;
+  }
+}

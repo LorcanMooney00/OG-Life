@@ -1,4 +1,10 @@
 import { useEffect, useState } from 'react'
+import {
+  display,
+  nativeDisplay,
+  prefersFullscreen,
+  setBrowserFullscreen,
+} from '../lib/fullscreen'
 import { AppearancePicker } from '../components/AppearancePicker'
 import { AppHeader } from '../components/AppHeader'
 import { useInstallPrompt } from '../contexts/InstallPromptContext'
@@ -8,48 +14,76 @@ import { NotificationSettings } from '../components/NotificationSettings'
 
 function FullScreenSetting() {
   const [active, setActive] = useState(() => !!document.fullscreenElement)
+  const [remembered, setRemembered] = useState(prefersFullscreen)
   const [failed, setFailed] = useState(false)
+  const [busy, setBusy] = useState(nativeDisplay)
 
   useEffect(() => {
+    if (nativeDisplay) {
+      display
+        .getMode()
+        .then(({ enabled }) => setActive(enabled))
+        .catch(() => setFailed(true))
+        .finally(() => setBusy(false))
+      return
+    }
     const sync = () => setActive(!!document.fullscreenElement)
     document.addEventListener('fullscreenchange', sync)
     return () => document.removeEventListener('fullscreenchange', sync)
   }, [])
 
   if (
-    !document.fullscreenEnabled ||
-    (!active && matchMedia('(display-mode: fullscreen)').matches)
+    !nativeDisplay &&
+    (!document.fullscreenEnabled ||
+      (!active && matchMedia('(display-mode: fullscreen)').matches))
   )
     return null
 
-  async function toggle() {
+  async function toggle(enabled: boolean) {
     setFailed(false)
+    setBusy(true)
     try {
-      if (document.fullscreenElement) await document.exitFullscreen()
-      else
-        await document.documentElement.requestFullscreen({
-          navigationUI: 'hide',
-        })
+      if (nativeDisplay) {
+        await display.setMode({ enabled })
+        setActive(enabled)
+      } else {
+        await setBrowserFullscreen(enabled)
+        setRemembered(prefersFullscreen())
+        setActive(!!document.fullscreenElement)
+      }
     } catch {
       setFailed(true)
+    } finally {
+      setBusy(false)
     }
   }
-
   return (
-    <section className="panel settings-card">
+    <section className="panel settings-card" data-display-control="">
       <h2>Full screen</h2>
       <p>
-        Hide the browser and system bars where supported. Use Back or Escape to
-        exit.
+        {nativeDisplay
+          ? 'Keep system bars hidden when OG Life reopens. Swipe from the edge to reveal them temporarily.'
+          : 'When you reopen OG Life, your first tap restores full screen. Back or Escape exits for this session.'}
       </p>
-      <button type="button" className="secondary" onClick={toggle}>
+      <button
+        type="button"
+        className="secondary"
+        disabled={busy}
+        onClick={() => void toggle(!active)}
+      >
         {active ? 'Exit full screen' : 'Enter full screen'}
       </button>
+      {!nativeDisplay && remembered && !active && (
+        <button
+          className="text-action"
+          disabled={busy}
+          onClick={() => void toggle(false)}
+        >
+          Stop restoring full screen
+        </button>
+      )}
       {failed && (
-        <p role="alert">
-          Your browser couldn’t switch display modes. Try opening OG Life in a
-          separate tab.
-        </p>
+        <p role="alert">Couldn’t switch display modes on this device.</p>
       )}
     </section>
   )

@@ -54,8 +54,15 @@ export class TurningPage extends Component<Props> {
       direction: forward ? ('normal' as const) : ('reverse' as const),
     }
     const positions = Array.from({ length: 21 }, (_, i) => i / 20)
+    const mobile = matchMedia('(pointer: coarse), (max-width: 680px)').matches
     const fold = positions.map((p) => {
       const arch = Math.sin(Math.PI * p)
+      // A projected fold on phones avoids repainting a changing clip mask.
+      if (mobile)
+        return {
+          transformOrigin: 'left center',
+          transform: `perspective(1200px) rotateY(${90 * p}deg) skewY(${-3 * arch}deg)`,
+        }
       return {
         transformOrigin: 'left center',
         transform:
@@ -90,12 +97,22 @@ export class TurningPage extends Component<Props> {
       if (forward) turn = animation
     }
     this.turn = turn
+    const pageWidth = mobile ? sheet.offsetWidth : 0
     curl.animate(
       positions.map((p) => {
+        if (mobile) {
+          const angle = (p * Math.PI) / 2
+          const edge =
+            Math.cos(angle) / (1 + (Math.sin(angle) * pageWidth) / 1200)
+          const width = 0.12 * Math.sin(Math.PI * p)
+          return {
+            transform: `translateX(${100 * (edge - width)}%) scaleX(${width})`,
+            opacity: Math.min(1, width * 20),
+          }
+        }
         const radius = 0.22 * Math.sin(Math.PI * p)
         return {
-          left: 100 * (1 - p - radius) + '%',
-          width: 125 * radius + '%',
+          transform: `translateX(${100 * (1 - p - radius)}%) scaleX(${1.25 * radius})`,
           opacity: Math.min(1, radius * 60),
         }
       }),

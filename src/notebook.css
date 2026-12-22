@@ -1018,8 +1018,11 @@ h2 {
 .turning-paper.reverse {
   z-index: -1;
 }
-.turning-paper i {
+.turning-paper > i {
   position: absolute;
+  left: 0;
+  width: 100%;
+  transform-origin: left center;
   top: 0;
   bottom: 0;
   background: linear-gradient(
@@ -1144,7 +1147,7 @@ h2 {
   position: relative;
   z-index: 1;
 }
-.turning-paper.reverse i {
+.turning-paper.reverse > i {
   display: none;
 }
 .hold-notch[hidden] {

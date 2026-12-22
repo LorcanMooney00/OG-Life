@@ -17,15 +17,6 @@ function hinge(bow: number, index: number) {
     const lift = Math.sin(Math.PI * turn)
     return {
       transform: `perspective(2400px) rotateY(${-180 * turn}deg) skewY(${-bow * lift}deg) scaleX(${1 - 0.055 * lift})`,
-      // Switch stacks edge-on so the most recent sheet lands on top.
-      zIndex:
-        index === 0
-          ? turn < 0.5
-            ? 60
-            : 4
-          : turn < 0.5
-            ? 41 - index
-            : 10 + index,
     }
   })
 }
@@ -67,18 +58,45 @@ export function openVolume(
     animations.push(animation)
     return animation
   }
-  const visible = { visibility: 'visible' }
+  // Keep the frame loop on compositor properties. Stacking changes once,
+  // edge-on, instead of interpolating z-index on every frame.
+  const mobile = matchMedia('(pointer: coarse), (max-width: 680px)').matches
+  const shown: HTMLElement[] = []
+  function show(el: HTMLElement) {
+    el.style.visibility = 'visible'
+    shown.push(el)
+  }
+  function turnSheet(
+    el: HTMLElement,
+    index: number,
+    bow: number,
+    at: number,
+    duration: number,
+  ) {
+    show(el)
+    el.style.zIndex = String(index ? 41 - index : 60)
+    const turn = play(el, hinge(bow, index), at, duration)
+    turn.effect?.updateTiming({ fill: 'both' })
+    const swap = play(
+      el,
+      [{ zIndex: index ? 10 + index : 4 }, { zIndex: index ? 10 + index : 4 }],
+      at + duration / 2,
+      1,
+    )
+    swap.effect?.updateTiming({ fill: 'forwards' })
+  }
   if (slot) {
-    play(
+    show(shelf)
+    const retreat = play(
       shelf,
-      [
-        { ...visible, opacity: 1 },
-        { ...visible, opacity: 1, offset: land / open },
-        { ...visible, opacity: 0 },
-      ],
+      [{ opacity: 1 }, { opacity: 1, offset: land / open }, { opacity: 0 }],
       0,
       open,
     )
+    retreat.effect?.updateTiming({ fill: 'both' })
+    retreat.onfinish = () => {
+      shelf.style.visibility = 'hidden'
+    }
     play(
       shelf.querySelector('.shelf-stage')!,
       [{ transform: 'none' }, { transform: 'translateY(-105%)' }],
@@ -130,15 +148,19 @@ export function openVolume(
   if (slot) {
     const movingSpine = root.querySelector<HTMLElement>('.moving-spine')!
     movingSpine.style.width = thickness + 'px'
-    play(
+    show(movingSpine)
+    const lift = play(
       movingSpine,
       pickupFrames.map(({ world, face, side }) => ({
-        ...visible,
         transform: `${world} translateX(${-(bounds.width / 2 + 16) * face}px) scaleX(${side})`,
       })),
       start,
       land - start,
     )
+    lift.effect?.updateTiming({ fill: 'both' })
+    lift.onfinish = () => {
+      movingSpine.style.visibility = 'hidden'
+    }
   }
   const camera = play(
     plane,
@@ -162,7 +184,7 @@ export function openVolume(
     0,
     end,
   )
-  const cover = plane.querySelector('.binding-layer')!
+  const cover = plane.querySelector<HTMLElement>('.binding-layer')!
   const board = hinge(0, 0)
   const hold = (
     el: Element,
@@ -170,12 +192,7 @@ export function openVolume(
     delay: number,
     duration: number,
   ) => play(el, frames, delay, duration).effect?.updateTiming({ fill: 'both' })
-  hold(
-    cover,
-    board.map((frame) => ({ ...frame, ...visible })),
-    open,
-    coverDuration,
-  )
+  turnSheet(cover, 0, 0, open, coverDuration)
   hold(
     cover.querySelector('.board-front')!,
     [{ opacity: 1 }, { opacity: 0 }],
@@ -208,57 +225,45 @@ export function openVolume(
     start,
     open + coverDuration / 2 - start,
   )
-  const lamp = root.querySelector('.desk-lamp')!
-  play(
-    lamp,
-    [
-      { ...visible, opacity: 0 },
-      { ...visible, opacity: 1, offset: land / end },
-      { ...visible, opacity: 1, offset: zoomStart / end },
-      { ...visible, opacity: 0 },
-    ],
-    0,
-    end,
-  )
-  lamp.querySelectorAll('i').forEach((mote) => {
-    const d = Number(mote.dataset.drift)
+  if (!mobile) {
+    const lamp = root.querySelector<HTMLElement>('.desk-lamp')!
+    show(lamp)
     play(
-      mote,
+      lamp,
       [
-        { transform: 'none' },
-        { transform: `translate(${d * 0.35}px,${-d}px)` },
+        { opacity: 0 },
+        { opacity: 1, offset: land / end },
+        { opacity: 1, offset: zoomStart / end },
+        { opacity: 0 },
       ],
       0,
       end,
     )
-  })
+    lamp.querySelectorAll('i').forEach((mote) => {
+      const d = Number(mote.dataset.drift)
+      play(
+        mote,
+        [
+          { transform: 'none' },
+          { transform: `translate(${d * 0.35}px,${-d}px)` },
+        ],
+        0,
+        end,
+      )
+    })
+  }
+  const edges = plane.querySelector<HTMLElement>('.book-edges')!
+  show(edges)
   play(
-    plane.querySelector('.book-edges')!,
-    [
-      { ...visible, opacity: 1 },
-      { ...visible, opacity: 1, offset: zoomStart / end },
-      { ...visible, opacity: 0 },
-    ],
+    edges,
+    [{ opacity: 1 }, { opacity: 1, offset: zoomStart / end }, { opacity: 0 }],
     0,
     end,
   )
-  plane.querySelectorAll('.opening-leaf').forEach((el, i) => {
+  plane.querySelectorAll<HTMLElement>('.opening-leaf').forEach((el, i) => {
     const { bow, delay, duration } = leaves[i]
-    const frames = hinge(bow, i + 1)
     const at = first + delay
-    play(
-      el,
-      [
-        ...frames.map((frame, j) => ({
-          ...frame,
-          ...visible,
-          offset: ((j / 40) * duration) / (end - at),
-        })),
-        { ...frames[40], ...visible, offset: 1 },
-      ],
-      at,
-      end - at,
-    )
+    turnSheet(el, i + 1, bow, at, duration)
     const title = el.querySelector('span')
     if (title)
       play(
@@ -267,19 +272,24 @@ export function openVolume(
         at + duration * 0.45,
         duration * 0.05,
       ).effect?.updateTiming({ fill: 'both' })
-    play(
-      el.querySelector('.glint')!,
-      [
-        { opacity: 0, transform: 'translateX(32%)' },
-        { opacity: 1, transform: 'translateX(0)' },
-        { opacity: 0, transform: 'translateX(-33%)' },
-      ],
-      at,
-      duration,
-    )
+    if (!mobile)
+      play(
+        el.querySelector('.glint')!,
+        [
+          { opacity: 0, transform: 'translateX(32%)' },
+          { opacity: 1, transform: 'translateX(0)' },
+          { opacity: 0, transform: 'translateX(-33%)' },
+        ],
+        at,
+        duration,
+      )
   })
   function clear() {
     animations.forEach((a) => a.cancel())
+    shown.forEach((el) => {
+      el.style.removeProperty('visibility')
+      el.style.removeProperty('z-index')
+    })
     root.removeEventListener('pointerdown', clear, true)
     window.removeEventListener('keydown', clear)
   }
