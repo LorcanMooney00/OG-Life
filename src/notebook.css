@@ -1427,6 +1427,11 @@ h2 {
 .customize h3 {
   font: 600 var(--text-small)/22px var(--print);
 }
+/* A long heading wraps; the button beside it never does. */
+.sheet-heading .text-action {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 /* Quiet actions keep a full-size touch area without looking heavier. */
 .settings-card .text-action,
 .partner-row .text-action,
