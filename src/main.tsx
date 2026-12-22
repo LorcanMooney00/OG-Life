@@ -9,6 +9,13 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { InstallPromptProvider } from './contexts/InstallPromptProvider'
 import { AuthProvider } from './contexts/AuthProvider'
 import './notebook.css'
+import './pen.css'
+import './books/overview.css'
+import './books/calendar.css'
+import './books/shopping.css'
+import './books/notes.css'
+import './books/personal.css'
+import './books/settings.css'
 import './motion.css'
 
 initAppearance()

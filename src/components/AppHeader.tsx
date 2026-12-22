@@ -145,7 +145,7 @@ export function AppHeader({
   const { prefs, invites } = useSpace()
   const { covers } = useCovers()
   const current = books.find((book) => book.id === screen)!
-  const name = covers[books.indexOf(current)].name
+  const { name, cloth } = covers[books.indexOf(current)]
   const navigate = useNavigate()
   const shelf = useRef<HTMLDialogElement>(null)
   const scene = useRef<{ leave: () => void; stop: () => void } | null>(null)
@@ -298,6 +298,7 @@ export function AppHeader({
       </header>
       <button
         className="hold-notch"
+        style={{ '--binding': cloth } as CSSProperties}
         aria-label={name + '. Open bookshelf'}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -419,6 +420,11 @@ export function AppHeader({
             </div>
             <button
               className="hold-notch"
+              style={
+                {
+                  '--binding': covers[lifted]?.cloth ?? cloth,
+                } as CSSProperties
+              }
               hidden={browsing}
               aria-label="Close bookshelf"
               onClick={close}
