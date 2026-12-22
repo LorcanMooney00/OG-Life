@@ -28,6 +28,8 @@ const BOARD = 6
 const LIP = 9
 const THICK = 26
 const LEAVES = 4
+/** Stretches the whole opening evenly. Higher is slower. */
+const PACE = 1.4
 /** The shelf sits further from the page's calibrated light. */
 const SHELF_LIGHT = 1.6
 const EDGE = '#e3d3b0'
@@ -728,7 +730,7 @@ class Library {
     const tick = (now: number) => {
       // A long frame while a page loads should not skip part of the turn.
       if (before) {
-        elapsed += Math.min(40, now - before)
+        elapsed += Math.min(40, now - before) / PACE
         renderer.pace(now - before)
       }
       before = now
