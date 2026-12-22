@@ -3,6 +3,8 @@ import { CSS } from '@dnd-kit/utilities'
 import type { ShoppingItem } from '../../types'
 import { Icon } from '../Design'
 import { IconGrip } from './ShoppingIcons'
+import { penOf } from './useCrossedOut'
+import { Quantity } from './Written'
 
 type Props = {
   item: ShoppingItem
@@ -38,7 +40,12 @@ export function ShoppingRow({ item, onToggle, onOpenEdit, draggable }: Props) {
   }
 
   return (
-    <li data-shop-row="" ref={setNodeRef} style={style}>
+    <li
+      data-shop-row=""
+      data-pen={penOf(item.id)}
+      ref={setNodeRef}
+      style={style}
+    >
       <button
         type="button"
         onClick={onToggle}
@@ -48,10 +55,7 @@ export function ShoppingRow({ item, onToggle, onOpenEdit, draggable }: Props) {
         <span />
       </button>
       <button type="button" onClick={onOpenEdit} className="shop-item">
-        <b>{item.name}</b>
-        {item.quantity && item.quantity !== '1' && (
-          <small>{item.quantity}</small>
-        )}
+        <b>{item.name}</b> <Quantity value={item.quantity} />
         {!draggable && <Icon name="next" size={15} />}
       </button>
       {draggable ? (

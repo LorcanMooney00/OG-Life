@@ -23,6 +23,8 @@ import { haptic } from '../lib/haptics'
 import { ShopMode } from './shopping/ShopMode'
 import './shopping/Shopping.css'
 import { ShoppingRow } from './shopping/ShoppingRow'
+import { penOf, useCrossedOut } from './shopping/useCrossedOut'
+import { CrossedOut, Quantity } from './shopping/Written'
 import { ShoppingComposer } from './shopping/ShoppingComposer'
 import { ShoppingEditSheet } from './shopping/ShoppingEditSheet'
 
@@ -70,11 +72,15 @@ export function ShoppingListView({
     })
   }, [items, query])
 
+  const { crossed, cross } = useCrossedOut()
   const active = filtered.filter((i) => !i.purchased)
+  // Words just ticked stay a moment, so they are seen being crossed out.
+  const listed = filtered.filter((i) => !i.purchased || crossed.has(i.id))
   const completed = filtered.filter((i) => i.purchased)
 
   const toggle = (id: string, purchasedFlag: boolean) => {
     haptic('light')
+    if (purchasedFlag) cross(id)
     onChange(
       items.map((i) => (i.id === id ? { ...i, purchased: purchasedFlag } : i)),
     )
@@ -185,6 +191,7 @@ export function ShoppingListView({
       <>
         <ShopMode
           items={items}
+          crossed={crossed}
           previous={beforeTrip}
           onChange={onChange}
           onToggle={toggle}
@@ -288,7 +295,7 @@ export function ShoppingListView({
           {reordering && (
             <p className="empty-line">Drag the handles to change the order.</p>
           )}
-          {displayActive && active.length > 0 && (
+          {displayActive && listed.length > 0 && (
             <>
               {query.trim() && <h2 className="section-label">To buy</h2>}
               <DndContext
@@ -303,15 +310,23 @@ export function ShoppingListView({
                   disabled={!dragEnabled}
                 >
                   <ul className="shop-rows">
-                    {active.map((item) => (
-                      <ShoppingRow
-                        key={item.id}
-                        item={item}
-                        onToggle={() => toggle(item.id, true)}
-                        onOpenEdit={() => setEditing(item)}
-                        draggable={dragEnabled}
-                      />
-                    ))}
+                    {listed.map((item) =>
+                      item.purchased ? (
+                        <CrossedOut
+                          key={item.id}
+                          item={item}
+                          closing={!!crossed.get(item.id)}
+                        />
+                      ) : (
+                        <ShoppingRow
+                          key={item.id}
+                          item={item}
+                          onToggle={() => toggle(item.id, true)}
+                          onOpenEdit={() => setEditing(item)}
+                          draggable={dragEnabled}
+                        />
+                      ),
+                    )}
                   </ul>
                 </SortableContext>
               </DndContext>
@@ -322,7 +337,7 @@ export function ShoppingListView({
               {query.trim() && <h2 className="section-label">Bought</h2>}
               <ul className="shop-rows">
                 {completed.map((item) => (
-                  <li data-shop-row="" key={item.id}>
+                  <li data-shop-row="" data-pen={penOf(item.id)} key={item.id}>
                     <button
                       className="check-item bought"
                       onClick={() => toggle(item.id, false)}
@@ -336,10 +351,8 @@ export function ShoppingListView({
                       className="shop-item purchased"
                       onClick={() => setEditing(item)}
                     >
-                      <b>{item.name}</b>
-                      {item.quantity && item.quantity !== '1' && (
-                        <small>{item.quantity}</small>
-                      )}
+                      <b className="struck">{item.name}</b>{' '}
+                      <Quantity value={item.quantity} />
                       <Icon name="next" size={15} />
                     </button>
                   </li>

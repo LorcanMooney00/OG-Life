@@ -31,19 +31,75 @@ import {
 import { useDominantHorizontalSwipe } from '../hooks/useDominantHorizontalSwipe'
 import { Icon, WeekStrip } from './Design'
 import { TickMark } from './EventCheck'
-import { IconGrip } from './shopping/ShoppingIcons'
 import { TurningPage } from './TurningPage'
 import './PersonalBook.css'
+
+// Four strokes and one across, the way anyone counts on paper. Every other
+// bundle is drawn a little differently, so a long day doesn't look stamped.
+const bundles = [
+  [
+    'M4.7 4.4Q3.5 13 4.2 23.1',
+    'M11.5 3Q12 12.6 10.8 22.4',
+    'M18.3 4.7Q17.3 14 18.2 24',
+    'M25.5 3.5Q25.4 12 24.3 22.7',
+    'M1.3 19.3Q14 15 30 6.4',
+  ],
+  [
+    'M4.1 3.4Q4.9 13 3.8 22.6',
+    'M11.8 4.6Q10.6 14 11.2 23.8',
+    'M18 3.2Q18.6 12 17.4 22.8',
+    'M24.8 4.2Q24 13.6 25 23.4',
+    'M1.6 20.4Q17 14.2 30.2 7.9',
+  ],
+]
+
+function Tally({ done, total }: { done: number; total: number }) {
+  // A long day is counted in smaller strokes, so it still fits on one line.
+  const size = total > 10 ? 1.06 : 1.24
+  return (
+    <div
+      className="measure tally"
+      role="progressbar"
+      aria-label="Goals complete"
+      aria-valuenow={done}
+      aria-valuemax={total}
+    >
+      {Array.from({ length: Math.ceil(total / 5) }, (_, b) => {
+        const strokes = bundles[b % 2].slice(0, total - b * 5)
+        const width = strokes.length === 5 ? 32 : strokes.length * 7 + 2
+        return (
+          <svg
+            key={b}
+            width={width * size}
+            height={27 * size}
+            viewBox={`0 0 ${width} 27`}
+            aria-hidden="true"
+          >
+            {strokes.map((d, i) => (
+              <g key={i} data-inked={b * 5 + i < done || undefined}>
+                <path d={d} />
+                <path d={d} pathLength="1" />
+              </g>
+            ))}
+          </svg>
+        )
+      })}
+    </div>
+  )
+}
 
 function GoalLine({
   goal,
   day,
+  fresh,
   update,
   erase,
   sortable,
 }: {
   goal: Goal
   day: string
+  /** Just written, so the words go down on the page as they would from a pen. */
+  fresh: boolean
   update: (changes: Partial<Goal>) => void
   erase: () => void
   sortable: boolean
@@ -63,6 +119,7 @@ function GoalLine({
       ref={setNodeRef}
       className="goal-line"
       data-dragging={isDragging || undefined}
+      data-fresh={fresh || undefined}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
       <div>
@@ -80,7 +137,11 @@ function GoalLine({
           }}
         >
           <TickMark />
-          <span>{goal.text}</span>
+          <span>
+            <span className={checked ? 'goal-words struck' : 'goal-words'}>
+              {goal.text}
+            </span>
+          </span>
         </button>
         {goal.repeat !== 'once' && (
           <div className="goal-repeat">
@@ -125,7 +186,9 @@ function GoalLine({
           {...listeners}
           aria-label={'Reorder ' + goal.text}
         >
-          <IconGrip />
+          <svg width="20" height="24" viewBox="0 0 20 24" aria-hidden="true">
+            <path d="M10.2 3.4Q9.6 12 10 20.4M5.6 7.8Q8.4 5.8 10.3 3.1Q11.8 5.9 14.6 7.6M5.4 16.3Q8.3 18 10 20.8Q11.9 18 14.7 16.1" />
+          </svg>
         </button>
       )}
     </div>
@@ -160,6 +223,7 @@ export function PersonalBook({
   const [drafts, setDrafts] = useState<
     Record<string, { text: string; repeat: Rhythm }>
   >({})
+  const [fresh, setFresh] = useState<string>()
   const input = useRef<HTMLInputElement>(null)
   const day = toYmd(date)
   const draft = drafts[day] ?? { text: '', repeat: 'once' }
@@ -229,6 +293,9 @@ export function PersonalBook({
         <div
           className="personal-page"
           {...swipe}
+          onAnimationEnd={(e) => {
+            if (e.animationName === 'goal-written') setFresh(undefined)
+          }}
           onTouchStart={(e) => {
             if (
               !(e.target as Element).closest('.goal-grip,input,.goal-options')
@@ -269,21 +336,13 @@ export function PersonalBook({
           />
           <div className="chapter">
             <h2>For the day</h2>
+            {goals.length > 0 && (
+              <Tally key={day} done={done} total={goals.length} />
+            )}
             <small aria-live="polite">
               {goals.length ? done + ' of ' + goals.length : 'Nothing yet'}
             </small>
           </div>
-          {goals.length > 0 && (
-            <div
-              className="measure"
-              role="progressbar"
-              aria-label="Goals complete"
-              aria-valuenow={done}
-              aria-valuemax={goals.length}
-            >
-              <span style={{ width: (100 * done) / goals.length + '%' }} />
-            </div>
-          )}
           {error && (
             <p role="alert">Couldn’t save. Check the storage on this device.</p>
           )}
@@ -314,6 +373,7 @@ export function PersonalBook({
                 <GoalLine
                   key={day + goal.id}
                   goal={goal}
+                  fresh={goal.id === fresh}
                   sortable={goals.length > 1}
                   day={day}
                   update={(changes) =>
@@ -368,6 +428,7 @@ export function PersonalBook({
               }
               if (save({ ...book, goals: [...book.goals, goal] })) {
                 changeDraft({ text: '', repeat: 'once' })
+                setFresh(goal.id)
                 if (toYmd(firstDay) !== day) select(firstDay)
                 else input.current?.focus()
                 haptic()
@@ -375,6 +436,14 @@ export function PersonalBook({
             }}
           >
             <div>
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path d="M3.6 5.1 19.5 4.4 20 20.1 4.1 20.6Z" />
+              </svg>
               <input
                 ref={input}
                 data-add-here=""
@@ -409,15 +478,11 @@ export function PersonalBook({
                     {repeats[repeat]}
                     <svg
                       aria-hidden="true"
-                      viewBox="0 0 80 6"
+                      viewBox="0 0 80 36"
                       preserveAspectRatio="none"
                     >
                       <path
-                        d="M2 4Q38 0 78 3"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
+                        d="M19 5.6Q42 .9 62 5Q79.4 9.2 77.8 19.4Q75.6 32 43 33.8Q7 34.9 2.8 20.6Q.6 7.6 27 3.8Q37 2.3 48 2.9"
                         pathLength="1"
                       />
                     </svg>

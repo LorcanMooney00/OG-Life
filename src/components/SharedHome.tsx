@@ -134,11 +134,17 @@ export function ActivityFeed({ today }: { today: Date }) {
   if (!activity.length) return null
   return (
     <section className="panel home-card activity">
-      <h2>Recent activity</h2>
+      <h2>
+        <span className="underlined">Recent activity</span>
+      </h2>
       {activity.slice(0, all ? 30 : 3).map((row) => {
         const person = [me, ...partners].find((p) => p.id === row.actor)
         return (
-          <div key={row.id} className="activity-row">
+          <div
+            key={row.id}
+            className="activity-row"
+            data-mine={person?.id === me.id || undefined}
+          >
             {person && <Portrait person={person} />}
             <span>
               <b>{person?.id === me.id ? 'You' : person?.name || 'Partner'}</b>{' '}

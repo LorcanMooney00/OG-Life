@@ -1,1 +1,532 @@
-/* Settings: the inside cover. Strokes and inks come from pen.css. */
+/* Settings: the inside cover. A printed plate says whose notebook this is, and
+   the rest is a printed form that has been filled in and marked with a pen.
+   Strokes and inks come from pen.css. The books, cloth, handwriting and paper
+   samples are in NotebookStudio.css, because first-time setup shows them too. */
+.app-frame .settings-book {
+  --mount: #fffdf6;
+  --frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='84' viewBox='0 0 84 84'%3E%3Cg fill='none' stroke='%234a3b2c'%3E%3Cpath stroke-width='2' d='M21 4H63A17 17 0 0 0 80 21V63A17 17 0 0 0 63 80H21A17 17 0 0 0 4 63V21A17 17 0 0 0 21 4Z'/%3E%3Cpath stroke-width='.9' d='M25.5 9H58.5A22 22 0 0 0 75 25.5V58.5A22 22 0 0 0 58.5 75H25.5A22 22 0 0 0 9 58.5V25.5A22 22 0 0 0 25.5 9Z'/%3E%3C/g%3E%3Cpath fill='%234a3b2c' d='M9.5 5.3Q10.4 8.6 13.7 9.5Q10.4 10.4 9.5 13.7Q8.6 10.4 5.3 9.5Q8.6 8.6 9.5 5.3ZM74.5 5.3Q75.4 8.6 78.7 9.5Q75.4 10.4 74.5 13.7Q73.6 10.4 70.3 9.5Q73.6 8.6 74.5 5.3ZM74.5 70.3Q75.4 73.6 78.7 74.5Q75.4 75.4 74.5 78.7Q73.6 75.4 70.3 74.5Q73.6 73.6 74.5 70.3ZM9.5 70.3Q10.4 73.6 13.7 74.5Q10.4 75.4 9.5 78.7Q8.6 75.4 5.3 74.5Q8.6 73.6 9.5 70.3Z'/%3E%3C/svg%3E");
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='14' viewBox='0 0 12 14'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' d='M6.1 1.6Q5.6 6 6.2 11.7M2.3 8.2Q4.6 9.8 6.2 12Q7.6 9.6 9.9 7.9'/%3E%3C/svg%3E");
+  --plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' d='M9.2 2.4Q8.7 9 9.1 15.6M2.4 9.2Q9 8.7 15.7 9.1'/%3E%3C/svg%3E");
+  --dab: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='38' viewBox='0 0 38 38'%3E%3Cpath fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round' d='M3.1 6.4Q18.6 5.9 32.4 8Q19.2 8 5.1 10.6Q19.1 10.6 32.5 13.2Q19 12.9 5.2 15.2Q20.2 15.1 33.5 17.6Q20.3 17.3 5.4 19.5Q18.8 19.6 32.6 22.3Q18.5 21.8 5.1 24Q20 24 33.5 26.7Q19.3 26.7 5.7 29.3Q18.1 29 31.9 31.3'/%3E%3C/svg%3E");
+}
+:root[data-appearance='dark'] .app-frame .settings-book {
+  --mount: #cfc4ae;
+  --frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='84' viewBox='0 0 84 84'%3E%3Cg fill='none' stroke='%23cdbfa8'%3E%3Cpath stroke-width='2' d='M21 4H63A17 17 0 0 0 80 21V63A17 17 0 0 0 63 80H21A17 17 0 0 0 4 63V21A17 17 0 0 0 21 4Z'/%3E%3Cpath stroke-width='.9' d='M25.5 9H58.5A22 22 0 0 0 75 25.5V58.5A22 22 0 0 0 58.5 75H25.5A22 22 0 0 0 9 58.5V25.5A22 22 0 0 0 25.5 9Z'/%3E%3C/g%3E%3Cpath fill='%23cdbfa8' d='M9.5 5.3Q10.4 8.6 13.7 9.5Q10.4 10.4 9.5 13.7Q8.6 10.4 5.3 9.5Q8.6 8.6 9.5 5.3ZM74.5 5.3Q75.4 8.6 78.7 9.5Q75.4 10.4 74.5 13.7Q73.6 10.4 70.3 9.5Q73.6 8.6 74.5 5.3ZM74.5 70.3Q75.4 73.6 78.7 74.5Q75.4 75.4 74.5 78.7Q73.6 75.4 70.3 74.5Q73.6 73.6 74.5 70.3ZM9.5 70.3Q10.4 73.6 13.7 74.5Q10.4 75.4 9.5 78.7Q8.6 75.4 5.3 74.5Q8.6 73.6 9.5 70.3Z'/%3E%3C/svg%3E");
+}
+
+/* Contents: each name runs along a dotted line, as it would in a printed book. */
+.app-frame .settings-book .settings-jump {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 26px;
+  margin: -8px 0 22px;
+}
+.app-frame .settings-book .settings-jump a {
+  gap: 7px;
+  color: var(--pine);
+  font: 400 18px/24px var(--writing);
+  white-space: nowrap;
+}
+.app-frame .settings-book .settings-jump a::after,
+.app-frame .settings-book .partner-row b::after,
+.app-frame .settings-book .toggle-row::after {
+  content: '';
+  flex: 1;
+  align-self: center;
+  height: 4px;
+  min-width: 0;
+  background: var(--muted);
+  -webkit-mask: var(--leader) 100% 0 / 70px 4px repeat-x;
+  mask: var(--leader) 100% 0 / 70px 4px repeat-x;
+}
+.app-frame .settings-book .settings-jump a::after {
+  height: 14px;
+  padding-right: 17px;
+  translate: 0 3px;
+  -webkit-mask:
+    var(--leader) 100% 9px / 70px 4px repeat-x content-box,
+    var(--arrow) 100% 0 / 12px 14px no-repeat border-box;
+  mask:
+    var(--leader) 100% 9px / 70px 4px repeat-x content-box,
+    var(--arrow) 100% 0 / 12px 14px no-repeat border-box;
+}
+
+/* Sections: a written title, underlined once. */
+.app-frame .settings-book .settings-card {
+  border-top: 0;
+  padding: 10px 0 26px;
+}
+.app-frame .settings-book .settings-card > h2 {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 18px;
+}
+.app-frame .settings-book .settings-card > h2::after {
+  content: '';
+  position: absolute;
+  inset: auto -10px -5px -2px;
+  height: 6px;
+  background: var(--pen-ink);
+  -webkit-mask: var(--pen-under) 0 0 / 100% 100%;
+  mask: var(--pen-under) 0 0 / 100% 100%;
+}
+
+/* What the form asks is printed; what you answer is written on the line. */
+.app-frame
+  .settings-book
+  :is(.form-stack label, .settings-card > .toggle-row, h3) {
+  font: 600 var(--text-small)/22px var(--type);
+  color: var(--ink);
+}
+.app-frame
+  .settings-book
+  .form-stack
+  label
+  > input:not([type='checkbox'], .sr-only) {
+  min-height: 46px;
+  margin-top: 0;
+  padding: 10px 2px 4px;
+  border-color: transparent;
+  background: var(--pencil) 0 100% / 100% 4px no-repeat;
+  color: var(--pen-ink);
+  font: 400 var(--text-entry)/28px var(--writing);
+}
+.app-frame
+  .settings-book
+  .form-stack
+  label
+  > input:not([type='checkbox']):focus-visible {
+  border-color: var(--pine);
+}
+.app-frame .settings-book .form-stack {
+  gap: 24px;
+}
+
+/* A tick box at the end of its dotted line. */
+.app-frame .settings-book .toggle-row {
+  gap: 10px;
+  min-height: 44px;
+}
+.app-frame .settings-book .toggle-row::after {
+  order: 1;
+}
+.app-frame .settings-book .toggle-row input {
+  order: 2;
+  border-color: transparent;
+}
+.app-frame .settings-book .toggle-row input::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  background: var(--pen-ink);
+  -webkit-mask: var(--pen-box) 0 0 / 100% 100%;
+  mask: var(--pen-box) 0 0 / 100% 100%;
+}
+.app-frame .settings-book .form-stack .toggle-row + .toggle-row {
+  margin-top: -20px;
+}
+
+/* When the second button drops to its own line it starts at the margin. */
+.app-frame .settings-book .settings-card > .secondary:has(+ .text-action) {
+  margin-right: 20px;
+}
+.app-frame .settings-book .settings-card > .secondary + .text-action {
+  margin-left: 0;
+}
+
+/* A button that has nothing to do yet is only pencilled in. */
+.app-frame .settings-book :is(.primary, .secondary):disabled {
+  opacity: 1;
+  color: var(--muted);
+}
+.app-frame .settings-book :is(.primary, .secondary):disabled::before {
+  background: var(--track);
+  -webkit-mask-image: var(--pen-box);
+  mask-image: var(--pen-box);
+}
+
+/* The bookplate. */
+.app-frame .settings-book .bookplate {
+  max-width: 420px;
+  margin-inline: auto;
+  padding: 4px 4px 2px;
+  border: 26px solid transparent;
+  border-image: var(--frame) 26 / 26px stretch;
+  background: var(--grain), var(--slip);
+  box-shadow:
+    0 0 0 0.5px var(--track),
+    0 2px 5px #3a28162e;
+  text-align: center;
+}
+.app-frame .settings-book .bookplate .profile-photo {
+  justify-content: center;
+  gap: 4px 22px;
+  margin: 0;
+}
+.app-frame .settings-book .bookplate :is(p, .notice) {
+  margin: 0;
+}
+.app-frame .settings-book .bookplate > p {
+  color: var(--muted);
+}
+.app-frame .settings-book .bookplate > .belongs-to {
+  margin-top: 2px;
+  color: var(--ink);
+  font: 500 17px/26px var(--serif);
+}
+.app-frame .settings-book .bookplate .form-stack {
+  gap: 18px;
+  margin: 0 0 12px;
+}
+.app-frame .settings-book .bookplate label:not(.text-action) {
+  display: flex;
+  flex-direction: column-reverse;
+  container-type: inline-size;
+  color: var(--muted);
+  font-weight: 500;
+}
+/* A longer name is written smaller, so it still fits on the line. */
+.app-frame .settings-book .bookplate label > input:not(.sr-only) {
+  min-height: 52px;
+  margin-bottom: 5px;
+  padding-block: 14px 0;
+  background: linear-gradient(var(--muted) 0 0) 0 100% / 100% 1px no-repeat;
+  font-size: clamp(16px, calc(175cqi / max(var(--letters), 1)), 32px);
+  line-height: 38px;
+  text-align: center;
+}
+
+/* The portrait is held to the plate by paper corners. */
+.app-frame .settings-book .portrait {
+  position: relative;
+  border-radius: 1px;
+  background: var(--leaf);
+  color: var(--pen-ink);
+  box-shadow:
+    0 0 0 0.5px var(--track),
+    0 1px 3px #3a281633;
+  font: 400 24px/1 var(--writing);
+}
+.app-frame .settings-book .bookplate .portrait {
+  width: 86px;
+  height: 104px;
+  padding: 6px;
+  margin-inline: calc(50% - 43px);
+  font-size: 50px;
+}
+.app-frame .settings-book .bookplate .portrait::after {
+  --corner: #5d4936 11px, transparent 11.6px;
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(135deg, var(--corner)) 0 0,
+    linear-gradient(225deg, var(--corner)) 100% 0,
+    linear-gradient(315deg, var(--corner)) 100% 100%,
+    linear-gradient(45deg, var(--corner)) 0 100%;
+  background-size: 18px 18px;
+  background-repeat: no-repeat;
+}
+
+/* People */
+.app-frame .settings-book .partner-tools {
+  margin-top: 0;
+}
+.app-frame .settings-book .partner-row {
+  border-top: 0;
+}
+.app-frame .settings-book .partner-row + .partner-row {
+  background: var(--pencil) 0 0 / 100% 4px no-repeat;
+}
+.app-frame .settings-book .partner-row b {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+  color: var(--pen-ink);
+  font: 400 var(--text-entry)/28px var(--writing);
+}
+.app-frame .settings-book .partner-row .portrait {
+  width: 40px;
+  height: 46px;
+}
+.app-frame .settings-book .invitation {
+  margin: 6px 0 0;
+  padding: 18px 0 10px;
+  border: 0;
+}
+.app-frame .settings-book .invitation:not(:first-child) {
+  background: var(--pencil) 0 0 / 100% 4px no-repeat;
+}
+.app-frame .settings-book .invitation .secondary {
+  min-height: 44px;
+}
+
+/* Ink samples: the accent is the colour of the pen, so try it on the page. */
+.app-frame .settings-book .customize {
+  margin-top: 0;
+}
+.app-frame .settings-book .customize .swatches {
+  gap: 16px;
+}
+.app-frame .settings-book .customize .swatches button {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 0;
+  background: none;
+}
+.app-frame .settings-book .customize [data-swatch='forest'] {
+  --ink-sample: #173f39;
+}
+.app-frame .settings-book .customize [data-swatch='ocean'] {
+  --ink-sample: #254e8f;
+}
+.app-frame .settings-book .customize [data-swatch='iris'] {
+  --ink-sample: #584f98;
+}
+.app-frame .settings-book .customize [data-swatch='plum'] {
+  --ink-sample: #66377e;
+}
+.app-frame .settings-book .customize [data-swatch='clay'] {
+  --ink-sample: #9c452c;
+}
+:root[data-appearance='dark']
+  .app-frame
+  .settings-book
+  .customize
+  [data-swatch='forest'] {
+  --ink-sample: #b6ddd0;
+}
+:root[data-appearance='dark']
+  .app-frame
+  .settings-book
+  .customize
+  [data-swatch='ocean'] {
+  --ink-sample: #b3dcff;
+}
+:root[data-appearance='dark']
+  .app-frame
+  .settings-book
+  .customize
+  [data-swatch='iris'] {
+  --ink-sample: #c4bafb;
+}
+:root[data-appearance='dark']
+  .app-frame
+  .settings-book
+  .customize
+  [data-swatch='plum'] {
+  --ink-sample: #dfbaff;
+}
+:root[data-appearance='dark']
+  .app-frame
+  .settings-book
+  .customize
+  [data-swatch='clay'] {
+  --ink-sample: #ffb59d;
+}
+.app-frame .settings-book .customize .swatches button::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  background: var(--ink-sample);
+  -webkit-mask: var(--dab) 0 0 / 100% 100%;
+  mask: var(--dab) 0 0 / 100% 100%;
+}
+.app-frame .settings-book .customize .swatches svg {
+  display: none;
+}
+.app-frame
+  .settings-book
+  .customize
+  :is(.swatches, .wallpapers)
+  button:not(:focus-visible) {
+  outline: none;
+}
+
+/* A pen ring goes round whatever is chosen, as in NotebookStudio.css. */
+.app-frame .settings-book .customize .swatches button::before,
+.app-frame .settings-book .wallpapers :is(button, .photo-choice)::before,
+.app-frame .settings-book .appearance-picker button > span:last-child::before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  pointer-events: none;
+  background: var(--pine);
+  clip-path: inset(0 100% 0 0);
+  -webkit-mask: var(--pen-ring) 0 0 / 100% 100%;
+  mask: var(--pen-ring) 0 0 / 100% 100%;
+}
+.app-frame .settings-book .wallpapers :is(button, .photo-choice)::before {
+  inset: 62px -2px -3px;
+}
+.app-frame .settings-book .wallpapers .photo-choice::before {
+  inset: 60px -6px -5px;
+}
+.app-frame .settings-book .appearance-picker button > span:last-child::before {
+  inset: -1px 0 -2px;
+}
+.app-frame
+  .settings-book
+  :is(
+    .customize [aria-pressed='true'],
+    .photo-choice[style],
+    .appearance-picker [aria-pressed='true'] > span:last-child
+  )::before {
+  clip-path: inset(0);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-frame
+    .settings-book
+    :is(
+      .customize [aria-pressed='true'],
+      .photo-choice[style],
+      .appearance-picker [aria-pressed='true'] > span:last-child
+    )::before {
+    transition: clip-path 420ms ease-out;
+  }
+}
+
+/* Artwork: small prints with the name written underneath. */
+.app-frame .settings-book .wallpapers {
+  align-items: start;
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+.app-frame .settings-book .wallpapers :is(button, .photo-choice) {
+  position: relative;
+  align-content: start;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  padding: 66px 0 3px;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-size: 0 0;
+  color: var(--ink);
+  font: 400 var(--text-small)/20px var(--print);
+}
+.app-frame .settings-book .wallpapers :is(button, .photo-choice)::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 58px;
+  border: 3px solid var(--mount);
+  border-radius: 1px;
+  background-color: var(--slip);
+  background-image: inherit;
+  background-position: center;
+  background-size: cover;
+  box-shadow:
+    0 0 0 0.5px var(--track),
+    0 2px 4px #3a281633;
+}
+/* Nothing chosen yet: an empty mount waiting for a photo. */
+.app-frame .settings-book .wallpapers .photo-choice:not([style])::after {
+  border: 0;
+  background: var(--muted);
+  box-shadow: none;
+  -webkit-mask:
+    var(--pen-box) 0 0 / 100% 100%,
+    var(--plus) center / 18px 18px no-repeat;
+  mask:
+    var(--pen-box) 0 0 / 100% 100%,
+    var(--plus) center / 18px 18px no-repeat;
+}
+
+/* Light and dark are two small pages; System is one of each. */
+.app-frame .settings-book .appearance-picker button {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--ink);
+  font: 400 var(--text-small)/24px var(--print);
+}
+.app-frame .settings-book .appearance-picker button > span:last-child {
+  position: relative;
+  width: fit-content;
+  min-height: 28px;
+  margin: 6px auto 0;
+  padding: 2px 14px;
+}
+.app-frame .settings-book .appearance-picker button svg {
+  display: none;
+}
+.app-frame .settings-book .theme-sample {
+  height: 78px;
+  border-radius: 1px;
+  box-shadow:
+    0 0 0 0.5px var(--track),
+    0 2px 4px #3a281633;
+}
+.app-frame .settings-book .theme-sample i {
+  --pen: #22304f;
+  display: grid;
+  place-items: center;
+  background: var(--grain), var(--page);
+}
+.app-frame .settings-book .theme-sample i::before {
+  content: 'Aa';
+  color: var(--pen);
+  font: 400 28px/36px var(--writing);
+}
+.app-frame .settings-book [data-option='dark'] .theme-sample i,
+.app-frame .settings-book [data-option='system'] .theme-sample i:last-child {
+  --pen: #dbe3f3;
+}
+
+/* Messages are written, not boxed: accent for done, red pen for trouble. */
+.app-frame .settings-book .notice {
+  padding: 0;
+  border: 0;
+  color: var(--pine);
+}
+.app-frame .settings-book .notice.error {
+  color: var(--warm);
+}
+
+/* On lined paper each title is written on a line of its own. */
+:root[data-paper='lined'] .app-frame .settings-book .settings-card > h2 {
+  width: auto;
+  border-image: linear-gradient(
+      transparent calc(100% - 1px),
+      var(--rule-ink) calc(100% - 1px)
+    )
+    fill 0 / 0 / 0 var(--bleed);
+}
+:root[data-paper='lined'] .app-frame .settings-book .settings-card > h2::after {
+  content: none;
+}
+@media (min-width: 681px) {
+  .app-frame .settings-book .settings-jump {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-bottom: 26px;
+  }
+  :root[data-paper='lined'] .app-frame .settings-book {
+    --bleed: 0px;
+  }
+}
+@media (max-width: 370px) {
+  .app-frame .settings-book .settings-jump {
+    column-gap: 16px;
+  }
+  .app-frame .settings-book .settings-jump a {
+    font-size: 17px;
+  }
+  .app-frame .settings-book .studio .swatches {
+    column-gap: 12px;
+  }
+}
+@media (max-width: 350px) {
+  .app-frame .settings-book .settings-jump {
+    grid-template-columns: minmax(0, 0.88fr) minmax(0, 1fr);
+    column-gap: 14px;
+  }
+  .app-frame .settings-book .settings-jump a {
+    font-size: 16px;
+  }
+}

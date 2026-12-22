@@ -12,7 +12,7 @@ import { TurningPage } from './TurningPage'
 import { Icon, Sheet, SheetClose, WeekStrip } from './Design'
 import { EventSheet } from './EventSheet'
 import { useSpace, ownerTone } from '../lib/space'
-import { CalendarSchedule, EventRow } from './CalendarSchedule'
+import { CalendarSchedule, EventRow, PenRing } from './CalendarSchedule'
 import './CalendarView.css'
 
 type Props = {
@@ -32,6 +32,24 @@ const shortDate = new Intl.DateTimeFormat(undefined, {
   day: 'numeric',
 })
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
+
+/** Ruled over the days in pencil, so every line can run on past its corner. */
+function Ruling({ weeks }: { weeks: number }) {
+  return (
+    <>
+      {Array.from({ length: weeks + 1 }, (_, i) => (
+        <i className="cal-ruled" style={{ gridRow: i + 2 }} key={'row' + i} />
+      ))}
+      {Array.from({ length: 8 }, (_, i) => (
+        <i
+          className="cal-ruled down"
+          style={{ gridColumn: i + 1, gridRow: 2 }}
+          key={'column' + i}
+        />
+      ))}
+    </>
+  )
+}
 
 function MonthPicker({
   selected,
@@ -294,6 +312,7 @@ export function CalendarView({
                           space.prefs.markedDay === key || undefined
                         }
                         data-outside={date.getMonth() !== month || undefined}
+                        data-past={key < today || undefined}
                         onClick={() => selectDay(date)}
                         onKeyDown={(e) => navigateGrid(e, date)}
                         aria-label={
@@ -312,6 +331,7 @@ export function CalendarView({
                           undefined
                         }
                       >
+                        {active && <PenRing />}
                         <span className="cal-num">{date.getDate()}</span>
                         <span className="cal-marks" aria-hidden="true">
                           {rows.slice(0, 3).map(({ event }) => (
@@ -332,6 +352,7 @@ export function CalendarView({
                       </button>
                     )
                   })}
+                  <Ruling weeks={grid.days.length / 7} />
                 </div>
                 {space.partners.length > 0 && (
                   <div className="cal-key">

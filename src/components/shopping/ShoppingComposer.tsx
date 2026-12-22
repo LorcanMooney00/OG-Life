@@ -2,6 +2,8 @@ import { useMemo, useRef, useState } from 'react'
 import { Icon, Sheet, SheetClose } from '../Design'
 import type { ShoppingItem } from '../../types'
 import { haptic } from '../../lib/haptics'
+import { IconPencil } from './ShoppingIcons'
+import { Quantity } from './Written'
 import {
   addItems,
   buyAgain,
@@ -60,7 +62,7 @@ export function ShoppingComposer({
           save(addItems(items, [{ name: value, quantity }]), true)
         }}
       >
-        <Icon name="plus" size={18} />
+        <IconPencil />
         <input
           ref={nameInput}
           data-add-here={showRecents ? '' : undefined}
@@ -129,9 +131,7 @@ export function ShoppingComposer({
               >
                 <Icon name="plus" size={16} />
                 <span>{item.name}</span>
-                {item.quantity && item.quantity !== '1' && (
-                  <small>{item.quantity}</small>
-                )}
+                <Quantity value={item.quantity} />
               </button>
             ))}
           </div>
@@ -167,8 +167,7 @@ export function ShoppingComposer({
               <ul className="batch-preview">
                 {parsed.entries.map((row) => (
                   <li key={row.name}>
-                    <span>{row.name}</span>
-                    <b>× {row.quantity || '1'}</b>
+                    <span>{row.name}</span> <b>× {row.quantity || '1'}</b>
                   </li>
                 ))}
               </ul>

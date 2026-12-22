@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
   display,
@@ -182,7 +182,7 @@ export default function SettingsPage() {
     <div className="app-frame">
       <AppHeader screen="settings" />
       <main className="app-scroll">
-        <div className="workspace">
+        <div className="workspace settings-book">
           <div className="page-title">
             <h1>Settings</h1>
           </div>
@@ -196,43 +196,47 @@ export default function SettingsPage() {
           <div className="settings-grid">
             <section className="panel settings-card">
               <h2 id="profile">Your profile</h2>
-              <ProfilePhoto />
-              <p>{user?.email}</p>
-              <form className="form-stack" onSubmit={handleSaveUsername}>
-                <label>
-                  Display name
-                  <input
-                    autoComplete="nickname"
-                    maxLength={40}
-                    placeholder="Your name"
-                    value={username}
-                    onChange={(e) => {
-                      setUsername(e.target.value)
-                      setMessage(null)
-                    }}
-                  />
-                </label>
-                <button
-                  className="primary"
-                  disabled={
-                    savingUsername ||
-                    !username.trim() ||
-                    username.trim() === currentUsername
-                  }
-                >
-                  {savingUsername ? 'Saving…' : 'Save name'}
-                </button>
-                {message && (
-                  <p className="notice" role="status">
-                    {message}
-                  </p>
-                )}
-                {error && (
-                  <p className="notice error" role="alert">
-                    {error}
-                  </p>
-                )}
-              </form>
+              <div className="bookplate">
+                <ProfilePhoto />
+                <p className="belongs-to">This notebook belongs to</p>
+                <form className="form-stack" onSubmit={handleSaveUsername}>
+                  <label>
+                    Display name
+                    <input
+                      autoComplete="nickname"
+                      maxLength={40}
+                      placeholder="Your name"
+                      style={{ '--letters': username.length } as CSSProperties}
+                      value={username}
+                      onChange={(e) => {
+                        setUsername(e.target.value)
+                        setMessage(null)
+                      }}
+                    />
+                  </label>
+                  <button
+                    className="primary"
+                    disabled={
+                      savingUsername ||
+                      !username.trim() ||
+                      username.trim() === currentUsername
+                    }
+                  >
+                    {savingUsername ? 'Saving…' : 'Save name'}
+                  </button>
+                  {message && (
+                    <p className="notice" role="status">
+                      {message}
+                    </p>
+                  )}
+                  {error && (
+                    <p className="notice error" role="alert">
+                      {error}
+                    </p>
+                  )}
+                </form>
+                <p>{user?.email}</p>
+              </div>
             </section>
             <section className="panel settings-card">
               <h2 id="partner">Your partner</h2>

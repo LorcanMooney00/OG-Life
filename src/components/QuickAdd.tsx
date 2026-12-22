@@ -82,7 +82,7 @@ export function EntryEditor({
         <SheetClose>Cancel</SheetClose>
       </div>
       <form
-        className="form-stack"
+        className="form-stack entry-form"
         onSubmit={(e) => {
           e.preventDefault()
           void run()
@@ -242,8 +242,7 @@ export function QuickAdd({
               <span className="icon-tile">
                 <Icon name={icon} size={22} />
               </span>
-              {label}
-              <Icon name="next" size={16} />
+              <span className="add-name">{label}</span>
             </button>
           ),
         )}
@@ -267,6 +266,7 @@ export function EntryBoard({
   const [query, setQuery] = useState('')
   const [error, setError] = useState(false)
   const [saving, setSaving] = useState('')
+  const [crossed, setCrossed] = useState('')
   const reminders = entries
     .filter((e) => e.due_at && !e.done)
     .sort((a, b) => Date.parse(a.due_at!) - Date.parse(b.due_at!))
@@ -300,6 +300,7 @@ export function EntryBoard({
       ]
   const toggle = async (entry: Entry) => {
     setSaving(entry.id)
+    setCrossed(entry.done ? '' : entry.id)
     setError(false)
     try {
       await saveEntry({ id: entry.id, done: !entry.done })
@@ -390,6 +391,8 @@ export function EntryBoard({
       )}
       {visible.map((entry) => {
         const due = entry.due_at ? new Date(entry.due_at) : null
+        const late = !!due && due < now && !entry.done
+        const ago = relativeTime(entry.created_at, now)
         const author =
           entry.created_by === me.id
             ? 'You'
@@ -399,6 +402,7 @@ export function EntryBoard({
           <div
             key={entry.id}
             className="entry-row"
+            data-kind={due ? 'reminder' : 'note'}
             data-done={entry.done || undefined}
           >
             {due ? (
@@ -411,26 +415,51 @@ export function EntryBoard({
                 <span>{entry.done && <Icon name="check" size={14} />}</span>
               </button>
             ) : (
-              <Icon name="note" size={18} />
+              !full && <Icon name="note" size={18} />
             )}
             <button onClick={() => setEditing(entry)}>
-              <b>{entry.body}</b>
-              <small
-                data-overdue={(due && due < now && !entry.done) || undefined}
-              >
-                {due
-                  ? entry.done
-                    ? 'Done'
-                    : (due < now ? 'Overdue · ' : '') +
-                      (toYmd(due) === toYmd(now)
-                        ? 'Today'
-                        : formatShortDayLabel(due)) +
-                      ' · ' +
-                      formatClockTime(due.toTimeString().slice(0, 5))
-                  : (entry === pinnedNote ? 'Pinned · ' : '') +
-                    author +
-                    ' · ' +
-                    relativeTime(entry.created_at, now)}
+              <b>
+                {entry.done ? (
+                  <span
+                    className="struck"
+                    data-fresh={crossed === entry.id || undefined}
+                  >
+                    {entry.body}
+                  </span>
+                ) : (
+                  entry.body
+                )}
+              </b>
+              <small data-overdue={late || undefined}>
+                {due ? (
+                  entry.done ? (
+                    'Done'
+                  ) : (
+                    <>
+                      {late && 'Overdue'}
+                      {late && <span className="entry-dot"> · </span>}
+                      <span className="entry-due">
+                        {toYmd(due) === toYmd(now)
+                          ? 'Today'
+                          : formatShortDayLabel(due)}
+                        <span className="entry-dot"> · </span>
+                        <span>
+                          {formatClockTime(due.toTimeString().slice(0, 5))}
+                        </span>
+                      </span>
+                    </>
+                  )
+                ) : (
+                  <>
+                    {entry === pinnedNote && (
+                      <span className="entry-pin">
+                        Pinned<span className="entry-dot"> · </span>
+                      </span>
+                    )}
+                    <span className="entry-by">{author}</span>
+                    {full ? ', ' + ago.replace('Just', 'just') : ' · ' + ago}
+                  </>
+                )}
               </small>
             </button>
           </div>

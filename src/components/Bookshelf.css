@@ -34,8 +34,9 @@
   letter-spacing: -0.2px;
 }
 .running-head > a {
-  padding-block: 8px;
-  margin-block: -8px;
+  /* Room for the last letter of a slanting hand. */
+  padding: 8px 5px 8px 0;
+  margin: -8px -5px -8px 0;
 }
 .running-head a {
   min-width: 0;
@@ -358,7 +359,7 @@
     flex: 1;
     min-width: 0;
     justify-content: center;
-    gap: 12px;
+    gap: 8px;
     font: 500 var(--text-small)/20px var(--print);
     letter-spacing: 0;
   }

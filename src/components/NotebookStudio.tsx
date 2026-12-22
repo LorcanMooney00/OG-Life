@@ -65,7 +65,7 @@ export function NotebookStudio() {
               type="button"
               aria-label={name}
               aria-pressed={cover.cloth === cloth}
-              style={{ background: cloth }}
+              style={{ '--sample': cloth } as CSSProperties}
               onClick={() => dress({ cloth })}
             >
               {cover.cloth === cloth && <Icon name="check" />}

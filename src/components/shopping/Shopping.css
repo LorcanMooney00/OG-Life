@@ -2,7 +2,6 @@
 .trip-progress,
 .shop-tools,
 .duplicate-note,
-.batch-preview li,
 .trip-item,
 .recent-items button,
 .shop-entry-heading {
@@ -12,7 +11,6 @@
 }
 .shop-title,
 .duplicate-note,
-.batch-preview li,
 .shop-entry-heading {
   justify-content: space-between;
 }
@@ -91,19 +89,6 @@
   font-weight: 550;
   font-size: var(--text-caption);
 }
-.shop-item b {
-  flex: 1;
-}
-.shop-item > svg {
-  color: var(--muted);
-}
-.shop-rows li .check-item {
-  margin-left: -9px;
-}
-.shop-rows li .shop-item {
-  min-height: 56px;
-  padding-right: 4px;
-}
 .clear-bought {
   display: block;
   margin: 10px auto 0;
@@ -114,22 +99,12 @@
   color: var(--muted);
   margin: 10px 0;
 }
-.duplicate-note button {
-  min-height: 36px;
-}
 .batch-preview {
   max-height: 24dvh;
   overflow-y: auto;
-  border-block: 1px solid var(--line);
 }
 .batch-preview li {
-  padding: 8px 0;
-  font-size: var(--text-small);
   overflow-wrap: anywhere;
-}
-.batch-preview b {
-  color: var(--pine);
-  white-space: nowrap;
 }
 .recent-items {
   display: flex;
@@ -138,46 +113,12 @@
 }
 .recent-items button {
   max-width: 100%;
-  padding: 8px 12px;
-  color: var(--pine);
-  background: color-mix(in srgb, var(--pine) 8%, var(--surface));
-  border-radius: 22px;
-  gap: 6px;
-  min-height: 38px;
-  font-size: var(--text-small);
-  font-weight: 550;
   text-align: left;
-}
-.recent-items small {
-  font-size: var(--text-caption);
-  font-weight: 500;
-  color: var(--muted);
 }
 .shopping-entry .recent-items {
   display: grid;
   gap: 0;
   grid-template-columns: minmax(0, 1fr);
-}
-.shopping-entry .recent-items button {
-  background: none;
-  border-radius: 0;
-  padding: 12px 0;
-  gap: 12px;
-  min-height: 51px;
-  font-size: var(--text-small);
-  color: var(--ink);
-}
-.shopping-entry .recent-items button + button {
-  border-top: 1px solid var(--line);
-}
-.shopping-entry .recent-items svg {
-  width: 18px;
-  height: 18px;
-  color: var(--pine);
-}
-.shopping-entry .recent-items small {
-  margin-left: auto;
-  max-width: 42%;
 }
 .trip {
   padding-bottom: 56px;
@@ -205,58 +146,16 @@
   font: 600 var(--text-small)/20px var(--print);
 }
 .trip-progress {
-  color: var(--muted);
-  font-size: var(--text-caption);
   font-weight: 550;
 }
 .trip-progress progress {
   appearance: none;
-  height: 7px;
-  border-radius: 8px;
-  overflow: hidden;
-  background: var(--line);
   flex: 1;
   min-width: 0;
-  accent-color: var(--pine);
-}
-.trip-progress progress::-webkit-progress-bar {
-  background: var(--line);
-}
-.trip-progress progress::-webkit-progress-value {
-  background: var(--pine);
-  border-radius: 8px;
-}
-.trip-progress progress::-moz-progress-bar {
-  background: var(--pine);
-}
-.trip-list li + li {
-  border-top: 1px solid var(--line);
 }
 .trip-item {
   width: 100%;
-  min-height: 72px;
   text-align: left;
-  padding-block: 10px;
-}
-.trip-item .check-item {
-  margin-left: -7px;
-}
-/* Bigger boxes in the shop, where you tick one-handed. */
-.app-frame .trip-item .check-item span {
-  width: 24px;
-  height: 24px;
-}
-.trip-item b {
-  font-weight: 550;
-  font-size: var(--text-entry);
-}
-.trip-item .quantity {
-  font-size: var(--text-small);
-  font-weight: 550;
-}
-.trip-item[aria-pressed='true'] b {
-  color: var(--muted);
-  text-decoration: line-through;
 }
 .trip-done {
   display: grid;
@@ -311,35 +210,14 @@
     box-shadow: none;
     padding: 0;
   }
-  .shopping-entry .input-wrap {
-    border-radius: 16px;
-    padding-inline: 14px;
-    gap: 8px;
-  }
-  .shopping-entry .input-wrap > svg {
-    display: block;
-  }
-  .repurchase .section-label {
-    margin: 15px 0 7px;
-  }
   .shopping-entry .recent-items {
     display: flex;
     flex-wrap: nowrap;
-    gap: 8px;
     overflow-x: auto;
     scrollbar-width: none;
-    padding-bottom: 1px;
   }
-  .shopping-entry .recent-items button,
-  .shopping-entry .recent-items button + button {
-    border: 1px solid var(--line);
-    background: var(--surface);
-    padding: 6px 13px 6px 9px;
-    border-radius: 22px;
-    gap: 6px;
+  .shopping-entry .recent-items button {
     flex-shrink: 0;
-    min-height: 40px;
-    font-size: var(--text-small);
     max-width: 84%;
   }
   .shopping-entry .recent-items button span,
@@ -347,12 +225,6 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-  }
-  .shopping-entry .recent-items svg {
-    padding: 0;
-    background: none;
-    width: 17px;
-    height: 17px;
   }
   .shopping-entry .recent-items button:focus-visible {
     outline-offset: -3px;
@@ -370,12 +242,6 @@
   }
   .groceries .shopping-items {
     padding: 14px 16px 8px;
-  }
-  .shop-rows li .shop-item {
-    padding-right: 0;
-  }
-  .trip-item {
-    gap: 8px;
   }
 }
 @media (max-width: 365px) {
