@@ -3,6 +3,7 @@ import {
   useContext,
   useLayoutEffect,
   useRef,
+  useState,
   type ReactNode,
 } from 'react'
 
@@ -152,18 +153,26 @@ export function Sheet({
   title,
   children,
   onClose,
+  unsaved = false,
 }: {
   title: string
   children: ReactNode
   onClose: () => void
+  /** Ask before a stray tap or Escape throws away what was typed. */
+  unsaved?: boolean
 }) {
+  const [asking, setAsking] = useState(false)
   const ref = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
     const dialog = ref.current
     dialog?.showModal()
     return () => dialog?.close()
   }, [])
-  const dismiss = () => {
+  const dismiss = (discard = false) => {
+    if (unsaved && !discard) {
+      setAsking(true)
+      return
+    }
     const dialog = ref.current
     if (!dialog || dialog.dataset.closing) return
     // If dismissed during entry, exit from the current frame instead of snapping open.
@@ -186,7 +195,7 @@ export function Sheet({
     }
     void exit.finished.then(finish, finish)
   }
-  return (
+  const sheet = (
     <dialog
       ref={ref}
       className="sheet"
@@ -208,9 +217,33 @@ export function Sheet({
         }
       }}
     >
-      <DismissContext.Provider value={dismiss}>
+      <DismissContext.Provider value={() => dismiss()}>
         {children}
       </DismissContext.Provider>
     </dialog>
+  )
+  return (
+    <>
+      {sheet}
+      {asking && (
+        <Sheet title="Discard changes?" onClose={() => setAsking(false)}>
+          <h2>Discard changes?</h2>
+          <p className="empty-line">What you’ve typed hasn’t been saved.</p>
+          <div className="field-pair">
+            <SheetClose className="secondary">Keep editing</SheetClose>
+            <button
+              type="button"
+              className="danger"
+              onClick={() => {
+                setAsking(false)
+                dismiss(true)
+              }}
+            >
+              Discard
+            </button>
+          </div>
+        </Sheet>
+      )}
+    </>
   )
 }

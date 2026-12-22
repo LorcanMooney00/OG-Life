@@ -106,8 +106,9 @@ export function collectOccurrencesInRange(
     const at = a.event.eventTime ?? ''
     const bt = b.event.eventTime ?? ''
     if (at && bt) return at.localeCompare(bt)
-    if (at && !bt) return -1
-    if (!at && bt) return 1
+    // All-day plans frame the day, so they come before anything timed.
+    if (at && !bt) return 1
+    if (!at && bt) return -1
     return 0
   })
   return all

@@ -388,13 +388,14 @@ export function ShoppingListView({
       </div>
       {confirmClear && (
         <Sheet
-          title="Clear completed items?"
+          title="Clear bought items?"
           onClose={() => setConfirmClear(false)}
         >
-          <h2>Clear completed items?</h2>
+          <h2>Clear bought items?</h2>
           <p className="empty-line">
-            This removes {purchased} {purchased === 1 ? 'item' : 'items'} from
-            the shared list.
+            This removes {purchased} {purchased === 1 ? 'item' : 'items'} for
+            everyone on this list, and from your “Buy again” suggestions. It
+            can’t be undone.
           </p>
           <div className="field-pair">
             <SheetClose className="secondary">Cancel</SheetClose>
@@ -405,7 +406,7 @@ export function ShoppingListView({
                 setConfirmClear(false)
               }}
             >
-              Clear
+              Clear {purchased} {purchased === 1 ? 'item' : 'items'}
             </button>
           </div>
         </Sheet>

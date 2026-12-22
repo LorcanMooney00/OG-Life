@@ -11,7 +11,11 @@ export default function ResetPasswordPage() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [isValidSession, setIsValidSession] = useState<boolean | null>(null)
+  const [updated, setUpdated] = useState(false)
   const navigate = useNavigate()
+  useEffect(() => {
+    document.title = 'New password · OG Life'
+  }, [])
 
   useEffect(() => {
     if (!supabase) {
@@ -33,12 +37,12 @@ export default function ResetPasswordPage() {
     setError(null)
 
     if (newPassword.length < 6) {
-      setError('Password must be at least 6 characters')
+      setError('Use at least six characters.')
       return
     }
 
     if (newPassword !== confirmPassword) {
-      setError('Passwords do not match')
+      setError('Those passwords don’t match.')
       return
     }
 
@@ -49,10 +53,10 @@ export default function ResetPasswordPage() {
       if (!success && updateError) {
         setError(updateError)
       } else {
-        navigate('/login', { replace: true })
+        setUpdated(true)
       }
     } catch {
-      setError('An unexpected error occurred')
+      setError('Something went wrong. Please try again.')
     } finally {
       setBusy(false)
     }
@@ -65,10 +69,12 @@ export default function ResetPasswordPage() {
           ? 'Reset unavailable'
           : isValidSession === false
             ? 'Link expired'
-            : 'New password'}
+            : updated
+              ? 'Password updated'
+              : 'New password'}
       </h1>
       {!isSupabaseConfigured ? (
-        <p>Configure Supabase to reset your password.</p>
+        <p>We’re having trouble starting up. Please try again later.</p>
       ) : isValidSession === null ? (
         <p role="status">Checking your reset link…</p>
       ) : isValidSession === false ? (
@@ -76,6 +82,16 @@ export default function ResetPasswordPage() {
           <p>Request a fresh reset link from the sign-in screen.</p>
           <button className="primary" onClick={() => navigate('/login')}>
             Back to sign in
+          </button>
+        </>
+      ) : updated ? (
+        <>
+          <p>You’re signed in. Use your new password next time.</p>
+          <button
+            className="primary"
+            onClick={() => navigate('/app', { replace: true })}
+          >
+            Open OG Life
           </button>
         </>
       ) : (

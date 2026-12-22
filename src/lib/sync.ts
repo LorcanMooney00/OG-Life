@@ -1,0 +1,39 @@
+import { createOutbox, type Outbox } from './outbox'
+import { supabase } from './supabaseClient'
+import { persistCalendarChange, persistShoppingChange } from './supabaseData'
+
+const outboxes = new Map<string, Outbox>()
+
+/** One queue per account. It outlives the screen that made the change. */
+export function outboxFor(userId: string): Outbox {
+  const existing = outboxes.get(userId)
+  if (existing) return existing
+  const prefix = 'og:outbox:' + userId + ':'
+  const outbox = createOutbox({
+    prefix,
+    store: localStorage,
+    async send(change) {
+      const client = supabase
+      if (!client) throw new Error('Not connected')
+      // Row access follows the session. Never replay under another account.
+      const { data } = await client.auth.getSession()
+      if (data.session?.user.id !== userId) throw new Error('Signed out')
+      if (change.kind === 'calendar')
+        await persistCalendarChange(client, userId, change.prev, change.next)
+      else await persistShoppingChange(client, userId, change.prev, change.next)
+    },
+    exclusive: (task) =>
+      navigator.locks ? navigator.locks.request(prefix, task) : task(),
+  })
+  outboxes.set(userId, outbox)
+  window.addEventListener('online', () => void outbox.flush())
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && outbox.snapshot().pending) void outbox.flush()
+  })
+  window.addEventListener('storage', (e) => {
+    if (e.key === null || e.key.startsWith(prefix)) outbox.sync()
+  })
+  outbox.sync()
+  if (outbox.snapshot().pending) void outbox.flush()
+  return outbox
+}

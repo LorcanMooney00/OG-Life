@@ -1,5 +1,5 @@
 import { useSlide } from '../hooks/useMotion'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { resetPassword, signIn, signUp, useAuth } from '../lib/auth'
 import { isSupabaseConfigured } from '../lib/supabaseClient'
@@ -10,8 +10,16 @@ import { Icon } from '../components/Design'
 function friendlyAuthMessage(message: string): string {
   const m = message.toLowerCase()
   if (m.includes('rate limit')) {
-    return 'Too many requests. Please wait a while before trying again.'
+    return 'Too many attempts. Wait a few minutes, then try again.'
   }
+  if (m.includes('invalid login credentials'))
+    return 'That email and password don’t match. Check both, or reset your password.'
+  if (m.includes('email not confirmed'))
+    return 'Confirm your email first. We sent you a link when you signed up.'
+  if (m.includes('already registered'))
+    return 'There’s already an account with that email. Sign in instead.'
+  if (m.includes('fetch') || m.includes('network'))
+    return 'Couldn’t reach OG Life. Check your connection and try again.'
   return message
 }
 
@@ -31,6 +39,14 @@ export default function LoginPage() {
     18,
   )
   const navigate = useNavigate()
+  useEffect(() => {
+    document.title =
+      (showResetPassword
+        ? 'Reset password'
+        : isSignUp
+          ? 'Create an account'
+          : 'Sign in') + ' · OG Life'
+  }, [showResetPassword, isSignUp])
   const from = useLocation().state?.from
   const destination =
     typeof from === 'string' && /^\/app(?:\?|$|\/settings$)/.test(from)
@@ -43,7 +59,7 @@ export default function LoginPage() {
     return (
       <AuthLayout>
         <h1>Sign in unavailable</h1>
-        <p>Configure Supabase to connect this app to your account.</p>
+        <p>We’re having trouble starting up. Please try again later.</p>
       </AuthLayout>
     )
   }
@@ -63,7 +79,7 @@ export default function LoginPage() {
     try {
       if (isSignUp) {
         if (!username.trim()) {
-          setError('Username is required')
+          setError('Enter a display name.')
           return
         }
         const { data, error: authError } = await signUp(
@@ -89,7 +105,7 @@ export default function LoginPage() {
         }
       }
     } catch {
-      setError('An unexpected error occurred')
+      setError('Something went wrong. Please try again.')
     } finally {
       setBusy(false)
       authActionLock.current = false
@@ -109,11 +125,13 @@ export default function LoginPage() {
       if (!ok && resetError) {
         setError(friendlyAuthMessage(resetError))
       } else {
-        setSuccess('Password reset email sent. Check your inbox.')
+        setSuccess(
+          'If there’s an account for that email, a reset link is on its way.',
+        )
         setEmail('')
       }
     } catch {
-      setError('An unexpected error occurred')
+      setError('Something went wrong. Please try again.')
     } finally {
       setBusy(false)
       authActionLock.current = false
@@ -159,6 +177,7 @@ export default function LoginPage() {
                 autoComplete="nickname"
                 placeholder="Your name"
                 required
+                maxLength={40}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
               />
@@ -200,8 +219,9 @@ export default function LoginPage() {
                 type={visible ? 'text' : 'password'}
                 autoComplete={isSignUp ? 'new-password' : 'current-password'}
                 placeholder={
-                  isSignUp ? 'Create a password' : 'Enter your password'
+                  isSignUp ? 'At least 6 characters' : 'Enter your password'
                 }
+                minLength={isSignUp ? 6 : undefined}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

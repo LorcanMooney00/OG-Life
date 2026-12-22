@@ -104,8 +104,14 @@ export function ProfilePhoto() {
   )
 }
 export function Customize() {
-  const { prefs, customize } = useSpace()
+  const { prefs, customize: store } = useSpace()
   const [error, setError] = useState('')
+  const customize = (changes: Parameters<typeof store>[0]) =>
+    setError(
+      store(changes)
+        ? ''
+        : 'Couldn’t save that. This device’s storage is full or turned off.',
+    )
   return (
     <div className="customize form-stack">
       <label>
@@ -190,9 +196,8 @@ export function Customize() {
                 e.target.value = ''
                 try {
                   customize({ wallpaper: await resizePhoto(file, false) })
-                  setError('')
                 } catch {
-                  setError('Choose another image.')
+                  setError('That image couldn’t be opened. Choose another one.')
                 }
               }}
             />
@@ -216,9 +221,14 @@ export function Customize() {
         />
       </label>
       <p className="series-note">
-        Artwork, preferences and your calendar bookmark stay on this device.
+        Artwork, preferences, ticked-off events and your calendar bookmark stay
+        on this device.
       </p>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p className="notice error" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   )
 }
@@ -228,6 +238,7 @@ export function Partners() {
   const [unlink, setUnlink] = useState<Person | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [inviting, setInviting] = useState(false)
   async function action(
     rpc: string,
     args: Record<string, unknown>,
@@ -242,11 +253,12 @@ export function Partners() {
         setMessage(
           error.code === 'P0001'
             ? error.message
-            : 'Could not update your space. Please try again.',
+            : 'Couldn’t update your space. Check your connection and try again.',
         )
         return
       }
       setEmail('')
+      setInviting(false)
       setUnlink(null)
       setMessage(result)
       await refresh()
@@ -301,7 +313,11 @@ export function Partners() {
           </button>
         </div>
       ))}
-      {online ? (
+      {online && partners.length > 0 && !inviting ? (
+        <button className="text-action" onClick={() => setInviting(true)}>
+          Invite someone else
+        </button>
+      ) : online ? (
         <form
           className="form-stack"
           onSubmit={(e) => {
@@ -334,7 +350,7 @@ export function Partners() {
       ) : (
         <p className="empty-line">
           {ready
-            ? 'Partner invitations require the shared space database update.'
+            ? 'Partner invitations aren’t available yet.'
             : 'Loading your space…'}
         </p>
       )}

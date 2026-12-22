@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabaseClient'
 import { createId } from '../lib/id'
+import { readCache, writeCache } from '../lib/deviceCache'
 import {
   SpaceContext,
   localPrefs,
@@ -38,9 +39,12 @@ export function SpaceProvider({
   user: User
   children: ReactNode
 }) {
-  const [data, setData] = useState(initial)
+  const [data, setData] = useState<Data>(
+    () => readCache<Data>(user.id, 'space') ?? initial,
+  )
   const [error, setError] = useState('')
   const [prefs, setPrefs] = useState(() => localPrefs(user.id))
+  const latestPrefs = useRef(prefs)
   const seq = useRef(0)
   const id = user.id
   const me: Person = {
@@ -91,7 +95,7 @@ export function SpaceProvider({
         activity = log.data!
       } else entries = JSON.parse(localStorage.getItem(offlineKey) ?? '[]')
       if (request === seq.current) {
-        setData({
+        const next = {
           partners,
           avatar,
           entries,
@@ -99,12 +103,14 @@ export function SpaceProvider({
           invites: invites.data ?? [],
           online,
           ready: true,
-        })
+        }
+        setData(next)
+        writeCache(id, 'space', next)
         setError('')
       }
     } catch {
       if (request === seq.current)
-        setError('Could not refresh your shared space.')
+        setError('Couldn’t refresh your notes and partner details.')
     }
   }, [id, offlineKey])
   useEffect(() => {
@@ -127,14 +133,16 @@ export function SpaceProvider({
     }
   }, [prefs.accent])
   function customize(changes: Partial<Preferences>) {
-    const next = { ...prefs, ...changes }
+    const next = { ...latestPrefs.current, ...changes }
     try {
       localStorage.setItem('og:home:' + id, JSON.stringify(next))
     } catch {
-      setError('Could not save your preferences. Check device storage.')
-      return
+      setError('Couldn’t save that preference. This device’s storage is full.')
+      return false
     }
+    latestPrefs.current = next
     setPrefs(next)
+    return true
   }
   function local(entries: Entry[]) {
     localStorage.setItem(offlineKey, JSON.stringify(entries))

@@ -59,7 +59,8 @@ export type Space = {
   error: string
   refresh: () => Promise<void>
   prefs: Preferences
-  customize: (changes: Partial<Preferences>) => void
+  /** Returns false when this device could not store the change. */
+  customize: (changes: Partial<Preferences>) => boolean
   saveEntry: (draft: Partial<Entry>) => Promise<void>
   removeEntry: (id: string) => Promise<void>
 }

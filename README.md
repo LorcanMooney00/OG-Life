@@ -18,6 +18,20 @@ VITE_SITE_URL=https://your-vercel-url.vercel.app
 VITE_ONESIGNAL_APP_ID=your-onesignal-app-id
 ```
 
+### Checks
+
+```bash
+npm run lint
+npm test        # save queue, undo, recurrence and list parsing
+npm run build
+```
+
+### Saving and offline use
+
+Calendar and shopping changes appear at once and go into a queue on the device (`src/lib/outbox.ts`). The queue is sent in order, retried after a dropped connection, and survives a reload. If the server refuses a change, it is undone on screen and named in a message. The last loaded lists are kept in `localStorage`, so the app opens without a connection. Signing out clears both.
+
+Notes, reminders and partner settings can be read offline but need a connection to save.
+
 ## Android App with Widgets
 
 The Android app wraps the same web app but adds **home screen widgets** for Calendar and Shopping that work even when the app is closed.

@@ -142,6 +142,9 @@ export function AppHeader({
   const dragging = useRef(false)
   const marked = prefs.markedDay
   useEffect(() => () => clearTimeout(hold.current), [])
+  useEffect(() => {
+    document.title = current.label + ' · OG Life'
+  }, [current.label])
   function reset() {
     setOpen(false)
     setLifted(-1)
@@ -283,11 +286,22 @@ export function AppHeader({
         <Link to="/app" aria-label="OG Life overview">
           {prefs.title.trim() || 'OG Life'}
         </Link>
-        <span>
-          {screen === 'home' || screen === 'calendar' || screen === 'personal'
-            ? folio(date)
-            : current.label}
-        </span>
+        <nav className="book-tabs" aria-label="Books">
+          {books.map((book) => (
+            <Link
+              key={book.id}
+              to={book.url}
+              aria-current={book.id === screen ? 'page' : undefined}
+            >
+              {book.label}
+            </Link>
+          ))}
+        </nav>
+        {screen === 'home' || screen === 'calendar' || screen === 'personal' ? (
+          <span className="folio">{folio(date)}</span>
+        ) : (
+          <span className="page-label">{current.label}</span>
+        )}
         <FullscreenShortcut />
         {onAdd && (
           <button
@@ -330,7 +344,7 @@ export function AppHeader({
           dragging.current = false
         }}
       >
-        {notch(current.label, 'Hold')}
+        {notch(current.label, 'All books')}
       </button>
       <dialog
         className="bookshelf"
@@ -405,7 +419,7 @@ export function AppHeader({
               aria-label="Close bookshelf"
               onClick={close}
             >
-              {notch(books[lifted]?.label ?? current.label, 'Choose')}
+              {notch(books[lifted]?.label ?? current.label, 'Close')}
             </button>
             {browsing && (
               <Index
@@ -467,7 +481,7 @@ export function BookStage({ children }: { children: ReactNode }) {
         <div className="hold-notch" hidden>
           <i />
           <span />
-          <small>Choose</small>
+          <small>Close</small>
         </div>
       </div>
       <div className="moving-spine" aria-hidden="true">

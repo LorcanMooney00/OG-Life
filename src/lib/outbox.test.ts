@@ -1,0 +1,228 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  createOutbox,
+  describeChange,
+  isPermanent,
+  minimalChange,
+  type Change,
+} from './outbox'
+import type { ShoppingItem } from '../types'
+
+const item = (id: string, name = id, purchased = false): ShoppingItem => ({
+  id,
+  name,
+  quantity: '1',
+  purchased,
+  sortOrder: 1,
+  createdAt: '2026-01-01T00:00:00Z',
+})
+const add = (id: string): Change => ({
+  kind: 'shopping',
+  prev: [],
+  next: [item(id)],
+})
+const idOf = (change: Change) => change.next[0].id
+
+class MemoryStorage {
+  rows = new Map<string, string>()
+  full = false
+  get length() {
+    return this.rows.size
+  }
+  key(i: number) {
+    return [...this.rows.keys()][i] ?? null
+  }
+  getItem(key: string) {
+    return this.rows.get(key) ?? null
+  }
+  setItem(key: string, value: string) {
+    if (this.full) throw new Error('QuotaExceededError')
+    this.rows.set(key, value)
+  }
+  removeItem(key: string) {
+    this.rows.delete(key)
+  }
+}
+
+const network = () => Object.assign(new TypeError('Failed to fetch'))
+const server = (code: string) => ({ code, message: 'no' })
+
+describe('outbox', () => {
+  let store: MemoryStorage
+  beforeEach(() => {
+    vi.useFakeTimers()
+    store = new MemoryStorage()
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('sends changes one at a time, in the order they were made', async () => {
+    const sent: string[] = []
+    let active = 0
+    const box = createOutbox({
+      prefix: 'q:',
+      store,
+      async send(change) {
+        expect(++active).toBe(1)
+        await Promise.resolve()
+        sent.push(idOf(change))
+        active--
+      },
+    })
+    for (const id of ['a', 'b', 'c']) box.push(add(id))
+    await vi.runAllTimersAsync()
+    expect(sent).toEqual(['a', 'b', 'c'])
+    expect(box.snapshot()).toEqual({
+      pending: 0,
+      waiting: false,
+      rejected: null,
+    })
+    expect(store.length).toBe(0)
+  })
+
+  it('keeps changes while offline and retries without being asked', async () => {
+    let online = false
+    const sent: string[] = []
+    const box = createOutbox({
+      prefix: 'q:',
+      store,
+      async send(change) {
+        if (!online) throw network()
+        sent.push(idOf(change))
+      },
+    })
+    box.push(add('a'))
+    box.push(add('b'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(box.snapshot()).toMatchObject({ pending: 2, waiting: true })
+    online = true
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(sent).toEqual(['a', 'b'])
+    expect(box.snapshot()).toMatchObject({ pending: 0, waiting: false })
+  })
+
+  it('never gives up on a connection failure', async () => {
+    const send = vi.fn().mockRejectedValue(network())
+    const box = createOutbox({ prefix: 'q:', store, send })
+    box.push(add('a'))
+    await vi.advanceTimersByTimeAsync(10 * 60_000)
+    expect(send.mock.calls.length).toBeGreaterThan(5)
+    expect(box.snapshot()).toMatchObject({ pending: 1, rejected: null })
+  })
+
+  it('resumes a queue left behind by a previous session', async () => {
+    const before = createOutbox({
+      prefix: 'q:',
+      store,
+      send: () => Promise.reject(network()),
+    })
+    before.push(add('a'))
+    await vi.advanceTimersByTimeAsync(0)
+    const sent: string[] = []
+    const after = createOutbox({
+      prefix: 'q:',
+      store,
+      send: async (change) => void sent.push(idOf(change)),
+    })
+    after.sync()
+    expect(after.snapshot().pending).toBe(1)
+    await after.flush()
+    expect(sent).toEqual(['a'])
+  })
+
+  it('drops a refused change, reports it and carries on', async () => {
+    const sent: string[] = []
+    const box = createOutbox({
+      prefix: 'q:',
+      store,
+      async send(change) {
+        if (idOf(change) === 'bad') throw server('23514')
+        sent.push(idOf(change))
+      },
+    })
+    const start = box.revision()
+    box.push(add('bad'))
+    box.push(add('good'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(sent).toEqual(['good'])
+    expect(box.snapshot()).toMatchObject({ pending: 0, rejected: '“bad”' })
+    expect(box.revision()).toBeGreaterThan(start + 2)
+    box.dismiss()
+    expect(box.snapshot().rejected).toBeNull()
+  })
+
+  it('stops an unknown server error from blocking the queue forever', async () => {
+    const sent: string[] = []
+    const box = createOutbox({
+      prefix: 'q:',
+      store,
+      async send(change) {
+        if (idOf(change) === 'bad') throw server('XX000')
+        sent.push(idOf(change))
+      },
+    })
+    box.push(add('bad'))
+    box.push(add('good'))
+    await vi.advanceTimersByTimeAsync(5 * 60_000)
+    expect(sent).toEqual(['good'])
+    expect(box.snapshot().rejected).toBe('“bad”')
+  })
+
+  it('still saves when device storage is full', async () => {
+    store.full = true
+    const sent: string[] = []
+    const box = createOutbox({
+      prefix: 'q:',
+      store,
+      send: async (change) => void sent.push(idOf(change)),
+    })
+    box.push(add('a'))
+    await vi.runAllTimersAsync()
+    expect(sent).toEqual(['a'])
+    expect(box.snapshot().pending).toBe(0)
+  })
+
+  it('ignores entries that belong to another account', async () => {
+    store.setItem('q:other:1', JSON.stringify(add('theirs')))
+    const send = vi.fn().mockResolvedValue(undefined)
+    const box = createOutbox({ prefix: 'q:me:', store, send })
+    await box.flush()
+    expect(send).not.toHaveBeenCalled()
+    box.clear()
+    expect(store.length).toBe(1)
+  })
+})
+
+describe('minimalChange', () => {
+  it('keeps only added, edited and removed rows', () => {
+    const [a, b, c] = ['a', 'b', 'c'].map((id) => item(id))
+    const edited = { ...b, purchased: true }
+    const added = item('d')
+    expect(minimalChange([a, b, c], [a, edited, added])).toEqual({
+      prev: [b, c],
+      next: [edited, added],
+    })
+    expect(minimalChange([a], [{ ...a }])).toBeNull()
+  })
+})
+
+describe('isPermanent', () => {
+  it.each(['23514', '22001', '42501', 'P0001', 'PGRST204'])('%s', (code) =>
+    expect(isPermanent(server(code))).toBe(true),
+  )
+  it.each(['PGRST301', '57014', '53300', ''])('retries %s', (code) =>
+    expect(isPermanent(server(code))).toBe(false),
+  )
+  it('retries a dropped connection', () =>
+    expect(isPermanent(network())).toBe(false))
+})
+
+it('describes a change in plain words', () => {
+  expect(describeChange(add('Milk'))).toBe('“Milk”')
+  expect(
+    describeChange({
+      kind: 'shopping',
+      prev: [item('a', 'Milk'), item('b')],
+      next: [],
+    }),
+  ).toBe('“Milk” and 1 more')
+})

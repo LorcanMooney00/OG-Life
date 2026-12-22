@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { AuthContext } from '../lib/auth'
-import { isSupabaseConfigured, supabase } from '../lib/supabaseClient'
+import {
+  isSupabaseConfigured,
+  rememberedUser,
+  supabase,
+} from '../lib/supabaseClient'
 import { isOneSignalConfigured, linkOneSignalUser } from '../lib/onesignal'
 import {
   clearWidgetSession,
@@ -9,26 +13,33 @@ import {
 } from '../lib/widgetBridge'
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(isSupabaseConfigured)
+  // Open straight to a returning person's saved lists. Renewing their session
+  // can take half a minute on a poor connection, and ends in SIGNED_OUT if it
+  // is no longer valid.
+  const [user, setUser] = useState<User | null>(rememberedUser)
+  const [loading, setLoading] = useState(isSupabaseConfigured && !user)
 
   useEffect(() => {
     if (!supabase) return
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null)
-      setLoading(false)
-      if (session) void syncWidgetSessionFromSupabase()
-    })
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        setUser(session?.user ?? rememberedUser())
+        if (session) void syncWidgetSessionFromSupabase()
+      })
+      .catch(() => setUser(rememberedUser()))
+      .finally(() => setLoading(false))
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null)
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      const remembered = event === 'SIGNED_OUT' ? null : rememberedUser()
+      setUser(session?.user ?? remembered)
       setLoading(false)
       if (session) {
         void syncWidgetSessionFromSupabase()
-      } else {
+      } else if (!remembered) {
         void clearWidgetSession()
       }
     })

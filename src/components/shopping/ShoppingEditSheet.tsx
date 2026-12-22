@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { displayQuantity, normalizeQuantity } from '../../lib/shoppingDisplay'
+import { MAX_ITEM_NAME, MAX_QUANTITY } from '../../lib/shoppingList'
 import type { ShoppingItem } from '../../types'
 import { Sheet, SheetClose } from '../Design'
 
@@ -11,11 +12,14 @@ type Props = {
 }
 
 export function ShoppingEditSheet({ item, onClose, onSave, onDelete }: Props) {
-  const [confirming, setConfirming] = useState(false)
   const [name, setName] = useState(item.name)
   const [qty, setQty] = useState(displayQuantity(item.quantity))
   return (
-    <Sheet title="Edit item" onClose={onClose}>
+    <Sheet
+      title="Edit item"
+      onClose={onClose}
+      unsaved={name !== item.name || qty !== displayQuantity(item.quantity)}
+    >
       <div className="sheet-heading">
         <h2>Edit item</h2>
         <SheetClose>Cancel</SheetClose>
@@ -33,44 +37,26 @@ export function ShoppingEditSheet({ item, onClose, onSave, onDelete }: Props) {
           <input
             autoFocus
             required
+            maxLength={MAX_ITEM_NAME}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
         </label>
         <label>
           Quantity or notes
-          <input value={qty} onChange={(e) => setQty(e.target.value)} />
+          <input
+            maxLength={MAX_QUANTITY}
+            value={qty}
+            onChange={(e) => setQty(e.target.value)}
+          />
         </label>
         <button className="primary" disabled={!name.trim()}>
           Save item
         </button>
-        {confirming ? (
-          <div>
-            <p className="empty-line">
-              Remove “{item.name}” from the shared list?
-            </p>
-            <div className="field-pair">
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => setConfirming(false)}
-              >
-                Keep item
-              </button>
-              <button type="button" className="danger" onClick={onDelete}>
-                Remove
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button
-            className="danger"
-            type="button"
-            onClick={() => setConfirming(true)}
-          >
-            Delete item
-          </button>
-        )}
+        {/* The list offers Undo, so removing doesn't need a second question. */}
+        <button className="danger" type="button" onClick={onDelete}>
+          Remove item
+        </button>
       </form>
     </Sheet>
   )

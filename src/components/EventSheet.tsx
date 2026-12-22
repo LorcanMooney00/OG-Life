@@ -3,7 +3,15 @@ import { useSpace } from '../lib/space'
 import { createId } from '../lib/id'
 import { repeats } from '../lib/calendarLabels'
 import type { CalendarEvent } from '../types'
+import { toYmd } from '../lib/date'
 import { Sheet, SheetClose } from './Design'
+
+/** The next full hour today, or a sensible morning start on any other day. */
+function suggestedTime(date: string) {
+  const now = new Date()
+  if (date !== toYmd(now) || now.getHours() >= 23) return '09:00'
+  return String(now.getHours() + 1).padStart(2, '0') + ':00'
+}
 
 export function EventSheet({
   date,
@@ -36,6 +44,15 @@ export function EventSheet({
       },
   )
   const [allDay, setAllDay] = useState(!draft.eventTime)
+  const [original] = useState({ draft, allDay })
+  const unsaved =
+    allDay !== original.allDay ||
+    JSON.stringify(draft) !== JSON.stringify(original.draft)
+  const endsTooEarly =
+    !allDay &&
+    !!draft.endTime &&
+    !!draft.eventTime &&
+    draft.endTime <= draft.eventTime.slice(0, 5)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const save = (e: React.FormEvent) => {
     e.preventDefault()
@@ -51,7 +68,11 @@ export function EventSheet({
   }
   return (
     <>
-      <Sheet title={event ? 'Edit event' : 'New event'} onClose={onClose}>
+      <Sheet
+        title={event ? 'Edit event' : 'New event'}
+        onClose={onClose}
+        unsaved={unsaved}
+      >
         <form className="form-stack event-form" onSubmit={save}>
           <div className="event-header">
             <SheetClose>Cancel</SheetClose>
@@ -59,15 +80,7 @@ export function EventSheet({
             <button
               className="primary"
               aria-label="Save event"
-              disabled={
-                !draft.title.trim() ||
-                Boolean(
-                  !allDay &&
-                  draft.endTime &&
-                  draft.eventTime &&
-                  draft.endTime <= draft.eventTime.slice(0, 5),
-                )
-              }
+              disabled={!draft.title.trim() || endsTooEarly}
             >
               Save
             </button>
@@ -121,7 +134,14 @@ export function EventSheet({
               <input
                 type="checkbox"
                 checked={allDay}
-                onChange={(e) => setAllDay(e.target.checked)}
+                onChange={(e) => {
+                  setAllDay(e.target.checked)
+                  if (!e.target.checked && !draft.eventTime)
+                    setDraft({
+                      ...draft,
+                      eventTime: suggestedTime(draft.eventDate),
+                    })
+                }}
               />
             </label>
             {!allDay && (
@@ -143,6 +163,7 @@ export function EventSheet({
                 <input
                   type="time"
                   value={draft.endTime ?? ''}
+                  aria-invalid={endsTooEarly || undefined}
                   onChange={(e) =>
                     setDraft({ ...draft, endTime: e.target.value || null })
                   }
@@ -151,13 +172,15 @@ export function EventSheet({
             )}
           </div>
           {online && (
-            <p className="series-note">
-              {!allDay &&
-              draft.endTime &&
-              draft.eventTime &&
-              draft.endTime <= draft.eventTime.slice(0, 5)
+            <p
+              className={endsTooEarly ? 'field-error' : 'series-note'}
+              role={endsTooEarly ? 'alert' : undefined}
+            >
+              {endsTooEarly
                 ? 'Choose an end time later the same day.'
-                : 'All plans are visible to linked partners.'}
+                : partners.length
+                  ? 'Your partner can see every plan, whoever it’s for.'
+                  : 'If you link a partner, they’ll see this too.'}
             </p>
           )}
           <div className="event-schedule">
@@ -209,7 +232,12 @@ export function EventSheet({
                   setDraft({
                     ...draft,
                     isAnniversary: e.target.checked,
-                    recurrence: e.target.checked ? 'yearly' : draft.recurrence,
+                    // Turning it back off also takes back the yearly repeat.
+                    recurrence: e.target.checked
+                      ? 'yearly'
+                      : original.draft.isAnniversary
+                        ? draft.recurrence
+                        : original.draft.recurrence,
                     recurrenceEndDate: e.target.checked
                       ? null
                       : draft.recurrenceEndDate,

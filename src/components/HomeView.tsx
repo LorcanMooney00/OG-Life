@@ -176,7 +176,7 @@ export function HomeView({
         {!calendarReady ? (
           <p className="writing-line">
             {agendaFailed
-              ? 'Agenda unavailable. Pull down to retry.'
+              ? 'Your agenda couldn’t be loaded.'
               : 'Loading events…'}
           </p>
         ) : (
@@ -206,6 +206,19 @@ export function HomeView({
             </button>
           </div>
           {week.slice(0, 3).map((o) => entry(o, true))}
+          {!week.length && (
+            <p className="writing-line quiet-line">
+              Nothing else planned this week.
+            </p>
+          )}
+          {week.length > 3 && (
+            <button
+              className="ink-link"
+              onClick={() => openCalendar(today, 'Week')}
+            >
+              See {week.length - 3} more this week
+            </button>
+          )}
         </section>
       )}
       {celebrations.length > 0 && (

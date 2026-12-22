@@ -41,6 +41,14 @@ function isMissingColumnError(
     /does not exist|could not find/i.test(err.message ?? '')
   )
 }
+
+/**
+ * Ids are created on the device. If a reply is lost after the row was saved,
+ * the retry finds its own row, which means the first attempt worked.
+ */
+function isAlreadySaved(err: { code?: string } | null) {
+  return err?.code === '23505'
+}
 function isMissingSortOrderError(
   err: { code?: string; message?: string } | null,
 ) {
@@ -155,16 +163,20 @@ export async function fetchCalendarEventsForMonth(
   return fetchCalendarRowsForRange(client, toYmd(start), toYmd(end))
 }
 
-/** Wider range for home stats (not full expansion of recurring occurrences). */
-export async function fetchCalendarEventsForDashboard(
-  client: SupabaseClient,
-): Promise<CalendarEvent[]> {
+/** From this Monday, for the Home week strip, to six months ahead. */
+export function dashboardRange() {
   const start = new Date()
   const end = new Date(start)
   end.setMonth(end.getMonth() + 6)
-  // The Home week strip includes earlier days in the current week.
   start.setDate(start.getDate() - ((start.getDay() + 6) % 7))
-  return fetchCalendarRowsForRange(client, toYmd(start), toYmd(end))
+  return { start: toYmd(start), end: toYmd(end) }
+}
+
+export async function fetchCalendarEventsForDashboard(
+  client: SupabaseClient,
+): Promise<CalendarEvent[]> {
+  const { start, end } = dashboardRange()
+  return fetchCalendarRowsForRange(client, start, end)
 }
 
 export async function fetchShoppingItems(
@@ -281,8 +293,8 @@ export async function persistCalendarChange(
         const retry = await client
           .from('calendar_events')
           .insert(eventPayload(e, userId))
-        if (retry.error) throw retry.error
-      } else if (error) {
+        if (retry.error && !isAlreadySaved(retry.error)) throw retry.error
+      } else if (error && !isAlreadySaved(error)) {
         throw error
       }
       continue
@@ -348,8 +360,8 @@ export async function persistShoppingChange(
     if (error && isMissingSortOrderError(error)) {
       sortOrderSupported = false
       const retry = await insert()
-      if (retry.error) throw retry.error
-    } else if (error) throw error
+      if (retry.error && !isAlreadySaved(retry.error)) throw retry.error
+    } else if (error && !isAlreadySaved(error)) throw error
   }
 
   for (const item of next) {

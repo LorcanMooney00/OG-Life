@@ -194,9 +194,7 @@ export function CalendarView({
   }
   const loading = (
     <p className="cal-status" role="status">
-      {loadFailed
-        ? 'Events unavailable. Refresh to try again.'
-        : 'Loading events…'}
+      {loadFailed ? 'This month couldn’t be loaded.' : 'Loading events…'}
     </p>
   )
   const period = isDay ? 'day' : isWeek ? 'week' : 'month'

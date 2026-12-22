@@ -1,38 +1,36 @@
-import { useShoppingMotion } from './hooks/useMotion'
-import { Icon } from './components/Design'
 import {
-  useEffectEvent,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
 } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useSpace } from './lib/space'
-import { EntryBoard, QuickAdd, type Action } from './components/QuickAdd'
-import { PersonalBook } from './components/PersonalBook'
-import { HomeView } from './components/HomeView'
-import { CalendarView } from './components/CalendarView'
 import { AppHeader, type Screen } from './components/AppHeader'
-import { usePullToRefresh } from './hooks/usePullToRefresh'
-import { ShoppingListView } from './components/ShoppingListView'
-import { CalendarSkeleton, ShoppingSkeleton } from './components/Skeletons'
+import { CalendarView } from './components/CalendarView'
+import { Icon } from './components/Design'
+import { HomeView } from './components/HomeView'
+import { PersonalBook } from './components/PersonalBook'
 import { PullToRefreshIndicator } from './components/PullToRefreshIndicator'
+import { EntryBoard, QuickAdd, type Action } from './components/QuickAdd'
+import { ShoppingListView } from './components/ShoppingListView'
+import { ShoppingSkeleton } from './components/Skeletons'
+import { SyncNotice } from './components/SyncNotice'
 import { useInstallPrompt } from './contexts/InstallPromptContext'
-import { useAuth } from './lib/auth'
+import { useShoppingMotion } from './hooks/useMotion'
+import { usePlannerData } from './hooks/usePlannerData'
+import { usePullToRefresh } from './hooks/usePullToRefresh'
 import { parseYmd, toYmd } from './lib/date'
-import {
-  fetchCalendarEventsForDashboard,
-  fetchCalendarEventsForMonth,
-  fetchShoppingItems,
-  persistCalendarChange,
-  persistShoppingChange,
-} from './lib/supabaseData'
-import { supabase } from './lib/supabaseClient'
+import { readCache, writeCache } from './lib/deviceCache'
+import type { Change } from './lib/outbox'
+import { invertChange } from './lib/planner'
+import { useSpace } from './lib/space'
 import type { CalendarEvent, ShoppingItem } from './types'
 
+type Undo = { id: number; message: string; change: Change }
+const UNDO_MS = 7000
+
 export default function OgLifeApp() {
-  const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const {
     deferred,
@@ -61,206 +59,95 @@ export default function OgLifeApp() {
   const calendarDate = screen === 'personal' ? new Date() : pageDate
   const openCalendar = (date: Date, view = 'Day') =>
     setSearchParams({ screen: 'calendar', date: toYmd(date), view })
-  const [events, setEvents] = useState<CalendarEvent[]>([])
-  const [dashboardEvents, setDashboardEvents] = useState<CalendarEvent[]>([])
-  const [shopping, setShopping] = useState<ShoppingItem[]>([])
   const year = calendarDate.getFullYear()
   const month = calendarDate.getMonth()
-  const [loadedMonth, setLoadedMonth] = useState<string | null>(null)
-  const [syncNote, setSyncNote] = useState<string | null>(null)
-  // Per-resource initial-load flags: drive the skeleton placeholders. We only
-  // show a skeleton on the first load. Calendar keeps the grid interactive
-  // while a new month loads, hiding event rows until the range matches.
-  const [shoppingLoaded, setShoppingLoaded] = useState(false)
-  const [eventsLoaded, setEventsLoaded] = useState(false)
-  const [agendaStatus, setAgendaStatus] = useState<
-    'loading' | 'ready' | 'error'
-  >('loading')
-  const userId = user?.id
-  const pendingCalendar = useRef(Promise.resolve())
-  const pendingShopping = useRef(Promise.resolve())
-  const visibleMonthRequest = useRef(0)
-
-  useEffect(() => {
-    if (!supabase || !userId) return
-
-    const client = supabase
-    const request = ++visibleMonthRequest.current
-    let cancelled = false
-    ;(async () => {
-      try {
-        // A Home quick-add can finish while a different month is loading.
-        // Retry that read so the pending write never leaves the grid unready.
-        while (!cancelled && request === visibleMonthRequest.current) {
-          const writes = pendingCalendar.current
-          await writes
-          if (cancelled || request !== visibleMonthRequest.current) return
-          const evs = await fetchCalendarEventsForMonth(client, year, month)
-          if (cancelled || request !== visibleMonthRequest.current) return
-          if (writes !== pendingCalendar.current) continue
-          setEvents(evs)
-          setLoadedMonth(year + '-' + month)
-          break
-        }
-      } catch (e) {
-        console.error(e)
-        if (!cancelled)
-          setSyncNote('Could not load calendar. Check your connection.')
-      } finally {
-        if (!cancelled) setEventsLoaded(true)
-      }
-    })()
-
-    return () => {
-      cancelled = true
-    }
-  }, [userId, year, month])
-
-  useEffect(() => {
-    if (!supabase || !userId) return
-
-    let cancelled = false
-    ;(async () => {
-      try {
-        const items = await fetchShoppingItems(supabase)
-        if (!cancelled) setShopping(items)
-      } catch (e) {
-        console.error(e)
-        if (!cancelled) setSyncNote('Could not load shopping list.')
-      } finally {
-        if (!cancelled) setShoppingLoaded(true)
-      }
-    })()
-
-    return () => {
-      cancelled = true
-    }
-  }, [userId])
-
-  useEffect(() => {
-    if (!supabase || !userId) return
-
-    let cancelled = false
-    ;(async () => {
-      try {
-        const evs = await fetchCalendarEventsForDashboard(supabase)
-        if (!cancelled) {
-          setDashboardEvents(evs)
-          setAgendaStatus('ready')
-        }
-      } catch (e) {
-        console.error(e)
-        if (!cancelled) {
-          setAgendaStatus('error')
-          setSyncNote('Could not load your agenda.')
-        }
-      }
-    })()
-
-    return () => {
-      cancelled = true
-    }
-  }, [userId])
-
-  const refreshAll = async (includeSpace = true) => {
-    const client = supabase
-    if (!client || !userId) return
-    const calendarWrites = pendingCalendar.current
-    const shoppingWrites = pendingShopping.current
-    const request = ++visibleMonthRequest.current
-    await Promise.all([calendarWrites, shoppingWrites])
-    const results = await Promise.allSettled([
-      includeSpace ? space.refresh() : undefined,
-      fetchCalendarEventsForMonth(client, year, month).then((rows) => {
-        if (
-          request === visibleMonthRequest.current &&
-          calendarWrites === pendingCalendar.current
-        ) {
-          setEvents(rows)
-          setLoadedMonth(year + '-' + month)
-        }
-      }),
-      fetchCalendarEventsForDashboard(client).then((rows) => {
-        if (calendarWrites === pendingCalendar.current) {
-          setDashboardEvents(rows)
-          setAgendaStatus('ready')
-        }
-      }),
-      fetchShoppingItems(client).then((rows) => {
-        if (shoppingWrites === pendingShopping.current) setShopping(rows)
-      }),
-    ])
-    if (
-      calendarWrites === pendingCalendar.current &&
-      shoppingWrites === pendingShopping.current
-    ) {
-      setSyncNote(
-        results.some((result) => result.status === 'rejected')
-          ? 'Could not refresh everything. Check your connection.'
-          : null,
-      )
-    }
+  const data = usePlannerData(space.me.id, year, month)
+  const { shopping, events, sync } = data
+  const refreshAll = async () => {
+    await Promise.all([space.refresh(), data.refresh()])
   }
 
-  // Refresh linked rows when a partner accepts or leaves, even when Home stays open.
+  // Pick up a partner's changes when they join or leave, when the app returns
+  // to the foreground, and while a list is being shared in a shop.
+  const reload = useEffectEvent(() => {
+    if (!document.hidden) void data.refresh()
+  })
   const partnerKey = space.partners
     .map((p) => p.id)
     .sort()
     .join(',')
   const lastPartners = useRef<string | null>(null)
-  const reloadLinked = useEffectEvent(() => {
-    void refreshAll(false)
-  })
   useEffect(() => {
-    if (space.ready && lastPartners.current !== partnerKey) {
-      if (lastPartners.current !== null) reloadLinked()
-      lastPartners.current = partnerKey
-    }
-    const visible = () => {
-      if (!document.hidden) reloadLinked()
-    }
-    document.addEventListener('visibilitychange', visible)
-    return () => document.removeEventListener('visibilitychange', visible)
+    if (!space.ready || lastPartners.current === partnerKey) return
+    if (lastPartners.current !== null) reload()
+    lastPartners.current = partnerKey
   }, [partnerKey, space.ready])
-
-  const logTimer = useRef<number | undefined>(undefined)
-  useEffect(() => () => window.clearTimeout(logTimer.current), [])
-  const refreshActivity = () => {
-    window.clearTimeout(logTimer.current)
-    logTimer.current = window.setTimeout(space.refresh, 600)
-  }
-  const handleEventsChange = (next: CalendarEvent[]) => {
-    const client = supabase
-    if (!client || !userId) return
-    setEvents(next)
-    pendingCalendar.current = pendingCalendar.current
-      .then(() => persistCalendarChange(client, userId, events, next))
-      .then(() => fetchCalendarEventsForDashboard(client))
-      .then(setDashboardEvents)
-      .then(refreshActivity)
-      .catch(() =>
-        setSyncNote(
-          'Could not sync your calendar. Refresh to reload saved events.',
-        ),
-      )
-  }
-
-  // Keep the current trip when moving between Home, Calendar and Shopping.
-  const [beforeTrip, setBeforeTrip] = useState<Set<string> | null>(null)
-  const [undoItem, setUndoItem] = useState<ShoppingItem | null>(null)
   useEffect(() => {
-    if (!undoItem) return
-    const id = window.setTimeout(() => setUndoItem(null), 5500)
+    const visible = () => reload()
+    document.addEventListener('visibilitychange', visible)
+    const timer = window.setInterval(
+      visible,
+      screen === 'shopping' ? 20_000 : 90_000,
+    )
+    return () => {
+      document.removeEventListener('visibilitychange', visible)
+      window.clearInterval(timer)
+    }
+  }, [screen])
+
+  // The activity feed is written by the server as each change arrives.
+  const refreshSpace = useEffectEvent(() => void space.refresh())
+  const saving = sync.pending > 0
+  useEffect(() => {
+    if (!saving) return
+    return () => {
+      window.setTimeout(refreshSpace, 600)
+    }
+  }, [saving])
+
+  const [undo, setUndo] = useState<Undo | null>(null)
+  useEffect(() => {
+    if (!undo) return
+    const id = window.setTimeout(() => setUndo(null), UNDO_MS)
     return () => clearTimeout(id)
-  }, [undoItem])
+  }, [undo])
+  const offerUndo = (message: string, change: Change | null) =>
+    setUndo(change && { id: Date.now(), message, change })
+
+  const handleEventsChange = (next: CalendarEvent[]) => {
+    const removed = events.find((e) => !next.some((row) => row.id === e.id))
+    const change = data.changeEvents(next)
+    if (removed) offerUndo(removed.title + ' deleted', change)
+    else setUndo(null)
+  }
+
+  // Keep the current trip when moving between books or reopening the app.
+  const [beforeTrip, setTrip] = useState<Set<string> | null>(() => {
+    const saved = readCache<string[]>(space.me.id, 'trip')
+    return saved && new Set(saved)
+  })
+  const setBeforeTrip = (trip: Set<string> | null) => {
+    setTrip(trip)
+    writeCache(space.me.id, 'trip', trip && [...trip])
+  }
 
   const { root: mainRef, capture } = useShoppingMotion(shopping)
+  // A shopping trip starts from what was already bought. Anything put back on
+  // the list since then counts towards the trip again.
+  const releaseFromTrip = (next: ShoppingItem[]) => {
+    if (!beforeTrip) return
+    const back = next.filter((i) => !i.purchased && beforeTrip.has(i.id))
+    if (!back.length) return
+    const previous = new Set(beforeTrip)
+    for (const item of back) previous.delete(item.id)
+    setBeforeTrip(previous)
+  }
   const handleShoppingChange = (next: ShoppingItem[]) => {
-    const client = supabase
-    if (!client || !userId) return
     const activeIds = new Set(
       shopping.filter((item) => !item.purchased).map((item) => item.id),
     )
+    const kept = new Set(next.map((item) => item.id))
+    const removed = shopping.filter((item) => !kept.has(item.id))
     const bought = next.find((item) => item.purchased && activeIds.has(item.id))
     if (
       bought ||
@@ -268,25 +155,22 @@ export default function OgLifeApp() {
       next.some((item) => !item.purchased && !activeIds.has(item.id))
     )
       capture()
-    setUndoItem(bought ?? null)
-    setShopping(next)
-    if (
-      beforeTrip &&
-      next.some((item) => !item.purchased && beforeTrip.has(item.id))
-    ) {
-      const previous = new Set(beforeTrip)
-      for (const item of next) if (!item.purchased) previous.delete(item.id)
-      setBeforeTrip(previous)
+    const change = data.changeShopping(next)
+    if (bought) offerUndo(bought.name + ' checked off', change)
+    else if (removed.length === 1)
+      offerUndo(removed[0].name + ' removed', change)
+    else setUndo(null)
+    releaseFromTrip(next)
+  }
+  const undoLast = () => {
+    if (!undo) return
+    const change = invertChange(undo.change)
+    if (change.kind === 'shopping') {
+      capture()
+      releaseFromTrip(change.next)
     }
-    // Keep rapid checkoffs, undo, and reordering in the same order on the server.
-    pendingShopping.current = pendingShopping.current
-      .then(() => persistShoppingChange(client, userId, shopping, next))
-      .then(refreshActivity)
-      .catch(() =>
-        setSyncNote(
-          'Could not save your shopping list. Refresh to reload saved items.',
-        ),
-      )
+    data.commit(change)
+    setUndo(null)
   }
 
   // Refresh the date, time of day and overdue reminders while the planner is open.
@@ -298,7 +182,6 @@ export default function OgLifeApp() {
 
   const { pullY, refreshing, pulling } = usePullToRefresh({
     scrollRef: mainRef,
-    enabled: Boolean(userId),
     onRefresh: refreshAll,
   })
   useLayoutEffect(() => {
@@ -311,7 +194,7 @@ export default function OgLifeApp() {
         key={screen}
         screen={screen}
         date={pageDate}
-        events={dashboardEvents}
+        events={data.agenda}
         items={shopping}
         onAdd={screen === 'personal' ? undefined : () => setAction('menu')}
       />
@@ -324,8 +207,8 @@ export default function OgLifeApp() {
             if (searchParams.has('add')) setSearchParams({}, { replace: true })
           }}
           date={calendarDate}
-          calendarReady={eventsLoaded && loadedMonth === year + '-' + month}
-          shoppingReady={shoppingLoaded}
+          calendarReady={data.eventsReady}
+          shoppingReady={data.shoppingReady}
           items={shopping}
           shoppingChange={handleShoppingChange}
           addEvent={(event) => {
@@ -358,18 +241,17 @@ export default function OgLifeApp() {
                 : undefined,
           }}
         >
-          {space.error && (
-            <div className="notice error install" role="alert">
-              {space.error}
-              <button onClick={() => void space.refresh()}>Retry</button>
-            </div>
-          )}
-          {syncNote && (
-            <div className="notice error install" role="alert">
-              {syncNote}
-              <button onClick={() => void refreshAll()}>Refresh</button>
-            </div>
-          )}
+          <SyncNotice
+            sync={sync}
+            failed={data.failed}
+            hasSaved={data.agendaReady || data.shoppingReady}
+            spaceError={space.error}
+            retry={() => {
+              data.retry()
+              void space.refresh()
+            }}
+            dismiss={data.dismissRejected}
+          />
           {deferred && (
             <div className="notice install">
               <span>Add OG Life to your home screen.</span>
@@ -405,11 +287,11 @@ export default function OgLifeApp() {
             <HomeView
               create={setAction}
               today={now}
-              events={dashboardEvents}
-              calendarReady={agendaStatus === 'ready' && eventsLoaded}
-              agendaFailed={agendaStatus === 'error'}
+              events={data.agenda}
+              calendarReady={data.agendaReady && data.eventsReady}
+              agendaFailed={!!data.failed.agenda || !!data.failed.month}
               items={shopping}
-              shoppingReady={shoppingLoaded}
+              shoppingReady={data.shoppingReady}
               inStore={beforeTrip !== null}
               onAddEvent={(event) => handleEventsChange([...events, event])}
               onShoppingChange={handleShoppingChange}
@@ -419,28 +301,24 @@ export default function OgLifeApp() {
           ) : (
             <>
               {screen === 'calendar' ? (
-                !eventsLoaded ? (
-                  <CalendarSkeleton />
-                ) : (
-                  <CalendarView
-                    selected={calendarDate}
-                    requestedView={searchParams.get('view')}
-                    onSelect={(
-                      date,
-                      view = searchParams.get('view') ?? 'Month',
-                    ) =>
-                      setSearchParams(
-                        { screen: 'calendar', date: toYmd(date), view },
-                        { replace: true },
-                      )
-                    }
-                    ready={loadedMonth === year + '-' + month}
-                    loadFailed={!!syncNote}
-                    events={events}
-                    onChange={handleEventsChange}
-                  />
-                )
-              ) : !shoppingLoaded ? (
+                <CalendarView
+                  selected={calendarDate}
+                  requestedView={searchParams.get('view')}
+                  onSelect={(
+                    date,
+                    view = searchParams.get('view') ?? 'Month',
+                  ) =>
+                    setSearchParams(
+                      { screen: 'calendar', date: toYmd(date), view },
+                      { replace: true },
+                    )
+                  }
+                  ready={data.eventsReady}
+                  loadFailed={!!data.failed.month}
+                  events={events}
+                  onChange={handleEventsChange}
+                />
+              ) : !data.shoppingReady ? (
                 <ShoppingSkeleton />
               ) : (
                 <ShoppingListView
@@ -458,23 +336,11 @@ export default function OgLifeApp() {
           )}
         </div>
       </main>
-      {undoItem && (
-        <div key={undoItem.id} role="status" className="undo-toast">
+      {undo && (
+        <div key={undo.id} role="status" className="undo-toast">
           <Icon name="check" size={18} />
-          <span>{undoItem.name} checked off</span>
-          <button
-            onClick={() =>
-              handleShoppingChange(
-                shopping.map((item) =>
-                  item.id === undoItem.id
-                    ? { ...item, purchased: false }
-                    : item,
-                ),
-              )
-            }
-          >
-            Undo
-          </button>
+          <span>{undo.message}</span>
+          <button onClick={undoLast}>Undo</button>
         </div>
       )}
     </div>

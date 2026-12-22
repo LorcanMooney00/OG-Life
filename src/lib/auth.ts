@@ -2,6 +2,8 @@ import { createContext, useContext } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { unlinkOneSignalUserForSignOut } from './onesignal'
 import { supabase } from './supabaseClient'
+import { clearCache } from './deviceCache'
+import { outboxFor } from './sync'
 import { clearWidgetSession } from './widgetBridge'
 
 type AuthContextValue = {
@@ -69,7 +71,13 @@ export async function signOut() {
   const uid = sessionData.session?.user?.id
   await unlinkOneSignalUserForSignOut(uid)
   await clearWidgetSession()
-  return supabase.auth.signOut({ scope: 'local' })
+  const result = await supabase.auth.signOut({ scope: 'local' })
+  if (uid && !result.error) {
+    // Leave nothing shared behind for the next person who uses this device.
+    outboxFor(uid).clear()
+    clearCache(uid)
+  }
+  return result
 }
 
 export async function resetPassword(email: string) {

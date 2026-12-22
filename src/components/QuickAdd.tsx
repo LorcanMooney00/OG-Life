@@ -39,6 +39,7 @@ export function EntryEditor({
     if (start <= new Date()) return localInput(new Date(Date.now() + 3600000))
     return localInput(start)
   })
+  const [original] = useState({ body, due })
   const pinned = !!entry && prefs.pinnedNote === entry.id
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -46,6 +47,7 @@ export function EntryEditor({
   const title = (entry ? 'Edit ' : 'New ') + (reminder ? 'reminder' : 'note')
   async function run(remove = false) {
     setBusy(true)
+    setError('')
     try {
       if (remove && entry) {
         await removeEntry(entry.id)
@@ -58,12 +60,22 @@ export function EntryEditor({
         })
       close()
     } catch {
-      setError('Could not save your changes. Try again.')
+      setError(
+        !navigator.onLine
+          ? 'You’re offline. Keep this open and save again when you’re connected.'
+          : remove
+            ? 'Couldn’t delete this. Try again.'
+            : 'Couldn’t save this. Try again.',
+      )
       setBusy(false)
     }
   }
   return (
-    <Sheet title={title} onClose={close}>
+    <Sheet
+      title={title}
+      onClose={close}
+      unsaved={body !== original.body || due !== original.due}
+    >
       <div className="sheet-heading">
         <h2>{title}</h2>
         <SheetClose>Cancel</SheetClose>
@@ -109,9 +121,13 @@ export function EntryEditor({
             online &&
             'Devices with notifications enabled get an alert when it’s due.'}
         </p>
-        {error && <p role="alert">{error}</p>}
+        {error && (
+          <p className="notice error" role="alert">
+            {error}
+          </p>
+        )}
         <button className="primary" disabled={busy || !body.trim()}>
-          Save {reminder ? 'reminder' : 'note'}
+          {busy ? 'Saving…' : 'Save ' + (reminder ? 'reminder' : 'note')}
         </button>
         {entry && !reminder && (
           <button
@@ -413,7 +429,11 @@ export function EntryBoard({
                 : 'No ' + filter.toLowerCase() + ' yet.'}
         </p>
       )}
-      {error && <p role="alert">Could not update this reminder.</p>}
+      {error && (
+        <p className="notice error" role="alert">
+          Couldn’t update this reminder. Check your connection and try again.
+        </p>
+      )}
       {full && (
         <div className="agenda-actions">
           <button

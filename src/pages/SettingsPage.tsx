@@ -10,6 +10,8 @@ import { AppearancePicker } from '../components/AppearancePicker'
 import { AppHeader } from '../components/AppHeader'
 import { useInstallPrompt } from '../contexts/InstallPromptContext'
 import { signOut, updateUsername, useAuth } from '../lib/auth'
+import { outboxFor } from '../lib/sync'
+import { Sheet, SheetClose } from '../components/Design'
 import { ProfilePhoto, Partners, Customize } from '../components/Personalize'
 import { NotificationSettings } from '../components/NotificationSettings'
 
@@ -96,6 +98,7 @@ export default function SettingsPage() {
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [signOutError, setSignOutError] = useState(false)
   const currentUsername =
     (user?.user_metadata?.username as string | undefined)?.trim() ?? ''
   // SettingsPage is gated behind RequireAuth so `user` is already loaded on
@@ -121,26 +124,43 @@ export default function SettingsPage() {
   const handleSaveUsername = async (e: React.FormEvent) => {
     e.preventDefault()
     const trimmed = username.trim()
-    if (trimmed === currentUsername) {
-      setMessage('Display name unchanged.')
-      return
-    }
     setSavingUsername(true)
     setError(null)
     setMessage(null)
     const result = await updateUsername(trimmed)
     if (!result.success) {
-      setError(result.error ?? 'Could not update display name')
+      setError(result.error ?? 'Couldn’t update your display name.')
     } else {
       setMessage('Display name updated.')
     }
     setSavingUsername(false)
   }
 
-  const handleSignOut = async () => {
+  const [unsent, setUnsent] = useState(0)
+  const handleSignOut = async (force = false) => {
     setBusy(true)
-    await signOut()
-    setBusy(false)
+    setSignOutError(false)
+    try {
+      if (user && !force) {
+        const outbox = outboxFor(user.id)
+        // Give anything still on its way a moment to arrive.
+        await Promise.race([
+          outbox.flush(),
+          new Promise((resolve) => setTimeout(resolve, 3000)),
+        ])
+        const { pending } = outbox.snapshot()
+        if (pending) {
+          setUnsent(pending)
+          return
+        }
+      }
+      const { error } = await signOut()
+      if (error) setSignOutError(true)
+    } catch {
+      setSignOutError(true)
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -151,16 +171,6 @@ export default function SettingsPage() {
           <div className="page-title">
             <h1>Settings</h1>
           </div>
-          {message && (
-            <p className="notice" role="status">
-              {message}
-            </p>
-          )}
-          {error && (
-            <p className="notice error" role="alert">
-              {error}
-            </p>
-          )}
           <div className="settings-grid">
             <section className="panel settings-card">
               <h2>Your profile</h2>
@@ -174,15 +184,32 @@ export default function SettingsPage() {
                     maxLength={40}
                     placeholder="Your name"
                     value={username}
-                    onChange={(e) => setUsername(e.target.value)}
+                    onChange={(e) => {
+                      setUsername(e.target.value)
+                      setMessage(null)
+                    }}
                   />
                 </label>
                 <button
                   className="primary"
-                  disabled={savingUsername || !username.trim()}
+                  disabled={
+                    savingUsername ||
+                    !username.trim() ||
+                    username.trim() === currentUsername
+                  }
                 >
                   {savingUsername ? 'Saving…' : 'Save name'}
                 </button>
+                {message && (
+                  <p className="notice" role="status">
+                    {message}
+                  </p>
+                )}
+                {error && (
+                  <p className="notice error" role="alert">
+                    {error}
+                  </p>
+                )}
               </form>
             </section>
             <section className="panel settings-card">
@@ -227,8 +254,36 @@ export default function SettingsPage() {
             disabled={busy}
             onClick={() => void handleSignOut()}
           >
-            Sign out
+            {busy ? 'Signing out…' : 'Sign out'}
           </button>
+          {signOutError && (
+            <p className="notice error" role="alert">
+              Couldn’t sign out. Check your connection and try again.
+            </p>
+          )}
+          {unsent > 0 && (
+            <Sheet title="Sign out anyway?" onClose={() => setUnsent(0)}>
+              <h2>Sign out anyway?</h2>
+              <p className="empty-line">
+                {unsent === 1
+                  ? '1 change hasn’t synced yet and will be lost.'
+                  : unsent +
+                    ' changes haven’t synced yet and will be lost.'}{' '}
+                Connect to the internet first to keep{' '}
+                {unsent === 1 ? 'it' : 'them'}.
+              </p>
+              <div className="field-pair">
+                <SheetClose className="secondary">Stay signed in</SheetClose>
+                <button
+                  className="danger"
+                  disabled={busy}
+                  onClick={() => void handleSignOut(true)}
+                >
+                  Sign out
+                </button>
+              </div>
+            </Sheet>
+          )}
         </div>
       </main>
     </div>

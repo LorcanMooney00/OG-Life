@@ -339,3 +339,51 @@
   font: 500 15px var(--print);
   box-shadow: 0 3px 14px #0002;
 }
+
+/* With room to spare, every book is one click away. Phones use the shelf. */
+.book-tabs {
+  display: none;
+}
+@media (min-width: 681px) {
+  .running-head {
+    container-type: inline-size;
+  }
+  .running-head .book-tabs {
+    display: flex;
+    flex: 1;
+    justify-content: center;
+    gap: 12px;
+    font: 500 15px/20px var(--print);
+    letter-spacing: 0;
+  }
+  .book-tabs a {
+    padding: 4px 2px;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+  }
+  .book-tabs a:hover {
+    color: var(--ink);
+  }
+  .book-tabs a[aria-current] {
+    color: var(--ink);
+    font-weight: 700;
+    border-color: var(--pine);
+  }
+  /* The highlighted link already names the page. */
+  .running-head .page-label {
+    display: none;
+  }
+  .running-head .folio {
+    margin-left: 0;
+  }
+  @container (max-width: 700px) {
+    .running-head .folio {
+      display: none;
+    }
+  }
+  @container (min-width: 701px) {
+    .running-head .book-tabs {
+      gap: 18px;
+    }
+  }
+}

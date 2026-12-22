@@ -5,6 +5,10 @@ import { normalizeQuantity } from './shoppingDisplay'
 export const itemKey = (name: string) =>
   name.trim().replace(/\s+/g, ' ').toLocaleLowerCase()
 
+// Match the database limits, so an item can't be accepted and then refused.
+export const MAX_ITEM_NAME = 300
+export const MAX_QUANTITY = 120
+
 type Entry = { name: string; quantity?: string | null }
 
 export function addItems(items: ShoppingItem[], entries: Entry[]) {
@@ -71,7 +75,9 @@ export function parseShoppingList(text: string, items: ShoppingItem[]) {
     if (!line) continue
     const prefix = line.match(/^(\d+)\s*[x×]\s+(.+)$/i)
     const suffix = line.match(/^(.+?)\s+[x×]\s*(\d+)$/i)
-    const name = prefix?.[2] ?? suffix?.[1] ?? line
+    const name = (prefix?.[2] ?? suffix?.[1] ?? line)
+      .slice(0, MAX_ITEM_NAME)
+      .trim()
     const key = itemKey(name)
     if (seen.has(key)) {
       skipped++

@@ -179,6 +179,31 @@ h2 {
   border-color: #e9cfc5;
   color: #84382b;
 }
+.notice.quiet {
+  color: var(--ink);
+  background: var(--soft);
+  border-color: var(--line);
+}
+.field-error {
+  color: var(--warm);
+  font-size: 14px;
+  font-weight: 600;
+}
+.full-message {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  background: var(--canvas);
+}
+.full-message p {
+  max-width: 38ch;
+  color: var(--muted);
+  line-height: 1.5;
+}
 .form-stack {
   display: grid;
   gap: 19px;

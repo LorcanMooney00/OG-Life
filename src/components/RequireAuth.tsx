@@ -10,23 +10,26 @@ export function RequireAuth() {
 
   if (!isSupabaseConfigured) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center bg-canvas px-4 text-center text-ink">
-        <p className="text-lg font-semibold">Supabase is not configured</p>
-        <p className="mt-2 max-w-sm text-sm text-muted">
-          Add <code className="text-pine">VITE_SUPABASE_URL</code> and{' '}
-          <code className="text-pine">VITE_SUPABASE_ANON_KEY</code> to your{' '}
-          <code className="text-pine">.env</code> file, then restart the dev
-          server.
-        </p>
-      </div>
+      <main className="full-message">
+        <h1>OG Life isn’t available</h1>
+        {import.meta.env.DEV ? (
+          <p>
+            Add <code>VITE_SUPABASE_URL</code> and{' '}
+            <code>VITE_SUPABASE_ANON_KEY</code> to <code>.env</code>, then
+            restart the dev server.
+          </p>
+        ) : (
+          <p>We’re having trouble starting up. Please try again later.</p>
+        )}
+      </main>
     )
   }
 
   if (loading) {
     return (
-      <div className="flex min-h-0 flex-1 items-center justify-center bg-canvas text-muted">
-        Loading…
-      </div>
+      <main className="full-message" role="status">
+        <p>Opening OG Life…</p>
+      </main>
     )
   }
 

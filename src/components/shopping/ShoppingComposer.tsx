@@ -6,6 +6,8 @@ import {
   addItems,
   buyAgain,
   itemKey,
+  MAX_ITEM_NAME,
+  MAX_QUANTITY,
   parseShoppingList,
   suggestions,
 } from '../../lib/shoppingList'
@@ -61,6 +63,7 @@ export function ShoppingComposer({
         <Icon name="plus" size={18} />
         <input
           ref={nameInput}
+          maxLength={MAX_ITEM_NAME}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onPaste={(e) => {
@@ -80,6 +83,7 @@ export function ShoppingComposer({
             className="add-quantity"
             aria-label="Quantity"
             placeholder="Qty"
+            maxLength={MAX_QUANTITY}
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
           />
@@ -135,7 +139,11 @@ export function ShoppingComposer({
         </div>
       )}
       {batch !== null && parsed && (
-        <Sheet title="Add multiple items" onClose={() => setBatch(null)}>
+        <Sheet
+          title="Add multiple items"
+          onClose={() => setBatch(null)}
+          unsaved={!!batch.trim()}
+        >
           <div className="sheet-heading">
             <h2>Add multiple items</h2>
             <SheetClose>Cancel</SheetClose>
