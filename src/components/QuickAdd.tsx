@@ -7,7 +7,8 @@ import { EventSheet } from './EventSheet'
 import { ShoppingComposer } from './shopping/ShoppingComposer'
 import { Icon, Sheet, SheetClose } from './Design'
 
-export type Action = 'menu' | 'event' | 'shopping' | 'note' | 'reminder'
+export type Action =
+  'menu' | 'entry' | 'event' | 'shopping' | 'note' | 'reminder'
 const options = [
   ['event', 'calendar', 'Calendar event'],
   ['shopping', 'shopping', 'Shopping item'],
@@ -217,31 +218,35 @@ export function QuickAdd({
       <EntryEditor date={date} reminder={action === 'reminder'} close={close} />
     )
   return (
-    <Sheet title="Quick add" onClose={close}>
+    <Sheet title="Add" onClose={close}>
       <div className="sheet-heading">
-        <h2>Quick add</h2>
+        <h2>
+          {action === 'entry' ? 'Add to notes' : 'What would you like to add?'}
+        </h2>
         <SheetClose className="round-button" />
       </div>
       <div className="add-options">
-        {options.map(([kind, icon, label]) => (
-          <button
-            key={kind}
-            disabled={
-              kind === 'event'
-                ? !calendarReady
-                : kind === 'shopping'
-                  ? !shoppingReady
-                  : !ready
-            }
-            onClick={() => setAction(kind)}
-          >
-            <span className="icon-tile">
-              <Icon name={icon} size={22} />
-            </span>
-            {label}
-            <Icon name="next" size={16} />
-          </button>
-        ))}
+        {(action === 'entry' ? options.slice(2) : options).map(
+          ([kind, icon, label]) => (
+            <button
+              key={kind}
+              disabled={
+                kind === 'event'
+                  ? !calendarReady
+                  : kind === 'shopping'
+                    ? !shoppingReady
+                    : !ready
+              }
+              onClick={() => setAction(kind)}
+            >
+              <span className="icon-tile">
+                <Icon name={icon} size={22} />
+              </span>
+              {label}
+              <Icon name="next" size={16} />
+            </button>
+          ),
+        )}
       </div>
     </Sheet>
   )
@@ -309,15 +314,24 @@ export function EntryBoard({
       {full ? (
         <div className="panel-heading">
           <h1>Notes & reminders</h1>
-          <button
-            className="primary new-note"
-            aria-label="New note"
-            disabled={!ready}
-            onClick={() => create('note')}
-          >
-            <Icon name="plus" />
-            <span>New note</span>
-          </button>
+          <div className="new-entries">
+            <button
+              className="primary new-note"
+              disabled={!ready}
+              onClick={() => create('note')}
+            >
+              <Icon name="plus" />
+              New note
+            </button>
+            <button
+              className="primary new-note"
+              disabled={!ready}
+              onClick={() => create('reminder')}
+            >
+              <Icon name="bell" />
+              New reminder
+            </button>
+          </div>
         </div>
       ) : (
         <h2>
@@ -433,18 +447,6 @@ export function EntryBoard({
         <p className="notice error" role="alert">
           Couldn’t update this reminder. Check your connection and try again.
         </p>
-      )}
-      {full && (
-        <div className="agenda-actions">
-          <button
-            className="text-action card-action"
-            disabled={!ready}
-            onClick={() => create('reminder')}
-          >
-            <Icon name="bell" size={16} />
-            Add reminder
-          </button>
-        </div>
       )}
       {active && (
         <EntryEditor

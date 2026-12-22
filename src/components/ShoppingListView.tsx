@@ -248,13 +248,11 @@ export function ShoppingListView({
             </div>
             {(remaining > 1 || reordering) && !showCompleted && !searching && (
               <button
-                className="shop-tool"
+                className="shop-order"
                 aria-pressed={reordering}
-                aria-label={reordering ? 'Finish reordering' : 'Reorder list'}
-                title={reordering ? 'Finish reordering' : 'Reorder list'}
                 onClick={() => setReordering(!reordering)}
               >
-                <Icon name={reordering ? 'check' : 'sort'} size={19} />
+                {reordering ? 'Done' : 'Reorder'}
               </button>
             )}
             {!reordering && (

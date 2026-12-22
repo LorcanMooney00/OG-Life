@@ -63,6 +63,7 @@ export function ShoppingComposer({
         <Icon name="plus" size={18} />
         <input
           ref={nameInput}
+          data-add-here={showRecents ? '' : undefined}
           maxLength={MAX_ITEM_NAME}
           value={value}
           onChange={(e) => setValue(e.target.value)}
@@ -96,11 +97,9 @@ export function ShoppingComposer({
           <button
             type="button"
             className="multi-open"
-            title="Add multiple items"
-            aria-label="Add multiple items"
             onClick={() => setBatch('')}
           >
-            <Icon name="paste" size={19} />
+            Add several
           </button>
         )}
       </form>
@@ -140,12 +139,12 @@ export function ShoppingComposer({
       )}
       {batch !== null && parsed && (
         <Sheet
-          title="Add multiple items"
+          title="Add several items"
           onClose={() => setBatch(null)}
           unsaved={!!batch.trim()}
         >
           <div className="sheet-heading">
-            <h2>Add multiple items</h2>
+            <h2>Add several items</h2>
             <SheetClose>Cancel</SheetClose>
           </div>
           <form

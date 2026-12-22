@@ -318,7 +318,17 @@ export function HomeView({
       )}
       <EntryBoard now={today} create={create} />
       {space.prefs.showActivity && <ActivityFeed today={today} />}
-      <Link className="chapter" to="/app/settings">
+      <Link
+        className="chapter"
+        to={
+          '/app/settings' +
+          (!space.partners.length
+            ? '#partner'
+            : space.prefs.books || space.prefs.hand || space.prefs.paper
+              ? ''
+              : '#notebooks')
+        }
+      >
         Settings
         <small>
           {!space.partners.length

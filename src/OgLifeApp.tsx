@@ -211,7 +211,7 @@ export default function OgLifeApp() {
         date={pageDate}
         events={data.agenda}
         items={shopping}
-        onAdd={screen === 'personal' ? undefined : () => setAction('menu')}
+        onAdd={() => setAction(screen === 'notes' ? 'entry' : 'menu')}
       />
       {action && (
         <QuickAdd

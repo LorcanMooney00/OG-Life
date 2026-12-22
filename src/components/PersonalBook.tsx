@@ -373,6 +373,7 @@ export function PersonalBook({
             <div>
               <input
                 ref={input}
+                data-add-here=""
                 aria-label="New goal"
                 placeholder={
                   'Add something for ' + (current ? 'today' : weekday)

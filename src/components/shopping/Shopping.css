@@ -53,8 +53,19 @@
   color: var(--pine);
   border-radius: 50%;
 }
-.multi-open {
-  margin-right: -9px;
+.shopping-entry .multi-open,
+.composer .multi-open,
+.shop-order {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding-inline: 6px;
+  border-radius: 6px;
+  color: var(--pine);
+  font: 600 var(--text-small)/20px var(--print);
+  white-space: nowrap;
+}
+.composer .multi-open {
+  margin-right: -6px;
 }
 .shop-tool {
   background: color-mix(in srgb, var(--pine) 7%, var(--surface));

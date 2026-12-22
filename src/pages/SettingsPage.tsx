@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import {
   display,
   nativeDisplay,
@@ -94,7 +95,20 @@ function FullScreenSetting() {
   )
 }
 
+const sections = [
+  ['profile', 'Profile'],
+  ['partner', 'Partner'],
+  ['notebooks', 'Notebooks'],
+  ['overview', 'Overview page'],
+  ['appearance', 'Appearance'],
+  ['notifications', 'Notifications'],
+] as const
+
 export default function SettingsPage() {
+  const { hash, key } = useLocation()
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
+  }, [hash, key])
   const { user } = useAuth()
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -172,9 +186,16 @@ export default function SettingsPage() {
           <div className="page-title">
             <h1>Settings</h1>
           </div>
+          <nav className="settings-jump" aria-label="Settings sections">
+            {sections.map(([id, label]) => (
+              <Link key={id} to={'#' + id} replace>
+                {label}
+              </Link>
+            ))}
+          </nav>
           <div className="settings-grid">
             <section className="panel settings-card">
-              <h2>Your profile</h2>
+              <h2 id="profile">Your profile</h2>
               <ProfilePhoto />
               <p>{user?.email}</p>
               <form className="form-stack" onSubmit={handleSaveUsername}>
@@ -214,15 +235,15 @@ export default function SettingsPage() {
               </form>
             </section>
             <section className="panel settings-card">
-              <h2>Your partner</h2>
+              <h2 id="partner">Your partner</h2>
               <Partners />
             </section>
             <section className="panel settings-card studio-card">
-              <h2>Your notebooks</h2>
+              <h2 id="notebooks">Your notebooks</h2>
               <NotebookStudio />
             </section>
             <section className="panel settings-card">
-              <h2>Personalise Overview</h2>
+              <h2 id="overview">Personalise Overview</h2>
               <Customize />
             </section>
             <AppearancePicker />

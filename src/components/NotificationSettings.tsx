@@ -102,7 +102,7 @@ export function NotificationSettings({ userId }: { userId: string }) {
   }
   return (
     <section className="panel settings-card">
-      <h2>Notifications</h2>
+      <h2 id="notifications">Notifications</h2>
       {!isOneSignalConfigured() ? (
         <p>Notifications are unavailable for this installation.</p>
       ) : !isOneSignalRuntimeEnabled() ? (

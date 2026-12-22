@@ -110,16 +110,38 @@
   font: 600 var(--text-caption)/18px var(--print);
   letter-spacing: 1.3px;
 }
-.header-pencil {
-  display: grid;
-  place-items: center;
-  flex: 0 0 44px;
-  height: 44px;
-  margin: -10px -12px -10px -6px;
-  color: var(--pine);
+.header-add {
+  display: none;
 }
-.header-pencil svg {
-  stroke-width: 1.5;
+/* Beside the tab, where a thumb already rests. */
+.corner {
+  position: absolute;
+  z-index: 19;
+  bottom: max(6px, env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  width: 78px;
+  min-height: 52px;
+  border-radius: 10px;
+  color: var(--pine);
+  font: 600 var(--text-caption)/18px var(--print);
+}
+.corner span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.corner:active {
+  opacity: 0.55;
+}
+.corner-home {
+  left: max(4px, calc((50% - 76px) / 2 - 39px), env(safe-area-inset-left));
+}
+.corner-add {
+  right: max(6px, calc((50% - 76px) / 2 - 39px), env(safe-area-inset-right));
 }
 .bookshelf {
   margin: 0;
@@ -308,6 +330,25 @@
   display: none;
 }
 @media (min-width: 681px) {
+  .corner {
+    display: none;
+  }
+  .header-add {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    margin-block: -10px;
+    color: var(--pine);
+    font: 600 var(--text-body)/20px var(--print);
+  }
+  .header-add span {
+    margin: 0;
+    color: inherit;
+    font: inherit;
+    letter-spacing: 0;
+    text-transform: none;
+  }
   .running-head {
     container-type: inline-size;
   }

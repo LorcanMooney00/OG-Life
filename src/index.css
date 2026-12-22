@@ -979,6 +979,8 @@ textarea::placeholder {
   text-overflow: ellipsis;
 }
 .undo-toast button {
+  flex-shrink: 0;
+  white-space: nowrap;
   min-height: 44px;
   font-weight: 650;
   color: #dcf4ac;

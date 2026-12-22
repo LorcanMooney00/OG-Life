@@ -159,8 +159,7 @@ h2 {
 }
 .app-frame .round-button,
 .page-tools .avatar,
-.app-frame .cal-nav,
-.app-frame .cal-arrows {
+.app-frame .cal-nav {
   background: transparent;
   box-shadow: none;
   border: 1px solid var(--line);
@@ -191,8 +190,7 @@ h2 {
 .app-frame .cal-toolbar .segmented button {
   min-height: 42px;
 }
-.app-frame .cal-nav,
-.app-frame .cal-arrows {
+.app-frame .cal-nav {
   border: none;
 }
 .cal-nav button:nth-child(2) {
@@ -384,9 +382,6 @@ h2 {
   }
   .cal .cal-grid .cal-weekday {
     font-size: var(--text-caption);
-  }
-  .cal .cal-arrows button {
-    min-width: 36px;
   }
   .cal .cal-day[data-bookmarked]::after {
     width: 7px;
@@ -1406,4 +1401,36 @@ h2 {
 }
 .app-frame .workspace {
   background: var(--paper-marks);
+}
+
+.new-entries {
+  display: flex;
+  gap: 22px;
+}
+.settings-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: -6px 0 14px;
+}
+.settings-jump a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--pine);
+  font: 600 var(--text-small)/20px var(--print);
+}
+.settings-card h2 {
+  scroll-margin-top: 16px;
+}
+/* The Add corner already does these on a phone. */
+@media (max-width: 680px) {
+  .app-frame .cal-toolbar .cal-add,
+  .new-entries,
+  .trip-bar .round-button {
+    display: none;
+  }
+  .app-frame .cal .cal-toolbar .segmented {
+    margin-right: 0;
+  }
 }

@@ -50,6 +50,7 @@ export function ShopMode({
           </h1>
           <button
             className="round-button"
+            data-add-here=""
             aria-label="Add to this shop"
             onClick={() => setAdding(true)}
           >

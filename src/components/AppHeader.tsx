@@ -22,6 +22,7 @@ import {
   readyLibrary,
   type ShelfSpots,
 } from '../scene/library'
+import { Icon } from './Design'
 import { FullscreenShortcut } from './FullscreenShortcut'
 import './Bookshelf.css'
 
@@ -36,6 +37,23 @@ function folio(date: Date) {
   return (
     'Week ' + (1 + Math.floor(Math.round((+thursday - +first) / 86400000) / 7))
   )
+}
+
+const adds: Partial<Record<Section, string>> = {
+  calendar: 'Add event',
+  shopping: 'Add item',
+  personal: 'Add goal',
+}
+
+/** Uses the page's own way of adding, or asks what to add if it has none. */
+function addHere(ask: () => void) {
+  const here = document.querySelector<HTMLElement>('main [data-add-here]')
+  if (!here) return ask()
+  if (here instanceof HTMLInputElement) {
+    // Focus first: phones only open the keyboard during the tap itself.
+    here.focus({ preventScroll: true })
+    here.scrollIntoView({ block: 'center' })
+  } else here.click()
 }
 
 function useCovers() {
@@ -272,22 +290,9 @@ export function AppHeader({
         )}
         <FullscreenShortcut />
         {onAdd && (
-          <button
-            className="header-pencil"
-            aria-label="Quick add"
-            aria-haspopup="dialog"
-            onClick={onAdd}
-          >
-            <svg
-              width="16"
-              height="20"
-              viewBox="0 0 16 20"
-              fill="none"
-              stroke="currentColor"
-              aria-hidden="true"
-            >
-              <path d="M2 17l1-5L12 2l3 3-9 10zM3 12l3 3m4-11 3 3M2 18l11-.5" />
-            </svg>
+          <button className="header-add" aria-haspopup="dialog" onClick={onAdd}>
+            <Icon name="plus" size={18} />
+            <span>Add</span>
           </button>
         )}
       </header>
@@ -314,6 +319,29 @@ export function AppHeader({
       >
         {notch(name, 'All books')}
       </button>
+      {/* On a phone the two corners never move: out on the left, add on the
+          right. Wider screens have the links and Add at the top. */}
+      <Link
+        className="corner corner-home"
+        to={screen === 'home' ? '/app/settings' : '/app'}
+      >
+        <Icon name={screen === 'home' ? 'sliders' : 'home'} />
+        <span>{covers[screen === 'home' ? 5 : 0].name}</span>
+      </Link>
+      {onAdd && (
+        <button
+          className="corner corner-add"
+          aria-haspopup={
+            screen === 'shopping' || screen === 'personal'
+              ? undefined
+              : 'dialog'
+          }
+          onClick={() => addHere(onAdd)}
+        >
+          <Icon name="plus" />
+          <span>{adds[screen] ?? 'Add'}</span>
+        </button>
+      )}
       <dialog
         className="bookshelf"
         data-still={(open && !animateBooks()) || undefined}

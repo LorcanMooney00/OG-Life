@@ -8,7 +8,7 @@ export function AppearancePicker() {
   const [mode, setMode] = useState(getAppearance)
   return (
     <section className="panel settings-card">
-      <h2>Appearance</h2>
+      <h2 id="appearance">Appearance</h2>
       <p>
         {mode === 'system'
           ? 'Follow the light or dark setting on this device.'

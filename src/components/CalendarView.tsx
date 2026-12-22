@@ -247,6 +247,7 @@ export function CalendarView({
         </div>
         <button
           className="primary cal-add"
+          data-add-here=""
           disabled={!ready}
           onClick={() => setEditor(selected)}
           aria-label="Add event"
@@ -392,22 +393,6 @@ export function CalendarView({
                 >
                   <Icon name="ribbon" size={23} />
                 </button>
-                {!isDay && (
-                  <div className="cal-arrows">
-                    <button
-                      aria-label="Previous day"
-                      onClick={() => onSelect(addDays(selected, -1))}
-                    >
-                      <Icon name="prev" size={18} />
-                    </button>
-                    <button
-                      aria-label="Next day"
-                      onClick={() => onSelect(addDays(selected, 1))}
-                    >
-                      <Icon name="next" size={18} />
-                    </button>
-                  </div>
-                )}
               </div>
               {!ready ? (
                 loading
