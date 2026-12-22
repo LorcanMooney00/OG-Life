@@ -66,8 +66,8 @@ function FullScreenSetting() {
       <h2>Full screen</h2>
       <p>
         {nativeDisplay
-          ? 'Keep system bars hidden when OG Life reopens. Swipe from the edge to reveal them temporarily.'
-          : 'Your first tap after reopening restores full screen. Back or Escape exits for this session. Use the expand icon at the top to return.'}
+          ? 'OG Life hides the system bars. Swipe from the edge to see them for a moment.'
+          : 'When this is on, your first tap after opening OG Life returns it to full screen.'}
       </p>
       <button
         type="button"
@@ -75,7 +75,7 @@ function FullScreenSetting() {
         disabled={busy}
         onClick={() => void toggle(!active)}
       >
-        {active ? 'Exit full screen' : 'Enter full screen'}
+        {active ? 'Turn off full screen' : 'Turn on full screen'}
       </button>
       {!nativeDisplay && remembered && !active && (
         <button
@@ -83,7 +83,7 @@ function FullScreenSetting() {
           disabled={busy}
           onClick={() => void toggle(false)}
         >
-          Stop restoring full screen
+          Turn off full screen
         </button>
       )}
       {failed && (

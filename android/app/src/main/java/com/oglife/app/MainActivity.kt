@@ -11,6 +11,7 @@ class MainActivity : BridgeActivity() {
         registerPlugin(OgDisplayPlugin::class.java)
         registerPlugin(OgPushPlugin::class.java)
         super.onCreate(savedInstanceState)
+        OgDisplayPlugin.keep(this)
         
         handleIntent(intent)
     }

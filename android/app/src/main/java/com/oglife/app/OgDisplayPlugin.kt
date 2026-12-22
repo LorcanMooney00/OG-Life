@@ -1,6 +1,7 @@
 package com.oglife.app
 
 import android.app.Activity
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -16,10 +17,20 @@ class OgDisplayPlugin : Plugin() {
         private const val KEY = "fullscreen"
 
         private fun enabled(host: Activity) =
-            host.getPreferences(Activity.MODE_PRIVATE).getBoolean(KEY, false)
+            host.getPreferences(Activity.MODE_PRIVATE).getBoolean(KEY, true)
 
         fun restore(host: Activity) {
             if (enabled(host)) applyMode(host, true)
+        }
+
+        /** Some phones bring the bars back with the keyboard and leave them there. */
+        fun keep(host: Activity) {
+            ViewCompat.setOnApplyWindowInsetsListener(host.window.decorView) { view, insets ->
+                val typing = insets.isVisible(WindowInsetsCompat.Type.ime())
+                val barsShown = insets.isVisible(WindowInsetsCompat.Type.systemBars())
+                if (barsShown && !typing) view.post { restore(host) }
+                ViewCompat.onApplyWindowInsets(view, insets)
+            }
         }
 
         private fun applyMode(host: Activity, fullscreen: Boolean) {
