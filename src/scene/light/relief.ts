@@ -102,7 +102,6 @@ const float FLAT = .65;     // How smooth the foil itself is.
 const float PORES = .7;     // Depth of the pores in the walnut.
 const float BRUSHED = 2.;   // Brush lines along the brass.
 const float SHEETS = 2.2;   // Shade between the sheets at the edge of the pages.
-const float TOOTH = .35;    // Roughness of lifted paper.
 const float WEAVE = .2;     // Threads in the cloth and rings on the pot.
 const vec3 ABOVE = vec3(-.5, 1., 0.); // Soft light from above, so relief shows in shade.
 
@@ -154,17 +153,11 @@ void relief(inout Surface s){
     // Paper changes tone where it turns away from the lamp, and tilting it across
     // that line would look torn.
     slope = vec2(0, pile * .25 * smoothstep(0., .2, abs(dot(s.n, lamp))));
-  } else if (kind == PAPER) {
-    // Shaded without tilting it, which on a whole screen of paper is far quicker.
-    // Light that rakes across a sheet shows the most tooth.
-    if (settle < 1.)
-      s.base *= 1. + (texture(noises, shaped() * 8.).g - .5) * TOOTH * (1.2 - abs(dot(s.n, lamp))) * (1. - settle);
-    return;
   } else if (kind == PLAIN) {
     // Threads both ways, or just the rings left by the wheel.
     vec2 p = st * vec2(4., 6.);
     slope = vec2((texture(noises, p.yx).b - .5) * grainScale, texture(noises, p).b - .5) * WEAVE;
-  } else return;
+  } else return; // Paper this far from the eye looks smooth.
   s.n = emboss(s.n, st, slope);
   s.base *= max(.65, 1. + dot(s.n - s.flat_, ABOVE));
 }
