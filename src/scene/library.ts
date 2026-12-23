@@ -749,6 +749,7 @@ class Library {
           ),
           model,
           kind: WINDOW,
+          art: art.ruled,
         })
       if (fromShelf && t < land + 60) {
         // Leave the shelf's own depth and shadow behind once out of the row.

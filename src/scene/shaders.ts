@@ -131,7 +131,9 @@ void main(){
   if (kind == WINDOW) {
     vec3 seen = pow((.28 + .72 * lit + bounce) * mix(.72, 1., ao), vec3(1. / 2.2));
     float veil = 1. - seen.b;
-    result = vec4(max(seen - (1. - veil), 0.) * .8, veil);
+    // Tint the page's own colour, found in the corner of a blank sheet. Adding
+    // the same warmth to every page turned dark ones brown.
+    result = vec4(max(seen - (1. - veil), 0.) * texture(art, vec2(0)).rgb, veil);
     return;
   }
 
