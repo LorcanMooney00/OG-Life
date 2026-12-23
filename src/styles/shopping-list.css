@@ -1,0 +1,68 @@
+/* The shopping list: adding an item, rows with a circle to tick, search, and
+   what an empty list looks like. */
+.empty-state {
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  padding: 28px 10px;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+.composer {
+  margin-top: 18px;
+}
+.small-primary {
+  min-height: 34px;
+  padding: 5px 12px;
+  margin-right: -7px;
+}
+.count {
+  background: #e9eee4;
+  color: #415b43;
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+.shop-rows li {
+  display: flex;
+  align-items: center;
+  min-height: 58px;
+  border-top: 1px solid var(--line);
+}
+.shop-item {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  text-align: left;
+  padding-block: 13px;
+}
+.shop-item.purchased b {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.check-item {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+}
+.check-item span {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  border: 1.6px solid #82917e;
+}
+.check-item.bought span {
+  background: var(--pine);
+  color: var(--surface);
+}
+.search {
+  margin: 0 0 15px;
+}
