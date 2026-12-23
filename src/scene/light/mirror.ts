@@ -12,6 +12,10 @@ const SOFTENS = 0.24
 const SHELF_REACH = 0.011
 const DESK_REACH = 0.05
 
+/** On a phone, the height at which a book coming down starts to lose its
+ * reflection. Lying flat it hides all but a hair, which nobody could see. */
+const LANDED = 12
+
 /** The reflection is drawn this many times smaller than the screen. */
 const SMALLER = 6
 /** Each level is half as sharp as the one before. */
@@ -183,7 +187,7 @@ export class Mirror {
   private aim({ items, eye, width, height }: Frame) {
     for (const [i, { varnish, model }] of items.entries()) {
       if (!varnish) continue
-      const [spot, way] = varnish
+      const [spot, way, above = Infinity] = varnish
       const p = apply(model, spot)
       const tip = apply(model, spot.map((n, i) => n + way[i]) as Point)
       const n = tip.map((n, i) => n - p[i])
@@ -192,6 +196,7 @@ export class Mirror {
       const desk = n[2] > 0.5
       // On a phone the top of the shelf is too thin a line to be worth it.
       if (!desk && this.stage.phone) continue
+      if (this.stage.phone) this.strength *= Math.min(1, above / LANDED)
       const [middle, taller] = desk
         ? [0, 1]
         : [(2 * p[1] * eye) / (eye - p[2]) / height, STRETCH]
@@ -225,7 +230,7 @@ export class Mirror {
     // Gone a little before the page settles, when hardly any wood is left.
     this.strength = Math.max(0, 1 - view.settle / 0.85)
     const things = this.strength ? this.aim(frame) : []
-    if (!things.length) this.strength = 0
+    if (!things.length || this.strength < 0.01) this.strength = 0
     if (!this.strength) return
     this.resize()
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.target)
@@ -273,6 +278,7 @@ uniform float varnished;  // 0 when there is nothing to show.
 // Light arriving from the things reflected in this spot, in place of the
 // \`sheen\` of the room that they hide. \`ao\` is how much of the room it sees.
 vec3 mirrored(Surface s, vec3 v, float ao, vec3 sheen){
+  if (varnished <= 0.) return vec3(0);
   float on = varnished * smoothstep(.9, 1., dot(s.flat_, varnish.xyz));
   if (on == 0. || abs(dot(varnish, vec4(at, 1.))) > 2.) return vec3(0);
   float nearer = eye / (eye - at.z), across = max(dot(s.flat_, v), .04);
