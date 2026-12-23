@@ -76,21 +76,8 @@
   .undo-toast {
     bottom: calc(82px + env(safe-area-inset-bottom));
   }
-  .home-card .quick-event {
-    padding-inline: 10px;
-  }
-  .agenda-row {
-    gap: 7px;
-  }
-  .agenda-row .row-date {
-    flex-basis: 53px;
-    font-size: var(--text-caption);
-  }
 }
 @media (max-width: 365px) {
-  .shopping-preview .count {
-    display: none;
-  }
   .home-card .icon-tile {
     display: none;
   }

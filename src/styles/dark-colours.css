@@ -20,7 +20,4 @@
   .home-card .panel-heading h2 {
     font-size: var(--text-heading);
   }
-  .shopping-preview .count {
-    display: none;
-  }
 }

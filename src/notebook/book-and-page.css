@@ -5,16 +5,12 @@
 :root {
   --leaf: #f3eddf;
   --track: #afa595;
-  --stock-wash: #c4b7a4;
-  --stock-fiber: #b9ae9c;
   --stock-deep: #c2b9aa;
   --stock-card: #e4dcd0;
 }
 :root[data-appearance='dark'] {
   --leaf: #28241f;
   --track: #6b6258;
-  --stock-wash: #51463b;
-  --stock-fiber: #968875;
   --stock-deep: #110e0b;
   --stock-card: #3f3831;
 }

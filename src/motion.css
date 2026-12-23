@@ -43,7 +43,6 @@
   }
   .book-tabs a[aria-current] svg,
   .cal-day[aria-pressed='true'] .cal-num,
-  .week-strip button[aria-pressed='true'] b,
   .trip-done .icon-tile,
   .check-item.bought span {
     animation: pop 325ms var(--spring);
@@ -56,8 +55,7 @@
   }
   .cal-num,
   .cal-day,
-  .input-wrap,
-  .week-strip button {
+  .input-wrap {
     transition:
       color 160ms ease,
       background-color 160ms ease,
@@ -65,15 +63,9 @@
   }
   .app-frame
     :is(
-      .index-links button,
-      .hero-next,
-      .hero-edit,
-      .people-link,
-      .account-link,
       .shop-tool,
       .cal-nav button,
       .add-options button,
-      .universal-add,
       .wallpapers button,
       .check-item span,
       .recent-items button
@@ -89,15 +81,9 @@
   }
   .app-frame
     :is(
-      .index-links button,
-      .hero-next,
-      .hero-edit,
-      .people-link,
-      .account-link,
       .shop-tool,
       .cal-nav button,
       .add-options button,
-      .universal-add,
       .wallpapers button,
       .check-item,
       .recent-items button
@@ -105,12 +91,6 @@
   :is(.primary, .secondary, .round-button, .danger):enabled:active {
     scale: 0.96;
     transition-duration: 75ms;
-  }
-  .universal-add svg {
-    transition: rotate 310ms var(--spring);
-  }
-  .app-frame:has(.sheet[open]:not([data-closing])) .universal-add svg {
-    rotate: 45deg;
   }
   .check-item:active span {
     scale: 0.91;
@@ -130,17 +110,10 @@
   .search,
   .undo-toast,
   .notice,
-  .shop-rows,
-  .shared-hero .hero-title,
-  .hero-next,
-  .home-columns {
+  .shop-rows {
     animation: lift 255ms var(--settle) backwards;
   }
-  .auth-content,
-  .hero-next {
-    animation-delay: 35ms;
-  }
-  .home-columns {
+  .auth-content {
     animation-delay: 35ms;
   }
   /* A copy of the previous page must not replay its entrance as it turns. */
@@ -194,9 +167,6 @@
     }
   }
   @media (hover: hover) {
-    .index-links button:hover:not(:active) {
-      scale: 1.012;
-    }
     .card-action svg,
     .shop-item > svg {
       transition: translate 220ms var(--settle);

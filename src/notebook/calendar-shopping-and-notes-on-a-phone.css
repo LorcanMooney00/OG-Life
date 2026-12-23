@@ -96,7 +96,4 @@
     font-size: var(--text-caption);
     padding: 7px 10px;
   }
-  .home-card .agenda-actions .text-action {
-    font-size: var(--text-caption);
-  }
 }

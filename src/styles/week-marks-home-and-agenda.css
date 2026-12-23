@@ -1,26 +1,5 @@
 /* The dots and today's outline on the week strip, the cards on the home page,
    and the rows of the agenda. */
-.week-strip button {
-  position: relative;
-  padding-bottom: 11px;
-}
-.week-strip button[data-marked]::after {
-  content: '';
-  position: absolute;
-  bottom: 4px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.week-strip button[aria-current][aria-pressed='false'] {
-  box-shadow: inset 0 0 0 1px #ffffff90;
-}
-.home-stack {
-  display: grid;
-  gap: 20px;
-  min-width: 0;
-}
 .home-card .panel-heading,
 .upcoming h2 {
   margin-bottom: 14px;
@@ -30,56 +9,9 @@
   border-top: 1px solid var(--line);
   margin-bottom: 0;
 }
-.quick-event {
-  margin-left: auto;
-  min-height: 40px;
-  padding: 8px 14px;
-  font-size: var(--text-caption);
-  gap: 5px;
-  white-space: nowrap;
-}
 .home-card .card-action {
   margin: 4px 0 -8px;
 }
 .home-card .composer {
   margin: 0 0 14px;
-}
-.shopping-preview .data-row {
-  padding-block: 5px;
-  gap: 6px;
-}
-.shopping-preview .data-row .check-item {
-  margin-left: -9px;
-}
-.agenda-row {
-  gap: 10px;
-  min-height: 60px;
-}
-.agenda-details {
-  display: block;
-  min-width: 0;
-  flex: 1;
-  border-left: 3px solid #a79cdb;
-  padding-left: 12px;
-}
-.agenda-details small {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.agenda-row .next-label {
-  font-size: var(--text-caption);
-  white-space: nowrap;
-  padding: 4px 8px;
-  background: #e9eee4;
-  border-radius: 20px;
-}
-.agenda-row .row-date {
-  flex-basis: 60px;
-  font-size: var(--text-caption);
-  font-variant-numeric: tabular-nums;
-}
-.agenda-row > svg:last-child {
-  color: var(--muted);
 }

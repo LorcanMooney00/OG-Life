@@ -1,15 +1,11 @@
 /* The panels a page is made of, with their columns, headings, round buttons and
    rows. Page titles are here too. */
-.home-columns,
 .shopping-layout,
 .settings-grid {
   display: grid;
   grid-template-columns: 1.15fr 1fr;
   align-items: start;
   gap: 20px;
-}
-.home-columns {
-  margin-top: 20px;
 }
 .panel {
   border-radius: 21px;
@@ -67,44 +63,16 @@
   margin: 10px 0;
   line-height: 1.55;
 }
-.data-row {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border-top: 1px solid var(--line);
-  padding: 12px 0;
-  text-align: left;
-}
-.data-row b,
 .shop-item b {
   font-size: var(--text-small);
   font-weight: 600;
 }
-.data-row small,
-.data-row b {
-  display: block;
-}
-.data-row small,
 .shop-item small {
   color: var(--muted);
   font-size: var(--text-caption);
 }
-.data-row > svg:last-child,
-.data-row > .text-action,
 .quantity {
   margin-left: auto;
-}
-.row-date {
-  flex: 0 0 66px;
-  color: var(--pine);
-  font-size: var(--text-caption);
-  font-weight: 600;
-}
-.data-row .next-label {
-  color: var(--pine);
-  font-weight: 650;
-  margin-bottom: 3px;
 }
 .card-action {
   display: inline-flex;
@@ -121,11 +89,4 @@
 }
 .page-title h1 {
   font-size: var(--text-title);
-}
-.agenda-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
 }
