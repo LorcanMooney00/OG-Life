@@ -27,6 +27,32 @@ create table if not exists public.og_push_queue (
 alter table public.og_push_queue enable row level security;
 revoke all on public.og_push_queue from public, anon, authenticated;
 
+-- What was deleted in the last ten minutes. Pressing Undo adds the same row again,
+-- which is not news to anybody.
+create table if not exists public.og_recently_removed (
+  id uuid primary key,
+  removed_at timestamptz not null default now()
+);
+alter table public.og_recently_removed enable row level security;
+revoke all on public.og_recently_removed from public, anon, authenticated;
+create or replace function public.note_removed() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+  insert into public.og_recently_removed(id) select id from removed
+    on conflict (id) do update set removed_at = now();
+  return null;
+exception when others then
+  raise warning 'og push: %', sqlerrm;
+  return null;
+end $$;
+revoke all on function public.note_removed() from public, anon, authenticated;
+drop trigger if exists og_note_removed on public.shopping_items;
+create trigger og_note_removed after delete on public.shopping_items
+  referencing old table as removed for each statement execute function public.note_removed();
+drop trigger if exists og_note_removed on public.calendar_events;
+create trigger og_note_removed after delete on public.calendar_events
+  referencing old table as removed for each statement execute function public.note_removed();
+
 -- Things added within 45 seconds of each other become one notification, sent
 -- at most 3 minutes after the first. A failed alert must never undo a save.
 create or replace function public.queue_partner_alert() returns trigger
@@ -38,6 +64,8 @@ begin
   for partner in
     select l.partner_id as id, array_agg(n.id) as added_ids
     from added n join public.partner_links l on l.user_id = n.created_by
+    where not exists (select 1 from public.og_recently_removed r
+      where r.id = n.id and r.removed_at > now() - interval '10 minutes')
     group by l.partner_id
   loop
     update public.og_push_queue q
@@ -83,6 +111,7 @@ declare
 begin
   select value into strict endpoint from public.og_push_config where key='edge_url';
   select value into strict secret from public.og_push_config where key='webhook_secret';
+  delete from public.og_recently_removed where removed_at < now() - interval '10 minutes';
   for q in select * from public.og_push_queue where send_after <= now()
     order by created_at limit 500 for update skip locked
   loop
