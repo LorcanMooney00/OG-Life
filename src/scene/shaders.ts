@@ -68,7 +68,7 @@ export const fragment = (phone: boolean) =>
   shadow +
   scatter +
   rim +
-  mirror +
+  (phone ? '' : mirror) +
   bloom +
   tone +
   `
@@ -157,7 +157,9 @@ void main(){
   vec3 seen = kind == PAPER ? vec3(0) : room(reflect(-v, s.n), s.rough);
   vec3 sheen = seen * falloff * dusk * (s.gloss * .7 + .4 * (1. - s.rough) * pow(1. - nv, 5.));
   c += sheen;
+#ifndef PHONE
   if (kind == WOOD) c += mirrored(s, v, dusk, sheen);
+#endif
 
   if (s.gold > 0.) {
     vec3 leaf = vec3(1., .69, .32) * (kind == BRASS ? colour : vec3(1));

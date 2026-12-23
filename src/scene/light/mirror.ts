@@ -13,10 +13,6 @@ const SOFTENS = 0.24
 const SHELF_REACH = 0.011
 const DESK_REACH = 0.05
 
-/** On a phone, the height at which a book coming down starts to lose its
- * reflection. Lying flat it hides all but a hair, which nobody could see. */
-const LANDED = 12
-
 /** The reflection is drawn this many times smaller than the screen. */
 const SMALLER = 6
 /** Each level is half as sharp as the one before. */
@@ -51,8 +47,8 @@ void main(){
   gl_Position.y = (gl_Position.y - band.x * gl_Position.w) * band.y;
 }`
 
-const fragment = (phone: boolean) =>
-  head(phone) +
+const fragment = () =>
+  head(false) +
   `
 in vec3 at, facing;
 in vec2 st;
@@ -102,7 +98,11 @@ void main(){
   result = vec4(sqrt(min(c, 1.)) * near, near);
 }`
 
-/** What polished wood shows of the things standing on it. */
+/**
+ * What polished wood shows of the things standing on it. Phones go without. All
+ * they saw of it was a hint under a book on its way down, for a quarter of a
+ * second, and it cost them more than anything else at that moment.
+ */
 export class Mirror {
   readonly programs: Program[]
   private stage: Stage
@@ -125,7 +125,7 @@ export class Mirror {
   constructor(stage: Stage) {
     this.stage = stage
     const { gl } = stage
-    this.program = stage.program(vertex, fragment(stage.phone))
+    this.program = stage.program(vertex, fragment())
     this.programs = [this.program]
     this.target = gl.createFramebuffer()
     this.colour = gl.createRenderbuffer()
@@ -192,16 +192,13 @@ export class Mirror {
   private aim({ items, eye, width, height }: Frame) {
     for (const [i, { varnish, model }] of items.entries()) {
       if (!varnish) continue
-      const [spot, way, above = Infinity] = varnish
+      const [spot, way] = varnish
       const p = apply(model, spot)
       const tip = apply(model, spot.map((n, i) => n + way[i]) as Point)
       const n = tip.map((n, i) => n - p[i])
       const w = -(n[0] * p[0] + n[1] * p[1] + n[2] * p[2])
       if (n[2] * eye + w <= 1) continue
       const desk = n[2] > 0.5
-      // On a phone the top of the shelf is too thin a line to be worth it.
-      if (!desk && this.stage.phone) continue
-      if (this.stage.phone) this.strength *= Math.min(1, above / LANDED)
       const [middle, taller] = desk
         ? [0, 1]
         : [(2 * p[1] * eye) / (eye - p[2]) / height, STRETCH]

@@ -728,7 +728,13 @@ class Library {
         casts: false,
         crowd: resting(volume, above, table),
         // Nothing shows in the desk until the book is most of the way down.
-        varnish: above < eye * 0.3 ? [[0, 0, 0], [0, 0, 1], above] : undefined,
+        varnish:
+          above < eye * 0.3
+            ? [
+                [0, 0, 0],
+                [0, 0, 1],
+              ]
+            : undefined,
       })
       const shelfParts = items.length
       // Foil warms as the book comes out, and cools once it is on the desk.

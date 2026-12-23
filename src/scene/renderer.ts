@@ -34,9 +34,8 @@ export type Item = {
   warmth?: number
   /** What stands close to it, as `occlude` reads it. */
   crowd?: number[]
-  /** A spot on its varnished face and the way that faces, in its own space.
-   * Then how far above it things still are, if they are coming down on it. */
-  varnish?: [spot: Point, way: Point, above?: number]
+  /** A spot on its varnished face and the way that faces, in its own space. */
+  varnish?: [spot: Point, way: Point]
 }
 export type Light = {
   /** How far back the scene reaches, so shadows cover all of it. */
@@ -106,7 +105,7 @@ export class Renderer {
   private main: Program
   private whole: Program
   private shadows: Shadows
-  private mirror: Mirror
+  private mirror?: Mirror
   private bloom: Bloom
   private noises: WebGLTexture
   private relief: Relief
@@ -153,7 +152,7 @@ export class Renderer {
     this.stage = stage
     this.relief = new Relief(stage)
     this.shadows = new Shadows(stage)
-    this.mirror = new Mirror(stage)
+    if (!light) this.mirror = new Mirror(stage)
     this.bloom = new Bloom(stage, this.shadows)
     this.noises = gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D, this.noises)
@@ -222,9 +221,10 @@ export class Renderer {
   async ready() {
     const { shadows, mirror, bloom, main } = this
     const frame = this.scrap()
-    await this.built([shadows, mirror, bloom].flatMap((pass) => pass.programs))
+    const passes = mirror ? [shadows, mirror, bloom] : [shadows, bloom]
+    await this.built(passes.flatMap((pass) => pass.programs))
     shadows.draw(frame)
-    mirror.draw(frame)
+    mirror?.draw(frame)
     bloom.gather(frame)
     // With these still on their way, asking after the main one would make the
     // whole page wait for them.
@@ -442,7 +442,7 @@ export class Renderer {
     if (this.lost) return
     const frame = this.frame(items, view)
     this.shadows.draw(frame)
-    this.mirror.draw(frame)
+    this.mirror?.draw(frame)
     this.bloom.gather(frame)
     this.paint(frame, grain)
   }
@@ -477,7 +477,7 @@ export class Renderer {
     stage.texture(main, 2, 'grain', grain.texture)
     stage.texture(main, 5, 'noises', this.noises)
     this.shadows.bind(main)
-    this.mirror.bind(main)
+    this.mirror?.bind(main)
     this.bloom.bind(main)
     this.dressed(items, main)
     this.shadows.release()
