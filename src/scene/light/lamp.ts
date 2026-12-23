@@ -65,9 +65,9 @@ float pooling(vec3 p){
 /** The colour of the lamp, and the soft light of the room it hangs in. */
 export const room = `
 const float SWEEP_WIDE = 24.;    // The sheen on a cover. Higher is narrower.
-const float SWEEP_LEATHER = .16; // How strong it is on the leather
-const float SWEEP_FOIL = .5;     // and on the gold.
-const float SWEEP_PALE = .25;    // 0 keeps the leather's own colour, 1 is white.
+const float SWEEP_LEATHER = .07; // How strong it is on the leather
+const float SWEEP_FOIL = .8;     // and on the gold.
+const float SWEEP_PALE = .3;     // 0 keeps the leather's own colour, 1 is white.
 
 // A cover is flat and rubbed smooth, so it shows the lamp and its shade as one
 // wide sheen, which travels as the book turns. The grain has no part in it, or
@@ -75,6 +75,13 @@ const float SWEEP_PALE = .25;    // 0 keeps the leather's own colour, 1 is white
 bool isCover(){ return kind == LEATHER && !isSpine(); }
 float sweeping(float facing, float toLamp){
   return exp((facing - 1.) * SWEEP_WIDE) * smoothstep(0., .25, toLamp);
+}
+
+// What a cover does to the colour of whatever shines on it. Dark ones shine
+// less, or their titles would be harder to read just as the sheen crosses them.
+vec3 polished(vec3 leather){
+  float most = max(max(leather.r, leather.g), max(leather.b, .001));
+  return mix(leather / most, vec3(1), SWEEP_PALE) * min(sqrt(most) * 2.6, 1.);
 }
 
 // The warmth is the last thing to leave, slowly, as the page comes closer.

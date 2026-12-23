@@ -160,7 +160,7 @@ void main(){
   vec3 sweep = vec3(0);
   if (isCover()) {
     sweep = bulb * sweeping(dot(s.flat_, half_), toLamp) * lit;
-    vec3 wax = mix(sqrt(s.base), vec3(1), SWEEP_PALE);
+    vec3 wax = polished(s.base);
     shine = (shine + sweep * SWEEP_LEATHER) * wax;
     sheen *= wax;
   }
