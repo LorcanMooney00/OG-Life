@@ -46,7 +46,8 @@ vec3 scatter(Surface s, vec3 v, vec3 beam, float toLamp, float lit){
 
   // The corner of a sheet is always blank, which tells ink from paper.
   vec3 sheet = linear(textureLod(art, vec2(.005), 0.).rgb);
-  vec3 other = linear((gl_FrontFacing ? textureLod(back, vec2(1. - st.x, st.y), 3.) : textureLod(art, st, 3.)).rgb);
+  // Soft enough to be inside the sheet. Any softer and it looks like dirt.
+  vec3 other = linear((gl_FrontFacing ? textureLod(back, vec2(1. - st.x, st.y), 2.) : textureLod(art, st, 2.)).rgb);
   vec3 ink = mix(vec3(1), min(other / max(sheet, .001), 1.), SCATTER_INK);
   float cloud = textureLod(noises, st * vec2(texel.y / texel.x, 1.) * 2.5, 1.).r - .5;
   float through = smoothstep(-SCATTER_SOFT, .42, -toLamp) * (1. + SCATTER_CLOUD * cloud);
