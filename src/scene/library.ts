@@ -18,6 +18,7 @@ import {
   spineMesh,
   type Volume,
 } from './book'
+import { clamp, mix, out, smooth } from './easing'
 import { apply, Mesh, place, type Matrix, type Point } from './geometry'
 import { deskMesh } from './light/noise'
 import { beside, nestle, resting } from './light/occlusion'
@@ -113,14 +114,6 @@ export function prepareLibrary() {
 export function readyLibrary() {
   return library && !library.renderer.lost ? library : null
 }
-
-const clamp = (n: number) => Math.max(0, Math.min(1, n))
-const mix = (a: number, b: number, t: number) => a + (b - a) * t
-// Rounding can end this a hair above 1. The root of `1 - zoom` is then no
-// number, and the whole picture went black just as the last leaf lifted.
-export const smooth = (t: number) =>
-  Math.min(1, t * t * t * (t * (6 * t - 15) + 10))
-const out = (t: number) => 1 - Math.pow(1 - t, 3)
 
 class Library {
   readonly renderer: Renderer
