@@ -444,7 +444,8 @@ float shade(vec3 n){
   if (kind == PAPER && up < 0.) { n = -n; up = -up; }
   vec3 p = (light * vec4(at + n * SHADE_LIFT, 1.)).xyz * .5 + .5;
   // How the surface slopes away under the spots, so it does not shade itself.
-  vec2 slope = n * mat2x3(mapAxes[0], mapAxes[1]) / (reach * max(up, .03));
+  // Spelled out, because a matrix that is not square makes this slow to build.
+  vec2 slope = vec2(dot(n, mapAxes[0]), dot(n, mapAxes[1])) / (reach * max(up, .03));
   float slack = dot(abs(slope), vec2(1.5 / SHADE_SIZE)) + SHADE_SLACK / reach;
 
   // Most places have nothing standing over them, or lie deep in shadow.
