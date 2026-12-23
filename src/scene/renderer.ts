@@ -1,5 +1,6 @@
 import { Mesh, place, STRIDE, type Matrix, type Point } from './geometry'
 import { Bloom } from './light/bloom'
+import { hang } from './light/lamp'
 import { Mirror } from './light/mirror'
 import { Relief, type Carved } from './light/relief'
 import { NOISE, noiseTile } from './light/noise'
@@ -38,9 +39,10 @@ export type Item = {
   varnish?: [spot: Point, way: Point]
 }
 export type Light = {
-  /** How far back the scene reaches, so shadows cover all of it. */
-  depth: number
+  /** The middle of the pool of lamplight, and how wide it is. */
   pool: Point
+  /** How far back the things are that it falls on. */
+  depth: number
   /** 0 is lamplight, 1 is the plain light of the finished page. */
   settle: number
   dim: number
@@ -58,7 +60,9 @@ export type Frame = {
   eye: number
   width: number
   height: number
+  /** Which way the lamp is from the middle of its light, and where it hangs. */
   lamp: Point
+  hung: Point
 }
 /** What a pass in `light` may use. */
 export type Stage = {
@@ -462,11 +466,12 @@ export class Renderer {
       ...[0, 0, -a, -1],
       ...[0, 0, a * eye - (2 * far * near) / (far - near), eye],
     ])
-    return { items, view, camera, eye, width, height, lamp }
+    const hung = hang(lamp, view.pool, view.depth)
+    return { items, view, camera, eye, width, height, lamp, hung }
   }
 
   /** The picture itself, once the passes above have left theirs. */
-  private paint({ items, view, camera, eye }: Frame, grain: Picture) {
+  private paint({ items, view, camera, eye, hung }: Frame, grain: Picture) {
     const { gl, main, stage } = this
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.viewport(0, 0, this.canvas.width, this.canvas.height)
@@ -475,6 +480,7 @@ export class Renderer {
     gl.useProgram(main.program)
     gl.uniform4fv(main.at('camera'), camera)
     gl.uniform3fv(main.at('lamp'), lamp)
+    gl.uniform3fv(main.at('hung'), hung)
     gl.uniform3fv(main.at('pool'), view.pool)
     gl.uniform1f(main.at('eye'), eye)
     gl.uniform1f(main.at('settle'), view.settle)

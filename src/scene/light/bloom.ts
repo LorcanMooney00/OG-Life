@@ -207,6 +207,7 @@ export class Bloom {
     gl.useProgram(gold.program)
     gl.uniform4fv(gold.at('camera'), frame.camera)
     gl.uniform3fv(gold.at('lamp'), frame.lamp)
+    gl.uniform3fv(gold.at('hung'), frame.hung)
     gl.uniform3fv(gold.at('pool'), view.pool)
     gl.uniform1f(gold.at('eye'), frame.eye)
     gl.uniform1f(gold.at('settle'), view.settle)

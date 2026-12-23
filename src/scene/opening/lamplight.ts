@@ -12,7 +12,8 @@ export function lamplight(
 ): Light {
   const [px, py, radius] = shelf.pool()
   return {
-    depth,
+    // The shelf is right in front of the reader, and the desk further back.
+    depth: depth * swing,
     pool: [
       mix(px, 0, swing),
       mix(py, vh * 0.04, swing),
