@@ -676,7 +676,9 @@ class Library {
 
       const items: Item[] = []
       let crowd: number[] | undefined
-      if (fromShelf && t < land + 60) {
+      // The shelf is long out of sight before the desk starts to take shadows.
+      // Drawn any later, it would throw one across the desk and then vanish.
+      if (fromShelf && t < land - 120) {
         // The camera drops from the shelf to the desk below it.
         const drop = smooth(clamp((t - start - 330) / 500))
         const shift: Point = [0, drop * vh * 2.6, 260 * k * behind]
