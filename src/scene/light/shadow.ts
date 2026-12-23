@@ -44,10 +44,11 @@ const fragment = `#version 300 es
 void main(){}`
 
 /**
- * One of the jobs in `whole`: how high things stand, in two steps. First, with `side` set, the highest and
- * lowest thing in each square of the lamp's view, reading every other spot,
- * which is close enough for anything wider than a hair. Then the same for the
- * squares around it, as far as the softest shadow reaches.
+ * One of the jobs in `whole`: how high things stand, in two steps. First, with
+ * `side` set, the highest and lowest thing in each square of the lamp's view,
+ * reading every other spot, which is close enough for anything wider than a
+ * hair. Then the same for the squares around it, as far as the softest shadow
+ * reaches.
  */
 export const survey = `
 uniform ivec2 along;
