@@ -35,6 +35,8 @@ export type Item = {
   warmth?: number
   /** What stands close to it, as `occlude` reads it. */
   crowd?: number[]
+  /** What hangs over it and keeps the lamp off, as `past` reads it. */
+  aloft?: number[]
   /** A spot on its varnished face and the way that faces, in its own space. */
   varnish?: [spot: Point, way: Point]
 }
@@ -86,9 +88,10 @@ export type Stage = {
 }
 
 const alone = Array<number>(12).fill(0)
+const clear = Array<number>(20).fill(0)
 const direction: Point = [-0.5, 0.62, 0.86]
 const size = Math.hypot(...direction)
-const lamp = direction.map((n) => n / size) as Point
+export const lamp = direction.map((n) => n / size) as Point
 
 const pause = () => new Promise((done) => setTimeout(done, 4))
 
@@ -439,6 +442,7 @@ export class Renderer {
       gl.uniform1f(program.at('shelter'), item.shelter ?? 0)
       gl.uniform1f(program.at('warmth'), item.warmth ?? 0)
       gl.uniform4fv(program.at('crowd'), item.crowd ?? alone)
+      gl.uniform4fv(program.at('aloft'), item.aloft ?? clear)
       gl.uniform1i(program.at('kind'), item.kind ?? PLAIN)
       gl.uniform1f(program.at('grainScale'), item.grainScale ?? 1)
       gl.uniform3fv(program.at('colour'), linear(item.colour ?? '#ffffff'))
