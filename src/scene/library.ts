@@ -1,13 +1,6 @@
 import { bindings } from '../lib/bindings'
 import type { Look } from '../lib/notebooks'
-import {
-  cardArt,
-  coverArt,
-  handFont,
-  pageArt,
-  spineArt,
-  type Stock,
-} from './art'
+import { handFont, type Stock } from './art'
 import {
   backMesh,
   coverMesh,
@@ -22,7 +15,8 @@ import { clamp, mix, out, smooth } from './easing'
 import { apply, Mesh, place, type Matrix, type Point } from './geometry'
 import { deskMesh } from './light/noise'
 import { beside, nestle, resting } from './light/occlusion'
-import { Renderer, type Item, type Picture } from './renderer'
+import { Pictures } from './pictures'
+import { Renderer, type Item } from './renderer'
 import { BRASS, EDGES, LEATHER, PAPER, PLAIN, WINDOW, WOOD } from './shaders'
 
 type Room = {
@@ -117,12 +111,7 @@ export function readyLibrary() {
 
 class Library {
   readonly renderer: Renderer
-  private wood: Picture
-  private grain: Picture
-  private card: Picture
-  private spines: { name: string; art: Picture }[]
-  private cover: { key: string; art: Picture } | null = null
-  private pages: { key: string; title: Picture; ruled: Picture } | null = null
+  private pictures: Pictures
   private room: Room | null = null
   private raised = bindings.map(() => 0)
   private target = -1
@@ -136,7 +125,6 @@ class Library {
   /** Whether an opening book still hides the page beneath it. */
   covering = false
   private still = false
-  private look: Look
 
   constructor(
     look: Look,
@@ -144,27 +132,12 @@ class Library {
     wood: HTMLImageElement,
     grain: HTMLImageElement,
   ) {
-    this.look = look
     this.renderer = renderer
-    this.wood = this.renderer.picture(wood, 'wood')
-    this.grain = this.renderer.picture(grain, 'grain')
-    this.card = this.renderer.picture(cardArt())
-    this.spines = look.covers.map(({ name }, i) => ({
-      name,
-      art: this.renderer.picture(spineArt(i, name), 'foil'),
-    }))
+    this.pictures = new Pictures(look, renderer, wood, grain)
   }
 
   dress(look: Look) {
-    this.look = look
-    look.covers.forEach(({ name }, i) => {
-      if (this.spines[i].name === name) return
-      this.renderer.drop(this.spines[i].art)
-      this.spines[i] = {
-        name,
-        art: this.renderer.picture(spineArt(i, name), 'foil'),
-      }
-    })
+    this.pictures.dress(look)
   }
 
   private mount(host: HTMLElement) {
@@ -366,7 +339,7 @@ class Library {
         solid: get('frame'),
         model,
         kind: WOOD,
-        art: this.wood,
+        art: this.pictures.wood,
         varnish: [
           [0, deck, 0],
           [0, 1, 0],
@@ -376,7 +349,7 @@ class Library {
         solid: get('wall'),
         model,
         kind: WOOD,
-        art: this.wood,
+        art: this.pictures.wood,
         colour: '#e6cdbb',
       },
       { solid: get('brass'), model, kind: BRASS, colour: '#a8927a' },
@@ -397,13 +370,13 @@ class Library {
           1.5,
         ),
         kind: PAPER,
-        art: this.card,
-        back: this.card,
+        art: this.pictures.card,
+        back: this.pictures.card,
       },
     ]
     bindings.forEach(({ thick, tall }, i) => {
       if (i === skip) return
-      const { cloth } = this.look.covers[i]
+      const { cloth } = this.pictures.look.covers[i]
       const volume = this.shelved(thick * k, tall * k)
       const { position, turnX } = this.standing(i, volume, 1)
       const at = place(
@@ -419,7 +392,7 @@ class Library {
           model: at,
           kind: LEATHER,
           colour: cloth,
-          art: this.spines[i].art,
+          art: this.pictures.spines[i].art,
           warmth: this.raised[i],
           crowd,
         },
@@ -445,7 +418,7 @@ class Library {
     const { k } = this.room!
     this.renderer.draw(
       this.shelfItems(place([0, 0, 260 * k * (1 - entrance)])),
-      this.grain,
+      this.pictures.grain,
       {
         depth: 0,
         pool: this.pool(),
@@ -562,35 +535,6 @@ class Library {
     this.lift(index)
   }
 
-  private artwork(index: number, aspect: number, stock: Stock) {
-    const { covers, hand, paper: sheet } = this.look
-    const cover = covers[index]
-    const key = [index, aspect.toFixed(2), cover.name, cover.plate].join('\n')
-    if (this.cover?.key !== key) {
-      if (this.cover) this.renderer.drop(this.cover.art)
-      this.cover = {
-        key,
-        art: this.renderer.picture(coverArt(index, cover, aspect), 'foil'),
-      }
-    }
-    // Draw it again if the handwriting had not arrived the first time.
-    const written = document.fonts.check('400 20px ' + handFont(hand))
-    const paper =
-      key + JSON.stringify([stock, cover.owner, hand, sheet, written])
-    if (this.pages?.key !== paper) {
-      if (this.pages) {
-        this.renderer.drop(this.pages.title)
-        this.renderer.drop(this.pages.ruled)
-      }
-      this.pages = {
-        key: paper,
-        title: this.renderer.picture(pageArt(aspect, stock, this.look, cover)),
-        ruled: this.renderer.picture(pageArt(aspect, stock, this.look, null)),
-      }
-    }
-    return { cover: this.cover.art, ...this.pages }
-  }
-
   /**
    * One shot, from the shelf to the open page. The last leaf turns over a
    * clear window, so the page underneath is the real one from the start.
@@ -626,9 +570,9 @@ class Library {
       vh / 2 - (page.top - bounds.top) - height / 2,
       0,
     ]
-    const art = this.artwork(index, width / height, stock)
+    const art = this.pictures.artwork(index, width / height, stock)
     const { thick, tall } = bindings[index]
-    const { cloth } = this.look.covers[index]
+    const { cloth } = this.pictures.look.covers[index]
     const phone = width > vw * 0.9
 
     const start = launch ? 420 : 0
@@ -720,7 +664,7 @@ class Library {
         solid: renderer.saved('desk'),
         model: table,
         kind: WOOD,
-        art: this.wood,
+        art: this.pictures.wood,
         colour: '#dccabf',
         casts: false,
         crowd: resting(volume, above, table),
@@ -749,7 +693,7 @@ class Library {
           // beside the first page, where the gold lines looked like stray specks.
           kind: open > 0.45 ? PLAIN : LEATHER,
           colour: cloth,
-          art: this.spines[index].art,
+          art: this.pictures.spines[index].art,
           warmth,
         },
         {
@@ -833,7 +777,7 @@ class Library {
         items[shelfParts - 1].shelter = 1 - landed
       }
       const [px, py, radius] = this.pool()
-      renderer.draw(items, this.grain, {
+      renderer.draw(items, this.pictures.grain, {
         depth,
         pool: [
           mix(px, 0, swing),
