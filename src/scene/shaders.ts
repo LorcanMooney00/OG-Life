@@ -12,6 +12,7 @@ import { rim } from './light/rim'
 import { rough } from './light/rough'
 import { scatter } from './light/scatter'
 import { shadow } from './light/shadow'
+import { sheet } from './light/sheet'
 import { along, surface } from './light/surface'
 import { tone } from './light/tone'
 
@@ -69,6 +70,7 @@ export const fragment = (phone: boolean) =>
   relief +
   rough +
   occlusion +
+  sheet +
   shadow +
   aloft +
   scatter +
