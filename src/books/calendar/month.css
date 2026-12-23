@@ -1,0 +1,103 @@
+/* The month. Lines stop for nobody, so nothing here may cut them off. */
+.app-frame .cal .cal-month {
+  border: 0;
+  overflow: visible;
+}
+.app-frame .cal .cal-grid {
+  position: relative;
+}
+.app-frame .cal .cal-grid .cal-weekday {
+  padding: 8px 0 9px;
+  font: 400 var(--text-small) / 20px var(--print);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.app-frame .cal .cal-grid .cal-day {
+  box-shadow: none;
+  padding: 8px 3px 9px 9px;
+  gap: 5px;
+}
+.app-frame .cal .cal-grid .cal-day .cal-num {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  background: none;
+  box-shadow: none;
+  color: var(--pen-ink);
+  font: 400 23px/28px var(--print);
+}
+.app-frame .cal .cal-grid .cal-day[data-past] .cal-num {
+  color: var(--muted);
+}
+/* The days either side of the month are there for the sums, not to be read. */
+.app-frame .cal .cal-grid .cal-day[data-outside] .cal-num {
+  color: color-mix(in srgb, var(--muted) 88%, transparent);
+  font-size: 18px;
+}
+
+/* The chosen day is ringed. Today, when another day is open, is underlined. */
+.app-frame .cal .cal-ring {
+  position: absolute;
+  left: 2px;
+  top: 4px;
+  width: 42px;
+  height: 37px;
+  fill: none;
+  stroke: var(--pine);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  overflow: visible;
+  pointer-events: none;
+}
+.app-frame
+  .cal
+  .cal-day[aria-current]:not([aria-pressed='true'])
+  .cal-num::after {
+  content: '';
+  position: absolute;
+  inset: auto -1px 0;
+  height: 6px;
+  background: var(--pine);
+  -webkit-mask: var(--pen-under) 0 0 / 100% 100%;
+  mask: var(--pen-under) 0 0 / 100% 100%;
+}
+
+/* A stroke of each person's pen. */
+.app-frame .cal :is(.cal-chip, .cal-key span)::before {
+  content: '';
+  flex: none;
+  width: 5px;
+  height: 15px;
+  background: var(--mark);
+  -webkit-mask: var(--cal-tally) 0 0 / 100% 100%;
+  mask: var(--cal-tally) 0 0 / 100% 100%;
+}
+.app-frame .cal .cal-key {
+  border: 0;
+  padding: 14px 0 6px;
+  font-size: var(--text-small);
+}
+.app-frame .cal .cal-key span::before {
+  border-radius: 0;
+}
+.app-frame .cal .cal-marks {
+  gap: 2px;
+  width: auto;
+  margin: 0 -2px 0 -6px;
+}
+.app-frame .cal .cal-chip {
+  position: relative;
+  padding: 0 0 0 9px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font-size: var(--text-caption);
+  line-height: 19px;
+}
+.app-frame .cal .cal-chip::before {
+  position: absolute;
+  left: 1px;
+  top: 2px;
+}

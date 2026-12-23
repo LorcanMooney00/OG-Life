@@ -1,0 +1,35 @@
+/* The slip for jumping to another month. */
+
+/* Twelve words on a slip of paper, with one of them ringed. */
+.app-frame .cal .cal-year {
+  padding: 8px 0 12px;
+}
+.app-frame .cal .cal-year strong {
+  color: var(--pen-ink);
+  font: 400 26px/36px var(--writing);
+}
+.app-frame .cal .cal-year .round-button {
+  width: 44px;
+  height: 44px;
+  border-color: transparent;
+}
+.app-frame .cal .cal-picker button {
+  position: relative;
+  min-height: 56px;
+  border: 0;
+  color: var(--pen-ink);
+  font: 400 clamp(16px, 5.1vw, 20px) / 28px var(--writing);
+}
+.app-frame .cal .cal-picker [aria-pressed='true'] {
+  background: none;
+  box-shadow: none;
+}
+.app-frame .cal .cal-picker [aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  inset: 3px -4px;
+  pointer-events: none;
+  background: var(--pine);
+  -webkit-mask: var(--pen-ring) 0 0 / 100% 100%;
+  mask: var(--pen-ring) 0 0 / 100% 100%;
+}
