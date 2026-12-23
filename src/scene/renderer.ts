@@ -96,7 +96,6 @@ function linear(hex: string) {
 
 export class Renderer {
   readonly canvas = document.createElement('canvas')
-  lost = false
   width = 0
   height = 0
   /** Distance from the reader to the page. */
@@ -128,7 +127,6 @@ export class Renderer {
     })
     if (!gl) throw new Error('WebGL is unavailable')
     this.gl = gl
-    canvas.addEventListener('webglcontextlost', () => (this.lost = true))
     this.main = this.program(vertex, fragment(light))
     this.whole = this.program(whole.vertex, whole.fragment)
     const stage: Stage = {
@@ -181,6 +179,11 @@ export class Renderer {
     pen.fillStyle = '#fff'
     pen.fillRect(0, 0, 1, 1)
     this.white = this.picture(dot)
+  }
+
+  /** Asks the context itself, since the event for it comes a moment later. */
+  get lost() {
+    return this.gl.isContextLost()
   }
 
   private program(vs: string, fs: string): Program {
