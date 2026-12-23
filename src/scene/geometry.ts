@@ -119,7 +119,8 @@ export class Mesh {
     for (let i = start; i < this.data.length; i += STRIDE) {
       const d = this.data
       const [x, y, z] = [d[i], d[i + 1], d[i + 2]]
-      const across = Math.abs(d[i + 4]) > 0.8 ? -z : upright ? x : y
+      const deep = Math.abs(d[i + (upright ? 3 : 4)]) > 0.8
+      const across = deep ? -z : upright ? x : y
       d[i + 6] = (upright ? y : x) / grain + shift
       d[i + 7] = (across / grain) * 1.6 + shift
     }
