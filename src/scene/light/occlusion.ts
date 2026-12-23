@@ -281,6 +281,7 @@ function darken(
     }
   })
   mesh.data = done
+  mesh.corners = Array.from({ length: done.length / STRIDE }, (_, i) => i)
 }
 
 /**

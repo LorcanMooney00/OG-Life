@@ -1,4 +1,4 @@
-import { apply, STRIDE, type Point } from '../geometry'
+import { apply, type Point } from '../geometry'
 import type { Frame, Item, Program, Stage } from '../renderer'
 import { head, LEATHER, WINDOW, WOOD } from '../shaders'
 
@@ -113,7 +113,6 @@ export class Mirror {
   private band = [0, 1]
   private fades = 1
   private fit = [1, 1, 0, 1]
-  private feet = new Map<Item['solid'], Item['solid']>()
 
   constructor(stage: Stage) {
     this.stage = stage
@@ -173,24 +172,10 @@ export class Mirror {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
   }
 
-  /** The foot of a spine as a shape of its own, sharing the spine's points.
-   * Spines are built from the top down, so it is the last of them. */
+  /** Spines are built from the top down, so the foot is the last of one. */
   private foot(spine: Item['solid']) {
-    const made = this.feet.get(spine)
-    if (made || spine.count <= FOOT) return made ?? spine
-    const { gl } = this.stage
-    const foot = { ...spine, vao: gl.createVertexArray(), count: FOOT }
-    gl.bindVertexArray(foot.vao)
-    gl.bindBuffer(gl.ARRAY_BUFFER, spine.buffer)
-    let offset = (spine.count - FOOT) * STRIDE * 4
-    for (const [i, length] of [3, 3, 2].entries()) {
-      gl.enableVertexAttribArray(i)
-      gl.vertexAttribPointer(i, length, gl.FLOAT, false, STRIDE * 4, offset)
-      offset += length * 4
-    }
-    gl.bindVertexArray(null)
-    this.feet.set(spine, foot)
-    return foot
+    const from = Math.max(0, spine.count - FOOT)
+    return { ...spine, from, count: spine.count - from }
   }
 
   /** Finds the first polished wood the reader can see the face of, and returns

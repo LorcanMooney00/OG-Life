@@ -10,7 +10,10 @@ export type Picture = { texture: WebGLTexture; width: number; height: number }
 type Solid = {
   vao: WebGLVertexArrayObject
   buffer: WebGLBuffer
+  corners: WebGLBuffer
+  /** How many corners to draw, and how many to skip first. */
   count: number
+  from: number
   box: Box
 }
 export type Item = {
@@ -249,10 +252,13 @@ export class Renderer {
       solid = {
         vao: gl.createVertexArray(),
         buffer: gl.createBuffer(),
+        corners: gl.createBuffer(),
         count: 0,
+        from: 0,
         box: around(mesh),
       }
       gl.bindVertexArray(solid.vao)
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, solid.corners)
       gl.bindBuffer(gl.ARRAY_BUFFER, solid.buffer)
       let offset = 0
       for (const [i, length] of [3, 3, 2, 1].entries()) {
@@ -262,10 +268,19 @@ export class Renderer {
       }
       this.solids.set(name, solid)
     }
+    // A moving part changes shape, but never which corners make up a triangle.
+    if (solid.count !== mesh.corners.length) {
+      gl.bindVertexArray(solid.vao)
+      gl.bufferData(
+        gl.ELEMENT_ARRAY_BUFFER,
+        new Uint32Array(mesh.corners),
+        gl.STATIC_DRAW,
+      )
+      solid.count = mesh.corners.length
+    }
     gl.bindVertexArray(null)
     gl.bindBuffer(gl.ARRAY_BUFFER, solid.buffer)
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.data), gl.DYNAMIC_DRAW)
-    solid.count = mesh.data.length / STRIDE
     solid.box = around(mesh)
     return solid
   }
@@ -303,15 +318,21 @@ export class Renderer {
     return [this.width / 2 + x * near, this.height / 2 - y * near]
   }
 
-  private shapes(items: Item[], program: Program) {
+  private put({ solid, model }: Item, program: Program) {
     const { gl } = this
-    for (const item of items) {
-      if (item.kind === WINDOW) continue
-      gl.uniformMatrix4fv(program.at('model'), false, item.model)
-      gl.bindVertexArray(item.solid.vao)
-      gl.drawArrays(gl.TRIANGLES, 0, item.solid.count)
-    }
-    gl.bindVertexArray(null)
+    gl.uniformMatrix4fv(program.at('model'), false, model)
+    gl.bindVertexArray(solid.vao)
+    gl.drawElements(
+      gl.TRIANGLES,
+      solid.count,
+      gl.UNSIGNED_INT,
+      solid.from * Uint32Array.BYTES_PER_ELEMENT,
+    )
+  }
+
+  private shapes(items: Item[], program: Program) {
+    for (const item of items) if (item.kind !== WINDOW) this.put(item, program)
+    this.gl.bindVertexArray(null)
   }
 
   private dressed(items: Item[], program: Program) {
@@ -332,9 +353,7 @@ export class Renderer {
       gl.uniform1i(program.at('kind'), item.kind ?? PLAIN)
       gl.uniform1f(program.at('grainScale'), item.grainScale ?? 1)
       gl.uniform3fv(program.at('colour'), linear(item.colour ?? '#ffffff'))
-      gl.uniformMatrix4fv(program.at('model'), false, item.model)
-      gl.bindVertexArray(item.solid.vao)
-      gl.drawArrays(gl.TRIANGLES, 0, item.solid.count)
+      this.put(item, program)
     }
     gl.bindVertexArray(null)
   }
