@@ -22,4 +22,7 @@ struct Surface {
 };
 
 vec3 linear(vec3 c){ return pow(c, vec3(2.2)); }
+
+// Artwork has the shape of what it covers, and only a spine is this narrow.
+bool isSpine(){ return texel.y < texel.x * .3; }
 `

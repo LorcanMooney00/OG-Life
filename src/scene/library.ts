@@ -405,7 +405,6 @@ class Library {
           kind: LEATHER,
           colour: cloth,
           art: this.spines[i].art,
-          grainScale: 1.1,
           warmth: this.raised[i],
           crowd,
         },
@@ -734,7 +733,6 @@ class Library {
           kind: LEATHER,
           colour: cloth,
           art: this.spines[index].art,
-          grainScale: 1.1,
           warmth,
         },
         {
@@ -749,7 +747,6 @@ class Library {
           kind: LEATHER,
           colour: cloth,
           art: art.cover,
-          grainScale: 5.5,
           warmth,
         },
         {

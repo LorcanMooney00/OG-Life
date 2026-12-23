@@ -115,7 +115,8 @@ export function spineMesh(volume: Volume) {
     (_, i) => 1 - 0.4 * Math.pow(1 - Math.sin((Math.PI * i) / 16), 4),
   )
   return new Mesh().grid(16, 110, (u, v) => {
-    const a = Math.PI * u
+    // From front to back, so that its outside faces out like everything else.
+    const a = Math.PI * (1 - u)
     const band = bands.reduce(
       (sum, at) => sum + Math.exp(-Math.pow(((v - at) * tall) / 5.5, 4)),
       0,

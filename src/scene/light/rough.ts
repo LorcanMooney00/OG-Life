@@ -10,9 +10,9 @@ const float ROUGH_STEADY = .2;
 
 // How much hands have polished this spot of leather, from 0 to 1.
 float handPolish(){
-  // Only a spine is this narrow. Hands rub its raised bands most, and hook the
-  // top to pull the book out.
-  if (texel.y < texel.x * .3) {
+  // Hands rub the raised bands of a spine most, and hook the top of it to pull
+  // the book out.
+  if (isSpine()) {
     vec4 b = abs(st.y - vec4(.075, .2, .36, .8));
     float band = min(min(b.x, b.y), min(min(b.z, b.w), abs(st.y - .925)));
     return max(max(1. - smoothstep(.008, .026, band), 1. - st.y * 14.), .5);
@@ -37,7 +37,7 @@ void polish(inout Surface s){
     float dull = .3 + .5 * smoothstep(.36, .72, worn.r * .5 + worn.a * .3 + worn.g * .2)
       - .6 * handPolish() + .6 * (.75 - s.height) + 1.6 * pressed;
     // Foil goes on unevenly, and a spine's is rubbed more than a cover's.
-    float rubbed = .7 * smoothstep(.3, .7, worn.g * .5 + worn.r * .5) + (texel.y < texel.x * .3 ? .3 : 0.);
+    float rubbed = .7 * smoothstep(.3, .7, worn.g * .5 + worn.r * .5) + (isSpine() ? .3 : 0.);
     s.rough = mix(mix(ROUGH_LEATHER.x, ROUGH_LEATHER.y, clamp(dull, 0., 1.)), mix(ROUGH_FOIL.x, ROUGH_FOIL.y, rubbed), s.gold);
     s.gloss = .045 * (.75 + .33 * s.height) * (1. - 1.6 * pressed);
   } else if (kind == WOOD) {

@@ -91,7 +91,8 @@ Surface material(){
   if (kind == LEATHER) {
     s.height = hide();
     s.print = texture(art, st);
-    s.gold = smoothstep(.25, .7, s.print.g);
+    // There is no foil inside a spine, which shows at the hinge of an open book.
+    s.gold = behind ? 0. : smoothstep(.25, .7, s.print.g);
     s.base *= .88 + .2 * s.height;
     s.base *= .55 + .9 * s.print.r;
   } else if (kind == PAPER) {

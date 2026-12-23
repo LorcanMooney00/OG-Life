@@ -15,10 +15,10 @@ vec3 rim(Surface s, vec3 v, float lit, float falloff, float ao){
   // face turns as one and would flare all over, so it is left out.
   vec3 n = mix(s.flat_, s.n, .4), dx = dFdx(at), dy = dFdy(at);
   float round_ = 1., sharp = 0.;
+  bool cover = kind == LEATHER && !isSpine();
   if (kind == LEATHER) {
     // Leather rolls over the top of a book and the far edge of its cover, where
-    // the meshes simply stop. Only a cover repeats its grain this often.
-    bool cover = grainScale > 3.;
+    // the meshes simply stop.
     vec2 pixel = vec2(length(dx), length(dy)), slope = vec2(dFdx(st.x), dFdy(st.y));
     vec2 roll = vec2(1. - st.x, st.y) / max(abs(slope), 1e-6) * pixel;
     roll = 1. - clamp((roll - (cover ? 1.5 : 0.)) / (2. + 1.5 * pixel), 0., 1.);
@@ -34,8 +34,9 @@ vec3 rim(Surface s, vec3 v, float lit, float falloff, float ao){
   n = normalize(n);
   float turn = 1. - max(dot(n, v), 0.);
   float edge = max(sharp * turn, round_ * turn * turn * turn * turn) * max(dot(n, rimFrom), 0.);
-  // Slivers of a side that faces away would show up as dots along the outline.
-  edge *= smoothstep(-.12, -.04, dot(s.flat_, v));
+  // A side too thin for the screen would show up as dots along the outline. The
+  // edge of a cover is that thin long before it faces away.
+  edge *= smoothstep(-.12, -.04, dot(s.flat_, v) - (cover ? .28 : 0.));
   // In the row the next book stands in the way, so only the top is lit. A book
   // is out of the row once it is lifted, or down on the desk behind the shelf.
   float row = 1. - max(max(shelter, warmth), smoothstep(.05, .14, -at.z / pool.z));
