@@ -124,7 +124,6 @@ export class Shadows {
   constructor(stage: Stage) {
     this.stage = stage
     const { gl } = stage
-    this.program = stage.program(vertex, fragment)
     this.size = stage.phone ? SIZE.phone : SIZE.other
     this.map = gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D, this.map)
@@ -166,7 +165,6 @@ export class Shadows {
     ])
       gl.samplerParameteri(this.compare, name, value)
 
-    this.programs = [this.program]
     this.small = [0, 1].map(() => {
       const map = gl.createTexture()
       gl.bindTexture(gl.TEXTURE_2D, map)
@@ -190,6 +188,8 @@ export class Shadows {
       return { map, target }
     })
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    this.program = stage.program(vertex, fragment)
+    this.programs = [this.program]
   }
 
   /** Runs before the picture is drawn. */

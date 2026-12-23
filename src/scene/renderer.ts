@@ -127,8 +127,6 @@ export class Renderer {
     })
     if (!gl) throw new Error('WebGL is unavailable')
     this.gl = gl
-    this.main = this.program(vertex, fragment(light))
-    this.whole = this.program(whole.vertex, whole.fragment)
     const stage: Stage = {
       gl,
       canvas,
@@ -148,8 +146,12 @@ export class Renderer {
       dressed: (items, program) => this.dressed(items, program),
     }
     this.stage = stage
-    this.relief = new Relief(stage)
+    // First, because its map needs an answer from the graphics chip. Safari
+    // gives none until every shader asked for so far is built.
     this.shadows = new Shadows(stage)
+    this.main = this.program(vertex, fragment(light))
+    this.whole = this.program(whole.vertex, whole.fragment)
+    this.relief = new Relief(stage)
     if (!light) this.mirror = new Mirror(stage)
     this.bloom = new Bloom(stage, this.shadows)
     this.noises = gl.createTexture()

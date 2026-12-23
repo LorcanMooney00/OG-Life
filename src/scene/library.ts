@@ -66,11 +66,9 @@ function image(src: string) {
 async function startRenderer() {
   // Let the page appear first.
   await new Promise((done) => setTimeout(done))
-  const made = (renderer = new Renderer(
+  return (renderer = new Renderer(
     matchMedia('(pointer: coarse), (max-width: 680px)').matches,
   ))
-  await made.canCarve()
-  return made
 }
 
 /** Null when this device cannot draw the books. The app works without them. */
@@ -96,6 +94,9 @@ export function prepareLibrary() {
     Promise.all(fonts.map((font) => document.fonts.load(font))),
   ])
     .then(async ([renderer, wood, grain]) => {
+      // Asked any sooner, Safari would hold the page until every shader is
+      // built, and the pictures above could not arrive in the meantime.
+      await renderer.canCarve()
       const made = new Library(look!, renderer, wood, grain)
       await renderer.ready()
       // Someone may have renamed a book in the meantime.
