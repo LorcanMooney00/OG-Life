@@ -1511,9 +1511,15 @@ i[data-paper='lined'] {
    it from edge to edge, and blank lines carry on below the last entry, so a
    line never runs through a word and looks like something crossed out. */
 :root[data-paper='lined'] {
-  --rule-ink: color-mix(in srgb, var(--track) 62%, transparent);
-  --bleed: 100vw;
+  /* --track at 62%, spelled out: Firefox misplaces repeated lines in a mixed
+     colour. */
+  --rule-ink: #afa5959e;
+  /* Past the widest margin, and trimmed at the edge of the page. */
+  --bleed: 100px;
   --binding-line: transparent;
+}
+:root[data-paper='lined'][data-appearance='dark'] {
+  --rule-ink: #6b62589e;
 }
 :root[data-paper='lined'] .page-stock::after {
   content: '';
@@ -1592,7 +1598,8 @@ i[data-paper='lined'] {
   )::after {
   content: '';
   position: absolute;
-  inset-inline: -100vw;
+  /* Exactly as wide as the page, which must never be wider than the screen. */
+  inset-inline: calc(-1 * var(--left)) calc(-1 * var(--right));
   height: 100vh;
   pointer-events: none;
   background: linear-gradient(transparent 39px, var(--rule-ink) 39px) 0 0 / 100%

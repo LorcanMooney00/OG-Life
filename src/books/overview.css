@@ -227,8 +227,27 @@
   line-height: 24px;
   text-align: left;
 }
+:root[data-paper='lined'] .app-frame .overview .plan-text {
+  align-items: start;
+}
 :root[data-paper='lined'] .app-frame .overview .plan-text small {
+  position: relative;
   line-height: 44px;
+}
+/* These two sit lower on the line than the printed hand beside them. */
+:root[data-paper='lined'][data-hand='flowing']
+  .app-frame
+  .overview
+  .plan-text
+  small {
+  top: 2px;
+}
+:root[data-paper='lined'][data-hand='typed']
+  .app-frame
+  .overview
+  .plan-text
+  small {
+  top: 4px;
 }
 .app-frame .overview button.writing-line > small:last-child,
 .app-frame .overview .list-ink small,
@@ -437,6 +456,10 @@
   ),
 :root[data-paper='lined'] .app-frame .overview > .chapter {
   border-image: var(--lines) fill 0 / 0 / 0 var(--bleed);
+}
+/* A link is only as wide as its words, so its line has further to go. */
+:root[data-paper='lined'] .app-frame .overview :is(.ink-link, .text-action) {
+  --bleed: 100vw 0 100px;
 }
 :root[data-paper='lined'] .app-frame .workspace > .overview::after {
   background: var(--lines);

@@ -404,7 +404,7 @@
 
 /* On lined paper the printed lines cross the whole page, under the ruling. */
 :root[data-paper='lined'] .app-frame .cal .cal-group .event-line {
-  --bleed: 100vw;
+  --bleed: 260px;
 }
 
 /* The agenda is searched on a line of its own. */
