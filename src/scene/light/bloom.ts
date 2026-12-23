@@ -123,7 +123,10 @@ export class Bloom {
     this.gold = stage.program(corners, head(phone) + surface + gold)
     this.programs = [this.gold]
     this.pictures = [gl.createTexture(), gl.createTexture()]
-    this.targets = [gl.createFramebuffer(), gl.createFramebuffer()]
+    // One for each picture, and one more for the gold, which needs depth. The
+    // blur does without and has the same kind of picture as the survey, since
+    // a device gets its shader ready all over again for every other kind.
+    this.targets = [0, 1, 2].map(() => gl.createFramebuffer())
     this.depth = gl.createRenderbuffer()
   }
 
@@ -134,17 +137,17 @@ export class Bloom {
     gl.bindRenderbuffer(gl.RENDERBUFFER, this.depth)
     gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, width, height)
     gl.activeTexture(gl.TEXTURE7)
-    this.pictures.forEach((picture, i) => {
+    for (const picture of this.pictures) {
       gl.bindTexture(gl.TEXTURE_2D, picture)
       gl.texImage2D(
         gl.TEXTURE_2D,
         0,
-        gl.R8,
+        gl.RGB10_A2,
         width,
         height,
         0,
-        gl.RED,
-        gl.UNSIGNED_BYTE,
+        gl.RGBA,
+        gl.UNSIGNED_INT_2_10_10_10_REV,
         null,
       )
       for (const [name, value] of [
@@ -153,22 +156,23 @@ export class Bloom {
         [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
       ])
         gl.texParameteri(gl.TEXTURE_2D, name, value)
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.targets[i])
+    }
+    this.targets.forEach((target, i) => {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, target)
       gl.framebufferTexture2D(
         gl.FRAMEBUFFER,
         gl.COLOR_ATTACHMENT0,
         gl.TEXTURE_2D,
-        picture,
+        this.pictures[i % 2],
         0,
       )
-      if (!i)
-        gl.framebufferRenderbuffer(
-          gl.FRAMEBUFFER,
-          gl.DEPTH_ATTACHMENT,
-          gl.RENDERBUFFER,
-          this.depth,
-        )
     })
+    gl.framebufferRenderbuffer(
+      gl.FRAMEBUFFER,
+      gl.DEPTH_ATTACHMENT,
+      gl.RENDERBUFFER,
+      this.depth,
+    )
   }
 
   /**
@@ -191,7 +195,7 @@ export class Bloom {
     const [w, h] = [Math.round(width / dot), Math.round(height / dot)]
     if (w !== this.width || h !== this.height) this.resize(w, h)
 
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.targets[0])
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.targets[2])
     gl.viewport(0, 0, w, h)
     gl.clearColor(0, 0, 0, 1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
