@@ -315,6 +315,11 @@ export class Shadows {
       dot(across, up) / wide[0],
       dot(along, up) / wide[1],
     ])
+    const [a, b, c, d] = this.disc
+    this.edge = [
+      0.5 + tuning.WIDEST * Math.hypot(a, c),
+      0.5 + tuning.WIDEST * Math.hypot(b, d),
+    ]
     this.ground = new Float32Array([
       ...x.map((n) => n * wide[0]),
       ...y.map((n) => n * wide[1]),
@@ -361,6 +366,7 @@ export class Shadows {
   private matrix = new Float32Array(16)
   private ground = new Float32Array(9)
   private disc = new Float32Array(4)
+  private edge = [1, 1]
   private reach = 1
 
   /** Hands the main picture what `shade` reads. */
@@ -369,6 +375,7 @@ export class Shadows {
     gl.uniformMatrix4fv(main.at('light'), false, this.matrix)
     gl.uniformMatrix3fv(main.at('mapAxes'), false, this.ground)
     gl.uniformMatrix2fv(main.at('mapDisc'), false, this.disc)
+    gl.uniform2fv(main.at('mapEdge'), this.edge)
     gl.uniform1f(main.at('reach'), this.reach)
     this.stage.texture(main, 3, 'depths', this.map)
     this.stage.texture(main, 4, 'shadows', this.map)
@@ -389,6 +396,7 @@ uniform highp sampler2D depths, heights;
 uniform sampler2DShadow shadows;
 uniform mat3 mapAxes; // One step across, along and down the map, in the scene.
 uniform mat2 mapDisc; // The face of the lamp, laid over the map.
+uniform vec2 mapEdge; // How far from the middle of the map its shadows can reach.
 
 // Where to read a soft shadow. Each set is used four times, a quarter turn
 // apart, by the four pixels of a block. The first four spots ring the edge, so
@@ -440,7 +448,9 @@ float shade(vec3 n){
   // Most places have nothing standing over them, or lie deep in shadow.
   vec2 near = textureLod(heights, p.xy, 0.).rg - 1. + p.z;
   bool dark = up < .01 || near.y > slack + length(slope * mapDisc) * SHADE_WIDEST;
-  bool sure = dark || near.x < SHADE_SLACK / reach + 1. / 1023.;
+  // Past the map nothing can throw a shadow, and reading there would only repeat
+  // whatever is at its edge.
+  bool sure = dark || near.x < SHADE_SLACK / reach + 1. / 1023. || any(greaterThan(abs(p.xy - .5), mapEdge));
   float lit = dark ? 0. : 1.;
 
   // Which way the other pixels of this block lie. The four share what they
@@ -448,50 +458,39 @@ float shade(vec3 n){
   vec2 place = fract(gl_FragCoord.xy * .5) - .5;
   vec2 side = -sign(place * vec2(dFdx(place.x), dFdy(place.y)));
   bool whole = abs(dFdy(dFdx(side.x * side.y))) > .5;
-  bool look = pooled(sure ? 0. : 1., side, whole) > .1;
+  // Light skimming a surface fades out before the surface turns away from it.
+  float skim = smoothstep(0., .15, up);
+  // The whole block stops here or none of it does, so comparing is still safe.
+  if (pooled(sure ? 0. : 1., side, whole) < .1) return pooled(lit, side, whole) * skim;
+
+  // Neighbouring blocks look in very different directions, so what one misses
+  // the next one finds, and the eye sees their average.
+  ivec2 block = ivec2(gl_FragCoord.xy + min(side, 0.)) >> 1, mixed = ivec2(block.x ^ block.y, block.y);
+  ivec2 bits = (mixed & 1) * 4 + (mixed >> 1 & 1);
+  float turn = float(bits.x * 2 + bits.y);
+  vec2 spin = mat2(side, -side.y, side.x) * normalize(vec2(16. - turn, turn)) * .70710678;
+  mat2 swing = mat2(spin, -spin.y, spin.x), disc = mapDisc * swing;
+  vec2 lean = slope * disc;
 
   // What is straight ahead, how far off, and which way it climbs.
-  mat2 swing = mat2(0), disc = mat2(0);
-  vec2 lean = vec2(0);
-  vec4 ahead = vec4(0), found = vec4(0);
-  if (look) {
-    // Neighbouring blocks look in very different directions, so what one misses
-    // the next one finds, and the eye sees their average.
-    ivec2 block = ivec2(gl_FragCoord.xy + min(side, 0.)) >> 1, mixed = ivec2(block.x ^ block.y, block.y);
-    ivec2 bits = (mixed & 1) * 4 + (mixed >> 1 & 1);
-    float turn = float(bits.x * 2 + bits.y);
-    vec2 spin = mat2(side, -side.y, side.x) * normalize(vec2(16. - turn, turn)) * .70710678;
-    swing = mat2(spin, -spin.y, spin.x);
-    disc = mapDisc * swing;
-    lean = slope * disc;
-    float gap = (p.z + lean.x * SHADE_AHEAD - slack - textureLod(depths, p.xy + disc[0] * SHADE_AHEAD, 0.).r) * reach;
-    if (gap > 0.) { ahead = vec4(spin * gap, gap, 1); found.xy = spin; }
-  }
-  ahead = pooled(ahead, side, whole);
-  found = pooled(found, side, whole);
-
-  vec2 climb = vec2(0);
-  float most = 0.;
-  mat3 fan = mat3(0);
-  if (look) {
-    float over = ahead.z / max(ahead.w, .01);
-    climb = (ahead.xy - over * found.xy) * swing * 2. * SHADE_LAMP / SHADE_AHEAD;
-    // With nothing ahead, go by the tallest thing near.
-    float gap = mix(max(near.x, 0.) * reach, over, ahead.w);
-    float radius = clamp(gap * SHADE_LAMP, SHADE_SHARPEST, SHADE_WIDEST);
-    most = min(.6, 1. - radius / SHADE_WIDEST);
-    fan = mat3(vec3(disc[0], lean.x) * radius, vec3(disc[1], lean.y) * radius, vec3(0, 0, -SHADE_LOW * gap / reach));
-    p.z -= slack;
-    lit = 0.;
-    for (int i = 0; i < 4; i++) lit += peek(i, p, fan, climb, most) / 4.;
-  }
+  float gap = (p.z + lean.x * SHADE_AHEAD - slack - textureLod(depths, p.xy + disc[0] * SHADE_AHEAD, 0.).r) * reach;
+  vec4 ahead = pooled(gap > 0. ? vec4(spin * gap, gap, 1) : vec4(0), side, whole);
+  vec4 found = pooled(gap > 0. ? vec4(spin, 0, 0) : vec4(0), side, whole);
+  float over = ahead.z / max(ahead.w, .01);
+  vec2 climb = (ahead.xy - over * found.xy) * swing * 2. * SHADE_LAMP / SHADE_AHEAD;
+  // With nothing ahead, go by the tallest thing near.
+  gap = mix(max(near.x, 0.) * reach, over, ahead.w);
+  float radius = clamp(gap * SHADE_LAMP, SHADE_SHARPEST, SHADE_WIDEST), most = min(.6, 1. - radius / SHADE_WIDEST);
+  mat3 fan = mat3(vec3(disc[0], lean.x) * radius, vec3(disc[1], lean.y) * radius, vec3(0, 0, -SHADE_LOW * gap / reach));
+  p.z -= slack;
+  lit = 0.;
+  for (int i = 0; i < 4; i++) lit += peek(i, p, fan, climb, most) / 4.;
   float first = pooled(lit, side, whole);
-  if (look && first > .001 && first < .999) {
+  if (first > .001 && first < .999) {
     lit *= 4.;
     for (int i = 4; i < SHADE_SPOTS; i++) lit += peek(i, p, fan, climb, most);
     lit /= float(SHADE_SPOTS);
   }
-  // Light skimming a surface fades out before the surface turns away from it.
-  return pooled(lit, side, whole) * smoothstep(0., .15, up);
+  return pooled(lit, side, whole) * skim;
 }
 `
