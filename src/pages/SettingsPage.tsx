@@ -4,7 +4,6 @@ import {
   display,
   nativeDisplay,
   observeFullscreen,
-  prefersFullscreen,
   setBrowserFullscreen,
 } from '../lib/fullscreen'
 import { AppearancePicker } from '../components/AppearancePicker'
@@ -17,9 +16,18 @@ import { ProfilePhoto, Partners, Customize } from '../components/Personalize'
 import { NotebookStudio } from '../components/NotebookStudio'
 import { NotificationSettings } from '../components/NotificationSettings'
 
+function fullScreenHint() {
+  if (nativeDisplay)
+    return 'OG Life hides the system bars. Swipe from the edge to see them for a moment.'
+  if (!/Android/.test(navigator.userAgent))
+    return 'Fills the screen until you leave it. Your browser shows a short message each time.'
+  if (matchMedia('(display-mode: standalone)').matches)
+    return 'Your phone will soon update this copy to open full screen by itself. To have that now, remove OG Life from your phone and install it again. Until then, your browser shows a short message each time.'
+  return 'Your browser shows a short message each time. Install OG Life to have it open full screen by itself.'
+}
+
 function FullScreenSetting() {
   const [active, setActive] = useState(() => !!document.fullscreenElement)
-  const [remembered, setRemembered] = useState(prefersFullscreen)
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(nativeDisplay)
 
@@ -32,10 +40,7 @@ function FullScreenSetting() {
         .finally(() => setBusy(false))
       return
     }
-    return observeFullscreen(() => {
-      setActive(!!document.fullscreenElement)
-      setRemembered(prefersFullscreen())
-    })
+    return observeFullscreen(() => setActive(!!document.fullscreenElement))
   }, [])
 
   if (
@@ -54,7 +59,6 @@ function FullScreenSetting() {
         setActive(enabled)
       } else {
         await setBrowserFullscreen(enabled)
-        setRemembered(prefersFullscreen())
         setActive(!!document.fullscreenElement)
       }
     } catch {
@@ -64,13 +68,9 @@ function FullScreenSetting() {
     }
   }
   return (
-    <section className="panel settings-card" data-display-control="">
+    <section className="panel settings-card">
       <h2>Full screen</h2>
-      <p>
-        {nativeDisplay
-          ? 'OG Life hides the system bars. Swipe from the edge to see them for a moment.'
-          : 'When this is on, your first tap after opening OG Life returns it to full screen.'}
-      </p>
+      <p>{fullScreenHint()}</p>
       <button
         type="button"
         className="secondary"
@@ -79,15 +79,6 @@ function FullScreenSetting() {
       >
         {active ? 'Turn off full screen' : 'Turn on full screen'}
       </button>
-      {!nativeDisplay && remembered && !active && (
-        <button
-          className="text-action"
-          disabled={busy}
-          onClick={() => void toggle(false)}
-        >
-          Turn off full screen
-        </button>
-      )}
       {failed && (
         <p role="alert">Couldn’t switch display modes on this device.</p>
       )}

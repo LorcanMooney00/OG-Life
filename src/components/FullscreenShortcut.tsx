@@ -17,7 +17,6 @@ export function FullscreenShortcut() {
         type="button"
         aria-label="Open full screen"
         title="Open full screen"
-        data-display-control=""
         onClick={() => {
           setFailed(false)
           void setBrowserFullscreen(true).catch(() => setFailed(true))
@@ -38,11 +37,7 @@ export function FullscreenShortcut() {
         </svg>
       </button>
       {failed && (
-        <button
-          className="fullscreen-error"
-          onClick={() => setFailed(false)}
-          data-display-control=""
-        >
+        <button className="fullscreen-error" onClick={() => setFailed(false)}>
           Full screen unavailable. Tap to dismiss.
         </button>
       )}
