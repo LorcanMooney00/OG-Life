@@ -3,9 +3,8 @@ import { BRASS, head, LEATHER, PLAIN, WOOD } from '../shaders'
 import type { Shadows } from './shadow'
 import { surface } from './surface'
 
-/** The most the halo can ever add, close to the gold and further out. */
-const NEAR = [0.09, 0.05, 0.016]
-const FAR = [0.036, 0.018, 0.005]
+/** The most the halo can ever add. */
+const HALO = [0.09, 0.05, 0.016]
 /** What foil gives the halo, at rest and once its book is lifted. */
 const REST = 0.02
 const LIFTED = 0.25
@@ -17,9 +16,8 @@ const GLINT = 3
 const SWEEP = 0.45
 /** Light added to the foil itself while its book is lifted. */
 const WARM = [0.2, 0.07, 0.01]
-/** How far each halo spreads, in dots of the glow picture. */
-const TIGHT = 1.5
-const WIDE = 5
+/** How far the halo spreads, in dots of the glow picture. */
+const SPREAD = 1.5
 
 const glsl = (...n: number[]) =>
   `${n.length > 1 ? 'vec' + n.length : ''}(${n.map((x) => x.toFixed(4)).join()})`
@@ -76,7 +74,7 @@ void main(){
   float falloff = mix(mix(.13, 1., exp(-dot(away, away))), 1., settle);
   float light = (${glsl(REST)} + glint) * falloff * lit * dim * (kind == BRASS ? .4 : 1.);
   light += ${glsl(LIFTED)} * warmth * (.4 + .6 * lit);
-  result.rg = vec2(foil * (1. - exp(-light)));
+  result.r = foil * (1. - exp(-light));
 }`
 
 // One triangle that covers the whole picture.
@@ -87,33 +85,29 @@ void main(){
   gl_Position = vec4(spot * 2. - 1., 0, 1);
 }`
 
-/** Both halos are blurred at once, the near one in red and the far in green. */
 function blur() {
-  const reach = 6
-  const weights = [TIGHT, WIDE].map((wide) => {
-    const bell = (i: number) => Math.exp((-i * i) / (2 * wide * wide))
-    // Reading between two dots takes both of them for the price of one.
-    const pairs = Array.from({ length: reach }, (_, i) =>
-      i ? bell(2 * i - 1) + bell(2 * i) : 1,
-    )
-    const total = 2 * pairs.reduce((sum, n) => sum + n) - 1
-    return pairs.map((n) => n / total)
-  })
+  const reach = 3
+  const bell = (i: number) => Math.exp((-i * i) / (2 * SPREAD * SPREAD))
+  // Reading between two dots takes both of them for the price of one.
+  const pairs = Array.from({ length: reach }, (_, i) =>
+    i ? bell(2 * i - 1) + bell(2 * i) : 1,
+  )
+  const total = 2 * pairs.reduce((sum, n) => sum + n) - 1
   return `
 uniform sampler2D glow;
 uniform vec2 along;
 uniform float last;
 in vec2 spot;
 out vec4 result;
-const vec2 weights[${reach}] = vec2[](${weights[0].map((n, i) => glsl(n, weights[1][i])).join()});
+const float weights[${reach}] = float[](${pairs.map((n) => glsl(n / total)).join()});
 void main(){
-  vec2 sum = texture(glow, spot).rg * weights[0];
+  float sum = texture(glow, spot).r * weights[0];
   for (int i = 1; i < ${reach}; i++) {
     vec2 o = along * (float(i) * 2. - .5);
-    sum += (texture(glow, spot + o).rg + texture(glow, spot - o).rg) * weights[i];
+    sum += (texture(glow, spot + o).r + texture(glow, spot - o).r) * weights[i];
   }
   // Level off, so broad letters do not outshine a thin line.
-  result = vec4(mix(sum, 1. - exp(-sum / vec2(.1, .05)), last), 0, 1);
+  result = vec4(mix(sum, 1. - exp(-sum / .1), last), 0, 0, 1);
 }`
 }
 
@@ -156,11 +150,11 @@ export class Bloom {
       gl.texImage2D(
         gl.TEXTURE_2D,
         0,
-        gl.RGBA8,
+        gl.R8,
         width,
         height,
         0,
-        gl.RGBA,
+        gl.RED,
         gl.UNSIGNED_BYTE,
         null,
       )
@@ -265,14 +259,13 @@ export class Bloom {
 }
 
 export const bloom = `
-uniform sampler2D glow; // How bright the gold near here is, blurred a little and a lot.
+uniform sampler2D glow; // How bright the gold near here is.
 uniform vec3 glowing;   // How strong that is, or 0 for none, then the size of a pixel.
 
 // The halo is in the reader's eye and not on any surface, so it goes on last.
 vec3 halo(){
   if (glowing.x <= 0.) return vec3(0);
-  vec2 g = textureLod(glow, gl_FragCoord.xy * glowing.yz, 0.).rg * glowing.x;
-  return g.x * ${glsl(...NEAR)} + g.y * ${glsl(...FAR)};
+  return textureLod(glow, gl_FragCoord.xy * glowing.yz, 0.).r * glowing.x * ${glsl(...HALO)};
 }
 
 // Light given off by the surface itself. Nothing here truly glows, but the
