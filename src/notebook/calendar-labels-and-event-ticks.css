@@ -1,0 +1,98 @@
+/* The calendar's times and labels, the Add buttons, and ticking off an event. */
+
+.app-frame .segmented button[aria-pressed='true'] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.app-frame .cal-time {
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.app-frame .cal-stamp small {
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+.app-frame .cal .cal-status,
+.app-frame .notebook .empty-line,
+.app-frame .settings-card p {
+  font-size: var(--text-body);
+  line-height: 1.45;
+}
+.app-frame .cal .cal-jump {
+  gap: 0.28em;
+}
+.app-frame .cal .cal-add,
+.app-frame .notebook .new-note,
+.app-frame .shop-title .primary {
+  color: var(--pine);
+  text-decoration: none;
+  gap: 3px;
+}
+@media (max-width: 680px) {
+  .app-frame .cal .cal-toolbar .cal-nav button {
+    min-width: 36px;
+  }
+}
+@media (max-width: 360px) {
+  .app-frame .notebook .new-note span {
+    display: none;
+  }
+  .app-frame .cal .cal-toolbar .cal-nav button {
+    min-width: 34px;
+  }
+  .app-frame .cal .cal-toolbar h1 {
+    font-size: var(--text-entry);
+  }
+}
+
+.event-line {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+}
+.event-check {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  margin-left: -10px;
+  border-radius: 8px;
+  touch-action: manipulation;
+}
+.event-check path:last-child {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+.event-check[aria-checked='true'] path:last-child {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+.event-line[data-checked] :is(.cal-description b, .plan-line > span) {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: var(--pine);
+}
+.event-line[data-checked] .cal-description::before {
+  background: var(--track);
+}
+.overview .event-line .plan-line {
+  min-height: 44px;
+  margin: 0;
+}
+.overview .event-line .plan-line > small:first-child {
+  min-width: 42px;
+}
+.overview .daily-lines .event-line .plan-line > small:first-child {
+  min-width: 58px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .event-check path:last-child {
+    transition:
+      stroke-dashoffset 220ms ease-out,
+      opacity 100ms;
+  }
+}

@@ -1,0 +1,164 @@
+/* Buttons, the lines a form is filled in on, the sheets that open over a page,
+   and the tabs that switch a view. */
+
+.primary,
+.secondary,
+.danger,
+.small-primary,
+.app-frame .primary,
+.app-frame .secondary,
+.app-frame .small-primary,
+.input-wrap,
+.form-stack label > input:not([type='checkbox']),
+.form-stack select,
+.form-stack textarea,
+.appearance-picker button,
+.icon-tile,
+.invite-banner {
+  border-radius: 5px 9px 5px 8px;
+}
+.primary,
+.secondary,
+.danger,
+.small-primary,
+.text-action,
+.app-frame .segmented button,
+.form-stack label,
+.settings-card > .toggle-row,
+.label-line {
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+.primary,
+.small-primary {
+  box-shadow:
+    inset 0 0 0 1px #0001,
+    0 2px 2px #1a171315;
+}
+.input-wrap,
+.form-stack label > input:not([type='checkbox']),
+.form-stack select,
+.form-stack textarea {
+  background: var(--field);
+}
+.input-wrap:focus-within {
+  box-shadow: 0 1px var(--pine);
+  border-color: var(--pine);
+}
+.input-wrap input:focus {
+  outline: none;
+}
+/* In a notebook you write on a line, not in a box. Focus inks the line in. */
+.app-frame
+  :is(
+    .form-stack label > input:not([type='checkbox'], .sr-only),
+    .form-stack select
+  ) {
+  background: transparent;
+  border-width: 0 0 1px;
+  border-color: var(--track);
+  border-radius: 0;
+  padding-inline: 2px;
+}
+.app-frame
+  :is(
+    .form-stack label > :is(input:not([type='checkbox']), select, textarea)
+  ):focus-visible,
+.app-frame .input-wrap:focus-within,
+.shelf-index input:focus-visible {
+  outline: 2px solid transparent;
+  border-color: var(--pine);
+  box-shadow: 0 1px var(--pine);
+}
+.goal-draft > div input:focus-visible {
+  outline: 2px solid transparent;
+}
+.goal-draft > div:has(input:focus-visible) {
+  border-color: var(--pine);
+  box-shadow: 0 1px var(--pine);
+}
+.input-wrap input::-webkit-search-cancel-button {
+  display: none;
+}
+::-webkit-calendar-picker-indicator {
+  width: 19px;
+  height: 19px;
+  padding: 0;
+  background: var(--pine);
+  -webkit-mask: var(--calendar) center / contain no-repeat;
+  mask: var(--calendar) center / contain no-repeat;
+  cursor: pointer;
+}
+[type='time']::-webkit-calendar-picker-indicator {
+  -webkit-mask-image: var(--clock);
+  mask-image: var(--clock);
+}
+.app-frame .form-stack .handwritten,
+.batch-preview span {
+  font: 400 var(--text-entry)/28px var(--writing);
+}
+.app-frame .sheet {
+  background: var(--paper);
+  border-radius: 8px 18px 8px 22px;
+  box-shadow:
+    0 28px 80px #190e0955,
+    2px 3px var(--canvas);
+}
+.app-frame .sheet .event-header {
+  background: var(--surface);
+}
+.app-frame .sheet textarea {
+  font: 400 var(--text-entry)/28px var(--writing);
+  padding: 9px 12px;
+  resize: none;
+  field-sizing: content;
+  min-height: 76px;
+  max-height: 45dvh;
+  /* Each rule sits just under its own line of writing, and scrolls with it. */
+  background:
+    linear-gradient(var(--field) 0 0) 0 0 / 100% 8px no-repeat local,
+    linear-gradient(transparent 27px, var(--line) 27px) 0 5px / 100% 28px local,
+    var(--field);
+}
+.app-frame .sheet textarea:is([rows='5'], [rows='6']) {
+  min-height: 160px;
+}
+.app-frame .round-button,
+.page-tools .avatar,
+.app-frame .cal-nav {
+  background: transparent;
+  box-shadow: none;
+  border: 1px solid var(--line);
+}
+.app-frame .segmented {
+  background: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 0;
+  gap: 6px;
+}
+.app-frame .segmented button {
+  padding: 8px 13px;
+  border-radius: 0;
+}
+.app-frame .segmented [aria-pressed='true'] {
+  background: none;
+  box-shadow: inset 0 -2px var(--pine);
+  color: var(--pine);
+}
+.app-frame [data-pill]::before {
+  background: var(--pine);
+  height: 3px;
+  top: calc(100% - 2px);
+  border-radius: 100% 10% 70% 10%;
+  box-shadow: none;
+}
+.app-frame .cal-toolbar .segmented button {
+  min-height: 42px;
+}
+.app-frame .cal-nav {
+  border: none;
+}
+.cal-nav button:nth-child(2) {
+  font-size: var(--text-small);
+}

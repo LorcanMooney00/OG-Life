@@ -1,0 +1,104 @@
+/* Status lines, the space and ruled lines between rows, and quiet buttons. */
+
+/* Status lines inside a page: compact, with the action kept at the edge. */
+.workspace > .notice.install {
+  flex-wrap: nowrap;
+  gap: 14px;
+  padding: 2px 0 2px 12px;
+}
+.workspace > .notice.install > span {
+  flex: 1;
+  min-width: 0;
+}
+.workspace > .notice.install button {
+  flex-shrink: 0;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.quiet-line {
+  border-bottom: 0;
+  margin: 0;
+}
+.app-frame .sheet :is(.primary, .secondary, .danger, .text-action) {
+  font-family: var(--print);
+}
+
+/* Content rows. */
+.chapter,
+.writing-line,
+.list-ink {
+  font-family: var(--writing);
+}
+.overview > section,
+.overview > .home-card.panel,
+.overview > .chapter {
+  padding-block: 10px;
+}
+.overview section > button.writing-line {
+  color: var(--ink);
+  font-size: var(--text-entry);
+  line-height: 28px;
+}
+/* One rule between blocks, never two. */
+.overview section > .writing-line:last-child,
+.partner-tools > .partner-row:first-child {
+  border: 0;
+}
+.note-tools ~ .entry-row:not(.entry-row ~ .entry-row),
+.cal-search + div > .cal-group:first-child {
+  border-top: 0;
+}
+/* Leave room for event dots only where a week has some. */
+.page-strip:not(:has(.ink-marks i)) .ink-marks {
+  display: none;
+}
+/* Every event name on Overview starts at the same edge. */
+.overview .event-line .plan-line > small:first-child {
+  flex: 0 0 56px;
+  min-width: 0;
+}
+.overview .event-line .plan-line > span {
+  padding-left: 12px;
+  border-left: 3px solid transparent;
+}
+.overview .daily-lines .event-line .plan-line > span {
+  border-color: var(--pine);
+}
+.settings-card h3,
+.customize h3 {
+  font: 600 var(--text-small)/22px var(--print);
+}
+/* A long heading wraps; the button beside it never does. */
+.sheet-heading .text-action {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+/* Quiet actions keep a full-size touch area without looking heavier. */
+.settings-card .text-action,
+.partner-row .text-action,
+.sheet-heading .text-action,
+.setup-top .text-action,
+.shelf-index > div button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.settings-card > .secondary + .text-action {
+  margin-left: 20px;
+}
+.wallpapers button,
+.wallpapers .photo-choice {
+  padding-inline: 4px;
+  line-height: 1.2;
+  overflow-wrap: normal;
+}
+@media (max-width: 370px) {
+  :root {
+    --text-title: 21px;
+  }
+  .app-frame .notebook .new-note {
+    min-width: 44px;
+    justify-content: flex-end;
+  }
+}
