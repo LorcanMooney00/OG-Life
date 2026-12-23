@@ -242,7 +242,7 @@ export function pageArt(
 }
 
 export function cardArt() {
-  const c = canvas(512, 200, '#efdfb8')
+  const c = canvas(512, 200, '#f6e9c6')
   c.strokeStyle = '#8b6f4a'
   c.lineWidth = 3
   c.strokeRect(14, 14, 484, 172)

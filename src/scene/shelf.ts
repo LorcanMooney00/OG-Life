@@ -23,10 +23,12 @@ const SQUAT = 1
 /** The lamp is large, so that a book grows only a little brighter close to it. */
 const LARGE = 1
 /** Lower than it hangs over the desk, so it gets in behind the books. */
-const LEAN: Point = [0.09, -0.34, 0.17]
+const LEAN: Point = [0.09, -0.29, 0.15]
 /** How bright it is, at first and in the end. */
 const LIGHT_FIRST = 0.4
-const SHELF_LIGHT = 1.4
+const SHELF_LIGHT = 1.38
+/** How much of the lamp gets round a book that is all the way out of the row. */
+const ROUND = 0.5
 /** How far in front of its place the shelf sets out from. */
 export const CLOSER = 260
 /** The cut edges of the pages, between the boards of a book. */
@@ -88,7 +90,9 @@ export class Shelf {
         model,
         kind: WOOD,
         art: this.pictures.wood,
-        colour: '#dac3b2',
+        colour: '#e6cdbb',
+        // Hardly varnished, or the lamp would shine in it beside the books.
+        grainScale: 0.3,
       },
       { solid: get('brass'), model, kind: BRASS, colour: '#a8927a' },
       {
@@ -124,6 +128,14 @@ export class Shelf {
         turnX,
       )
       const crowd = beside(this.room!, this.raised, i, shift, skip, pull)
+      // The further out a book is, the more light gets round it to the ones on
+      // its right, or its shadow would come over a title like a shutter.
+      const out = this.raised.map((n, j) =>
+        j === skip ? (n + pull) / 2 : n / 2,
+      )
+      const shelter =
+        ROUND * Math.max(0, ...out.slice(0, i)) * (1 - this.raised[i])
+      crowd[11] /= 1 - shelter
       items.push(
         {
           solid: get('spine' + i),
@@ -132,6 +144,7 @@ export class Shelf {
           colour: cloth,
           art: this.pictures.spines[i].art,
           warmth: this.raised[i],
+          shelter,
           crowd,
         },
         ...['cover', 'back'].map((part) => ({
@@ -139,6 +152,7 @@ export class Shelf {
           model: at,
           kind: PLAIN,
           colour: cloth,
+          shelter,
           crowd,
         })),
         { solid: get('pages' + i), model: at, kind: EDGES, colour: EDGE },
