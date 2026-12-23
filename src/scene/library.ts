@@ -129,12 +129,12 @@ class Library {
     this.renderer = new Renderer(
       matchMedia('(pointer: coarse), (max-width: 680px)').matches,
     )
-    this.wood = this.renderer.picture(wood)
-    this.grain = this.renderer.picture(grain)
+    this.wood = this.renderer.picture(wood, 'wood')
+    this.grain = this.renderer.picture(grain, 'grain')
     this.card = this.renderer.picture(cardArt())
     this.spines = look.covers.map(({ name }, i) => ({
       name,
-      art: this.renderer.picture(spineArt(i, name)),
+      art: this.renderer.picture(spineArt(i, name), 'foil'),
     }))
   }
 
@@ -143,7 +143,10 @@ class Library {
     look.covers.forEach(({ name }, i) => {
       if (this.spines[i].name === name) return
       this.renderer.drop(this.spines[i].art)
-      this.spines[i] = { name, art: this.renderer.picture(spineArt(i, name)) }
+      this.spines[i] = {
+        name,
+        art: this.renderer.picture(spineArt(i, name), 'foil'),
+      }
     })
   }
 
@@ -354,7 +357,13 @@ class Library {
         colour: '#e6cdbb',
       },
       { solid: get('brass'), model, kind: BRASS, colour: '#a8927a' },
-      { solid: get('pot'), model, kind: PLAIN, colour: '#b9b19d' },
+      {
+        solid: get('pot'),
+        model,
+        kind: PLAIN,
+        colour: '#b9b19d',
+        grainScale: 0,
+      },
       {
         solid: get('card'),
         model: place(
@@ -535,7 +544,7 @@ class Library {
       if (this.cover) this.renderer.drop(this.cover.art)
       this.cover = {
         key,
-        art: this.renderer.picture(coverArt(index, cover, aspect)),
+        art: this.renderer.picture(coverArt(index, cover, aspect), 'foil'),
       }
     }
     // Draw it again if the handwriting had not arrived the first time.
