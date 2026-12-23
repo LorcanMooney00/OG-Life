@@ -343,11 +343,20 @@ class Library {
   }
 
   private shelfItems(model: Matrix, skip = -1, pull = 0): Item[] {
-    const { k, top } = this.room!
+    const { deck, k, top } = this.room!
     const get = (name: string) => this.renderer.saved(name)
     const shift: Point = [model[12], model[13], model[14]]
     const items: Item[] = [
-      { solid: get('frame'), model, kind: WOOD, art: this.wood },
+      {
+        solid: get('frame'),
+        model,
+        kind: WOOD,
+        art: this.wood,
+        varnish: [
+          [0, deck, 0],
+          [0, 1, 0],
+        ],
+      },
       {
         solid: get('wall'),
         model,
@@ -701,6 +710,14 @@ class Library {
         colour: '#dccabf',
         casts: false,
         crowd: resting(volume, above, table),
+        // Nothing shows in the desk until the book is most of the way down.
+        varnish:
+          above < eye * 0.3
+            ? [
+                [0, 0, 0],
+                [0, 0, 1],
+              ]
+            : undefined,
       })
       const shelfParts = items.length
       // Foil warms as the book comes out, and cools once it is on the desk.

@@ -146,9 +146,12 @@ void main(){
   float d = a2 / (3.14159 * pow(nh * nh * (a2 - 1.) + 1., 2.));
   float fresnel = s.gloss + (1. - s.gloss) * pow(1. - max(dot(half_, v), 0.), 5.);
   c += bulb * key * lit * nl * d * fresnel / (4. * mix(nl, 1., .5) * mix(nv, 1., .5));
+  // The room itself is dimmer wherever the lamp does not reach.
+  float dusk = ao * (.35 + .65 * lit);
   vec3 seen = kind == PAPER ? vec3(0) : room(reflect(-v, s.n), s.rough);
-  c += seen * falloff * ao * (s.gloss * .7 + .4 * (1. - s.rough) * pow(1. - nv, 5.)) * (.35 + .65 * lit);
-  if (kind == WOOD) c += mirrored(s, v, ao);
+  vec3 sheen = seen * falloff * dusk * (s.gloss * .7 + .4 * (1. - s.rough) * pow(1. - nv, 5.));
+  c += sheen;
+  if (kind == WOOD) c += mirrored(s, v, dusk, sheen);
 
   if (s.gold > 0.) {
     vec3 leaf = vec3(1., .69, .32) * (kind == BRASS ? colour : vec3(1));

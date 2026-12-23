@@ -25,6 +25,8 @@ export type Item = {
   warmth?: number
   /** What stands close to it, as `occlude` reads it. */
   crowd?: number[]
+  /** A spot on its varnished face and the way that faces, in its own space. */
+  varnish?: [Point, Point]
 }
 export type Light = {
   /** How far back the scene reaches, so shadows cover all of it. */
