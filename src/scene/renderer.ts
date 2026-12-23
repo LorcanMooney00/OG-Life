@@ -20,6 +20,8 @@ export type Item = {
   held?: boolean
   /** 1 ignores shadows, 0 receives them in full. */
   shelter?: number
+  /** How far its foil has warmed, from 0 to 1. */
+  warmth?: number
 }
 export type Light = {
   /** How far back the scene reaches, so shadows cover all of it. */
@@ -123,7 +125,7 @@ export class Renderer {
     this.stage = stage
     this.shadows = new Shadows(stage)
     this.mirror = new Mirror(stage)
-    this.bloom = new Bloom(stage)
+    this.bloom = new Bloom(stage, this.shadows)
     this.noises = gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D, this.noises)
     gl.texImage2D(
@@ -294,6 +296,7 @@ export class Renderer {
       stage.texture(program, 1, 'back', (item.back ?? this.white).texture)
       gl.uniform2f(program.at('texel'), 1.5 / art.width, 1.5 / art.height)
       gl.uniform1f(program.at('shelter'), item.shelter ?? 0)
+      gl.uniform1f(program.at('warmth'), item.warmth ?? 0)
       gl.uniform1i(program.at('kind'), item.kind ?? PLAIN)
       gl.uniform1f(program.at('grainScale'), item.grainScale ?? 1)
       gl.uniform3fv(program.at('colour'), linear(item.colour ?? '#ffffff'))
@@ -318,6 +321,7 @@ export class Renderer {
     const frame: Frame = { items, view, camera, eye, width, height, lamp }
     this.shadows.draw(frame)
     this.mirror.draw(frame)
+    this.bloom.gather(frame)
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.viewport(0, 0, this.canvas.width, this.canvas.height)

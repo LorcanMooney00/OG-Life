@@ -386,6 +386,7 @@ class Library {
           colour: cloth,
           art: this.spines[i].art,
           grainScale: 1.1,
+          warmth: this.raised[i],
         },
         ...['cover', 'back'].map((part) => ({
           solid: get(part + i),
@@ -679,6 +680,11 @@ class Library {
         casts: false,
       })
       const shelfParts = items.length
+      // Foil warms as the book comes out, and cools once it is on the desk.
+      const warmth = fromShelf
+        ? Math.max(this.raised[index], pull) *
+          (1 - smooth(clamp((t - land + 200) / 350)))
+        : 0
       const part = (name: string, mesh: Mesh) =>
         renderer.solid('open-' + name, mesh)
       items.push(
@@ -689,6 +695,7 @@ class Library {
           colour: cloth,
           art: this.spines[index].art,
           grainScale: 1.1,
+          warmth,
         },
         {
           solid: part('back', backMesh(volume)),
@@ -703,6 +710,7 @@ class Library {
           colour: cloth,
           art: art.cover,
           grainScale: 5.5,
+          warmth,
         },
         {
           solid: part('pages', pagesMesh(volume)),
