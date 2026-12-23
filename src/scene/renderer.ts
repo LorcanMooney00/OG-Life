@@ -1,10 +1,10 @@
-import { STRIDE, type Matrix, type Mesh, type Point } from './geometry'
+import { Mesh, place, STRIDE, type Matrix, type Point } from './geometry'
 import { Bloom } from './light/bloom'
 import { Mirror } from './light/mirror'
 import { Relief, type Carved } from './light/relief'
 import { NOISE, noiseTile } from './light/noise'
 import { around, Shadows, type Box } from './light/shadow'
-import { fragment, PLAIN, vertex, WINDOW } from './shaders'
+import { fragment, LEATHER, PLAIN, vertex, WINDOW, WOOD } from './shaders'
 
 export type Picture = { texture: WebGLTexture; width: number; height: number }
 type Solid = {
@@ -199,17 +199,17 @@ export class Renderer {
   }
 
   /**
-   * Waits until this device has built the shaders, or throws if it cannot. The
-   * browser works on them side by side, but asking for the result of one makes
-   * the whole page wait for it, so first ask only whether they are done.
+   * Waits until this device has built the shaders and drawn with each of them,
+   * or throws if it cannot. Asking for a result makes the whole page wait for
+   * it, so this only ever asks whether one is there yet.
    */
   async ready() {
     const { gl, programs } = this
+    const pause = () => new Promise((done) => setTimeout(done, 10))
     const aside = gl.getExtension('KHR_parallel_shader_compile')
     const busy = (program: WebGLProgram) =>
       !gl.getProgramParameter(program, aside!.COMPLETION_STATUS_KHR)
-    while (aside && programs.some(busy))
-      await new Promise((done) => setTimeout(done, 10))
+    while (aside && programs.some(busy)) await pause()
     for (const program of programs)
       if (!gl.getProgramParameter(program, gl.LINK_STATUS))
         throw new Error(
@@ -218,6 +218,40 @@ export class Renderer {
               .map((shader) => gl.getShaderInfoLog(shader))
               .join(' '),
         )
+    this.rehearse()
+    const drawn = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!
+    gl.flush()
+    while (gl.getSyncParameter(drawn, gl.SYNC_STATUS) === gl.UNSIGNALED)
+      await pause()
+    gl.deleteSync(drawn)
+  }
+
+  /**
+   * A shader is slow the first time it draws, too. One scrap of leather over
+   * polished wood uses them all, so none has to start while a book is moving.
+   */
+  private rehearse() {
+    this.resize(64, 64)
+    const scrap = {
+      solid: this.solid('scrap', new Mesh().sheet(-9, -9, 9, 9, 0)),
+      model: place([0, 0, 0]),
+    }
+    this.draw(
+      [
+        {
+          ...scrap,
+          kind: WOOD,
+          casts: false,
+          varnish: [
+            [0, 0, 0],
+            [0, 0, 1],
+          ],
+        },
+        { ...scrap, kind: LEATHER },
+      ],
+      this.white,
+      { depth: 0, pool: [0, 0, 64], settle: 0, dim: 1 },
+    )
   }
 
   picture(
