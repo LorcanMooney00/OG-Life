@@ -7,9 +7,6 @@
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
-.cal .cal-grid .cal-num {
-  border-radius: 49% 53% 45% 55% / 56% 45% 55% 44%;
-}
 .cal .cal-detail {
   padding: 12px 0 0;
 }
@@ -96,9 +93,6 @@
 .shop-rows li:last-child,
 .entry-row:last-of-type {
   border-bottom: 1px solid var(--line);
-}
-.app-frame .trip-bar {
-  background: var(--paper);
 }
 .wallpapers {
   flex-wrap: wrap;

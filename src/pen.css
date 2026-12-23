@@ -148,7 +148,6 @@
 .app-frame .page-strip [aria-pressed='true']::before {
   content: '';
   position: absolute;
-  inset: -2px -1px;
   pointer-events: none;
   background: var(--pine);
   -webkit-mask: var(--pen-ring) 0 0 / 100% 100%;

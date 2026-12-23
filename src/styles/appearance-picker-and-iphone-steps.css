@@ -9,7 +9,6 @@
 .appearance-picker button {
   padding: 5px;
   border: 1px solid var(--line);
-  border-radius: 16px;
   font-size: var(--text-caption);
   font-weight: 550;
   color: var(--muted);

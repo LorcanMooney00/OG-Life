@@ -39,7 +39,6 @@
 .app-frame {
   position: relative;
   overflow: hidden;
-  background: var(--leaf);
   --left: max(30px, env(safe-area-inset-left));
   --right: max(18px, env(safe-area-inset-right));
 }

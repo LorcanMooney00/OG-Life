@@ -22,12 +22,6 @@
     width: 34px;
     height: 34px;
   }
-  .shop-item small {
-    max-width: 45%;
-  }
-  .app-scroll {
-    scroll-padding-bottom: 100px;
-  }
 
   .page-title {
     margin: 3px 0 18px;

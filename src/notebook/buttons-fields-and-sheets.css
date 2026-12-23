@@ -98,14 +98,9 @@
   font: 400 var(--text-entry)/28px var(--writing);
 }
 .app-frame .sheet {
-  background: var(--paper);
-  border-radius: 8px 18px 8px 22px;
   box-shadow:
     0 28px 80px #190e0955,
     2px 3px var(--canvas);
-}
-.app-frame .sheet .event-header {
-  background: var(--surface);
 }
 .app-frame .sheet textarea {
   font: 400 var(--text-entry)/28px var(--writing);
@@ -130,7 +125,6 @@
   border: 1px solid var(--line);
 }
 .app-frame .segmented {
-  background: none;
   border-bottom: 1px solid var(--line);
   border-radius: 0;
   padding: 0;
@@ -146,14 +140,7 @@
   color: var(--pine);
 }
 .app-frame [data-pill]::before {
-  background: var(--pine);
-  height: 3px;
-  top: calc(100% - 2px);
-  border-radius: 100% 10% 70% 10%;
   box-shadow: none;
-}
-.app-frame .cal-toolbar .segmented button {
-  min-height: 42px;
 }
 .app-frame .cal-nav {
   border: none;

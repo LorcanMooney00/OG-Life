@@ -28,10 +28,6 @@
 :root[data-appearance='dark'][data-accent='clay'] {
   --color-pine: #ffb59d;
 }
-.app-frame .count {
-  background: var(--soft);
-  color: var(--pine);
-}
 .portrait {
   overflow: hidden;
 }
@@ -95,7 +91,6 @@
 }
 .invite-banner {
   width: 100%;
-  border-radius: 15px;
   background: var(--soft);
   color: var(--pine);
   margin-top: 14px;
@@ -130,7 +125,6 @@
   font-size: var(--text-small);
 }
 .entry-row b {
-  font-weight: 550;
   white-space: pre-line;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -144,7 +138,6 @@
 .entry-row small,
 .activity-row small {
   color: var(--muted);
-  font-size: var(--text-caption);
 }
 .entry-row [data-overdue] {
   color: var(--warm);
@@ -232,8 +225,6 @@
   min-height: 40px;
 }
 .customize h3 {
-  font-size: var(--text-caption);
-  font-weight: 600;
   margin-bottom: 10px;
 }
 .swatches button {
@@ -270,7 +261,6 @@
   place-items: center;
   flex: 1;
   height: 65px;
-  border-radius: 12px;
   background-color: #5f5346;
   background-position: center;
   background-size: cover;

@@ -10,7 +10,6 @@
 }
 .overview > section,
 .overview > .chapter {
-  padding-block: 6px;
   border-bottom: 1px solid var(--line);
 }
 .overview > section:has(> .measure:last-child) {

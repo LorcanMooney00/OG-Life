@@ -34,7 +34,6 @@
   flex-shrink: 0;
   width: 38px;
   height: 38px;
-  border-radius: 12px;
   background: var(--soft);
   color: var(--pine);
 }
@@ -64,12 +63,10 @@
   line-height: 1.55;
 }
 .shop-item b {
-  font-size: var(--text-small);
   font-weight: 600;
 }
 .shop-item small {
   color: var(--muted);
-  font-size: var(--text-caption);
 }
 .quantity {
   margin-left: auto;

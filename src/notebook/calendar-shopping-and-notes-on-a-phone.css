@@ -1,12 +1,6 @@
 /* Sheets, the calendar, shopping and notes on a phone, then on a small one. */
 
 @media (max-width: 680px) {
-  .app-frame .sheet {
-    border-radius: 12px 19px 0 0;
-  }
-  .app-frame .cal-toolbar h1 {
-    font-size: var(--text-title);
-  }
   .cal .cal-toolbar {
     margin-bottom: 15px;
   }
@@ -18,9 +12,6 @@
   .app-frame .shop-tools .segmented button {
     padding: 6px 8px;
     font-size: var(--text-small);
-  }
-  .cal .cal-nav button {
-    min-width: 32px;
   }
   .cal .cal-nav button:nth-child(2) {
     font-size: var(--text-small);
@@ -43,11 +34,7 @@
     font-size: var(--text-small);
     padding-inline: 10px;
   }
-  .app-frame .shop-title h1 {
-    font-size: var(--text-title);
-  }
   .app-frame .shop-title .primary {
-    font-size: var(--text-small);
     padding: 8px 13px;
   }
   .app-frame .shopping-items {

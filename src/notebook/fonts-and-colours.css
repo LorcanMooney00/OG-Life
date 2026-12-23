@@ -4,14 +4,10 @@
 /* Two voices. Handwriting is for titles and the things you write yourself.
    Print is for everything around them: labels, times, names and controls. */
 :root {
-  --text-caption: 13px;
-  --text-small: 15px;
-  --text-body: 16px;
   --text-entry: 20px;
   --text-heading: 22px;
   --text-title: 24px;
   --serif: Literata, Georgia, serif;
-  --print: 'Source Sans 3', -apple-system, sans-serif;
   --writing: Kalam, 'Segoe Print', cursive;
   --field-line: #867760aa;
   --field: #efe8dc;
@@ -65,9 +61,6 @@ h2,
 h2 {
   font-size: var(--text-title);
   font-weight: 500;
-}
-.app-frame {
-  background: var(--gutter), var(--paper);
 }
 .app-scroll {
   overflow-x: hidden;

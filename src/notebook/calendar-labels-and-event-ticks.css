@@ -83,9 +83,6 @@
   min-height: 44px;
   margin: 0;
 }
-.overview .event-line .plan-line > small:first-child {
-  min-width: 42px;
-}
 .overview .daily-lines .event-line .plan-line > small:first-child {
   min-width: 58px;
 }

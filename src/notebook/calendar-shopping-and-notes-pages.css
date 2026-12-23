@@ -104,10 +104,6 @@
 .app-frame .cal-nav button {
   font-size: var(--text-body);
 }
-.app-frame .segmented[data-pill]::before {
-  background: var(--ink);
-  height: 2px;
-}
 .app-frame :is(.composer, .groceries, .notebook) .input-wrap {
   border: 0;
   border-bottom: 1px solid var(--track);

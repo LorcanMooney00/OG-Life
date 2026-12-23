@@ -66,17 +66,8 @@ button:disabled {
 svg {
   flex-shrink: 0;
 }
-h1,
-h2 {
-  font-weight: 625;
-  line-height: 1.16;
-  letter-spacing: -0.04em;
-}
 h1 {
   font-size: var(--text-title);
-}
-h2 {
-  font-size: var(--text-heading);
 }
 button,
 p,

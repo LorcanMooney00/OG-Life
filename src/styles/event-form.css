@@ -27,8 +27,6 @@
   border-radius: 24px;
 }
 .event-form .event-title > input:not([type='checkbox']) {
-  font-size: var(--text-entry);
-  font-weight: 550;
   margin: 0;
 }
 .event-schedule {
