@@ -148,9 +148,10 @@ void relief(inout Surface s){
     // that line would look torn.
     slope = vec2(0, pile * .25 * smoothstep(0., .2, abs(dot(s.n, lamp))));
   } else if (kind == PLAIN) {
-    // Threads both ways, or just the rings left by the wheel.
-    vec2 p = st * vec2(4., 6.);
-    slope = vec2((texture(noises, p.yx).b - .5) * grainScale, texture(noises, p).b - .5) * WEAVE;
+    // Threads both ways, or just the rings left by the wheel. Those run right
+    // round the pot, and are shallower than threads.
+    vec2 p = st * vec2(1. + 3. * grainScale, 6.);
+    slope = vec2((texture(noises, p.yx).b - .5) * grainScale, texture(noises, p).b - .5) * WEAVE * (.5 + .5 * grainScale);
   } else return; // Paper this far from the eye looks smooth.
   s.n = emboss(s.n, st, slope);
   s.base *= max(.65, 1. + dot(s.n - s.flat_, ABOVE));
