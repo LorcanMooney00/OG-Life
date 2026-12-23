@@ -11,8 +11,13 @@ const tuning = {
   /** How far off the surface to look from, and how much height to ignore. */
   LIFT: 0.4,
   SLACK: 0.2,
-  /** Also ignore things this much lower than whatever casts the shadow. */
+  /**
+   * Also ignore things this much lower than whatever casts the shadow, or a
+   * round spine or a curling page would shade itself. Paper needs far less, and
+   * any more lets light creep in at the gutter, where two sheets almost touch.
+   */
   LOW: 0.1,
+  LOW_PAPER: 0.01,
   /** How far apart to read when looking straight at the lamp. */
   AHEAD: 3,
 }
@@ -484,7 +489,9 @@ float shade(vec3 n){
   // With nothing ahead, go by the tallest thing near.
   gap = mix(max(near.x, 0.) * reach, over, ahead.w);
   float radius = clamp(gap * SHADE_LAMP, SHADE_SHARPEST, SHADE_WIDEST), most = min(.6, 1. - radius / SHADE_WIDEST);
-  mat3 fan = mat3(vec3(disc[0], lean.x) * radius, vec3(disc[1], lean.y) * radius, vec3(0, 0, -SHADE_LOW * gap / reach));
+  // The finished page is flat, so it never does.
+  float low = kind == WINDOW ? 0. : kind == PAPER ? SHADE_LOW_PAPER : SHADE_LOW;
+  mat3 fan = mat3(vec3(disc[0], lean.x) * radius, vec3(disc[1], lean.y) * radius, vec3(0, 0, -low * gap / reach));
   p.z -= slack;
   lit = 0.;
   for (int i = 0; i < 4; i++) lit += peek(i, p, fan, climb, most) / 4.;
