@@ -196,6 +196,16 @@
   line-height: 38px;
   text-align: center;
 }
+/* The tails of these letters are longer. */
+:root:is([data-hand='printed'], [data-hand='flowing'], [data-hand='typed'])
+  .app-frame
+  .settings-book
+  .bookplate
+  label
+  > input:not(.sr-only) {
+  padding-top: 6px;
+  line-height: 46px;
+}
 
 /* The portrait is held to the plate by paper corners. */
 .app-frame .settings-book .portrait {

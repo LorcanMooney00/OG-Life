@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent, ShoppingItem } from '../types'
-import { applyChange, invertChange } from './planner'
+import { applyChange, invertChange, mergePlan } from './planner'
 import { collectOccurrencesInRange } from './calendarOccurrences'
 import { parseYmd } from './date'
 import { MAX_ITEM_NAME, parseShoppingList } from './shoppingList'
@@ -44,6 +44,27 @@ describe('applyChange', () => {
       'a',
       'b',
     ])
+  })
+})
+
+describe('saving a form that has been open for a while', () => {
+  const opened = event({ eventTime: '19:00', endTime: '20:00', forWeek: false })
+  it('keeps what someone else has changed since', () => {
+    const now = { ...opened, title: 'Dinner', eventDate: '2026-02-07' }
+    const edited = { ...opened, notes: 'Bring wine' }
+    expect(mergePlan(now, opened, edited)).toEqual({
+      ...now,
+      notes: 'Bring wine',
+    })
+  })
+  it('takes when it happens from one of them, never half from each', () => {
+    const now = { ...opened, eventTime: '20:00', endTime: '21:00' }
+    const edited = { ...opened, endTime: '19:30' }
+    expect(mergePlan(now, opened, edited)).toEqual(edited)
+  })
+  it('changes nothing when nothing was changed here', () => {
+    const now = { ...opened, title: 'Dinner', recurrence: 'weekly' } as const
+    expect(mergePlan(now, opened, opened)).toEqual(now)
   })
 })
 

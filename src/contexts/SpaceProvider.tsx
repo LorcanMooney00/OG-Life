@@ -174,21 +174,25 @@ export function SpaceProvider({
         for (const key of local) delete left[key]
         customize({ checkedEvents: left })
       }
+      // Ticked on this phone while the shared ones were on their way. The next
+      // refresh shares them.
+      const kept = Object.keys(latestPrefs.current.checkedEvents ?? {})
       // A tick made while this was loading is newer than these rows.
-      if (revision === outbox.revision()) setShared({ ids: rows, version })
+      if (revision === outbox.revision())
+        setShared({ ids: [...new Set([...rows, ...kept])], version })
     },
     [id, customize],
   )
   function setTicked(ids: string[], title: string, ticked: boolean) {
-    if (!shared) {
-      const checkedEvents = { ...latestPrefs.current.checkedEvents }
-      for (const key of ids) {
-        if (ticked) checkedEvents[key] = true
-        else delete checkedEvents[key]
-      }
-      customize({ checkedEvents })
-      return
+    const checkedEvents = { ...latestPrefs.current.checkedEvents }
+    // Made early, and still to be shared. It must not undo what is done now.
+    const early = ids.some((key) => checkedEvents[key])
+    for (const key of ids) {
+      if (ticked && !shared) checkedEvents[key] = true
+      else delete checkedEvents[key]
     }
+    if (early || !shared) customize({ checkedEvents })
+    if (!shared) return
     const rest = shared.ids.filter((key) => !ids.includes(key))
     setShared({ ids: ticked ? [...ids, ...rest] : rest })
     const rows = ids.map((key) => ({ id: key, title }))

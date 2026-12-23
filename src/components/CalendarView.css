@@ -210,9 +210,6 @@
 .app-frame .cal-note {
   font: 400 17px/26px var(--writing);
 }
-.cal-later .section-label {
-  margin: 0 0 4px;
-}
 .cal-later button {
   width: 100%;
   text-align: left;
@@ -236,10 +233,6 @@
 }
 .cal-list {
   padding: 22px 26px;
-}
-.cal-range {
-  font-size: var(--text-heading);
-  margin-bottom: 16px;
 }
 .cal-search {
   padding-inline: 2px;
@@ -433,9 +426,6 @@
   }
   .cal-search {
     margin-bottom: 10px;
-  }
-  .cal-range {
-    margin: 6px 2px 14px;
   }
 }
 @media (max-width: 385px) {

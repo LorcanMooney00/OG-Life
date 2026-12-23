@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { EventCheck } from './EventCheck'
 import { useSpace, ownerTone, attendee } from '../lib/space'
-import { repeats } from '../lib/calendarLabels'
+import { mondayOf } from '../lib/calendarGrid'
+import { details } from '../lib/calendarLabels'
 import type { EventOccurrence } from '../lib/calendarOccurrences'
-import { formatClockTime, formatLongDate, toYmd } from '../lib/date'
+import { addDays, formatClockTime, formatLongDate, toYmd } from '../lib/date'
+import { weekDates, weekLabel } from '../lib/weekPlans'
 import type { CalendarEvent } from '../types'
 import { Icon } from './Design'
-
-type Edit = (event: CalendarEvent) => void
 
 /** A circle drawn round a date in pen. It goes round once, then stays put. */
 export function PenRing() {
@@ -26,20 +26,6 @@ export function PenRing() {
   )
 }
 
-/** "Sam · until 21:00 · every week". Empty for an ordinary shared plan. */
-function details(event: CalendarEvent, who: string | false) {
-  const end = formatClockTime(event.endTime ?? null)
-  const line = [
-    who,
-    end && 'until ' + end,
-    event.recurrence !== 'none' && repeats[event.recurrence].toLowerCase(),
-    event.isAnniversary && 'anniversary',
-  ]
-    .filter(Boolean)
-    .join(' · ')
-  return line.charAt(0).toUpperCase() + line.slice(1)
-}
-
 export function EventRow({
   event,
   ymd,
@@ -47,7 +33,7 @@ export function EventRow({
 }: {
   event: CalendarEvent
   ymd: string
-  onEdit: Edit
+  onEdit: (event: CalendarEvent) => void
 }) {
   const space = useSpace()
   // Most plans are for both, so only the others say who they are for.
@@ -60,12 +46,13 @@ export function EventRow({
         data-kind={ownerTone(event, space)}
         onClick={() => onEdit(event)}
       >
-        <span className="cal-time">
-          {formatClockTime(event.eventTime) ?? 'All day'}
-        </span>
+        {!event.forWeek && (
+          <span className="cal-time">
+            {formatClockTime(event.eventTime) ?? 'All day'}
+          </span>
+        )}
         <span className="cal-description">
-          <b>{event.title}</b>
-          {more && <small>{more}</small>}
+          <b>{event.title}</b> {more && <small>{more}</small>}
           {event.notes && <span className="cal-note">{event.notes}</span>}
         </span>
       </button>
@@ -76,43 +63,52 @@ export function EventRow({
 type ScheduleProps = {
   days: Date[]
   byDay: Map<string, EventOccurrence[]>
-  showEmpty: boolean
+  /** What is to be done some time in a week. Only the agenda lists it here. */
+  plansIn?: (monday: Date) => EventOccurrence[]
   today: string
   query: string
   onSelect: (date: Date) => void
-  onAdd: (date: Date) => void
-  onEdit: Edit
+  onOpenWeek: (date: Date) => void
+  onAdd: (date: Date, forWeek?: boolean) => void
+  onEdit: (event: CalendarEvent, date: Date) => void
 }
 
 export function CalendarSchedule({
   days,
   byDay,
-  showEmpty,
+  plansIn,
   today,
   query,
   onSelect,
+  onOpenWeek,
   onAdd,
   onEdit,
 }: ScheduleProps) {
   const [showEarlier, setShowEarlier] = useState(false)
   const search = query.trim().toLocaleLowerCase()
+  const group = (date: Date, all: EventOccurrence[] = [], week = false) => ({
+    date,
+    week,
+    last: toYmd(week ? addDays(date, 6) : date),
+    entries: all.filter(
+      ({ event }) =>
+        !search ||
+        (event.title + ' ' + event.notes).toLocaleLowerCase().includes(search),
+    ),
+  })
   const all = days
-    .map((date) => {
-      const key = toYmd(date)
-      const entries = (byDay.get(key) ?? []).filter(
-        ({ event }) =>
-          !search ||
-          (event.title + ' ' + event.notes)
-            .toLocaleLowerCase()
-            .includes(search),
-      )
-      return { key, date, entries }
+    .flatMap((date, i) => {
+      const day = group(date, byDay.get(toYmd(date)))
+      // What has no day of its own goes before the first one of its week.
+      if (!plansIn || (i && date.getDay() !== 1)) return [day]
+      const monday = mondayOf(date)
+      return [group(monday, plansIn(monday), true), day]
     })
-    .filter((day) => showEmpty || day.entries.length)
+    .filter(({ entries }) => !plansIn || entries.length)
   // The agenda opens at today. What has been and gone is one tap away.
-  const coming = all.filter(({ key }) => key >= today)
-  const earlier = all.length - coming.length
-  const foldable = !showEmpty && !search && !!coming.length && earlier > 0
+  const coming = all.filter(({ last }) => last >= today)
+  const gone = all.filter(({ last }) => last < today)
+  const foldable = !!plansIn && !search && !!coming.length && !!gone.length
   const groups = foldable && !showEarlier ? coming : all
   if (!groups.length)
     return (
@@ -123,52 +119,76 @@ export function CalendarSchedule({
         </p>
       </div>
     )
-  const list = groups.map(({ key, date, entries }) => (
-    <section
-      className="cal-group"
-      data-past={key < today || undefined}
-      data-empty={!entries.length || undefined}
-      key={key}
-    >
-      <button
-        className="cal-date"
-        aria-current={today === key ? 'date' : undefined}
-        aria-label={'Show ' + formatLongDate(date)}
-        onClick={() => onSelect(date)}
+  const goneDays = gone.filter(({ week }) => !week).length
+  const list = groups.map(({ date, week, last, entries }) => {
+    const current = !week && last === today
+    return (
+      <section
+        className="cal-group"
+        data-past={last < today || undefined}
+        data-empty={!entries.length || undefined}
+        data-week={week || undefined}
+        key={last + week}
       >
-        <span className="cal-stamp">
-          {today === key && <PenRing />}
-          <small>
-            {date.toLocaleDateString(undefined, { weekday: 'short' })}
-          </small>
-          {date.getDate()}
-        </span>
-        <span>
-          {today === key
-            ? 'Today'
-            : date.toLocaleDateString(undefined, { month: 'short' })}
-        </span>
-      </button>
-      <div>
-        {entries.length ? (
-          entries.map(({ event }) => (
-            <EventRow ymd={key} event={event} key={event.id} onEdit={onEdit} />
-          ))
+        {week ? (
+          <button
+            className="cal-date"
+            aria-label={'Show ' + weekLabel(date)}
+            onClick={() => onOpenWeek(date)}
+          >
+            <b>Any day</b> <small>{weekDates(date, 'short')}</small>
+          </button>
         ) : (
-          <button className="cal-free" onClick={() => onAdd(date)}>
-            No events
+          <button
+            className="cal-date"
+            aria-current={current ? 'date' : undefined}
+            aria-label={'Show ' + formatLongDate(date)}
+            onClick={() => onSelect(date)}
+          >
+            <span className="cal-stamp">
+              {current && <PenRing />}
+              <small>
+                {date.toLocaleDateString(undefined, { weekday: 'short' })}
+              </small>
+              {date.getDate()}
+            </span>
+            <span>
+              {current
+                ? 'Today'
+                : date.toLocaleDateString(undefined, { month: 'short' })}
+            </span>
           </button>
         )}
-      </div>
-      <button
-        className="cal-group-add"
-        onClick={() => onAdd(date)}
-        aria-label={'Add event on ' + formatLongDate(date)}
-      >
-        <Icon name="plus" size={18} />
-      </button>
-    </section>
-  ))
+        <div className={week ? 'cal-todos' : undefined}>
+          {entries.length ? (
+            entries.map(({ event, ymd }) => (
+              <EventRow
+                ymd={ymd}
+                event={event}
+                key={event.id}
+                onEdit={() => onEdit(event, date)}
+              />
+            ))
+          ) : (
+            <button className="cal-free" onClick={() => onAdd(date)}>
+              No events
+            </button>
+          )}
+        </div>
+        <button
+          className="cal-group-add"
+          onClick={() => onAdd(date, week)}
+          aria-label={
+            week
+              ? 'Add to-do for ' + weekLabel(date)
+              : 'Add event on ' + formatLongDate(date)
+          }
+        >
+          <Icon name="plus" size={18} />
+        </button>
+      </section>
+    )
+  })
   return (
     <>
       {foldable && (
@@ -177,8 +197,9 @@ export function CalendarSchedule({
           aria-expanded={showEarlier}
           onClick={() => setShowEarlier(!showEarlier)}
         >
-          {showEarlier ? 'Hide' : 'Show'} {earlier} earlier{' '}
-          {earlier === 1 ? 'day' : 'days'}
+          {showEarlier ? 'Hide' : 'Show'} {goneDays || gone.length} earlier{' '}
+          {goneDays ? 'day' : 'week'}
+          {(goneDays || gone.length) === 1 ? '' : 's'}
         </button>
       )}
       {list}

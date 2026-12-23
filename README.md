@@ -116,7 +116,7 @@ Run these in order in the Supabase SQL Editor:
 
 To run any of 3 to 11 again, start at 3 and carry on through 11. The later scripts replace parts of the earlier ones.
 
-To add to-dos to a project that already has the rest, deploy `send-push-notification` again, run 10 and then 11, and only then publish the app. The app that is already out works with all three. The new one cannot save a to-do, or make a timed plan all day, until 10 has been run.
+To add to-dos to a project that already has the rest, deploy `send-push-notification` again, run 10 and then 11, and only then publish the app. The app that is already out works with all three. The new one cannot save a to-do, or change when anything is, until 10 has been run.
 
 The shared space migration keeps existing links and events and removes instant linking by email. In-app invitations require a confirmed OG Life account and expire after seven days. Linked partners can see all plans regardless of assignment.
 

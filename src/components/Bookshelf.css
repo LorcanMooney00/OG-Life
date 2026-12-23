@@ -131,6 +131,9 @@
 }
 .corner span {
   max-width: 100%;
+  /* The tails of letters hang below the line. */
+  margin-bottom: -4px;
+  padding-bottom: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

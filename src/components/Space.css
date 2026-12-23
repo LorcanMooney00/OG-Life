@@ -374,3 +374,9 @@
     font-size: var(--text-caption);
   }
 }
+/* The first four are timed in motion.css. */
+@media (prefers-reduced-motion: no-preference) {
+  .add-options button:nth-child(5) {
+    animation-delay: 150ms;
+  }
+}

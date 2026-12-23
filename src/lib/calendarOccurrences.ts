@@ -1,4 +1,5 @@
 import type { CalendarEvent } from '../types'
+import { mondayOf } from './calendarGrid'
 import { addDays, endOfDay, parseYmd, startOfDay, toYmd } from './date'
 
 export type EventOccurrence = {
@@ -91,7 +92,23 @@ export function expandEventInRange(
   return out
 }
 
-/** Collect occurrences for a whole list of events, sorted by date then time. */
+/**
+ * The day a plan is on for a page that is open on `ymd`: that day, or the first
+ * it has from that week on.
+ */
+export function occurrenceNear(plan: CalendarEvent, ymd: string) {
+  if (plan.recurrence === 'none') return plan.eventDate
+  const monday = mondayOf(parseYmd(ymd))
+  const days = expandEventInRange(plan, monday, addDays(monday, 371))
+  if (days.some((day) => day.ymd === ymd)) return ymd
+  // Without any in the next year, it starts later still or is over.
+  return days[0]?.ymd ?? (plan.eventDate > ymd ? plan.eventDate : ymd)
+}
+
+/**
+ * Collect occurrences for a whole list of events, sorted by date then time.
+ * Leaves out what is planned for a week rather than a day: see `weekPlans`.
+ */
 export function collectOccurrencesInRange(
   events: CalendarEvent[],
   rangeStart: Date,
@@ -99,7 +116,7 @@ export function collectOccurrencesInRange(
 ): EventOccurrence[] {
   const all: EventOccurrence[] = []
   for (const ev of events) {
-    all.push(...expandEventInRange(ev, rangeStart, rangeEnd))
+    if (!ev.forWeek) all.push(...expandEventInRange(ev, rangeStart, rangeEnd))
   }
   all.sort((a, b) => {
     if (a.ymd !== b.ymd) return a.ymd < b.ymd ? -1 : 1

@@ -1,8 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { CalendarEvent, ShoppingItem } from '../types'
-import { calendarGrid } from './calendarGrid'
-import { toYmd } from './date'
+import { calendarGrid, mondayOf } from './calendarGrid'
+import { addDays, parseYmd, toYmd } from './date'
 import { normalizeQuantity } from './shoppingDisplay'
+import { WEEKS_KEPT } from './weekPlans'
 
 // `*` keeps the SELECT working when (optional) columns haven’t been added to
 // the Supabase project yet — the row mapper reads them defensively. Applies
@@ -73,6 +74,8 @@ type CalendarRow = {
   recurrence_end_date: string | null
   /** Optional — present once the user has run migration_yearly_and_anniversary.sql. */
   is_anniversary?: boolean | null
+  /** Optional — present once supabase/week_plans.sql has been run. */
+  for_week?: boolean | null
   created_at: string
 }
 
@@ -99,6 +102,12 @@ export function rowToEvent(r: CalendarRow): CalendarEvent {
     recurrence: r.recurrence,
     recurrenceEndDate: r.recurrence_end_date,
     isAnniversary: Boolean(r.is_anniversary),
+    // An older copy of the app can give one a time, or another day than the
+    // Monday of its week. Either puts it on that day.
+    forWeek:
+      Boolean(r.for_week) &&
+      !r.event_time &&
+      parseYmd(r.event_date).getDay() === 1,
     createdAt: r.created_at,
   }
 }
@@ -158,22 +167,36 @@ async function fetchCalendarRowsForRange(
   return [...merged.values()].map(rowToEvent)
 }
 
+/**
+ * The days shown for a month, and the weeks around them that the Week page
+ * offers when one of those days is open. See `weeksAround`.
+ */
+export function monthRange(year: number, month: number) {
+  const { start, end } = calendarGrid(year, month)
+  return { start: toYmd(addDays(start, -7)), end: toYmd(addDays(end, 35)) }
+}
+
 export async function fetchCalendarEventsForMonth(
   client: SupabaseClient,
   year: number,
-  monthIndex: number,
+  month: number,
 ): Promise<CalendarEvent[]> {
-  const { start, end } = calendarGrid(year, monthIndex)
-  return fetchCalendarRowsForRange(client, toYmd(start), toYmd(end))
+  const { start, end } = monthRange(year, month)
+  return fetchCalendarRowsForRange(client, start, end)
 }
 
-/** From the first day shown for this month to six months ahead. */
+/**
+ * From the weeks around this month to seven months ahead, so the next few
+ * months open at once. Always at least the four weeks before this one, so that
+ * what was in them can be found.
+ */
 export function dashboardRange() {
   const today = new Date()
-  const { start } = calendarGrid(today.getFullYear(), today.getMonth())
+  const { start } = monthRange(today.getFullYear(), today.getMonth())
+  const earlier = toYmd(addDays(mondayOf(today), -7 * WEEKS_KEPT))
   const end = new Date(today)
-  end.setMonth(end.getMonth() + 6)
-  return { start: toYmd(start), end: toYmd(end) }
+  end.setMonth(end.getMonth() + 7)
+  return { start: earlier < start ? earlier : start, end: toYmd(end) }
 }
 
 /** The most rows Supabase puts in one reply. It drops the rest silently. */
@@ -238,6 +261,8 @@ function eventPayload(e: CalendarEvent, userId: string) {
     event_time: e.eventTime,
     ...(e.assignedTo ? { assigned_to: e.assignedTo } : {}),
     ...(e.endTime ? { end_time: e.endTime } : {}),
+    // A week lists them in the order they were written, also after an Undo.
+    ...(e.forWeek ? { for_week: true, created_at: e.createdAt } : {}),
     recurrence: e.recurrence,
     recurrence_end_date: e.recurrenceEndDate,
   }
@@ -280,13 +305,15 @@ function changedEvent(p: CalendarEvent, e: CalendarEvent): Fields {
     is_anniversary: row.isAnniversary,
   })
   // When it happens is one decision. Half of one and half of another could end
-  // before it starts.
+  // before it starts, or turn an event back into the to-do that an older copy of
+  // the app made it from.
   const when = (row: CalendarEvent) => ({
     event_date: row.eventDate,
     event_time: row.eventTime,
     end_time: row.endTime ?? null,
     recurrence: row.recurrence,
     recurrence_end_date: row.recurrenceEndDate,
+    for_week: !!row.forWeek,
   })
   const fields = changedFields(details(p), details(e))
   if (anniversarySupported === false) delete fields.is_anniversary

@@ -37,7 +37,7 @@ export function isOneSignalRuntimeEnabled() {
   return !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
 }
 
-function openNotification({ path }: { path?: string }) {
+function openNotification({ path, view }: { path?: string; view?: string }) {
   if (
     !path ||
     !/^\/app(?:\?screen=(?:shopping|notes|calendar(?:&date=\d{4}-\d{2}-\d{2})?))?$/.test(
@@ -45,7 +45,8 @@ function openNotification({ path }: { path?: string }) {
     )
   )
     return
-  if (location.pathname + location.search !== path) location.assign(path)
+  const url = path + (view === 'Week' ? '&view=Week' : '')
+  if (location.pathname + location.search !== url) location.assign(url)
 }
 
 async function setup() {
