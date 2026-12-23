@@ -2,7 +2,8 @@ import { clamp, smooth } from '../easing'
 import { place, type Matrix, type Point } from '../geometry'
 import { beneath, gone, resting, thrown } from '../light/aloft'
 import { beside } from '../light/occlusion'
-import { lamp, type Item } from '../renderer'
+import { lampWay } from '../light/lamp'
+import type { Item } from '../renderer'
 import { WOOD } from '../shaders'
 import { lamplight } from './lamplight'
 import { inside, outside } from './parts'
@@ -16,10 +17,11 @@ export function paintMoment(shot: Shot, t: number) {
   const now = progress(shot.times, t, shot.late)
   const volume = shape(shot, now)
   const { depth, model, above, table } = path(shot, now, volume)
+  const view = lamplight(shot, now, depth)
   const row = shelfBehind(shot, now, table)
   const desk = deskBelow(shot, above, table)
   desk.aloft = [
-    ...thrown(volume, model, table, lamp),
+    ...thrown(volume, model, table, lampWay(view.evening)),
     ...resting(volume, model, table),
     ...row.shade,
   ]
@@ -28,11 +30,7 @@ export function paintMoment(shot: Shot, t: number) {
     ...inside(shot, now, volume, model),
   ]
   leaveRow(shot, now, book, desk, row.crowd)
-  renderer.draw(
-    [...row.items, desk, ...book],
-    pictures.grain,
-    lamplight(shot, now, depth),
-  )
+  renderer.draw([...row.items, desk, ...book], pictures.grain, view)
 }
 
 /**

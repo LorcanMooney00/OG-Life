@@ -142,6 +142,7 @@ export const aloft = `
 // From \`thrown\`, \`resting\` and \`beneath\`, in that order. All zero for the
 // bookcase itself, which has nothing over it.
 uniform vec4 aloft[10];
+bool isDesk(){ return aloft[6].z > 0.; }
 
 // How deep in the shade of the bookcase a spot is: wide and soft, and darkest
 // right at its edge.
@@ -166,7 +167,6 @@ float past(vec3 p){
 
 // How much of the room's soft light does.
 float roomy(vec3 p){
-  if (aloft[6].z <= 0.) return 1.;
   vec4 here = vec4(p, 1);
   vec2 spot = abs(vec2(dot(aloft[4], here), dot(aloft[5], here))) - aloft[6].xy;
   float far = length(max(spot, 0.)) + min(max(spot.x, spot.y), 0.);

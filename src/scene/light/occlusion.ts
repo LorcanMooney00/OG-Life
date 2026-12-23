@@ -12,6 +12,10 @@ const ROW = 0.78
 const FOLD = 0.6
 /** In the groove where a cover bends. */
 const GROOVE = 0.3
+/** How much light the books throw back at the wall, right above them. */
+const THROWN = 4
+/** What is left of the soft light on the shelf, far away from the lamp. */
+const CORNER = 0.05
 /** Wood that light hardly reaches still shows, rather than going black. */
 const DARKEST = 0.3
 
@@ -328,6 +332,12 @@ export function nestle(
     }
   }
   darken(wall, [...boards, ...shelved], k, view, 0.2)
+  // Light comes back at the wall off the books, so their tops stand out from it.
+  for (let i = 0; i < wall.data.length; i += STRIDE) {
+    const across = wall.data[i] / (230 * k)
+    const up = (wall.data[i + 1] - deck - 400 * k) / (120 * k)
+    wall.data[i + 8] *= 1 + THROWN * Math.exp(-across * across - up * up)
+  }
   // Dark wood behind the joints, or whatever is behind the case shows through.
   wall.grid(1, 1, (u, v) => [
     [
@@ -421,12 +431,19 @@ float row(vec3 spot, vec3 face, float away){
 export const occlusion = `
 ${row}
 
-float roomy(vec3 p); // For the desk, in \`aloft\`.
+// For the desk, in \`aloft\`.
+bool isDesk();
+float roomy(vec3 p);
 
 // How much of the room's soft light reaches this spot, from 0 to 1.
 float occlude(Surface s){
   float o = open;
-  if (kind == WOOD) return o * roomy(at);
+  if (kind == WOOD) {
+    if (isDesk()) return o * roomy(at);
+    // The bookcase has no light but the lamp's, so what the room throws back is
+    // gone from the corners too.
+    return o * mix(${glsl(CORNER)}, 1., min(pooling(at), 1.));
+  }
   if (kind == PLAIN) o *= row(at, s.flat_, shelter);
   if (kind == LEATHER) o *= 1. - ${glsl(GROOVE)} * (1. - smoothstep(.17, .34, s.print.r));
   return o;
