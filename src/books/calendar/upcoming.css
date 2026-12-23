@@ -1,0 +1,37 @@
+/* Upcoming: a few lines jotted under the day. */
+.app-frame .cal .cal-later {
+  margin-top: 22px;
+}
+.app-frame .cal .cal-later h3 {
+  color: var(--pen-ink);
+  font: 400 var(--text-heading) / 44px var(--writing);
+}
+.app-frame .cal .cal-later button {
+  align-items: baseline;
+  min-height: 44px;
+  padding-block: 8px;
+  gap: 14px;
+  border: 0;
+}
+.app-frame .cal .cal-later button > svg {
+  align-self: center;
+}
+.app-frame .cal .cal-later .cal-stamp.cal-stamp {
+  grid-auto-flow: column;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  width: 62px;
+  height: auto;
+  white-space: nowrap;
+}
+.app-frame .cal .cal-next-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+}
+.app-frame .cal .cal-next-name small {
+  margin: 0;
+  font-size: var(--text-small);
+}

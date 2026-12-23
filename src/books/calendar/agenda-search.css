@@ -1,0 +1,32 @@
+/* Searching the agenda, and what it says when there is nothing to list. */
+
+/* The agenda is searched on a line of its own. */
+.app-frame .cal .cal-search {
+  position: relative;
+  border: 0;
+  box-shadow: none;
+}
+.app-frame .cal .cal-search::after {
+  inset: auto -5px -2px -7px;
+  height: 4px;
+}
+.app-frame .cal .cal-search:focus-within::after {
+  height: 7px;
+  background: var(--pine);
+  -webkit-mask-image: var(--pen-under);
+  mask-image: var(--pen-under);
+}
+.app-frame .cal .cal-search input {
+  font: 400 var(--text-body) / 24px var(--print);
+}
+.app-frame .cal .cal-search + div > .cal-group:first-child::before {
+  content: none;
+}
+.app-frame .cal .empty-state {
+  place-items: start;
+  padding: 6px 2px;
+  font-size: var(--text-body);
+}
+.app-frame .cal .empty-state svg {
+  display: none;
+}

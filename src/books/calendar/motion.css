@@ -1,0 +1,24 @@
+/* What moves: the ring as it is drawn, the line through a plan that is done, and
+   the strokes for a week as they are inked. */
+
+/* The ring is drawn once, at the pace of a hand. */
+@media (prefers-reduced-motion: no-preference) {
+  .app-frame .cal .cal-grid .cal-day .cal-num {
+    animation: none;
+  }
+  .app-frame .cal .cal-ring path {
+    animation: cal-draw 520ms ease-out backwards;
+  }
+  .app-frame .cal .cal-event .cal-description b {
+    transition: background-size 420ms ease-out;
+  }
+  .app-frame .cal .cal-weeks .ink-marks i {
+    transition: 420ms ease-out;
+    transition-property: background-color, opacity, width;
+  }
+}
+@keyframes cal-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
