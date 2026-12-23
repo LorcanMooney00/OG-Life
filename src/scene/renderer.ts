@@ -35,7 +35,7 @@ export type Item = {
   warmth?: number
   /** What stands close to it, as `occlude` reads it. */
   crowd?: number[]
-  /** What hangs over it and keeps the lamp off, as `past` reads it. */
+  /** What stands between the desk and the light, as `past` and `roomy` read it. */
   aloft?: number[]
   /** A spot on its varnished face and the way that faces, in its own space. */
   varnish?: [spot: Point, way: Point]
@@ -88,7 +88,7 @@ export type Stage = {
 }
 
 const alone = Array<number>(12).fill(0)
-const clear = Array<number>(20).fill(0)
+const clear = Array<number>(40).fill(0)
 const direction: Point = [-0.5, 0.62, 0.86]
 const size = Math.hypot(...direction)
 export const lamp = direction.map((n) => n / size) as Point
