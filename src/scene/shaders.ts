@@ -9,7 +9,7 @@ import { rim } from './light/rim'
 import { rough } from './light/rough'
 import { scatter } from './light/scatter'
 import { shadow } from './light/shadow'
-import { surface } from './light/surface'
+import { along, surface } from './light/surface'
 import { tone } from './light/tone'
 
 export const PLAIN = 0
@@ -36,11 +36,12 @@ ${phone ? '#define PHONE' : ''}
 `
 
 export const vertex = `#version 300 es
+${along}
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec2 uv;
 layout(location=3) in float occlusion;
-uniform mat4 model, camera;
+uniform vec4 model[4], camera[4];
 uniform mediump int kind;
 uniform float shelter;
 ${row}
@@ -48,13 +49,13 @@ out vec3 at, facing;
 out vec2 st;
 out float open;
 void main(){
-  vec4 world = model * vec4(position, 1.);
+  vec4 world = ALONG(model, position) + model[3];
   at = world.xyz;
-  facing = mat3(model) * normal;
+  facing = ALONG(model, normal).xyz;
   st = uv;
   open = occlusion;
   if (kind == ${LEATHER}) open *= row(at, normalize(facing), shelter);
-  gl_Position = camera * world;
+  gl_Position = ALONG(camera, world) + camera[3];
 }`
 
 export const fragment = (phone: boolean) =>

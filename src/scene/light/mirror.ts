@@ -1,6 +1,7 @@
 import { apply, type Point } from '../geometry'
 import type { Frame, Item, Program, Stage } from '../renderer'
 import { head, LEATHER, WINDOW, WOOD } from '../shaders'
+import { along } from './surface'
 
 /** How strongly varnish reflects, seen straight on and at a low glance. */
 const FACING = 0.3
@@ -28,23 +29,25 @@ const STRETCH = 8
 const FOOT = 960
 
 const vertex = `#version 300 es
+${along}
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec2 uv;
-uniform mat4 model, camera;
+uniform vec4 model[4], camera[4];
 uniform vec4 varnish;
 uniform vec2 band;
 out vec3 at, facing;
 out vec2 st;
 out float high;
 void main(){
-  vec4 world = model * vec4(position, 1.);
+  vec4 world = ALONG(model, position) + model[3];
   at = world.xyz;
-  facing = mat3(model) * normal;
+  facing = ALONG(model, normal).xyz;
   st = uv;
   high = dot(varnish, world);
   // As far below the wood as it really is above.
-  gl_Position = camera * vec4(at - 2. * high * varnish.xyz, 1.);
+  vec3 below = at - 2. * high * varnish.xyz;
+  gl_Position = ALONG(camera, below) + camera[3];
   gl_Position.y = (gl_Position.y - band.x * gl_Position.w) * band.y;
 }`
 
@@ -240,7 +243,7 @@ export class Mirror {
     gl.clearColor(0, 0, 0, 0)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     gl.useProgram(program.program)
-    gl.uniformMatrix4fv(program.at('camera'), false, camera)
+    gl.uniform4fv(program.at('camera'), camera)
     gl.uniform4fv(program.at('varnish'), this.varnish)
     gl.uniform2fv(program.at('band'), this.band)
     gl.uniform3fv(program.at('lamp'), lamp)

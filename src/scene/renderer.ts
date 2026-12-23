@@ -389,7 +389,7 @@ export class Renderer {
 
   private put({ solid, model }: Item, program: Program) {
     const { gl } = this
-    gl.uniformMatrix4fv(program.at('model'), false, model)
+    gl.uniform4fv(program.at('model'), model)
     gl.bindVertexArray(solid.vao)
     gl.drawElements(
       gl.TRIANGLES,
@@ -457,7 +457,7 @@ export class Renderer {
     gl.clearColor(0, 0, 0, 1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     gl.useProgram(main.program)
-    gl.uniformMatrix4fv(main.at('camera'), false, camera)
+    gl.uniform4fv(main.at('camera'), camera)
     gl.uniform3fv(main.at('lamp'), lamp)
     gl.uniform3fv(main.at('pool'), view.pool)
     gl.uniform1f(main.at('eye'), eye)

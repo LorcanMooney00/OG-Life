@@ -1,5 +1,6 @@
 import { STRIDE, type Mesh, type Point } from '../geometry'
 import type { Frame, Item, Program, Stage } from '../renderer'
+import { along } from './surface'
 
 /** The strengths to tune. Lengths are in the scene's own units. */
 const tuning = {
@@ -31,9 +32,13 @@ const CELLS = 128
 const STEP = 32
 
 const vertex = `#version 300 es
+${along}
 layout(location=0) in vec3 position;
-uniform mat4 model, light;
-void main(){ gl_Position = light * model * vec4(position, 1.); }`
+uniform vec4 model[4], light[4];
+void main(){
+  vec4 world = ALONG(model, position) + model[3];
+  gl_Position = ALONG(light, world) + light[3];
+}`
 
 const fragment = `#version 300 es
 void main(){}`
@@ -303,7 +308,7 @@ export class Shadows {
       1,
     ])
     gl.useProgram(this.program.program)
-    gl.uniformMatrix4fv(this.program.at('light'), false, matrix)
+    gl.uniform4fv(this.program.at('light'), matrix)
     this.stage.shapes(casters, this.program)
 
     // The round face of the lamp, as its light spreads over the map.
@@ -330,7 +335,6 @@ export class Shadows {
     this.ground = new Float32Array([
       ...x.map((n) => n * wide[0]),
       ...y.map((n) => n * wide[1]),
-      ...lamp.map((n) => -n * this.reach),
     ])
     this.look([
       [wide[0] / CELLS, Math.hypot(dot(across, right), dot(across, up))],
@@ -371,7 +375,7 @@ export class Shadows {
   }
 
   private matrix = new Float32Array(16)
-  private ground = new Float32Array(9)
+  private ground = new Float32Array(6)
   private disc = new Float32Array(4)
   private edge = [1, 1]
   private reach = 1
@@ -379,9 +383,9 @@ export class Shadows {
   /** Hands the main picture what `shade` reads. */
   bind(main: Program) {
     const { gl } = this.stage
-    gl.uniformMatrix4fv(main.at('light'), false, this.matrix)
-    gl.uniformMatrix3fv(main.at('mapAxes'), false, this.ground)
-    gl.uniformMatrix2fv(main.at('mapDisc'), false, this.disc)
+    gl.uniform4fv(main.at('light'), this.matrix)
+    gl.uniform3fv(main.at('mapAxes'), this.ground)
+    gl.uniform4fv(main.at('mapDisc'), this.disc)
     gl.uniform2fv(main.at('mapEdge'), this.edge)
     gl.uniform1f(main.at('reach'), this.reach)
     this.stage.texture(main, 3, 'depths', this.map)
@@ -401,9 +405,9 @@ ${Object.entries(tuning)
   .join('\n')}
 uniform highp sampler2D depths, heights;
 uniform sampler2DShadow shadows;
-uniform mat3 mapAxes; // One step across, along and down the map, in the scene.
-uniform mat2 mapDisc; // The face of the lamp, laid over the map.
-uniform vec2 mapEdge; // How far from the middle of the map its shadows can reach.
+uniform vec3 mapAxes[2]; // One step across and along the map, in the scene.
+uniform vec4 mapDisc;    // The face of the lamp laid over the map: its width, then its height.
+uniform vec2 mapEdge;    // How far from the middle of the map its shadows can reach.
 
 // Where to read a soft shadow. Each set is used four times, a quarter turn
 // apart, by the four pixels of a block. The first four spots ring the edge, so
@@ -433,7 +437,9 @@ float pooled(float v, vec2 side, bool whole){
 }
 
 // Whether light from one spot on the lamp gets here.
-float peek(int i, vec3 p, mat3 fan){ return textureLod(shadows, p + fan * vec3(SHADE_SPOT[i], 1), 0.); }
+float peek(int i, vec3 p, vec3 wide, vec3 tall){
+  return textureLod(shadows, p + wide * SHADE_SPOT[i].x + tall * SHADE_SPOT[i].y, 0.);
+}
 
 // Wide shadows far from what casts them, crisp ones where things touch. Call it
 // for every pixel of a shape: it compares each with its neighbours.
@@ -442,15 +448,14 @@ float shade(vec3 n){
   float up = dot(n, lamp);
   // A sheet lit from behind takes its light on the other face.
   if (kind == PAPER && up < 0.) { n = -n; up = -up; }
-  vec3 p = (light * vec4(at + n * SHADE_LIFT, 1.)).xyz * .5 + .5;
+  vec3 off = at + n * SHADE_LIFT, p = (ALONG(light, off) + light[3]).xyz * .5 + .5;
   // How the surface slopes away under the spots, so it does not shade itself.
-  // Spelled out, because a matrix that is not square makes this slow to build.
   vec2 slope = vec2(dot(n, mapAxes[0]), dot(n, mapAxes[1])) / (reach * max(up, .03));
   float slack = dot(abs(slope), vec2(1.5 / SHADE_SIZE)) + SHADE_SLACK / reach;
 
   // Most places have nothing standing over them, or lie deep in shadow.
   vec2 near = textureLod(heights, p.xy, 0.).rg - 1. + p.z;
-  bool dark = up < .01 || near.y > slack + length(slope * mapDisc) * SHADE_WIDEST;
+  bool dark = up < .01 || near.y > slack + length(vec2(dot(slope, mapDisc.xy), dot(slope, mapDisc.zw))) * SHADE_WIDEST;
   // Past the map nothing can throw a shadow, and reading there would only repeat
   // whatever is at its edge.
   bool sure = dark || near.x < SHADE_SLACK / reach + 1. / 1023. || any(greaterThan(abs(p.xy - .5), mapEdge));
@@ -471,26 +476,27 @@ float shade(vec3 n){
   ivec2 block = ivec2(gl_FragCoord.xy + min(side, 0.)) >> 1, mixed = ivec2(block.x ^ block.y, block.y);
   ivec2 bits = (mixed & 1) * 4 + (mixed >> 1 & 1);
   float turn = float(bits.x * 2 + bits.y);
-  vec2 spin = mat2(side, -side.y, side.x) * normalize(vec2(16. - turn, turn)) * .70710678;
-  mat2 disc = mapDisc * mat2(spin, -spin.y, spin.x);
-  vec2 lean = slope * disc;
+  vec2 way = normalize(vec2(16. - turn, turn)) * .70710678;
+  vec2 spin = side * way.x + vec2(-side.y, side.x) * way.y;
+  vec4 disc = mapDisc * spin.x + vec4(mapDisc.zw, -mapDisc.xy) * spin.y;
+  vec2 lean = vec2(dot(slope, disc.xy), dot(slope, disc.zw));
 
   // How far off the thing straight ahead is. With nothing ahead, go by the
   // tallest thing near.
-  float gap = (p.z + lean.x * SHADE_AHEAD - slack - textureLod(depths, p.xy + disc[0] * SHADE_AHEAD, 0.).r) * reach;
+  float gap = (p.z + lean.x * SHADE_AHEAD - slack - textureLod(depths, p.xy + disc.xy * SHADE_AHEAD, 0.).r) * reach;
   vec2 ahead = pooled(gap > 0. ? vec2(gap, 1) : vec2(0), side, whole);
   gap = ahead.x + (1. - ahead.y) * max(near.x, 0.) * reach;
   float radius = clamp(gap * SHADE_LAMP, SHADE_SHARPEST, SHADE_WIDEST);
   // The finished page is flat, so it never does.
   float low = kind == WINDOW ? 0. : kind == PAPER ? SHADE_LOW_PAPER : SHADE_LOW;
-  mat3 fan = mat3(vec3(disc[0], lean.x) * radius, vec3(disc[1], lean.y) * radius, vec3(0, 0, -low * gap / reach));
-  p.z -= slack;
+  vec3 wide = vec3(disc.xy, lean.x) * radius, tall = vec3(disc.zw, lean.y) * radius;
+  p.z -= slack + low * gap / reach;
   lit = 0.;
-  for (int i = 0; i < 4; i++) lit += peek(i, p, fan) / 4.;
+  for (int i = 0; i < 4; i++) lit += peek(i, p, wide, tall) / 4.;
   float first = pooled(lit, side, whole);
   if (first > .001 && first < .999) {
     lit *= 4.;
-    for (int i = 4; i < SHADE_SPOTS; i++) lit += peek(i, p, fan);
+    for (int i = 4; i < SHADE_SPOTS; i++) lit += peek(i, p, wide, tall);
     lit /= float(SHADE_SPOTS);
   }
   return pooled(lit, side, whole) * skim;

@@ -22,8 +22,9 @@ float farLit(vec3 n){
   vec3 across = cross(n, lamp);
   across /= max(length(across), .01);
   float clear = pool.z * .12, wide = clear * .3;
-  vec3 a = mat3(light) * across * wide, b = mat3(light) * cross(n, across) * wide;
-  vec3 p = (light * vec4(at + lamp * clear, 1.)).xyz * .5 + .5;
+  vec3 other = cross(n, across), from = at + lamp * clear;
+  vec3 a = ALONG(light, across).xyz * wide, b = ALONG(light, other).xyz * wide;
+  vec3 p = (ALONG(light, from) + light[3]).xyz * .5 + .5;
   float turn = 6.2831853 * noise(gl_FragCoord.xy), sum = 0.;
   for (int i = 0; i < SCATTER_TAPS; i++) {
     float t = turn + float(i) * 2.3999632;

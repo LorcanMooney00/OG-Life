@@ -1,7 +1,7 @@
 import type { Frame, Item, Program, Stage } from '../renderer'
 import { BRASS, head, LEATHER, PLAIN, WOOD } from '../shaders'
 import type { Shadows } from './shadow'
-import { surface } from './surface'
+import { along, surface } from './surface'
 
 /** The most the halo can ever add. */
 const HALO = [0.09, 0.05, 0.016]
@@ -30,10 +30,11 @@ float shine(vec3 p, vec3 n){
 }`
 
 const corners = `#version 300 es
+${along}
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec2 uv;
-uniform mat4 model, camera;
+uniform vec4 model[4], camera[4];
 uniform vec3 lamp;
 uniform float eye;
 out vec3 at, facing;
@@ -41,12 +42,12 @@ out vec2 st;
 out float corner;
 ${shine}
 void main(){
-  vec4 world = model * vec4(position, 1.);
+  vec4 world = ALONG(model, position) + model[3];
   at = world.xyz;
-  facing = mat3(model) * normal;
+  facing = ALONG(model, normal).xyz;
   st = uv;
   corner = shine(at, facing);
-  gl_Position = camera * world;
+  gl_Position = ALONG(camera, world) + camera[3];
 }`
 
 // Everything but gold is drawn black, so that covers and pages hide it.
@@ -68,7 +69,7 @@ void main(){
   float glint = curved ? ${glsl(GLINT)} * corner : ${glsl(SWEEP)} * shine(at, facing);
   if (foil < .004) return;
   // This is about to be blurred, so one look at the shadows is enough.
-  vec3 p = (light * vec4(at + normalize(facing) * 4., 1.)).xyz * .5 + .5;
+  vec3 off = at + normalize(facing) * 4., p = (ALONG(light, off) + light[3]).xyz * .5 + .5;
   float lit = mix(textureLod(shadows, p, 0.), 1., shelter);
   vec2 away = (at.xy - pool.xy) / pool.z;
   float falloff = mix(mix(.13, 1., exp(-dot(away, away))), 1., settle);
@@ -210,7 +211,7 @@ export class Bloom {
     gl.enable(gl.SCISSOR_TEST)
     gl.scissor(1, 1, w - 2, h - 2)
     gl.useProgram(gold.program)
-    gl.uniformMatrix4fv(gold.at('camera'), false, frame.camera)
+    gl.uniform4fv(gold.at('camera'), frame.camera)
     gl.uniform3fv(gold.at('lamp'), frame.lamp)
     gl.uniform3fv(gold.at('pool'), view.pool)
     gl.uniform1f(gold.at('eye'), frame.eye)

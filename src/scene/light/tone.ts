@@ -27,28 +27,23 @@ const OUTPUT = [
 const LUMA = [0.2126, 0.7152, 0.0722]
 
 // Exposure, reach and saturation are folded into the two matrices here, so no
-// pixel pays for them. The matrices are written a row at a time, which is why
-// the shader puts the colour on their left.
-const matrix = (rows: number[][]) =>
-  `mat3(${rows.flat().map((n) => n.toFixed(6))})`
-const toFilm = matrix(
-  INPUT.map((row, i) => row.map((n) => (n * EXPOSURE) / REACH[i])),
-)
+// pixel pays for them. The shader gets each as three dot products.
+const times = (colour: string, rows: number[][]) =>
+  `vec3(${rows.map((row) => `dot(${colour}, vec3(${row.map((n) => n.toFixed(6))}))`)})`
+const toFilm = INPUT.map((row, i) => row.map((n) => (n * EXPOSURE) / REACH[i]))
 const grey = REACH.map((_, j) =>
   OUTPUT.reduce((sum, row, i) => sum + LUMA[i] * row[j], 0),
 )
-const toScreen = matrix(
-  OUTPUT.map((row) =>
-    row.map((n, j) => REACH[j] * (grey[j] + (n - grey[j]) * SATURATION)),
-  ),
+const toScreen = OUTPUT.map((row) =>
+  row.map((n, j) => REACH[j] * (grey[j] + (n - grey[j]) * SATURATION)),
 )
 
 export const tone = `
 // Linear light as film would keep it.
 vec3 aces(vec3 c){
-  vec3 v = c * ${toFilm};
-  v = v * (v + ${TOE.toFixed(4)}) / (v * (.983729 * v + .432951) + .238081) * ${toScreen};
-  return min(v, vec3(${WHITE}));
+  vec3 v = ${times('c', toFilm)};
+  v = v * (v + ${TOE.toFixed(4)}) / (v * (.983729 * v + .432951) + .238081);
+  return min(${times('v', toScreen)}, vec3(${WHITE}));
 }
 
 // From linear light to the screen. At \`settle\` 1 this must leave paper exactly

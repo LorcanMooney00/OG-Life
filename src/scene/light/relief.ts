@@ -138,8 +138,9 @@ void relief(inout Surface s){
   vec2 slope;
   if (kind == LEATHER) {
     slope = pebble * PEBBLE;
-    const mat2 turn = mat2(.8, .6, -.6, .8);
-    slope += slopeOf(texture(grain, turn * shaped() * HIDE * .31).ba) * turn * FOLD;
+    // The same grain again, wider and turned a little, for the creases.
+    vec2 q = shaped() * HIDE * .31, fold = slopeOf(texture(grain, q * .8 + vec2(-q.y, q.x) * .6).ba);
+    slope += (fold * .8 + vec2(fold.y, -fold.x) * .6) * FOLD;
     // Stamping presses the grain flat, most of all under the foil.
     slope *= (1. - s.gold * .75) * smoothstep(.2, .5, s.print.r + s.gold);
     slope += slopeOf(s.print.ba) * STRIKE * (1. - s.gold * FLAT);

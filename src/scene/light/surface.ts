@@ -1,5 +1,14 @@
+/**
+ * Goes from the middle along the first three columns of a matrix. Every shader
+ * gets its matrices as columns, because a single real one anywhere in it makes
+ * it far slower to build, most of all in Safari.
+ */
+export const along = `
+#define ALONG(m, v) (m[0] * (v).x + m[1] * (v).y + m[2] * (v).z)
+`
+
 /** What every lighting file is given to work with, and the shared uniforms. */
-export const surface = `
+export const surface = `${along}
 in vec3 at, facing;
 in vec2 st;
 in float open;
@@ -7,7 +16,7 @@ uniform int kind;
 uniform vec3 colour, lamp, pool;
 uniform vec2 texel;
 uniform float eye, reach, settle, grainScale, dim, shelter, warmth;
-uniform mat4 light;
+uniform vec4 light[4];
 uniform sampler2D art, back, grain;
 
 struct Surface {

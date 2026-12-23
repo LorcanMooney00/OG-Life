@@ -454,7 +454,6 @@ float occlude(Surface s){
   if (kind == WOOD) {
     vec4 book = crowd[0];
     if (book.w <= 0.) return o;
-    // Spelled out, because a matrix that is not square makes this slow to build.
     vec2 spot = vec2(dot(at, crowd[1].xyz) + crowd[1].w, dot(at, crowd[2].xyz) + crowd[2].w);
     float far = length(max(abs(spot) - book.xy, 0.));
     // A wide soft shade, and a thin one right at the edge.
