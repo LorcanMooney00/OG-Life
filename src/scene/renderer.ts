@@ -23,6 +23,8 @@ export type Item = {
   shelter?: number
   /** How far its foil has warmed, from 0 to 1. */
   warmth?: number
+  /** What stands close to it, as `occlude` reads it. */
+  crowd?: number[]
 }
 export type Light = {
   /** How far back the scene reaches, so shadows cover all of it. */
@@ -66,6 +68,7 @@ export type Stage = {
   dressed: (items: Item[], program: Program) => void
 }
 
+const alone = Array<number>(12).fill(0)
 const direction: Point = [-0.5, 0.62, 0.86]
 const size = Math.hypot(...direction)
 const lamp = direction.map((n) => n / size) as Point
@@ -304,6 +307,7 @@ export class Renderer {
       gl.uniform2f(program.at('texel'), 1.5 / art.width, 1.5 / art.height)
       gl.uniform1f(program.at('shelter'), item.shelter ?? 0)
       gl.uniform1f(program.at('warmth'), item.warmth ?? 0)
+      gl.uniform4fv(program.at('crowd'), item.crowd ?? alone)
       gl.uniform1i(program.at('kind'), item.kind ?? PLAIN)
       gl.uniform1f(program.at('grainScale'), item.grainScale ?? 1)
       gl.uniform3fv(program.at('colour'), linear(item.colour ?? '#ffffff'))

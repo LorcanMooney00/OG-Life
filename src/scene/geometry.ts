@@ -7,6 +7,8 @@ export const STRIDE = 9
 /** Collects triangles in memory. One book is only a few hundred of them. */
 export class Mesh {
   data: number[] = []
+  /** Each box and where its corners begin, to work out the light around them. */
+  boxes: { from: Point; to: Point; start: number }[] = []
 
   vertex(p: Point, n: Point, u: number, v: number, open = 1) {
     this.data.push(...p, ...n, u, v, open)
@@ -108,6 +110,7 @@ export class Mesh {
   /** A box measured in the scene's own units, with wood running along it. */
   box(from: Point, to: Point, soft: number, grain: number, shift = 0) {
     const start = this.data.length
+    this.boxes.push({ from, to, start })
     this.slab(
       (i) => rectangle(from[0], from[1], to[0], to[1], i),
       from[2],
