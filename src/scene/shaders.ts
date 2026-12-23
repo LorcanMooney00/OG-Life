@@ -142,7 +142,7 @@ void main(){
   float fresnel = s.gloss + (1. - s.gloss) * pow(1. - max(dot(half_, v), 0.), 5.);
   c += bulb * key * lit * nl * d * fresnel / (4. * mix(nl, 1., .5) * mix(nv, 1., .5));
   if (kind != PAPER) c += room(reflect(-v, s.n)) * falloff * ao * (s.gloss * .7 + .16 * pow(1. - nv, 5.)) * (.35 + .65 * lit);
-  if (kind == WOOD) c += mirrored(s, v, ao);
+  if (kind == WOOD) c += mirrored(s, v, ao * (.35 + .65 * lit));
 
   if (s.gold > 0.) {
     vec3 leaf = vec3(1., .69, .32) * (kind == BRASS ? colour : vec3(1));

@@ -341,11 +341,20 @@ class Library {
   }
 
   private shelfItems(model: Matrix, skip = -1): Item[] {
-    const { k, top } = this.room!
+    const { deck, k, top } = this.room!
     const get = (name: string) => this.renderer.saved(name)
     const shift: Point = [model[12], model[13], model[14]]
     const items: Item[] = [
-      { solid: get('frame'), model, kind: WOOD, art: this.wood },
+      {
+        solid: get('frame'),
+        model,
+        kind: WOOD,
+        art: this.wood,
+        varnish: [
+          [0, deck, 0],
+          [0, 1, 0],
+        ],
+      },
       {
         solid: get('wall'),
         model,
@@ -679,6 +688,10 @@ class Library {
         art: this.wood,
         colour: '#dccabf',
         casts: false,
+        varnish: [
+          [0, 0, 0],
+          [0, 0, 1],
+        ],
       })
       const shelfParts = items.length
       const part = (name: string, mesh: Mesh) =>

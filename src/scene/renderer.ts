@@ -20,6 +20,8 @@ export type Item = {
   held?: boolean
   /** 1 ignores shadows, 0 receives them in full. */
   shelter?: number
+  /** A spot on its varnished face and the way that faces, in its own space. */
+  varnish?: [Point, Point]
 }
 export type Light = {
   /** How far back the scene reaches, so shadows cover all of it. */
