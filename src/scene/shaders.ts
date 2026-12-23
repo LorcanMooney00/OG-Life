@@ -69,11 +69,14 @@ export const fragment = (phone: boolean) =>
   `
 out vec4 result;
 
-// A soft window and a warm lamp for the gold to reflect.
-vec3 room(vec3 r){
-  float bulb = smoothstep(.72, .98, dot(r, lamp));
-  float strip = smoothstep(.12, .5, r.y) * (1. - smoothstep(.5, .95, r.y));
-  return vec3(.17, .12, .085) + vec3(1.3, 1.08, .76) * bulb + vec3(.62, .52, .4) * strip;
+// A soft window and a warm lamp for things to reflect. A rougher surface spreads
+// them wider and dimmer. At .6 they are their plain size.
+vec3 room(vec3 r, float rough){
+  float r2 = rough * rough, wide = .3 + 5.4 * r2 * r2, spread = sqrt(wide);
+  float bulb = smoothstep(-.28, -.02, (dot(r, lamp) - 1.) / wide);
+  float side = (r.y - .5) / spread;
+  float strip = smoothstep(-.38, 0., side) * (1. - smoothstep(0., .45, side));
+  return vec3(.17, .12, .085) + (vec3(1.3, 1.08, .76) * bulb + vec3(.62, .52, .4) * strip) / spread;
 }
 
 // The plain material, before any light reaches it.
@@ -141,12 +144,13 @@ void main(){
   float d = a2 / (3.14159 * pow(nh * nh * (a2 - 1.) + 1., 2.));
   float fresnel = s.gloss + (1. - s.gloss) * pow(1. - max(dot(half_, v), 0.), 5.);
   c += bulb * key * lit * nl * d * fresnel / (4. * mix(nl, 1., .5) * mix(nv, 1., .5));
-  if (kind != PAPER) c += room(reflect(-v, s.n)) * falloff * ao * (s.gloss * .7 + .16 * pow(1. - nv, 5.)) * (.35 + .65 * lit);
+  vec3 seen = kind == PAPER ? vec3(0) : room(reflect(-v, s.n), s.rough);
+  c += seen * falloff * ao * (s.gloss * .7 + .4 * (1. - s.rough) * pow(1. - nv, 5.)) * (.35 + .65 * lit);
   if (kind == WOOD) c += mirrored(s, v, ao);
 
   if (s.gold > 0.) {
     vec3 leaf = vec3(1., .69, .32) * (kind == BRASS ? colour : vec3(1));
-    vec3 g = leaf * (room(reflect(-v, s.n)) * .85 + vec3(.2) + bulb * direct * .5) * falloff * (.38 + .62 * lit) * mix(.6, 1., ao);
+    vec3 g = leaf * (seen * .85 + vec3(.2) + bulb * direct * .5) * falloff * (.38 + .62 * lit) * mix(.6, 1., ao);
     c = mix(c, g, s.gold);
   }
   c += rim(s, v, lit, falloff, ao);
