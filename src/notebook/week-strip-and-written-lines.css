@@ -1,0 +1,145 @@
+/* The strip of seven days, the lines written on a page, the bar for how much is
+   done, and the notes on Overview. */
+
+.page-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-block: 1px solid var(--track);
+  padding: 4px 0;
+}
+.page-strip button {
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+  padding: 8px 0 9px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  font-size: var(--text-entry);
+  line-height: 24px;
+}
+.page-strip button > span:first-of-type {
+  font: 600 var(--text-entry)/28px var(--print);
+  font-variant-numeric: tabular-nums;
+}
+.page-strip small {
+  font: 600 var(--text-caption)/18px var(--print);
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+}
+.page-strip button[data-past],
+.page-strip small {
+  color: var(--muted);
+}
+/* Today stays marked when another day is open. */
+.page-strip [aria-current]:not([aria-pressed='true']) > span:first-of-type {
+  color: var(--pine);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.page-strip [aria-pressed='true'] {
+  background: var(--stock-card);
+  border-color: var(--track);
+  font-weight: 700;
+}
+.page-strip button[aria-pressed='true'],
+.page-strip [aria-pressed='true'] small {
+  color: var(--ink);
+}
+.ink-marks {
+  height: 6px;
+  display: flex;
+  gap: 3px;
+}
+.ink-marks i {
+  width: 5px;
+  height: 5px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.chapter,
+.writing-line,
+.list-ink {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  min-height: 44px;
+  gap: 8px;
+}
+.chapter {
+  font-size: var(--text-heading);
+  line-height: 30px;
+}
+.chapter small,
+.writing-line small,
+.list-ink small {
+  font: 500 var(--text-small)/20px var(--print);
+  color: var(--muted);
+  margin-left: auto;
+  text-align: right;
+  max-width: 44%;
+}
+.chapter > span {
+  font-size: var(--text-body);
+}
+.writing-line {
+  font-size: var(--text-body);
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  margin-top: 2px;
+}
+.plan-line,
+.list-ink {
+  color: var(--ink);
+  font-size: var(--text-entry);
+}
+.plan-line small:first-child {
+  margin: 0;
+  min-width: 49px;
+  text-align: left;
+}
+.writing-line .check-item {
+  margin: 0 -4px 0 -12px;
+}
+.ink-link,
+.overview :not(.sheet-heading) > .text-action {
+  font: 600 var(--text-small)/20px var(--print);
+  min-height: 40px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--pine);
+}
+.measure {
+  height: 3px;
+  background: linear-gradient(var(--track) 0 0) 0 100% / 100% 1px no-repeat;
+  margin: 0 0 8px;
+}
+.measure span {
+  display: block;
+  background: var(--pine);
+  height: 100%;
+}
+.overview .board .entry-row {
+  border: 0;
+  padding-block: 7px;
+  min-height: 44px;
+}
+.overview .board .entry-row > svg {
+  display: none;
+}
+.overview .entry-row button:last-child {
+  font-family: var(--writing);
+}
+.overview .board .empty-line {
+  font: 400 var(--text-entry)/28px var(--writing);
+  padding: 8px 0;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.overview button:active,
+.overview a:active,
+.page-strip button:active {
+  opacity: 0.55;
+}

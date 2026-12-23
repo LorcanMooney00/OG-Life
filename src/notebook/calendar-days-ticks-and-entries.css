@@ -1,0 +1,160 @@
+/* Days and bookmarks in the calendar, tick boxes, how an entry is written in
+   any list, the artwork to choose from, and the Notes page. */
+
+.cal-num,
+.cal-stamp,
+.day-plan .week-strip b {
+  font-family: var(--print);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.cal .cal-grid .cal-num,
+.day-plan .week-strip button b {
+  border-radius: 49% 53% 45% 55% / 56% 45% 55% 44%;
+}
+.cal .cal-detail {
+  padding: 12px 0 0;
+}
+.cal .cal-month {
+  border-block: 1px solid var(--line);
+}
+.cal-layout {
+  column-gap: clamp(24px, 4vw, 60px);
+}
+.day-ribbon {
+  color: var(--muted);
+  width: 38px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+}
+.day-ribbon[aria-pressed='true'] {
+  color: var(--warm);
+}
+.day-ribbon[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.cal-day[data-bookmarked]::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 4%;
+  background: var(--ribbon);
+  clip-path: var(--notch);
+  width: 10%;
+  max-width: 12px;
+  height: 20%;
+}
+.app-frame .check-item span {
+  background: none;
+  border: 1.5px solid var(--muted);
+  border-radius: 1px;
+  rotate: -1.5deg;
+  width: 18px;
+  height: 18px;
+  color: var(--pine);
+}
+.app-frame .check-item.bought span {
+  border-color: var(--pine);
+}
+.check-item.bought span svg {
+  scale: 1.65;
+  translate: 2px -3px;
+}
+.app-frame .check-item.bought path {
+  stroke-width: 2.4;
+}
+.app-frame .shop-item b,
+.entry-row b,
+.agenda-details b,
+.cal-description b,
+.cal-later .cal-next-name b,
+.app-frame .trip-item b,
+.event-form .event-title > input:not([type='checkbox']),
+.shopping-entry .recent-items button span {
+  font: 400 var(--text-entry)/28px var(--writing);
+  letter-spacing: 0;
+}
+.app-frame .shop-item small,
+.entry-row small,
+.data-row small,
+.cal-description small,
+.activity-row small {
+  font-size: var(--text-small);
+}
+.shop-item small,
+.quantity,
+.app-frame .count,
+.app-frame .agenda-row .next-label {
+  background: transparent;
+  padding: 0;
+  font-size: var(--text-small);
+}
+.app-frame .shop-item svg:last-child {
+  color: var(--muted);
+}
+.app-frame .shop-tools,
+.app-frame .shop-entry-heading {
+  margin-bottom: 20px;
+}
+.shop-rows li:last-child,
+.entry-row:last-of-type {
+  border-bottom: 1px solid var(--line);
+}
+.app-frame .trip-bar {
+  background: var(--paper);
+}
+.wallpapers {
+  flex-wrap: wrap;
+}
+.wallpapers button,
+.wallpapers .photo-choice {
+  min-width: 44px;
+  border-radius: 5px;
+}
+.wallpapers .paper-choice {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.notebook {
+  max-width: 840px;
+  margin: auto;
+}
+.notebook .panel-heading,
+.note-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.note-tools {
+  align-items: stretch;
+}
+.notebook .panel-heading {
+  margin-bottom: 24px;
+}
+.note-tools {
+  margin-bottom: 23px;
+  flex-wrap: wrap;
+}
+.note-tools .input-wrap {
+  flex: 1;
+  min-width: min(100%, 260px);
+  margin: 0;
+}
+.note-tools .segmented {
+  justify-content: space-between;
+}
+.notebook .entry-row {
+  min-height: 76px;
+}
+.notebook .entry-row b {
+  font-size: var(--text-heading);
+  -webkit-line-clamp: 6;
+}
+.notebook .entry-row small {
+  display: block;
+  margin-top: 3px;
+}

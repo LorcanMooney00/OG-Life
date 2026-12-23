@@ -1,0 +1,158 @@
+/* The handwriting and paper to choose from, and how writing sits on lined
+   paper. */
+
+/* Handwriting and paper apply everywhere, or to one sample. */
+[data-hand='everyday'] {
+  --writing: Kalam, 'Segoe Print', cursive;
+}
+[data-hand='printed'] {
+  --writing: 'Patrick Hand', Kalam, cursive;
+}
+[data-hand='flowing'] {
+  --writing: Caveat, Kalam, cursive;
+}
+[data-hand='typed'] {
+  --writing: var(--serif);
+}
+:root,
+[data-paper='plain'] {
+  --paper-marks: none;
+}
+/* A swatch of the sheet that turns as a book opens. */
+i[data-paper='lined'] {
+  --paper-marks:
+    linear-gradient(
+      90deg,
+      transparent 13px,
+      color-mix(in srgb, var(--warm) 75%, transparent) 13px 14px,
+      transparent 14px
+    ),
+    linear-gradient(
+        transparent 12px,
+        color-mix(in srgb, var(--track) 70%, transparent) 12px
+      )
+      0 0 / 100% 13px;
+}
+[data-paper='dotted'] {
+  --paper-marks: radial-gradient(
+      circle at center,
+      color-mix(in srgb, var(--ink) 15%, transparent) 1px,
+      transparent 1.4px
+    )
+    0 0 / 22px 22px;
+}
+[data-paper='squared'] {
+  --mark: color-mix(in srgb, var(--ink) 7%, transparent);
+  --paper-marks:
+    linear-gradient(var(--mark) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(90deg, var(--mark) 1px, transparent 1px) 0 0 / 22px 22px;
+}
+.app-frame .workspace {
+  background: var(--paper-marks);
+}
+
+/* On lined paper the writing sits on the lines. Each entry draws the one under
+   it from edge to edge, and blank lines carry on below the last entry, so a
+   line never runs through a word and looks like something crossed out. */
+:root[data-paper='lined'] {
+  /* --track at 62%, spelled out: Firefox misplaces repeated lines in a mixed
+     colour. */
+  --rule-ink: #afa5959e;
+  /* Past the widest margin, and trimmed at the edge of the page. */
+  --bleed: 100px;
+  --binding-line: transparent;
+}
+:root[data-paper='lined'][data-appearance='dark'] {
+  --rule-ink: #6b62589e;
+}
+:root[data-paper='lined'] .page-stock::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--left) - 12px);
+  width: 1px;
+  background: color-mix(in srgb, var(--warm) 75%, transparent);
+}
+:root[data-paper='lined']
+  :is(
+    .overview > .chapter,
+    .overview .ink-link:last-child:not(:where(.week-heading *)),
+    .overview .week-heading,
+    .overview section > h2,
+    .overview .shop-summary,
+    .overview .writing-line:not(.plan-line),
+    .event-line,
+    .cal-detail-head,
+    .cal-later button,
+    .cal-group,
+    .shop-rows li,
+    .trip-list li,
+    .notebook .entry-row,
+    .overview .board .entry-row,
+    .activity-row,
+    .goal-line
+  ) {
+  border-image: linear-gradient(
+      transparent calc(100% - 1px),
+      var(--rule-ink) calc(100% - 1px)
+    )
+    fill 0 / 0 / 0 var(--bleed);
+}
+:root[data-paper='lined'] .cal-group .event-line {
+  --bleed: 0px;
+}
+:root[data-paper='lined'] .cal-group .event-line:last-child {
+  /* Only the source, as the build empties `border-image: none`. */
+  border-image-source: none;
+  border-color: transparent;
+}
+:root[data-paper='lined'] .overview > section {
+  padding-bottom: 0;
+  border-color: transparent;
+}
+:root[data-paper='lined'] .activity-row {
+  border-color: transparent;
+}
+:root[data-paper='lined'] .overview .measure:not(.tally) {
+  background: none;
+  margin-top: -2px;
+}
+:root[data-paper='lined'] .trip {
+  padding-bottom: 0;
+}
+:root[data-paper='lined'] .workspace {
+  position: relative;
+  overflow: clip;
+}
+:root[data-paper='lined']
+  .workspace
+  > :is(.overview, .cal, .groceries, .notebook, .personal-book, .trip) {
+  position: relative;
+}
+:root[data-paper='lined']
+  .workspace
+  > :is(.overview, .cal, .groceries, .notebook, .trip)::after {
+  top: 100%;
+}
+/* A goal page is taller than its writing, so these begin under the last word. */
+:root[data-paper='lined']
+  :is(
+    .workspace > :is(.overview, .cal, .groceries, .notebook, .trip),
+    .personal-page
+  )::after {
+  content: '';
+  position: absolute;
+  /* Exactly as wide as the page, which must never be wider than the screen. */
+  inset-inline: calc(-1 * var(--left)) calc(-1 * var(--right));
+  height: 100vh;
+  pointer-events: none;
+  background: linear-gradient(transparent 39px, var(--rule-ink) 39px) 0 0 / 100%
+    40px;
+}
+/* Side by side, each column keeps to its own lines. */
+@media (min-width: 681px) {
+  :root[data-paper='lined']
+    :is(.cal[data-view='Month'] .cal-layout, .shopping-layout) {
+    --bleed: 0px;
+  }
+}
