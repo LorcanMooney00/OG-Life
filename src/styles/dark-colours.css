@@ -1,0 +1,26 @@
+/* The dark colours. Two later fixes follow: the width of a sheet on phones, and
+   the home page on tablets. */
+
+/* Apply the selected appearance to native form controls too. */
+:root[data-appearance='dark'] {
+  color-scheme: dark;
+  --color-canvas: #211e1a;
+  --color-surface: #302c26;
+  --color-line: #eadcc636;
+  --color-ink: #f2e9da;
+  --color-muted: #c4b8a7;
+  --color-pine: #b6ddd0;
+}
+@media (max-width: 680px) {
+  .sheet {
+    max-width: 100vw;
+  }
+}
+@media (min-width: 681px) and (max-width: 900px) {
+  .home-card .panel-heading h2 {
+    font-size: var(--text-heading);
+  }
+  .shopping-preview .count {
+    display: none;
+  }
+}
