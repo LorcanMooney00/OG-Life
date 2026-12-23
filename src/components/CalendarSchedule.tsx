@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { EventCheck } from './EventCheck'
 import { useSpace, ownerTone, attendee } from '../lib/space'
 import { repeats } from '../lib/calendarLabels'
@@ -25,6 +26,20 @@ export function PenRing() {
   )
 }
 
+/** "Sam · until 21:00 · every week". Empty for an ordinary shared plan. */
+function details(event: CalendarEvent, who: string | false) {
+  const end = formatClockTime(event.endTime ?? null)
+  const line = [
+    who,
+    end && 'until ' + end,
+    event.recurrence !== 'none' && repeats[event.recurrence].toLowerCase(),
+    event.isAnniversary && 'anniversary',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  return line.charAt(0).toUpperCase() + line.slice(1)
+}
+
 export function EventRow({
   event,
   ymd,
@@ -35,6 +50,9 @@ export function EventRow({
   onEdit: Edit
 }) {
   const space = useSpace()
+  // Most plans are for both, so only the others say who they are for.
+  const named = space.partners.length > 0 && !!event.assignedTo
+  const more = details(event, named && attendee(event, space))
   return (
     <EventCheck event={event} ymd={ymd}>
       <button
@@ -47,25 +65,7 @@ export function EventRow({
         </span>
         <span className="cal-description">
           <b>{event.title}</b>
-          {(space.partners.length > 0 || event.endTime) && (
-            <small>
-              {space.partners.length > 0 && attendee(event, space)}
-              {event.endTime &&
-                (space.partners.length ? ' · until ' : 'Until ') +
-                  formatClockTime(event.endTime)}
-            </small>
-          )}
-          {event.isAnniversary && (
-            <small>
-              <Icon name="heart" size={13} /> Anniversary
-            </small>
-          )}
-          {event.recurrence !== 'none' && (
-            <small>
-              <Icon name="repeat" size={13} />
-              {repeats[event.recurrence]}
-            </small>
-          )}
+          {more && <small>{more}</small>}
           {event.notes && <span className="cal-note">{event.notes}</span>}
         </span>
       </button>
@@ -94,8 +94,9 @@ export function CalendarSchedule({
   onAdd,
   onEdit,
 }: ScheduleProps) {
+  const [showEarlier, setShowEarlier] = useState(false)
   const search = query.trim().toLocaleLowerCase()
-  const groups = days
+  const all = days
     .map((date) => {
       const key = toYmd(date)
       const entries = (byDay.get(key) ?? []).filter(
@@ -108,6 +109,11 @@ export function CalendarSchedule({
       return { key, date, entries }
     })
     .filter((day) => showEmpty || day.entries.length)
+  // The agenda opens at today. What has been and gone is one tap away.
+  const coming = all.filter(({ key }) => key >= today)
+  const earlier = all.length - coming.length
+  const foldable = !showEmpty && !search && !!coming.length && earlier > 0
+  const groups = foldable && !showEarlier ? coming : all
   if (!groups.length)
     return (
       <div className="empty-state" role="status">
@@ -117,10 +123,11 @@ export function CalendarSchedule({
         </p>
       </div>
     )
-  return groups.map(({ key, date, entries }) => (
+  const list = groups.map(({ key, date, entries }) => (
     <section
       className="cal-group"
       data-past={key < today || undefined}
+      data-empty={!entries.length || undefined}
       key={key}
     >
       <button
@@ -162,4 +169,19 @@ export function CalendarSchedule({
       </button>
     </section>
   ))
+  return (
+    <>
+      {foldable && (
+        <button
+          className="cal-earlier"
+          aria-expanded={showEarlier}
+          onClick={() => setShowEarlier(!showEarlier)}
+        >
+          {showEarlier ? 'Hide' : 'Show'} {earlier} earlier{' '}
+          {earlier === 1 ? 'day' : 'days'}
+        </button>
+      )}
+      {list}
+    </>
+  )
 }
