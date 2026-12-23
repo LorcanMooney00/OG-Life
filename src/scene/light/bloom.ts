@@ -1,7 +1,6 @@
 import type { Frame, Item, Program, Stage } from '../renderer'
 import { BRASS, head, LEATHER, PLAIN, WOOD } from '../shaders'
-import { noise } from './noise'
-import { shadow, type Shadows } from './shadow'
+import type { Shadows } from './shadow'
 import { surface } from './surface'
 
 /** The most the halo can ever add, close to the gold and further out. */
@@ -54,6 +53,7 @@ void main(){
 
 // Everything but gold is drawn black, so that covers and pages hide it.
 const gold = `
+uniform sampler2DShadow shadows;
 in float corner;
 out vec4 result;
 ${shine}
@@ -69,7 +69,9 @@ void main(){
   bool curved = any(greaterThan(fwidth(facing), vec3(.01)));
   float glint = curved ? ${glsl(GLINT)} * corner : ${glsl(SWEEP)} * shine(at, facing);
   if (foil < .004) return;
-  float lit = mix(shade(normalize(facing)), 1., shelter);
+  // This is about to be blurred, so one look at the shadows is enough.
+  vec3 p = (light * vec4(at + normalize(facing) * 4., 1.)).xyz * .5 + .5;
+  float lit = mix(textureLod(shadows, p, 0.), 1., shelter);
   vec2 away = (at.xy - pool.xy) / pool.z;
   float falloff = mix(mix(.13, 1., exp(-dot(away, away))), 1., settle);
   float light = (${glsl(REST)} + glint) * falloff * lit * dim * (kind == BRASS ? .4 : 1.);
@@ -133,7 +135,7 @@ export class Bloom {
     this.stage = stage
     this.shadows = shadows
     const top = head(phone)
-    this.gold = stage.program(corners, top + surface + noise + shadow + gold)
+    this.gold = stage.program(corners, top + surface + gold)
     this.blur = stage.program(cover, top + blur())
     this.pictures = [gl.createTexture(), gl.createTexture()]
     this.targets = [gl.createFramebuffer(), gl.createFramebuffer()]
@@ -217,8 +219,6 @@ export class Bloom {
     gl.uniform1f(gold.at('eye'), frame.eye)
     gl.uniform1f(gold.at('settle'), view.settle)
     gl.uniform1f(gold.at('dim'), view.dim)
-    // Shadows may read the noise, which the main picture keeps on unit 5.
-    gl.uniform1i(gold.at('noises'), 5)
     this.shadows.bind(gold)
     // Wood only ever stands behind the gold. The rest can be plain shapes.
     const shiny = ({ kind }: Item) => kind === LEATHER || kind === BRASS

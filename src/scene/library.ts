@@ -138,6 +138,7 @@ class Library {
       name,
       art: this.renderer.picture(spineArt(i, name), 'foil'),
     }))
+    this.renderer.check()
   }
 
   dress(look: Look) {

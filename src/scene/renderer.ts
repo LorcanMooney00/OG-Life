@@ -97,6 +97,7 @@ export class Renderer {
   private relief: Relief
   private white: Picture
   private solids = new Map<string, Solid>()
+  private programs: WebGLProgram[] = []
   private ratio = 1
   private slow = 0
 
@@ -177,13 +178,7 @@ export class Renderer {
       gl.deleteShader(shader)
     }
     gl.linkProgram(program)
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-      throw new Error(
-        'Could not build the book renderer. ' +
-          (gl.getAttachedShaders(program) ?? [])
-            .map((shader) => gl.getShaderInfoLog(shader))
-            .join(' '),
-      )
+    this.programs.push(program)
     const found = new Map<string, WebGLUniformLocation | null>()
     return {
       program,
@@ -193,6 +188,23 @@ export class Renderer {
         return found.get(name)!
       },
     }
+  }
+
+  /**
+   * Throws if this device could not build the shaders. The browser works on
+   * them side by side, but asking after one makes everything wait for it, so
+   * this is for when there is nothing else left to get ready.
+   */
+  check() {
+    const { gl } = this
+    for (const program of this.programs)
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+        throw new Error(
+          'Could not build the book renderer. ' +
+            (gl.getAttachedShaders(program) ?? [])
+              .map((shader) => gl.getShaderInfoLog(shader))
+              .join(' '),
+        )
   }
 
   picture(
