@@ -119,7 +119,8 @@ Deno.test('Grouped alerts, wording and retries', async () => {
     contents: { en: string }
     include_aliases: { external_id: string[] }
     idempotency_key: string
-    data: { url: string }
+    data: { url: string; view: string }
+    web_url: string
     ttl?: number
   }
   let status = 200
@@ -200,6 +201,106 @@ Deno.test('Grouped alerts, wording and retries', async () => {
         ],
       },
       'Sam changed the calendar / Dinner cancelled, Party added and 3 more',
+    )
+    // To-dos, for any day of a week. The database says which week it is now.
+    const car = { title: 'Clean the car', date: '2026-12-21', for_week: true }
+    const bike = { ...car, title: 'Fix the bike', date: '2026-12-28' }
+    const toDos = {
+      type: 'plans',
+      by: 'Sam',
+      to_dos: true,
+      this_week: '2026-12-21',
+      week_left: 9000,
+    }
+    await says(
+      { ...toDos, items: [{ ...car, what: 'added' }] },
+      'Sam added a to-do / Clean the car, any day this week',
+    )
+    check(
+      sent!.web_url ===
+        'https://example.test/app?screen=calendar&date=2026-12-21&view=Week' &&
+        sent!.data.url === '/app?screen=calendar&date=2026-12-21' &&
+        sent!.data.view === 'Week',
+      'opens that week, with a link that older Android builds accept',
+    )
+    check(sent!.ttl === 9000, 'does not arrive once that week is over')
+    // Whose it is, when it is new and theirs.
+    const yours = { ...car, what: 'added', for_you: true }
+    await says(
+      { ...toDos, items: [yours] },
+      'Sam added a to-do for you / Clean the car, any day this week',
+    )
+    await says(
+      {
+        ...toDos,
+        to_dos: false,
+        items: [{ ...dinner, ...yours, for_week: false }],
+      },
+      'Sam added a plan for you / Clean the car on Mon 21 Dec at 7 pm',
+    )
+    await says(
+      { ...toDos, items: [{ ...yours, what: 'moved' }] },
+      'Sam moved a to-do / Clean the car is now for any day this week',
+    )
+    const two = { ...toDos, what: 'added', count: 2 }
+    await says(
+      { ...two, items: [yours, { ...yours, title: 'Fix the bike' }] },
+      'Sam added 2 to-dos for you / Clean the car and Fix the bike',
+    )
+    await says(
+      { ...two, items: [yours, bike] },
+      'Sam added 2 to-dos / Clean the car and Fix the bike',
+    )
+    await says(
+      { ...two, count: 5, items: [yours, yours, yours] },
+      'Sam added 5 to-dos / Clean the car, Clean the car, Clean the car and 2 more',
+    )
+    await says(
+      { ...toDos, items: [{ ...bike, what: 'moved', recurrence: 'biweekly' }] },
+      'Sam moved a to-do / Fix the bike is now for any day next week, then every two weeks',
+    )
+    await says(
+      { ...toDos, items: [{ ...car, what: 'cancelled', date: '2027-01-04' }] },
+      'Sam removed a to-do / Clean the car, any day in the week of 4 Jan',
+    )
+    await says(
+      { ...toDos, items: [{ ...dinner, what: 'moved', for_week: false }] },
+      'Sam moved a to-do / Dinner is now on Sat 9 Jan at 7 pm',
+    )
+    check(
+      sent!.web_url.endsWith('?screen=calendar&date=2027-01-09') &&
+        !sent!.data.view,
+      'opens the day it was given',
+    )
+    await says(
+      { ...toDos, to_dos: false, items: [{ ...car, what: 'moved' }] },
+      'Sam moved a plan / Clean the car is now for any day this week',
+    )
+    await says(
+      { ...toDos, what: 'added', count: 4, items: [car, bike] },
+      'Sam added 4 to-dos / Clean the car, Fix the bike and 2 more',
+    )
+    check(!sent!.ttl, 'names no week, so it can arrive later')
+    await says(
+      { ...toDos, what: 'cancelled', count: 2, items: [car, bike] },
+      'Sam removed 2 to-dos / Clean the car and Fix the bike',
+    )
+    await says(
+      {
+        ...toDos,
+        to_dos: false,
+        count: 2,
+        items: [
+          { ...car, what: 'cancelled' },
+          { ...party, what: 'added' },
+        ],
+      },
+      'Sam changed the calendar / Clean the car removed and Party added',
+    )
+    // Without being told, it names the week and not a day.
+    await says(
+      { type: 'plans', by: 'Sam', items: [{ ...car, what: 'added' }] },
+      'Sam added a plan / Clean the car, any day in the week of 21 Dec',
     )
     await says(
       {
