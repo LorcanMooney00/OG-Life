@@ -749,7 +749,9 @@ class Library {
         {
           solid: part('spine', spineMesh(volume)),
           model,
-          kind: LEATHER,
+          // Once the cover is nearly upright it hides all but a sliver of this,
+          // beside the first page, where the gold lines looked like stray specks.
+          kind: open > 0.45 ? PLAIN : LEATHER,
           colour: cloth,
           art: this.spines[index].art,
           warmth,
