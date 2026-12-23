@@ -5,6 +5,7 @@ import { Mirror } from './light/mirror'
 import { Relief, type Carved } from './light/relief'
 import { NOISE, noiseTile } from './light/noise'
 import { around, Shadows, type Box } from './light/shadow'
+import type { Sheet } from './light/sheet'
 import * as whole from './light/whole'
 import { fragment, LEATHER, PLAIN, vertex, WINDOW, WOOD } from './shaders'
 
@@ -37,6 +38,8 @@ export type Item = {
   crowd?: number[]
   /** A spot on its varnished face and the way that faces, in its own space. */
   varnish?: [spot: Point, way: Point]
+  /** The curl of a cover or a leaf, which its shadow is worked out from. */
+  sheet?: Sheet
 }
 export type Light = {
   /** The middle of the pool of lamplight, and how wide it is. */
@@ -443,6 +446,7 @@ export class Renderer {
       gl.uniform1f(program.at('warmth'), item.warmth ?? 0)
       gl.uniform4fv(program.at('crowd'), item.crowd ?? alone)
       gl.uniform1i(program.at('kind'), item.kind ?? PLAIN)
+      gl.uniform1i(program.at('order'), item.sheet?.order ?? 0)
       gl.uniform1f(program.at('grainScale'), item.grainScale ?? 1)
       gl.uniform3fv(program.at('colour'), linear(item.colour ?? '#ffffff'))
       this.put(item, program)
