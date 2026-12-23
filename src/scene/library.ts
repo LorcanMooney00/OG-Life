@@ -116,7 +116,9 @@ export function readyLibrary() {
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n))
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
-const smooth = (t: number) => t * t * t * (t * (6 * t - 15) + 10)
+// Rounding can end this a hair above 1. The root of `1 - zoom` is then no
+// number, and the whole picture went black just as the last leaf lifted.
+const smooth = (t: number) => Math.min(1, t * t * t * (t * (6 * t - 15) + 10))
 const out = (t: number) => 1 - Math.pow(1 - t, 3)
 
 class Library {
