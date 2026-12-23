@@ -4,8 +4,15 @@ on:
   # Build on push to main
   push:
     branches: [main]
+    # These never change what is in the app.
+    paths-ignore: ['**.md', 'supabase/**', 'vercel.json']
   # Also allow manual trigger from GitHub UI
   workflow_dispatch:
+
+# A newer push replaces a build that is still running.
+concurrency:
+  group: android
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -56,4 +63,4 @@ jobs:
         with:
           name: og-life-android
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 30
+          retention-days: 7

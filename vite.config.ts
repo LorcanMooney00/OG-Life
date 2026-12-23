@@ -15,7 +15,16 @@ export default defineConfig(({ mode }) => {
         output: {
           // Keep the database client cached across UI-only releases.
           codeSplitting: {
-            groups: [{ name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/ }],
+            // Libraries change far less often than the app, so an update
+            // doesn't make every device download them again.
+            groups: [
+              {
+                name: 'supabase',
+                test: /node_modules[\\/]@supabase[\\/]/,
+                priority: 2,
+              },
+              { name: 'vendor', test: /node_modules[\\/]/, priority: 1 },
+            ],
           },
         },
       },
