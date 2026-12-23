@@ -104,3 +104,82 @@ Deno.test(
     }
   },
 )
+
+Deno.test('Grouped alerts, wording and retries', async () => {
+  const values = {
+    OG_PUSH_WEBHOOK_SECRET: 'local-only',
+    ONESIGNAL_APP_ID: 'demo',
+    ONESIGNAL_REST_API_KEY: 'os_v2_test',
+    APP_PUBLIC_URL: 'https://example.test',
+  }
+  const original = globalThis.fetch
+  for (const [key, value] of Object.entries(values)) Deno.env.set(key, value)
+  let sent: {
+    headings: { en: string }
+    contents: { en: string }
+    include_aliases: { external_id: string[] }
+    idempotency_key: string
+  }
+  let status = 200
+  const send = async (data: object) => {
+    const reply = await handlePush(
+      new Request('https://example.test', {
+        method: 'POST',
+        headers: { 'x-og-push-secret': 'local-only' },
+        body: JSON.stringify({ user_ids: ['a', 'b'], key: 'row-id', ...data }),
+      }),
+    )
+    return {
+      status: reply.status,
+      says: sent.headings.en + ' / ' + sent.contents.en,
+    }
+  }
+  const says = async (data: object, expected: string) => {
+    const got = (await send(data)).says
+    check(got === expected, `expected "${expected}", got "${got}"`)
+  }
+  try {
+    globalThis.fetch = async (_input, init) => {
+      sent = JSON.parse(String(init?.body))
+      return Response.json({ id: 'accepted' }, { status })
+    }
+    await says(
+      { type: 'shopping', names: ['Milk', 'Eggs', 'Bread'], count: 20 },
+      '20 new shopping items / Milk, Eggs, Bread and 17 more',
+    )
+    await says(
+      { type: 'shopping', names: ['Butter', 'Jam'], count: 2 },
+      '2 new shopping items / Butter and Jam',
+    )
+    await says(
+      { type: 'shopping', names: ['Olive oil'], count: 1 },
+      'New shopping item / Olive oil',
+    )
+    await says(
+      { type: 'event', names: ['Dentist', 'Party'], count: 2 },
+      '2 new calendar events / Dentist and Party',
+    )
+    await says(
+      {
+        type: 'event',
+        reminder_kind: '30min',
+        title: 'Dinner',
+        event_time: '19:00',
+      },
+      'Event starting soon / Dinner starts at 7:00 PM',
+    )
+    check(
+      sent!.include_aliases.external_id.join() === 'a,b' &&
+        sent!.idempotency_key === 'row-id',
+      'one alert for both people, with the key of its queue row',
+    )
+    // The queue tries again after 502 and gives up after 400.
+    status = 429
+    check((await send({ type: 'reminder' })).status === 502, 'busy: try again')
+    status = 403
+    check((await send({ type: 'reminder' })).status === 400, 'refused: stop')
+  } finally {
+    globalThis.fetch = original
+    for (const key of Object.keys(values)) Deno.env.delete(key)
+  }
+})

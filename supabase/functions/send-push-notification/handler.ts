@@ -15,6 +15,17 @@ function oneSignalAuthHeader(restKey: string): string {
   return `Basic ${btoa(`${k}:`)}`
 }
 
+/** "Milk, eggs and bread", or "Milk, eggs, bread and 17 more". */
+function listNames(names: string[], count: number): string {
+  const short = names.map((name) =>
+    name.length > 40 ? name.slice(0, 39).trimEnd() + '…' : name,
+  )
+  if (count > short.length)
+    return short.join(', ') + ` and ${count - short.length} more`
+  if (short.length < 2) return short.join('')
+  return short.slice(0, -1).join(', ') + ' and ' + short.at(-1)
+}
+
 export async function handlePush(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -38,7 +49,12 @@ export async function handlePush(req: Request): Promise<Response> {
       event_id,
       shopping_id,
       user_id,
-      title,
+      user_ids,
+      // The queue row's id. The same key on every attempt cannot arrive twice.
+      key,
+      names,
+      count = 1,
+      title: singleTitle,
       item_name,
       event_date,
       event_time,
@@ -52,8 +68,13 @@ export async function handlePush(req: Request): Promise<Response> {
       is_anniversary: isAnniversaryRaw,
     } = body
     const isAnniversary = isAnniversaryRaw === true
+    const recipients: string[] = (user_ids ?? [user_id])
+      .filter(Boolean)
+      .map(String)
+    const several = Array.isArray(names) && count > 1
+    const title = singleTitle ?? names?.[0]
 
-    if (!user_id && type !== 'health') {
+    if (!recipients.length && type !== 'health') {
       return new Response(JSON.stringify({ error: 'Missing user_id' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -120,8 +141,11 @@ export async function handlePush(req: Request): Promise<Response> {
         content = 'This is your OG Life test notification.'
         break
       case 'shopping':
-        heading = 'New shopping item'
-        content = item_name || 'Something was added to your list'
+        heading = several ? `${count} new shopping items` : 'New shopping item'
+        content =
+          item_name ||
+          (names?.length && listNames(names, count)) ||
+          'Something was added to your list'
         path = '/app?screen=shopping'
         break
       case 'event': {
@@ -177,8 +201,8 @@ export async function handlePush(req: Request): Promise<Response> {
             ? `${emoji} Starting soon`
             : 'Event starting soon'
           content = safeTitle
-            ? `${titleWithEmoji} starts in 30 minutes${timeStr ? ` (${timeStr})` : ''}`
-            : 'A calendar event starts in 30 minutes'
+            ? `${titleWithEmoji} starts ${timeStr ? `at ${timeStr}` : 'soon'}`
+            : 'A calendar event starts soon'
         } else if (kind === 'day_before') {
           heading = isAnniversary
             ? `${emoji} Tomorrow`
@@ -194,8 +218,11 @@ export async function handlePush(req: Request): Promise<Response> {
           content = safeTitle
             ? `${titleWithEmoji}${dayStr ? ` · ${dayStr}` : ' · next week'}`
             : 'You have an event coming up next week.'
+        } else if (several) {
+          heading = `${count} new calendar events`
+          content = listNames(names, count)
         } else {
-          // Brand-new event (created or edited)
+          // Brand-new event
           heading = isAnniversary
             ? `${emoji} New anniversary`
             : 'New calendar event'
@@ -206,7 +233,7 @@ export async function handlePush(req: Request): Promise<Response> {
               })
             : ''
           content = safeTitle
-            ? `${titleWithEmoji}${dateStr ? ` on ${dateStr}` : ''}${event_time ? ` at ${event_time}` : ''}`
+            ? `${titleWithEmoji}${dateStr ? ` on ${dateStr}` : ''}${timeStr ? ` at ${timeStr}` : ''}`
             : 'New event on your calendar'
         }
         path = '/app?screen=calendar'
@@ -225,7 +252,7 @@ export async function handlePush(req: Request): Promise<Response> {
       app_id: appId,
       target_channel: 'push',
       include_aliases: {
-        external_id: [String(user_id)],
+        external_id: recipients,
       },
       headings: { en: heading },
       contents: { en: content },
@@ -236,7 +263,11 @@ export async function handlePush(req: Request): Promise<Response> {
         url: path,
       },
       web_url: openUrl,
-      idempotency_key: crypto.randomUUID(),
+      // "Starts at 7 PM" is no use to a phone that comes back online tomorrow.
+      ...((reminderKind ?? (reminder === true ? '30min' : '')) === '30min'
+        ? { ttl: 1800 }
+        : {}),
+      idempotency_key: key ?? crypto.randomUUID(),
     }
 
     // Reuse the same key on a transient retry. HTTP 200 without a message
@@ -262,7 +293,11 @@ export async function handlePush(req: Request): Promise<Response> {
               error: 'Provider rejected request',
               providerStatus: response.status,
             },
-            { status: 502 },
+            // Busy or down is worth another try later. A refusal is not.
+            {
+              status:
+                response.status === 429 || response.status >= 500 ? 502 : 400,
+            },
           )
         const result = await response.json()
         if (!result.id)

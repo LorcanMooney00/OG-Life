@@ -110,10 +110,20 @@ Run these in order in the Supabase SQL Editor:
 7. `supabase/event_checks.sql` — shared ticks on calendar events
 
 8. Deploy `send-push-notification` with its configured webhook secret and OneSignal secrets. Run `supabase/notification_delivery.sql` after the other scripts.
+9. `supabase/usage_limits.sql` — faster access rules, the "has anything changed?" check, limits on what one account can add, and a nightly tidy-up
+10. `supabase/push_queue.sql` — groups new items into one alert and tries failed alerts again. Set `time_zone` in `og_push_config` to the clock your events use
+
+If you run an earlier script again, run 9 and 10 again after it.
 
 The shared space migration keeps existing links and events and disables instant linking by email. In-app invitations require a confirmed OG Life account and expire after seven days. Linked partners can see all plans regardless of assignment.
 
 The Home wallpaper, space name, accent colour and widget preferences stay on the device. Only the small profile photo is shared with linked accounts.
+
+### Usage
+
+The app asks `space_version()` whether anything has changed and downloads only the lists that differ. Until `usage_limits.sql` has been run it downloads every list each time. Raise `SAVED_SHAPE` in `src/lib/versions.ts` whenever a saved list gains or loses a field.
+
+`select pg_size_pretty(pg_database_size(current_database()))` shows the database size. The free plan allows 500 MB and 5 GB of downloads a month.
 
 ## Notifications
 
@@ -121,7 +131,7 @@ The web app uses a OneSignal worker scoped to `/onesignal/`. Install the web app
 
 In Account, enable notifications and choose **Send test notification** to check your own registered devices. Tests are limited to one per account per minute. A queued test or provider acceptance does not confirm receipt. Web push is disabled in local previews by default.
 
-The shared reminder job checks every minute, skips completed items and catches up for 15 minutes. It notifies the creator and linked partners without including reminder text. Existing calendar schedules cover timed one-off events, biweekly events one day ahead and yearly events one week ahead. New calendar and shopping items notify linked partners. Invitations stay in-app.
+The shared reminder job checks every minute, skips completed items and catches up for 15 minutes. It notifies the creator and linked partners without including reminder text. Existing calendar schedules cover timed one-off events, biweekly events one day ahead and yearly events one week ahead. New calendar and shopping items notify linked partners a minute or two later, with everything added together in one alert. Invitations stay in-app.
 
 Run `deno test --allow-env supabase/tests/notifications_test.ts` to check the handler with a simulated provider. A secret-authenticated webhook request with `{"type":"health"}` reads aggregate statistics for the last ten API messages without sending a push.
 
