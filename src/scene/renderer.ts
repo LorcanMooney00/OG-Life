@@ -87,7 +87,7 @@ const direction: Point = [-0.5, 0.62, 0.86]
 const size = Math.hypot(...direction)
 const lamp = direction.map((n) => n / size) as Point
 
-const pause = () => new Promise((done) => setTimeout(done, 10))
+const pause = () => new Promise((done) => setTimeout(done, 4))
 
 function linear(hex: string) {
   return [1, 3, 5].map((i) =>
@@ -217,22 +217,21 @@ export class Renderer {
   /**
    * Waits until this device has built every shader and drawn with it, or throws
    * if it cannot. The main one takes far longer to build than the rest, so they
-   * have their turn first, each as soon as it is there.
+   * have their turn first.
    */
   async ready() {
     const { shadows, mirror, bloom, main } = this
     const frame = this.scrap()
-    const turns: [Program[], () => void][] = [
-      [shadows.programs, () => shadows.draw(frame)],
-      [mirror.programs, () => mirror.draw(frame)],
-      [bloom.programs, () => bloom.gather(frame)],
-      [[main], () => this.paint(frame, this.white)],
-    ]
-    for (const [programs, draw] of turns) {
-      await this.built(programs)
-      draw()
-      await this.drawn()
-    }
+    await this.built([shadows, mirror, bloom].flatMap((pass) => pass.programs))
+    shadows.draw(frame)
+    mirror.draw(frame)
+    bloom.gather(frame)
+    // With these still on their way, asking after the main one would make the
+    // whole page wait for them.
+    await this.drawn()
+    await this.built([main])
+    this.paint(frame, this.white)
+    await this.drawn()
     if (this.lost) throw new Error('Lost the graphics context')
   }
 
@@ -272,7 +271,9 @@ export class Renderer {
    * polished wood uses them all, so none has to start while a book is moving.
    */
   private scrap() {
-    this.resize(64, 64)
+    // The canvas stays as small as it was made, since a new size takes a while.
+    this.width = this.canvas.width
+    this.height = this.canvas.height
     const scrap = {
       solid: this.solid('scrap', new Mesh().sheet(-9, -9, 9, 9, 0)),
       model: place([0, 0, 0]),
