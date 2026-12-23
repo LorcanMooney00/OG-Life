@@ -9,6 +9,7 @@ import {
 } from '../book'
 import { clamp, mix, smooth } from '../easing'
 import { Mesh, type Matrix } from '../geometry'
+import { coverSheet, leafSheet } from '../light/sheet'
 import type { Item } from '../renderer'
 import { EDGES, LEATHER, PAPER, PLAIN, WINDOW } from '../shaders'
 import { EDGE } from '../shelf'
@@ -55,6 +56,7 @@ export function outside(
       colour: cloth,
       art: art.cover,
       warmth,
+      sheet: coverSheet(volume),
     },
     {
       solid: renderer.solid('open-pages', pagesMesh(volume)),
@@ -103,6 +105,7 @@ export function inside(
         kind: PAPER,
         art: i ? art.ruled : art.title,
         back: art.ruled,
+        sheet: leafSheet(volume, i + 1, turn, i === LEAVES - 1),
       })
     })
   if (t >= last)

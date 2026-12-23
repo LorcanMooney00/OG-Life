@@ -149,9 +149,22 @@ export function spineMesh(volume: Volume) {
 }
 
 /**
- * A page part way through a turn. The free edge leads as it lifts and trails
- * as it lands, and the bottom corner goes a little ahead of the top. `over`
- * and `under` are how far the sheets on each side of it have turned.
+ * How a leaf curls part way through a turn, `v` of the way up it: the angle it
+ * leaves the gutter at, and how much further it has bent by its free edge. That
+ * edge leads as it lifts and trails as it lands, and the bottom corner goes a
+ * little ahead of the top.
+ */
+export function curl(turn: number, v: number) {
+  const lift = Math.sin(Math.PI * turn)
+  const t = Math.max(0, Math.min(1, turn + 0.05 * lift * (0.5 - v)))
+  const root = Math.PI * t
+  const bend = 1.15 * Math.sin(2 * Math.PI * t) + 0.22 * Math.sin(root)
+  return { t, root, bend }
+}
+
+/**
+ * A page part way through a turn. `over` and `under` are how far the sheets on
+ * each side of it have turned.
  */
 export function leafMesh(
   { width, height, near }: Volume,
@@ -162,10 +175,7 @@ export function leafMesh(
   under: number,
 ) {
   return new Mesh().grid(26, 5, (u, v) => {
-    const lift = Math.sin(Math.PI * turn)
-    const t = Math.max(0, Math.min(1, turn + 0.05 * lift * (0.5 - v)))
-    const root = Math.PI * t
-    const bend = 1.15 * Math.sin(2 * Math.PI * t) + 0.22 * Math.sin(root)
+    const { t, root, bend } = curl(turn, v)
     const tip = root + bend * u
     const straight = Math.abs(bend) < 0.001
     const x = straight

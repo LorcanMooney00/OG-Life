@@ -1,10 +1,11 @@
 import { Mesh, place, STRIDE, type Matrix, type Point } from './geometry'
 import { Bloom } from './light/bloom'
-import { hang } from './light/lamp'
+import { bindLamp, EVENING, hang, type Evening } from './light/lamp'
 import { Mirror } from './light/mirror'
 import { Relief, type Carved } from './light/relief'
 import { NOISE, noiseTile } from './light/noise'
 import { around, Shadows, type Box } from './light/shadow'
+import type { Sheet } from './light/sheet'
 import * as whole from './light/whole'
 import { fragment, LEATHER, PLAIN, vertex, WINDOW, WOOD } from './shaders'
 
@@ -35,21 +36,22 @@ export type Item = {
   warmth?: number
   /** What stands close to it, as `occlude` reads it. */
   crowd?: number[]
+  /** What stands between the desk and the light, as `past` and `roomy` read it. */
+  aloft?: number[]
   /** A spot on its varnished face and the way that faces, in its own space. */
   varnish?: [spot: Point, way: Point]
+  /** The curl of a cover or a leaf, which its shadow is worked out from. */
+  sheet?: Sheet
 }
 export type Light = {
   /** The middle of the pool of lamplight, and how wide it is. */
   pool: Point
   /** How far back the things are that it falls on. */
   depth: number
+  evening: Evening
   /** 0 is lamplight, 1 is the plain light of the finished page. */
   settle: number
   dim: number
-  /** How much less tall than wide the pool is, and how large the lamp is. */
-  form?: [squat: number, large: number]
-  /** Added to the way the lamp always is, to hang it elsewhere. */
-  lean?: Point
 }
 
 export type Program = {
@@ -57,16 +59,13 @@ export type Program = {
   at: (name: string) => WebGLUniformLocation | null
 }
 /** One moment to draw, shared by every pass. */
-export type Frame = {
+export type Frame = ReturnType<typeof hang> & {
   items: Item[]
   view: Light
   camera: Matrix
   eye: number
   width: number
   height: number
-  /** Which way the lamp is from the middle of its light, and where it hangs. */
-  lamp: Point
-  hung: Point
 }
 /** What a pass in `light` may use. */
 export type Stage = {
@@ -90,15 +89,7 @@ export type Stage = {
 }
 
 const alone = Array<number>(12).fill(0)
-const direction: Point = [-0.5, 0.62, 0.86]
-const size = Math.hypot(...direction)
-const lamp = direction.map((n) => n / size) as Point
-
-function aim([x, y, z]: Point = [0, 0, 0]): Point {
-  const way: Point = [lamp[0] + x, lamp[1] + y, lamp[2] + z]
-  const length = Math.hypot(...way)
-  return [way[0] / length, way[1] / length, way[2] / length]
-}
+const clear = Array<number>(40).fill(0)
 
 const pause = () => new Promise((done) => setTimeout(done, 4))
 
@@ -310,7 +301,7 @@ export class Renderer {
         },
         { ...scrap, kind: LEATHER },
       ],
-      { depth: 0, pool: [0, 0, 64], settle: 0, dim: 1 },
+      { depth: 0, pool: [0, 0, 64], evening: EVENING, settle: 0, dim: 1 },
     )
   }
 
@@ -449,7 +440,9 @@ export class Renderer {
       gl.uniform1f(program.at('shelter'), item.shelter ?? 0)
       gl.uniform1f(program.at('warmth'), item.warmth ?? 0)
       gl.uniform4fv(program.at('crowd'), item.crowd ?? alone)
+      gl.uniform4fv(program.at('aloft'), item.aloft ?? clear)
       gl.uniform1i(program.at('kind'), item.kind ?? PLAIN)
+      gl.uniform1i(program.at('order'), item.sheet?.order ?? 0)
       gl.uniform1f(program.at('grainScale'), item.grainScale ?? 1)
       gl.uniform3fv(program.at('colour'), linear(item.colour ?? '#ffffff'))
       this.put(item, program)
@@ -476,16 +469,12 @@ export class Renderer {
       ...[0, 0, -a, -1],
       ...[0, 0, a * eye - (2 * far * near) / (far - near), eye],
     ])
-    const way = aim(view.lean)
-    const hung = hang(way, view.pool, view.depth)
-    return { items, view, camera, eye, width, height, lamp: way, hung }
+    return { items, view, camera, eye, width, height, ...hang(view) }
   }
 
   /** The picture itself, once the passes above have left theirs. */
-  private paint(
-    { items, view, camera, eye, lamp, hung }: Frame,
-    grain: Picture,
-  ) {
+  private paint(frame: Frame, grain: Picture) {
+    const { items, view, camera, eye } = frame
     const { gl, main, stage } = this
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.viewport(0, 0, this.canvas.width, this.canvas.height)
@@ -493,13 +482,9 @@ export class Renderer {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     gl.useProgram(main.program)
     gl.uniform4fv(main.at('camera'), camera)
-    gl.uniform3fv(main.at('lamp'), lamp)
-    gl.uniform3fv(main.at('hung'), hung)
-    gl.uniform3fv(main.at('pool'), view.pool)
+    bindLamp(gl, main, frame)
     gl.uniform1f(main.at('eye'), eye)
-    gl.uniform1f(main.at('settle'), view.settle)
     gl.uniform1f(main.at('dim'), view.dim)
-    gl.uniform2fv(main.at('form'), view.form ?? [0, 0])
     stage.texture(main, 2, 'grain', grain.texture)
     stage.texture(main, 5, 'noises', this.noises)
     this.shadows.bind(main)

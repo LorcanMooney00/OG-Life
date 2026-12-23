@@ -1,17 +1,73 @@
 import type { Point } from '../geometry'
+import type { Frame, Light, Program } from '../renderer'
 
-/** How far off the lamp hangs, as a part of how wide its pool of light is. */
-const AWAY = 2
-/** What is left of its light a long way outside the pool. */
-const OUTSIDE = 0.13
+/** What kind of evening it is: how the lamp hangs, and the room around it. */
+export type Evening = {
+  /** Added to the way the lamp usually is, to hang it elsewhere. */
+  lean: Point
+  /** How far off it hangs, as a part of how wide its pool of light is. */
+  away: number
+  /** How large it is. Coming closer to a large lamp makes less of a difference. */
+  large: number
+  /** How much less tall than wide its pool of light is. */
+  squat: number
+  /** What is left of its light a long way outside the pool. */
+  outside: number
+  /** The soft light of the room, and what is left of that far from the lamp. */
+  room: number
+  dusk: number
+  /** How much less warm than the lamp that is. 1 is no colour at all. */
+  pale: number
+}
+/** A plain one, for the others to start from. */
+export const EVENING: Evening = {
+  lean: [0, 0, 0],
+  away: 2,
+  large: 0,
+  squat: 0,
+  outside: 0.13,
+  room: 0.3,
+  dusk: 1,
+  pale: 0,
+}
 
-/**
- * Where the lamp hangs so that the middle of its pool lands at `pool`, with
- * whatever it lights this far back.
- */
-export function hang(way: Point, [x, y, wide]: Point, depth: number): Point {
-  const far = wide * AWAY
-  return [x + way[0] * far, y + way[1] * far, way[2] * far - depth]
+const unit = (way: Point) => {
+  const length = Math.hypot(...way)
+  return way.map((n) => n / length) as Point
+}
+/** High on the left, and in front. */
+const usual = unit([-0.5, 0.62, 0.86])
+
+/** Which way the lamp is from the middle of its light. */
+export const lampWay = ({ lean }: Evening) =>
+  unit(usual.map((n, i) => n + lean[i]) as Point)
+
+/** The lamp as the shaders read it, hung so that its light lands on the pool. */
+export function hang({ pool, depth, evening }: Light) {
+  const lamp = lampWay(evening)
+  const [x, y, wide] = pool
+  const { away, large, squat, outside, room, dusk, pale } = evening
+  const far = wide * away
+  return {
+    lamp,
+    hung: [x + lamp[0] * far, y + lamp[1] * far, lamp[2] * far - depth],
+    form: [1 + squat, far * far * (1 + large), far * far * large],
+    evening: [outside, room, dusk, pale],
+  }
+}
+
+/** Hands a shader what `lamp` reads. */
+export function bindLamp(
+  gl: WebGL2RenderingContext,
+  { at }: Program,
+  { view, lamp, hung, form, evening }: Frame,
+) {
+  gl.uniform3fv(at('lamp'), lamp)
+  gl.uniform3fv(at('hung'), hung)
+  gl.uniform3fv(at('form'), form)
+  gl.uniform4fv(at('evening'), evening)
+  gl.uniform3fv(at('pool'), view.pool)
+  gl.uniform1f(at('settle'), view.settle)
 }
 
 /**
@@ -22,20 +78,50 @@ export function hang(way: Point, [x, y, wide]: Point, depth: number): Point {
  * Needs the uniforms `lamp`, `pool` and `settle`.
  */
 export const lamp = `
-uniform vec3 hung; // Where it hangs.
-uniform vec2 form; // How much less tall than wide its pool is, then its own size.
+uniform vec3 hung;    // Where it hangs.
+uniform vec3 form;    // How much taller its pool counts, then how its light falls off.
+uniform vec4 evening; // What is left outside, the room's light, that far off, how pale.
 
-// The finished page has light from one direction only, so it is even all over.
-vec3 toward(vec3 p){ return normalize(mix(normalize(hung - p), lamp, settle)); }
+// How near the light is to the finished page's, which comes from one direction
+// and is even all over. The page needs that early, to be easy to read.
+float evened(){ return 1. - (1. - settle) * (1. - settle); }
+
+vec3 toward(vec3 p){ return normalize(mix(normalize(hung - p), lamp, evened())); }
 
 // About 1 in the middle of its pool of light, more towards the lamp, and hardly
 // any far outside.
 float pooling(vec3 p){
   vec3 to = hung - p;
-  vec2 away = (p.xy - pool.xy) / pool.z * vec2(1, 1. + form.x);
-  // Coming closer to a large lamp makes less of a difference than to a small one.
-  float far = pool.z * pool.z * ${(AWAY * AWAY).toFixed(3)};
-  float near = far * (1. + form.y) / (dot(to, to) + far * form.y);
-  return mix(near * mix(${OUTSIDE.toFixed(3)}, 1., exp(-dot(away, away))), 1., settle);
+  vec2 away = (p.xy - pool.xy) / pool.z * vec2(1, form.x);
+  float near = form.y / (dot(to, to) + form.z);
+  return mix(near * mix(evening.x, 1., exp(-dot(away, away))), 1., evened());
+}
+`
+
+/** The colour of the lamp, and the soft light of the room it hangs in. */
+export const room = `
+const float SWEEP_WIDE = 24.;    // The sheen on a cover. Higher is narrower.
+const float SWEEP_LEATHER = .16; // How strong it is on the leather
+const float SWEEP_FOIL = .5;     // and on the gold.
+const float SWEEP_PALE = .25;    // 0 keeps the leather's own colour, 1 is white.
+
+// A cover is flat and rubbed smooth, so it shows the lamp and its shade as one
+// wide sheen, which travels as the book turns. The grain has no part in it, or
+// it would sparkle.
+bool isCover(){ return kind == LEATHER && !isSpine(); }
+float sweeping(float facing, float toLamp){
+  return exp((facing - 1.) * SWEEP_WIDE) * smoothstep(0., .25, toLamp);
+}
+
+// The warmth is the last thing to leave, slowly, as the page comes closer.
+float cooled(){ return 1. - sqrt(max(1. - settle, 0.)); }
+
+vec3 lampColour(){ return mix(vec3(1.2, .98, .7), vec3(1), cooled()); }
+
+// The soft light of the room. Paper stays cream in it, or it would look grey.
+vec3 sky(float falloff){
+  vec3 soft = mix(vec3(.98, .8, .66), vec3(.82), isPage() ? 0. : evening.w);
+  float level = evening.y * mix(evening.z, 1., min(falloff, 1.));
+  return mix(soft, vec3(1), cooled()) * mix(level, .28, evened());
 }
 `

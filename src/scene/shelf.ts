@@ -3,6 +3,7 @@ import { spineDepth, type Volume } from './book'
 import { buildBookcase, shelved, type Room } from './bookcase'
 import { mix } from './easing'
 import { place, type Matrix, type Point } from './geometry'
+import { EVENING, type Evening } from './light/lamp'
 import { beside } from './light/occlusion'
 import type { Pictures } from './pictures'
 import type { Item, Light, Renderer } from './renderer'
@@ -18,12 +19,15 @@ export type ShelfSpots = { books: Box[]; card: Box }
  */
 const POOL: Point = [-15, 195, 480]
 const POOL_FIRST: Point = [-45, 130, 210]
-/** Less tall than wide, so the boards above and below the books stay dark. */
-const SQUAT = 1
-/** The lamp is large, so that a book grows only a little brighter close to it. */
-const LARGE = 1
-/** Lower than it hangs over the desk, so it gets in behind the books. */
-const LEAN: Point = [0.09, -0.29, 0.15]
+/** The pool is flat, so the boards above and below the books stay dark. The lamp
+ * is large, so that a book grows only a little brighter close to it, and hangs
+ * lower than over the desk, so it gets in behind the books. */
+const SHELF: Evening = {
+  ...EVENING,
+  lean: [0.09, -0.29, 0.15],
+  large: 1,
+  squat: 1,
+}
 /** How bright it is, at first and in the end. */
 const LIGHT_FIRST = 0.4
 const SHELF_LIGHT = 1.38
@@ -170,8 +174,7 @@ export class Shelf {
     return {
       depth: -CLOSER * k * (1 - entrance),
       pool: [x, deck + y, wide],
-      form: [SQUAT, LARGE],
-      lean: LEAN,
+      evening: SHELF,
       settle: 0,
       dim: mix(LIGHT_FIRST, SHELF_LIGHT, up),
     }

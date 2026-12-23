@@ -1,33 +1,64 @@
 import { clamp, mix, smooth } from '../easing'
 import type { Point } from '../geometry'
+import { EVENING, type Evening } from '../light/lamp'
 import type { Light } from '../renderer'
 import type { Shot } from './shot'
 import type { Progress } from './timeline'
 
+/** Where the lamplight lands on the desk, as a part of the screen from the
+ * middle, and how wide it is. */
+const POOL = [-0.2, 0.18, 0.52]
+/** Brighter there than the page will be. */
+const DESK_LIGHT = 1.45
+/** The lamp hangs closer than over the shelf, so its light falls off sooner.
+ * The room is darker away from it and less warm, so that shadows have depth. */
+const DESK: Evening = {
+  ...EVENING,
+  away: 1.45,
+  outside: 0.4,
+  room: 0.21,
+  dusk: 0.25,
+  pale: 0.7,
+}
+
+/** How much further off it hangs on the way there. It would otherwise pass right
+ * by the shelf, which is still in the picture, and leave the desk dark. */
+const FLIGHT = 1.4
+
 /** From the pool of light on the shelf to the even light of the page. */
 export function lamplight(
-  { shelf, times, vw, vh }: Shot,
+  { shelf, vw, vh }: Shot,
   { behind, swing, zoom }: Progress,
   depth: number,
 ): Light {
   const from = shelf.light(1 - behind)
-  const [px, py, radius] = from.pool
+  const [x, y, wide] = from.pool
+  const row = from.evening
+  const blend = (from: number, to: number) => mix(from, to, swing)
+  // The desk's light is as strong as the page's well before it is as pale.
+  const calm = 1 - (1 - zoom) ** 3
   return {
     // The shelf is right in front of the reader, and the desk further back.
-    depth: mix(from.depth, depth, swing),
+    depth: blend(from.depth, depth),
     pool: [
-      mix(px, 0, swing),
-      mix(py, vh * 0.04, swing),
-      mix(radius, Math.max(vw, vh) * 0.52, swing),
+      blend(x, vw * POOL[0]),
+      blend(y, vh * POOL[1]),
+      blend(wide, Math.max(vw, vh) * POOL[2]),
     ],
+    evening: {
+      lean: row.lean.map((n, i) => blend(n, DESK.lean[i])) as Point,
+      away:
+        1 / (blend(1 / row.away, 1 / DESK.away) - FLIGHT * swing * (1 - swing)),
+      // The shelf passes close by the lamp on its way out, so that stays large
+      // until it is gone.
+      large: mix(row.large, DESK.large, smooth(clamp(2 * swing - 1))),
+      squat: blend(row.squat, DESK.squat),
+      outside: blend(row.outside, DESK.outside),
+      room: blend(row.room, DESK.room),
+      dusk: blend(row.dusk, DESK.dusk),
+      pale: blend(row.pale, DESK.pale),
+    },
     settle: zoom,
-    dim: times.fromShelf ? mix(from.dim, 1, swing) : 1,
-    // The shelf passes right by the lamp on its way out, so that stays large
-    // until it is gone. It hangs in its usual place once the book is down.
-    form: [
-      from.form![0] * (1 - swing),
-      from.form![1] * (1 - smooth(clamp(2 * swing - 1))),
-    ],
-    lean: from.lean!.map((n) => n * (1 - swing)) as Point,
+    dim: mix(blend(from.dim, DESK_LIGHT), 1, calm),
   }
 }
