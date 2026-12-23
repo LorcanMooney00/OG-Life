@@ -1,13 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="og_widget_bg">#FFF5F6F5</color>
-    <color name="og_widget_bg_top">#FFE9EEEB</color>
-    <color name="og_widget_surface">#FFFFFFFF</color>
     <color name="og_widget_text_primary">#FF18201E</color>
     <color name="og_widget_text_secondary">#FF4D5955</color>
     <color name="og_widget_text_muted">#FF606A67</color>
     <color name="og_widget_accent">#FF173F39</color>
-    <color name="og_widget_accent_dark">#FFF5F6F5</color>
     <color name="og_widget_divider">#FFDAE2DE</color>
-    <color name="og_widget_ring">#FF7D918B</color>
 </resources>
