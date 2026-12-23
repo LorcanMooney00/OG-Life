@@ -147,7 +147,9 @@ void main(){
   c += scatter(s, v, bulb * key, toLamp, lit);
 
   vec3 half_ = normalize(lamp + v);
-  float nh = max(dot(s.n, half_), 0.), nv = max(dot(s.n, v), .05), nl = max(toLamp, 0.);
+  // Rounding can take \`nv\` past 1 on some phones, and \`pow\` then gives no number
+  // at all, which shows as a black or white dot.
+  float nh = max(dot(s.n, half_), 0.), nv = clamp(dot(s.n, v), .05, 1.), nl = max(toLamp, 0.);
   float a2 = s.rough * s.rough * s.rough * s.rough;
   float d = a2 / (3.14159 * pow(nh * nh * (a2 - 1.) + 1., 2.));
   float fresnel = s.gloss + (1. - s.gloss) * pow(1. - max(dot(half_, v), 0.), 5.);

@@ -420,13 +420,14 @@ const vec2 SHADE_SPOT[SHADE_SPOTS] = vec2[](vec2(.94, 0), vec2(.665, .665), vec2
 
 // The average over a block of four pixels, which are always worked out together.
 // Some phones only compare one row and one column, so there it is of those three.
-vec2 pooled(vec2 v, vec2 side, bool whole){
-  vec2 row = dFdx(v * -side.x), column = dFdy((whole ? row : v) * -side.y);
-  return (whole ? column : row + column) * .25;
+// \`fold\` is how much each pixel counts, and turns their difference into a sum.
+vec2 pooled(vec2 v, vec2 fold, bool whole){
+  vec2 row = dFdx(v * fold.x), column = dFdy((whole ? row : v) * fold.y);
+  return whole ? column : row + column;
 }
-float pooled(float v, vec2 side, bool whole){
-  float row = dFdx(v * -side.x), column = dFdy((whole ? row : v) * -side.y);
-  return (whole ? column : row + column) * .25;
+float pooled(float v, vec2 fold, bool whole){
+  float row = dFdx(v * fold.x), column = dFdy((whole ? row : v) * fold.y);
+  return whole ? column : row + column;
 }
 
 // Whether light from one spot on the lamp gets here.
@@ -458,11 +459,16 @@ float shade(vec3 n){
   // find, so if one has to look they all do.
   vec2 place = fract(gl_FragCoord.xy * .5) - .5;
   vec2 side = -sign(place * vec2(dFdx(place.x), dFdy(place.y)));
-  bool whole = abs(dFdy(dFdx(side.x * side.y))) > .5;
+  float turned = side.x * side.y;
+  bool whole = abs(dFdy(dFdx(turned))) > .5;
+  // With three of them, one is in the row and in the column, so it counts half
+  // in each. The one in neither is on its own: \`part\` is 2 and -2 for these.
+  float part = whole ? 0. : dot(side, vec2(dFdy(turned), dFdx(turned))) * -.5;
+  vec2 fold = -side * (whole ? .5 : part > 1. ? 1. / 6. : 1. / 3.);
   // Light skimming a surface fades out before the surface turns away from it.
   float skim = smoothstep(0., .15, up);
   // The whole block stops here or none of it does, so comparing is still safe.
-  if (pooled(sure ? 0. : 1., side, whole) < .1) return pooled(lit, side, whole) * skim;
+  if (pooled(sure ? 0. : 1., fold, whole) < .1) return pooled(lit, fold, whole) * skim;
 
   // Neighbouring blocks look in very different directions, so what one misses
   // the next one finds, and the eye sees their average.
@@ -477,7 +483,7 @@ float shade(vec3 n){
   // How far off the thing straight ahead is. With nothing ahead, go by the
   // tallest thing near.
   float gap = (p.z + lean.x * SHADE_AHEAD - slack - textureLod(depths, p.xy + disc.xy * SHADE_AHEAD, 0.).r) * reach;
-  vec2 ahead = pooled(gap > 0. ? vec2(gap, 1) : vec2(0), side, whole);
+  vec2 ahead = pooled(gap > 0. ? vec2(gap, 1) : vec2(0), fold, whole);
   gap = ahead.x + (1. - ahead.y) * max(near.x, 0.) * reach;
   float radius = clamp(gap * SHADE_LAMP, SHADE_SHARPEST, SHADE_WIDEST);
   // The finished page is flat, so it never does.
@@ -486,12 +492,14 @@ float shade(vec3 n){
   p.z -= slack + low * gap / reach;
   lit = 0.;
   for (int i = 0; i < 4; i++) lit += peek(i, p, wide, tall) / 4.;
-  float first = pooled(lit, side, whole);
+  float first = pooled(lit, fold, whole);
   if (first > .001 && first < .999) {
     lit *= 4.;
     for (int i = 4; i < SHADE_SPOTS; i++) lit += peek(i, p, wide, tall);
     lit /= float(SHADE_SPOTS);
   }
-  return pooled(lit, side, whole) * skim;
+  // The one on its own shows what only it has seen. Left out, that quarter of
+  // the lamp would be missing, and wide shadows would show a checkered grain.
+  return mix(pooled(lit, fold, whole), lit, part < -1. ? .75 : 0.) * skim;
 }
 `
