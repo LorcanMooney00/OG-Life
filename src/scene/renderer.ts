@@ -1,12 +1,9 @@
 import { STRIDE, type Matrix, type Mesh, type Point } from './geometry'
-import {
-  depthFragment,
-  depthVertex,
-  fragment,
-  PLAIN,
-  vertex,
-  WINDOW,
-} from './shaders'
+import { Bloom } from './light/bloom'
+import { Mirror } from './light/mirror'
+import { NOISE, noiseTile } from './light/noise'
+import { Shadows } from './light/shadow'
+import { fragment, PLAIN, vertex, WINDOW } from './shaders'
 
 export type Picture = { texture: WebGLTexture; width: number; height: number }
 type Solid = { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number }
@@ -33,6 +30,39 @@ export type Light = {
   dim: number
 }
 
+export type Program = {
+  program: WebGLProgram
+  at: (name: string) => WebGLUniformLocation | null
+}
+/** One moment to draw, shared by every pass. */
+export type Frame = {
+  items: Item[]
+  view: Light
+  camera: Matrix
+  eye: number
+  width: number
+  height: number
+  lamp: Point
+}
+/** What a pass in `light` may use. */
+export type Stage = {
+  gl: WebGL2RenderingContext
+  canvas: HTMLCanvasElement
+  /** Phones get smaller maps and fewer samples. */
+  phone: boolean
+  program: (vs: string, fs: string) => Program
+  texture: (
+    program: Program,
+    unit: number,
+    name: string,
+    texture: WebGLTexture,
+  ) => void
+  /** Draws the shapes alone, setting only `model`. Skips the clear window. */
+  shapes: (items: Item[], program: Program) => void
+  /** Draws them with their colour and artwork, in units 0 and 1. */
+  dressed: (items: Item[], program: Program) => void
+}
+
 const direction: Point = [-0.5, 0.62, 0.86]
 const size = Math.hypot(...direction)
 const lamp = direction.map((n) => n / size) as Point
@@ -51,18 +81,18 @@ export class Renderer {
   /** Distance from the reader to the page. */
   eye = 2000
   private gl: WebGL2RenderingContext
-  private main: ReturnType<Renderer['program']>
-  private depth: ReturnType<Renderer['program']>
-  private map: WebGLTexture
-  private target: WebGLFramebuffer
-  private compare: WebGLSampler
+  private main: Program
+  private shadows: Shadows
+  private mirror: Mirror
+  private bloom: Bloom
+  private noises: WebGLTexture
   private white: Picture
   private solids = new Map<string, Solid>()
-  private mapSize: number
   private ratio = 1
   private slow = 0
 
   private light: boolean
+  private stage: Stage
 
   constructor(light: boolean) {
     this.light = light
@@ -76,48 +106,43 @@ export class Renderer {
     if (!gl) throw new Error('WebGL is unavailable')
     this.gl = gl
     canvas.addEventListener('webglcontextlost', () => (this.lost = true))
-    this.main = this.program(vertex, fragment)
-    this.depth = this.program(depthVertex, depthFragment)
-    this.mapSize = light ? 1024 : 2048
-    this.map = gl.createTexture()
-    gl.bindTexture(gl.TEXTURE_2D, this.map)
-    gl.texStorage2D(
+    this.main = this.program(vertex, fragment(light))
+    const stage: Stage = {
+      gl,
+      canvas,
+      phone: light,
+      program: (vs, fs) => this.program(vs, fs),
+      texture: (program, unit, name, texture) => {
+        gl.activeTexture(gl.TEXTURE0 + unit)
+        gl.bindTexture(gl.TEXTURE_2D, texture)
+        gl.uniform1i(program.at(name), unit)
+      },
+      shapes: (items, program) => this.shapes(items, program),
+      dressed: (items, program) => this.dressed(items, program),
+    }
+    this.stage = stage
+    this.shadows = new Shadows(stage)
+    this.mirror = new Mirror(stage)
+    this.bloom = new Bloom(stage)
+    this.noises = gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D, this.noises)
+    gl.texImage2D(
       gl.TEXTURE_2D,
-      1,
-      gl.DEPTH_COMPONENT24,
-      this.mapSize,
-      this.mapSize,
-    )
-    for (const [name, value] of [
-      [gl.TEXTURE_MIN_FILTER, gl.NEAREST],
-      [gl.TEXTURE_MAG_FILTER, gl.NEAREST],
-      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
-      [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
-    ])
-      gl.texParameteri(gl.TEXTURE_2D, name, value)
-    this.target = gl.createFramebuffer()
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.target)
-    gl.framebufferTexture2D(
-      gl.FRAMEBUFFER,
-      gl.DEPTH_ATTACHMENT,
-      gl.TEXTURE_2D,
-      this.map,
       0,
+      gl.RGBA,
+      NOISE,
+      NOISE,
+      0,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      noiseTile(),
     )
-    gl.drawBuffers([gl.NONE])
-    gl.readBuffer(gl.NONE)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-    // The same map is read twice: raw depths, and filtered comparisons.
-    this.compare = gl.createSampler()
-    for (const [name, value] of [
-      [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE],
-      [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL],
-      [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
-      [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
-      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
-      [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
-    ])
-      gl.samplerParameteri(this.compare, name, value)
+    gl.generateMipmap(gl.TEXTURE_2D)
+    gl.texParameteri(
+      gl.TEXTURE_2D,
+      gl.TEXTURE_MIN_FILTER,
+      gl.LINEAR_MIPMAP_LINEAR,
+    )
     gl.enable(gl.DEPTH_TEST)
     gl.depthFunc(gl.LEQUAL)
     const dot = document.createElement('canvas')
@@ -128,7 +153,7 @@ export class Renderer {
     this.white = this.picture(dot)
   }
 
-  private program(vs: string, fs: string) {
+  private program(vs: string, fs: string): Program {
     const gl = this.gl
     const program = gl.createProgram()
     for (const [type, source] of [
@@ -245,10 +270,43 @@ export class Renderer {
     return [this.width / 2 + x * near, this.height / 2 - y * near]
   }
 
+  private shapes(items: Item[], program: Program) {
+    const { gl } = this
+    for (const item of items) {
+      if (item.kind === WINDOW) continue
+      gl.uniformMatrix4fv(program.at('model'), false, item.model)
+      gl.bindVertexArray(item.solid.vao)
+      gl.drawArrays(gl.TRIANGLES, 0, item.solid.count)
+    }
+    gl.bindVertexArray(null)
+  }
+
+  private dressed(items: Item[], program: Program) {
+    const { gl, stage } = this
+    let held = false
+    for (const item of items) {
+      if (item.held && !held) {
+        held = true
+        gl.clear(gl.DEPTH_BUFFER_BIT)
+      }
+      const art = item.art ?? this.white
+      stage.texture(program, 0, 'art', art.texture)
+      stage.texture(program, 1, 'back', (item.back ?? this.white).texture)
+      gl.uniform2f(program.at('texel'), 1.5 / art.width, 1.5 / art.height)
+      gl.uniform1f(program.at('shelter'), item.shelter ?? 0)
+      gl.uniform1i(program.at('kind'), item.kind ?? PLAIN)
+      gl.uniform1f(program.at('grainScale'), item.grainScale ?? 1)
+      gl.uniform3fv(program.at('colour'), linear(item.colour ?? '#ffffff'))
+      gl.uniformMatrix4fv(program.at('model'), false, item.model)
+      gl.bindVertexArray(item.solid.vao)
+      gl.drawArrays(gl.TRIANGLES, 0, item.solid.count)
+    }
+    gl.bindVertexArray(null)
+  }
+
   draw(items: Item[], grain: Picture, view: Light) {
-    const { gl, main, depth, eye, width, height } = this
+    const { gl, main, stage, eye, width, height } = this
     if (this.lost) return
-    const reach = 1.24 * Math.hypot(width, height) * (1 + view.depth / eye)
     const [near, far] = [eye * 0.2, eye * 5]
     const a = (far + near) / (far - near)
     const camera = new Float32Array([
@@ -257,35 +315,9 @@ export class Renderer {
       ...[0, 0, -a, -1],
       ...[0, 0, a * eye - (2 * far * near) / (far - near), eye],
     ])
-    // Look at the scene from the lamp to find what is in shadow.
-    const flat = Math.hypot(lamp[0], lamp[2])
-    const right: Point = [lamp[2] / flat, 0, -lamp[0] / flat]
-    const up: Point = [
-      lamp[1] * right[2],
-      lamp[2] * right[0] - lamp[0] * right[2],
-      -lamp[1] * right[0],
-    ]
-    const s = 2 / reach
-    const d = -s / 1.6
-    const middle = view.depth / 2
-    const shadow = new Float32Array([
-      ...[right[0] * s, up[0] * s, lamp[0] * d, 0],
-      ...[right[1] * s, up[1] * s, lamp[1] * d, 0],
-      ...[right[2] * s, up[2] * s, lamp[2] * d, 0],
-      ...[right[2] * s * middle, up[2] * s * middle, lamp[2] * d * middle, 1],
-    ])
-
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.target)
-    gl.viewport(0, 0, this.mapSize, this.mapSize)
-    gl.clear(gl.DEPTH_BUFFER_BIT)
-    gl.useProgram(depth.program)
-    gl.uniformMatrix4fv(depth.at('light'), false, shadow)
-    for (const item of items) {
-      if (item.casts === false || item.kind === WINDOW) continue
-      gl.uniformMatrix4fv(depth.at('model'), false, item.model)
-      gl.bindVertexArray(item.solid.vao)
-      gl.drawArrays(gl.TRIANGLES, 0, item.solid.count)
-    }
+    const frame: Frame = { items, view, camera, eye, width, height, lamp }
+    this.shadows.draw(frame)
+    this.mirror.draw(frame)
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.viewport(0, 0, this.canvas.width, this.canvas.height)
@@ -293,41 +325,17 @@ export class Renderer {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     gl.useProgram(main.program)
     gl.uniformMatrix4fv(main.at('camera'), false, camera)
-    gl.uniformMatrix4fv(main.at('light'), false, shadow)
     gl.uniform3fv(main.at('lamp'), lamp)
     gl.uniform3fv(main.at('pool'), view.pool)
     gl.uniform1f(main.at('eye'), eye)
-    gl.uniform1f(main.at('reach'), reach)
     gl.uniform1f(main.at('settle'), view.settle)
     gl.uniform1f(main.at('dim'), view.dim)
-    const bind = (unit: number, name: string, texture: WebGLTexture) => {
-      gl.activeTexture(gl.TEXTURE0 + unit)
-      gl.bindTexture(gl.TEXTURE_2D, texture)
-      gl.uniform1i(main.at(name), unit)
-    }
-    bind(2, 'grain', grain.texture)
-    bind(3, 'depths', this.map)
-    bind(4, 'shadows', this.map)
-    gl.bindSampler(4, this.compare)
-    let held = false
-    for (const item of items) {
-      if (item.held && !held) {
-        held = true
-        gl.clear(gl.DEPTH_BUFFER_BIT)
-      }
-      const art = item.art ?? this.white
-      bind(0, 'art', art.texture)
-      bind(1, 'back', (item.back ?? this.white).texture)
-      gl.uniform2f(main.at('texel'), 1.5 / art.width, 1.5 / art.height)
-      gl.uniform1f(main.at('shelter'), item.shelter ?? 0)
-      gl.uniform1i(main.at('kind'), item.kind ?? PLAIN)
-      gl.uniform1f(main.at('grainScale'), item.grainScale ?? 1)
-      gl.uniform3fv(main.at('colour'), linear(item.colour ?? '#ffffff'))
-      gl.uniformMatrix4fv(main.at('model'), false, item.model)
-      gl.bindVertexArray(item.solid.vao)
-      gl.drawArrays(gl.TRIANGLES, 0, item.solid.count)
-    }
-    gl.bindVertexArray(null)
-    gl.bindSampler(4, null)
+    stage.texture(main, 2, 'grain', grain.texture)
+    stage.texture(main, 5, 'noises', this.noises)
+    this.shadows.bind(main)
+    this.mirror.bind(main)
+    this.dressed(items, main)
+    this.shadows.release()
+    this.bloom.draw(frame)
   }
 }
