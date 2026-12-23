@@ -45,6 +45,7 @@ const SHELF_LIGHT = 1.6
 const EDGE = '#e3d3b0'
 
 let library: Library | null = null
+let renderer: Renderer | null = null
 let loading: Promise<Library | null> | null = null
 let look: Look | null = null
 
@@ -65,17 +66,19 @@ function image(src: string) {
 async function startRenderer() {
   // Let the page appear first.
   await new Promise((done) => setTimeout(done))
-  const renderer = new Renderer(
+  const made = (renderer = new Renderer(
     matchMedia('(pointer: coarse), (max-width: 680px)').matches,
-  )
-  await renderer.canCarve()
-  return renderer
+  ))
+  await made.canCarve()
+  return made
 }
 
 /** Null when this device cannot draw the books. The app works without them. */
 export function prepareLibrary() {
-  if (library?.renderer.lost) {
-    library.renderer.canvas.remove()
+  // Everything on it is gone, so start again, even if it had yet to finish.
+  if (renderer?.lost) {
+    renderer.canvas.remove()
+    renderer = null
     library = null
     loading = null
   }

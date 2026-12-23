@@ -223,6 +223,7 @@ export class Renderer {
       draw()
       await this.drawn()
     }
+    if (this.lost) throw new Error('Lost the graphics context')
   }
 
   /**
@@ -248,7 +249,8 @@ export class Renderer {
   /** Waits for everything asked for so far, without freezing the page. */
   private async drawn() {
     const { gl } = this
-    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!
+    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+    if (!sync) return
     gl.flush()
     while (gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.UNSIGNALED)
       await pause()
