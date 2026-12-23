@@ -423,8 +423,8 @@ const vec2 SHADE_SPOT[SHADE_SPOTS] = vec2[](vec2(.94, 0), vec2(.665, .665), vec2
 
 // The average over a block of four pixels, which are always worked out together.
 // Some phones only compare one row and one column, so there it is of those three.
-vec4 pooled(vec4 v, vec2 side, bool whole){
-  vec4 row = dFdx(v * -side.x), column = dFdy((whole ? row : v) * -side.y);
+vec2 pooled(vec2 v, vec2 side, bool whole){
+  vec2 row = dFdx(v * -side.x), column = dFdy((whole ? row : v) * -side.y);
   return (whole ? column : row + column) * .25;
 }
 float pooled(float v, vec2 side, bool whole){
@@ -432,13 +432,8 @@ float pooled(float v, vec2 side, bool whole){
   return (whole ? column : row + column) * .25;
 }
 
-// Whether light from one spot on the lamp gets here. It meets a leaf later on
-// the side the leaf climbs towards, and sooner on the side it climbs from.
-float peek(int i, vec3 p, mat3 fan, vec2 climb, float most){
-  vec2 spot = SHADE_SPOT[i];
-  float met = 1. / (1. - min(dot(climb, spot), most));
-  return textureLod(shadows, p + fan * vec3(spot, 1) * met, 0.);
-}
+// Whether light from one spot on the lamp gets here.
+float peek(int i, vec3 p, mat3 fan){ return textureLod(shadows, p + fan * vec3(SHADE_SPOT[i], 1), 0.); }
 
 // Wide shadows far from what casts them, crisp ones where things touch. Call it
 // for every pixel of a shape: it compares each with its neighbours.
@@ -477,28 +472,25 @@ float shade(vec3 n){
   ivec2 bits = (mixed & 1) * 4 + (mixed >> 1 & 1);
   float turn = float(bits.x * 2 + bits.y);
   vec2 spin = mat2(side, -side.y, side.x) * normalize(vec2(16. - turn, turn)) * .70710678;
-  mat2 swing = mat2(spin, -spin.y, spin.x), disc = mapDisc * swing;
+  mat2 disc = mapDisc * mat2(spin, -spin.y, spin.x);
   vec2 lean = slope * disc;
 
-  // What is straight ahead, how far off, and which way it climbs.
+  // How far off the thing straight ahead is. With nothing ahead, go by the
+  // tallest thing near.
   float gap = (p.z + lean.x * SHADE_AHEAD - slack - textureLod(depths, p.xy + disc[0] * SHADE_AHEAD, 0.).r) * reach;
-  vec4 ahead = pooled(gap > 0. ? vec4(spin * gap, gap, 1) : vec4(0), side, whole);
-  vec4 found = pooled(gap > 0. ? vec4(spin, 0, 0) : vec4(0), side, whole);
-  float over = ahead.z / max(ahead.w, .01);
-  vec2 climb = (ahead.xy - over * found.xy) * swing * 2. * SHADE_LAMP / SHADE_AHEAD;
-  // With nothing ahead, go by the tallest thing near.
-  gap = mix(max(near.x, 0.) * reach, over, ahead.w);
-  float radius = clamp(gap * SHADE_LAMP, SHADE_SHARPEST, SHADE_WIDEST), most = min(.6, 1. - radius / SHADE_WIDEST);
+  vec2 ahead = pooled(gap > 0. ? vec2(gap, 1) : vec2(0), side, whole);
+  gap = ahead.x + (1. - ahead.y) * max(near.x, 0.) * reach;
+  float radius = clamp(gap * SHADE_LAMP, SHADE_SHARPEST, SHADE_WIDEST);
   // The finished page is flat, so it never does.
   float low = kind == WINDOW ? 0. : kind == PAPER ? SHADE_LOW_PAPER : SHADE_LOW;
   mat3 fan = mat3(vec3(disc[0], lean.x) * radius, vec3(disc[1], lean.y) * radius, vec3(0, 0, -low * gap / reach));
   p.z -= slack;
   lit = 0.;
-  for (int i = 0; i < 4; i++) lit += peek(i, p, fan, climb, most) / 4.;
+  for (int i = 0; i < 4; i++) lit += peek(i, p, fan) / 4.;
   float first = pooled(lit, side, whole);
   if (first > .001 && first < .999) {
     lit *= 4.;
-    for (int i = 4; i < SHADE_SPOTS; i++) lit += peek(i, p, fan, climb, most);
+    for (int i = 4; i < SHADE_SPOTS; i++) lit += peek(i, p, fan);
     lit /= float(SHADE_SPOTS);
   }
   return pooled(lit, side, whole) * skim;
