@@ -61,6 +61,17 @@ function image(src: string) {
   return el.decode().then(() => el)
 }
 
+/** Shaders take a while to build, so they start before the artwork is here. */
+async function startRenderer() {
+  // Let the page appear first.
+  await new Promise((done) => setTimeout(done))
+  const renderer = new Renderer(
+    matchMedia('(pointer: coarse), (max-width: 680px)').matches,
+  )
+  await renderer.ready()
+  return renderer
+}
+
 /** Null when this device cannot draw the books. The app works without them. */
 export function prepareLibrary() {
   if (library?.renderer.lost) {
@@ -68,23 +79,21 @@ export function prepareLibrary() {
     library = null
     loading = null
   }
+  const fonts = [
+    '500 20px Literata',
+    '600 20px Literata',
+    '600 20px "Source Sans 3"',
+    '400 20px Kalam',
+    '700 20px Kalam',
+  ]
   loading ??= Promise.all([
+    startRenderer(),
     image('/walnut.webp'),
     image('/leather.webp'),
-    ...[
-      '500 20px Literata',
-      '600 20px Literata',
-      '600 20px "Source Sans 3"',
-      '400 20px Kalam',
-      '700 20px Kalam',
-    ].map((font) => document.fonts.load(font)),
+    Promise.all(fonts.map((font) => document.fonts.load(font))),
   ])
-    .then(([wood, grain]) => {
-      library = new Library(
-        look!,
-        wood as HTMLImageElement,
-        grain as HTMLImageElement,
-      )
+    .then(([renderer, wood, grain]) => {
+      library = new Library(look!, renderer, wood, grain)
       return library
     })
     .catch((error) => {
@@ -126,11 +135,14 @@ class Library {
   private still = false
   private look: Look
 
-  constructor(look: Look, wood: HTMLImageElement, grain: HTMLImageElement) {
+  constructor(
+    look: Look,
+    renderer: Renderer,
+    wood: HTMLImageElement,
+    grain: HTMLImageElement,
+  ) {
     this.look = look
-    this.renderer = new Renderer(
-      matchMedia('(pointer: coarse), (max-width: 680px)').matches,
-    )
+    this.renderer = renderer
     this.wood = this.renderer.picture(wood, 'wood')
     this.grain = this.renderer.picture(grain, 'grain')
     this.card = this.renderer.picture(cardArt())
@@ -138,7 +150,6 @@ class Library {
       name,
       art: this.renderer.picture(spineArt(i, name), 'foil'),
     }))
-    this.renderer.check()
   }
 
   dress(look: Look) {

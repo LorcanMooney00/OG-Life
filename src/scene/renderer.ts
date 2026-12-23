@@ -199,13 +199,18 @@ export class Renderer {
   }
 
   /**
-   * Throws if this device could not build the shaders. The browser works on
-   * them side by side, but asking after one makes everything wait for it, so
-   * this is for when there is nothing else left to get ready.
+   * Waits until this device has built the shaders, or throws if it cannot. The
+   * browser works on them side by side, but asking for the result of one makes
+   * the whole page wait for it, so first ask only whether they are done.
    */
-  check() {
-    const { gl } = this
-    for (const program of this.programs)
+  async ready() {
+    const { gl, programs } = this
+    const aside = gl.getExtension('KHR_parallel_shader_compile')
+    const busy = (program: WebGLProgram) =>
+      !gl.getProgramParameter(program, aside!.COMPLETION_STATUS_KHR)
+    while (aside && programs.some(busy))
+      await new Promise((done) => setTimeout(done, 10))
+    for (const program of programs)
       if (!gl.getProgramParameter(program, gl.LINK_STATUS))
         throw new Error(
           'Could not build the book renderer. ' +

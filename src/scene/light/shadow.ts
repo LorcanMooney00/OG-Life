@@ -38,39 +38,29 @@ const cover = `#version 300 es
 void main(){ gl_Position = vec4(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1, 0, 1); }`
 
 /**
- * The highest and lowest thing in each square of the lamp's view. Reads every
- * other spot, which is close enough for anything wider than a hair.
+ * How high things stand, in two jobs. First, with `side` set, the highest and
+ * lowest thing in each square of the lamp's view, reading every other spot,
+ * which is close enough for anything wider than a hair. Then the same for the
+ * squares around it, as far as the softest shadow reaches. One program does
+ * both, because each one more makes the first start slower.
  */
 const survey = `#version 300 es
 precision highp float;
-uniform highp sampler2D depths;
-uniform int side;
-out vec4 found;
-void main(){
-  vec2 near = vec2(1, 0);
-  for (int i = 0; i < 32; i++) {
-    ivec2 spot = ivec2(i & 7, (i >> 3) * 2 + (i & 1)) * side / 8;
-    float d = texelFetch(depths, ivec2(gl_FragCoord.xy) * side + spot, 0).r;
-    near = vec2(min(near.x, d), max(near.y, d));
-  }
-  // Rounded outwards, so nothing is missed.
-  found = vec4(1. - near + vec2(.49, -.49) / 1023., 0, 1);
-}`
-
-/** The same for the squares around it, as far as the softest shadow reaches. */
-const spread = `#version 300 es
-precision highp float;
 uniform highp sampler2D heights;
 uniform ivec2 along;
-uniform int count;
+uniform int side, count;
 uniform float fall;
 out vec4 found;
 void main(){
   ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(heights, 0) - 1;
   vec2 best = vec2(0, 1);
-  for (int i = -count; i <= count; i++) {
-    vec2 h = texelFetch(heights, clamp(here + along * i, ivec2(0), last), 0).rg;
-    float far = max(abs(float(i)) - 1., 0.);
+  int steps = side > 0 ? 32 : count * 2 + 1;
+  for (int i = 0; i < steps; i++) {
+    ivec2 spot = side > 0 ? here * side + ivec2(i & 7, (i >> 3) * 2 + (i & 1)) * side / 8 : here + along * (i - count);
+    vec2 h = texelFetch(heights, clamp(spot, ivec2(0), last), 0).rg;
+    float far = side > 0 ? 0. : max(abs(float(i - count)) - 1., 0.);
+    // Rounded outwards, so nothing is missed.
+    if (side > 0) h = 1. - h.r + vec2(.49, -.49) / 1023.;
     best = vec2(max(best.x, h.x - far * far * fall), min(best.y, h.y));
   }
   found = vec4(best, 0, 1);
@@ -125,7 +115,6 @@ export class Shadows {
   private target: WebGLFramebuffer
   private compare: WebGLSampler
   private survey: Program
-  private spread: Program
   private small: { map: WebGLTexture; target: WebGLFramebuffer }[]
 
   constructor(stage: Stage) {
@@ -174,7 +163,6 @@ export class Shadows {
       gl.samplerParameteri(this.compare, name, value)
 
     this.survey = stage.program(cover, survey)
-    this.spread = stage.program(cover, spread)
     this.small = [0, 1].map(() => {
       const map = gl.createTexture()
       gl.bindTexture(gl.TEXTURE_2D, map)
@@ -344,25 +332,25 @@ export class Shadows {
    */
   private look(axes: [cell: number, stretch: number][]) {
     const { gl } = this.stage
-    const { survey, spread, small } = this
+    const { survey, small } = this
     gl.viewport(0, 0, CELLS, CELLS)
     gl.bindVertexArray(null)
     gl.bindFramebuffer(gl.FRAMEBUFFER, small[0].target)
     gl.useProgram(survey.program)
-    this.stage.texture(survey, 3, 'depths', this.map)
+    this.stage.texture(survey, 3, 'heights', this.map)
     gl.uniform1i(survey.at('side'), this.size / CELLS)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
-    gl.useProgram(spread.program)
+    gl.uniform1i(survey.at('side'), 0)
     axes.forEach(([cell, stretch], i) => {
       gl.bindFramebuffer(gl.FRAMEBUFFER, small[1 - i].target)
-      this.stage.texture(spread, 3, 'heights', small[i].map)
-      gl.uniform2i(spread.at('along'), 1 - i, i)
+      this.stage.texture(survey, 3, 'heights', small[i].map)
+      gl.uniform2i(survey.at('along'), 1 - i, i)
       gl.uniform1i(
-        spread.at('count'),
+        survey.at('count'),
         Math.ceil((tuning.WIDEST * stretch) / cell) + 1,
       )
       gl.uniform1f(
-        spread.at('fall'),
+        survey.at('fall'),
         (TAPER * (cell / stretch) ** 2) / this.reach,
       )
       gl.drawArrays(gl.TRIANGLES, 0, 3)
