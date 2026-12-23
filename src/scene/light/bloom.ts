@@ -191,8 +191,9 @@ export class Bloom {
    * main picture because leaving the canvas and coming back is slow on phones.
    */
   gather(frame: Frame) {
-    // The cover has turned away by half way, and then no gold is left.
-    this.strength = Math.max(0, 1 - 2 * frame.view.settle)
+    // The cover tips past the lamp as soon as the page starts to come closer.
+    // What gold is left then glows too faintly to see.
+    this.strength = Math.max(0, 1 - frame.view.settle / 0.005)
     if (!this.strength) return
     const { gl, phone } = this.stage
     const { gold, blur } = this
