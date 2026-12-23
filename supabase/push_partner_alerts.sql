@@ -34,7 +34,9 @@ revoke all on public.og_push_config from service_role;
 insert into public.og_push_config (key, value) values
   ('edge_url', 'https://YOUR_PROJECT_REF.supabase.co/functions/v1/send-push-notification'),
   ('webhook_secret', 'REPLACE_WITH_LONG_RANDOM_SECRET')
-on conflict (key) do update set value = excluded.value;
+on conflict (key) do update set value = excluded.value
+  -- Running this again without filling them in must not wipe the real ones.
+  where excluded.value !~ 'YOUR_PROJECT_REF|REPLACE_WITH_LONG_RANDOM_SECRET';
 
 -- Shopping: notify each linked partner when someone adds an item
 create or replace function public.notify_partner_push_on_shopping_insert()

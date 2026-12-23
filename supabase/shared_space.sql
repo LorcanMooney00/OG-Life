@@ -105,7 +105,8 @@ create table if not exists public.space_invites (
 );
 alter table public.space_invites enable row level security;
 revoke all on public.space_invites from public, anon, authenticated;
-revoke execute on function public.link_partner_by_email(text) from public, anon, authenticated;
+-- Linked two people without asking the other one. Invitations replaced it.
+drop function if exists public.link_partner_by_email(text);
 revoke insert on public.partner_links from anon, authenticated;
 
 create or replace function public.invite_to_space(email_address text) returns void

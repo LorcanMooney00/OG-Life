@@ -468,5 +468,10 @@ begin
 end $$;
 revoke all on function public.send_og_calendar_advance_reminders() from public, anon, authenticated;
 select cron.schedule('og-calendar-advance-reminders', '0 9-12 * * *', 'select public.send_og_calendar_advance_reminders()');
+
+-- Left over from the alerts this replaces. Each stops the script if still in use.
+drop function if exists public.notify_partner_push_on_calendar_insert();
+drop function if exists public.notify_partner_push_on_shopping_insert();
+drop function if exists public._og_post_advance_reminder(text, text, uuid, text, date, text, uuid, uuid, text, boolean);
 commit;
 notify pgrst, 'reload schema';

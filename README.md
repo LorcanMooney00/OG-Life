@@ -113,9 +113,9 @@ Run these in order in the Supabase SQL Editor:
 9. `supabase/usage_limits.sql` — faster access rules, the "has anything changed?" check, limits on what one account can add, and a nightly tidy-up
 10. `supabase/push_queue.sql` — which alerts are sent, to whom and when; also groups and retries them. Set `time_zone` in `og_push_config` to the clock your events use
 
-If you run an earlier script again, run 9 and 10 again after it.
+To run any of 3 to 10 again, start at 3 and carry on through 10. The later scripts replace parts of the earlier ones.
 
-The shared space migration keeps existing links and events and disables instant linking by email. In-app invitations require a confirmed OG Life account and expire after seven days. Linked partners can see all plans regardless of assignment.
+The shared space migration keeps existing links and events and removes instant linking by email. In-app invitations require a confirmed OG Life account and expire after seven days. Linked partners can see all plans regardless of assignment.
 
 The Home wallpaper, space name, accent colour and widget preferences stay on the device. Only the small profile photo is shared with linked accounts.
 
