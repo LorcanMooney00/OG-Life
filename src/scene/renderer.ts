@@ -4,6 +4,7 @@ import { Mirror } from './light/mirror'
 import { Relief, type Carved } from './light/relief'
 import { NOISE, noiseTile } from './light/noise'
 import { around, Shadows, type Box } from './light/shadow'
+import * as whole from './light/whole'
 import { fragment, LEATHER, PLAIN, vertex, WINDOW, WOOD } from './shaders'
 
 export type Picture = { texture: WebGLTexture; width: number; height: number }
@@ -67,6 +68,8 @@ export type Stage = {
   /** Phones get smaller maps and fewer samples. */
   phone: boolean
   program: (vs: string, fs: string) => Program
+  /** Gets the shader for whole pictures ready for one of its jobs. */
+  whole: (job: whole.Job) => Program
   texture: (
     program: Program,
     unit: number,
@@ -101,6 +104,7 @@ export class Renderer {
   eye = 2000
   private gl: WebGL2RenderingContext
   private main: Program
+  private whole: Program
   private shadows: Shadows
   private mirror: Mirror
   private bloom: Bloom
@@ -127,11 +131,17 @@ export class Renderer {
     this.gl = gl
     canvas.addEventListener('webglcontextlost', () => (this.lost = true))
     this.main = this.program(vertex, fragment(light))
+    this.whole = this.program(whole.vertex, whole.fragment)
     const stage: Stage = {
       gl,
       canvas,
       phone: light,
       program: (vs, fs) => this.program(vs, fs),
+      whole: (job) => {
+        gl.useProgram(this.whole.program)
+        gl.uniform1i(this.whole.at('job'), whole.number(job))
+        return this.whole
+      },
       texture: (program, unit, name, texture) => {
         gl.activeTexture(gl.TEXTURE0 + unit)
         gl.bindTexture(gl.TEXTURE_2D, texture)
@@ -201,7 +211,7 @@ export class Renderer {
 
   /** Until then `picture` would make the whole page wait. */
   canCarve() {
-    return this.built(this.relief.programs)
+    return this.built([this.whole])
   }
 
   /**

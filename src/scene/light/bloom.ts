@@ -78,39 +78,29 @@ void main(){
   result.r = foil * (1. - exp(-light));
 }`
 
-// One triangle that covers the whole picture.
-const cover = `#version 300 es
-out vec2 spot;
-void main(){
-  spot = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.;
-  gl_Position = vec4(spot * 2. - 1., 0, 1);
-}`
+const reach = 3
+const bell = (i: number) => Math.exp((-i * i) / (2 * SPREAD * SPREAD))
+// Reading between two dots takes both of them for the price of one.
+const pairs = Array.from({ length: reach }, (_, i) =>
+  i ? bell(2 * i - 1) + bell(2 * i) : 1,
+)
+const total = 2 * pairs.reduce((sum, n) => sum + n) - 1
 
-function blur() {
-  const reach = 3
-  const bell = (i: number) => Math.exp((-i * i) / (2 * SPREAD * SPREAD))
-  // Reading between two dots takes both of them for the price of one.
-  const pairs = Array.from({ length: reach }, (_, i) =>
-    i ? bell(2 * i - 1) + bell(2 * i) : 1,
-  )
-  const total = 2 * pairs.reduce((sum, n) => sum + n) - 1
-  return `
-uniform sampler2D glow;
-uniform vec2 along;
+/** One of the jobs in `whole`. `source` is the gold, or the last pass over it. */
+export const blur = `
+uniform vec2 next; // From one dot of the glow to the next.
 uniform float last;
-in vec2 spot;
-out vec4 result;
 const float weights[${reach}] = float[](${pairs.map((n) => glsl(n / total)).join()});
-void main(){
-  float sum = texture(glow, spot).r * weights[0];
+vec4 blur(){
+  float sum = texture(source, spot).r * weights[0];
   for (int i = 1; i < ${reach}; i++) {
-    vec2 o = along * (float(i) * 2. - .5);
-    sum += (texture(glow, spot + o).r + texture(glow, spot - o).r) * weights[i];
+    vec2 o = next * (float(i) * 2. - .5);
+    sum += (texture(source, spot + o).r + texture(source, spot - o).r) * weights[i];
   }
   // Level off, so broad letters do not outshine a thin line.
-  result = vec4(mix(sum, 1. - exp(-sum / .1), last), 0, 0, 1);
-}`
+  return vec4(mix(sum, 1. - exp(-sum / .1), last), 0, 0, 1);
 }
+`
 
 /** The soft glow around bright gold, for the main picture to add. */
 export class Bloom {
@@ -118,7 +108,6 @@ export class Bloom {
   private stage: Stage
   private shadows: Shadows
   private gold: Program
-  private blur: Program
   private pictures: WebGLTexture[]
   private targets: WebGLFramebuffer[]
   private depth: WebGLRenderbuffer
@@ -130,10 +119,8 @@ export class Bloom {
     const { gl, phone } = stage
     this.stage = stage
     this.shadows = shadows
-    const top = head(phone)
-    this.gold = stage.program(corners, top + surface + gold)
-    this.blur = stage.program(cover, top + blur())
-    this.programs = [this.gold, this.blur]
+    this.gold = stage.program(corners, head(phone) + surface + gold)
+    this.programs = [this.gold]
     this.pictures = [gl.createTexture(), gl.createTexture()]
     this.targets = [gl.createFramebuffer(), gl.createFramebuffer()]
     this.depth = gl.createRenderbuffer()
@@ -193,7 +180,7 @@ export class Bloom {
     this.strength = Math.max(0, 1 - frame.view.settle / 0.005)
     if (!this.strength) return
     const { gl, phone } = this.stage
-    const { gold, blur } = this
+    const { gold } = this
     const { items, view, width, height } = frame
     // Two units of the shelf to a dot, so the halo keeps in step with the books.
     const dot = Math.max(
@@ -235,12 +222,12 @@ export class Bloom {
     gl.disable(gl.SCISSOR_TEST)
 
     gl.disable(gl.DEPTH_TEST)
-    gl.useProgram(blur.program)
+    const whole = this.stage.whole('blur')
     for (const from of [0, 1]) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.targets[1 - from])
-      this.stage.texture(blur, 7, 'glow', this.pictures[from])
-      gl.uniform2f(blur.at('along'), from ? 0 : 1 / w, from ? 1 / h : 0)
-      gl.uniform1f(blur.at('last'), from)
+      this.stage.texture(whole, 7, 'source', this.pictures[from])
+      gl.uniform2f(whole.at('next'), from ? 0 : 1 / w, from ? 1 / h : 0)
+      gl.uniform1f(whole.at('last'), from)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
     }
     gl.enable(gl.DEPTH_TEST)

@@ -1,14 +1,9 @@
-import type { Program, Stage } from '../renderer'
+import type { Stage } from '../renderer'
 
-const vertex = `#version 300 es
-void main(){ gl_Position = vec4(ivec2(gl_VertexID & 1, gl_VertexID >> 1) * 4 - 1, 0, 1); }`
-
-const fragment = `#version 300 es
-precision highp float;
-uniform sampler2D source;
+/** One of the jobs in `whole`. `source` is the artwork. */
+export const carve = `
 uniform bool wood;
 uniform vec4 shape;
-out vec4 result;
 
 vec4 near(float x, float y, float blur){
   return textureLod(source, (gl_FragCoord.xy + vec2(x, y)) / vec2(textureSize(source, 0)), blur);
@@ -21,7 +16,7 @@ vec2 slope(float r, float blur){
 }
 vec2 store(vec2 v){ return (clamp(v, -1., 1.) * 127. + 128.) / 255.; }
 
-void main(){
+vec4 carve(){
   vec4 c = texelFetch(source, ivec2(gl_FragCoord.xy), 0);
   if (wood) {
     // Pores are thin dark dashes along the grain, so only the slope across it
@@ -29,11 +24,11 @@ void main(){
     float level = near(0., 0., 4.).g - .02, pore = 0.;
     for (float r = 1.; r < 4.; r++)
       pore += (max(level - near(0., -r, .5).g, 0.) - max(level - near(0., r, .5).g, 0.)) / r;
-    result = vec4(c.rgb, store(vec2(pore * 3.)).x);
-  } else {
-    result = vec4(c.rg, store(slope(1., 0.) * shape.x + slope(2., 1.) * shape.y + slope(4., 2.) * shape.z));
+    return vec4(c.rgb, store(vec2(pore * 3.)).x);
   }
-}`
+  return vec4(c.rg, store(slope(1., 0.) * shape.x + slope(2., 1.) * shape.y + slope(4., 2.) * shape.z));
+}
+`
 
 // How much of the slope comes from fine, middling and broad shapes, then how
 // much further in the gold is pressed. Grain is rounded, a stamped line crisp.
@@ -51,15 +46,11 @@ export type Carved = keyof typeof shapes
  * shimmering.
  */
 export class Relief {
-  readonly programs: Program[]
   private stage: Stage
-  private program: Program
   private target: WebGLFramebuffer
 
   constructor(stage: Stage) {
     this.stage = stage
-    this.program = stage.program(vertex, fragment)
-    this.programs = [this.program]
     this.target = stage.gl.createFramebuffer()
   }
 
@@ -82,10 +73,10 @@ export class Relief {
       0,
     )
     gl.viewport(0, 0, width, height)
-    gl.useProgram(this.program.program)
-    this.stage.texture(this.program, 0, 'source', texture)
-    gl.uniform1i(this.program.at('wood'), Number(material === 'wood'))
-    gl.uniform4fv(this.program.at('shape'), shapes[material])
+    const whole = this.stage.whole('carve')
+    this.stage.texture(whole, 0, 'source', texture)
+    gl.uniform1i(whole.at('wood'), Number(material === 'wood'))
+    gl.uniform4fv(whole.at('shape'), shapes[material])
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, width, height)
     gl.generateMipmap(gl.TEXTURE_2D)
