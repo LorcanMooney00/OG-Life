@@ -20,6 +20,10 @@ const DESK: Evening = {
   pale: 0.7,
 }
 
+/** How much further off it hangs on the way there. It would otherwise pass right
+ * by the shelf, which is still in the picture, and leave the desk dark. */
+const FLIGHT = 1.4
+
 /** From the pool of light on the shelf to the even light of the page. */
 export function lamplight(
   { shelf, vw, vh }: Shot,
@@ -39,7 +43,9 @@ export function lamplight(
       blend(radius, Math.max(vw, vh) * POOL[2]),
     ],
     evening: {
-      away: blend(EVENING.away, DESK.away),
+      away:
+        1 /
+        (blend(1 / EVENING.away, 1 / DESK.away) - FLIGHT * swing * (1 - swing)),
       outside: blend(EVENING.outside, DESK.outside),
       room: blend(EVENING.room, DESK.room),
       dusk: blend(EVENING.dusk, DESK.dusk),
