@@ -52,7 +52,7 @@ void main(){
 
 // Everything but gold is drawn black, so that covers and pages hide it.
 const gold = `
-uniform sampler2DShadow shadows;
+uniform highp sampler2D depths;
 in float corner;
 out vec4 result;
 ${shine}
@@ -68,9 +68,10 @@ void main(){
   bool curved = any(greaterThan(fwidth(facing), vec3(.01)));
   float glint = curved ? ${glsl(GLINT)} * corner : ${glsl(SWEEP)} * shine(at, facing);
   if (foil < .004) return;
-  // This is about to be blurred, so one look at the shadows is enough.
+  // This is about to be blurred, so one look at the shadows is enough, and a
+  // plain one makes this quicker to build.
   vec3 off = at + normalize(facing) * 4., p = (ALONG(light, off) + light[3]).xyz * .5 + .5;
-  float lit = mix(textureLod(shadows, p, 0.), 1., shelter);
+  float lit = mix(step(p.z, textureLod(depths, p.xy, 0.).r), 1., shelter);
   vec2 away = (at.xy - pool.xy) / pool.z;
   float falloff = mix(mix(.13, 1., exp(-dot(away, away))), 1., settle);
   float light = (${glsl(REST)} + glint) * falloff * lit * dim * (kind == BRASS ? .4 : 1.);
