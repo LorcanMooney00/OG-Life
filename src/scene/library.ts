@@ -7,27 +7,18 @@ import {
   leafMesh,
   liningMesh,
   pagesMesh,
-  spineDepth,
   spineMesh,
   type Volume,
 } from './book'
 import { clamp, mix, out, smooth } from './easing'
-import { apply, Mesh, place, type Matrix, type Point } from './geometry'
-import { deskMesh } from './light/noise'
-import { beside, nestle, resting } from './light/occlusion'
+import { apply, Mesh, place, type Point } from './geometry'
+import { beside, resting } from './light/occlusion'
 import { Pictures } from './pictures'
 import { Renderer, type Item } from './renderer'
-import { BRASS, EDGES, LEATHER, PAPER, PLAIN, WINDOW, WOOD } from './shaders'
+import { EDGES, LEATHER, PAPER, PLAIN, WINDOW, WOOD } from './shaders'
+import { EDGE, Shelf, SHELF_LIGHT, type ShelfSpots } from './shelf'
 
-type Room = {
-  k: number
-  gap: number
-  deck: number
-  top: number
-  books: { x: number; z: number }[]
-}
-type Box = { left: number; top: number; width: number; height: number }
-export type ShelfSpots = { books: Box[]; card: Box }
+export type { ShelfSpots }
 
 const BOARD = 6
 const LIP = 9
@@ -35,9 +26,6 @@ const THICK = 26
 const LEAVES = 4
 /** Stretches the whole opening evenly. Higher is slower. */
 const PACE = 1.4
-/** The shelf sits further from the page's calibrated light. */
-const SHELF_LIGHT = 1.6
-const EDGE = '#e3d3b0'
 
 let library: Library | null = null
 let renderer: Renderer | null = null
@@ -112,8 +100,7 @@ export function readyLibrary() {
 class Library {
   readonly renderer: Renderer
   private pictures: Pictures
-  private room: Room | null = null
-  private raised = bindings.map(() => 0)
+  private shelf: Shelf
   private target = -1
   /** How far the shelf has arrived, from 0 to 1, and how fast it is moving. */
   private shown = 0
@@ -134,6 +121,7 @@ class Library {
   ) {
     this.renderer = renderer
     this.pictures = new Pictures(look, renderer, wood, grain)
+    this.shelf = new Shelf(renderer, this.pictures)
   }
 
   dress(look: Look) {
@@ -149,303 +137,9 @@ class Library {
     if (!width || !height) return false
     if (width !== this.renderer.width || height !== this.renderer.height) {
       this.renderer.resize(width, height)
-      this.build()
+      this.shelf.build()
     }
     return true
-  }
-
-  /** The bookcase never moves on its own, so it is only built once per size. */
-  private build() {
-    const { width, height } = this.renderer
-    const k = Math.min(width / 372, height / 800)
-    const deck = -height * 0.215
-    const top = deck + 498 * k
-    // Short screens draw thin books, so leave room to tap between them.
-    const gap = Math.max(3.5 * k, Math.min(14, 36 - 45 * k))
-    const total =
-      bindings.reduce((sum, b) => sum + b.thick * k, 0) +
-      gap * (bindings.length - 1)
-    let x = -total / 2
-    const books = bindings.map(({ thick }, i) => {
-      const spot = { x: x + (thick * k) / 2, z: [0, -5, 3, -7, -1, -4][i] * k }
-      x += thick * k + gap
-      return spot
-    })
-    this.room = { k, gap, deck, top, books }
-
-    const back = -300 * k
-    const front = 40 * k
-    const half = width * 1.1 + 200
-    const low = -height * 0.5 - 150 * k
-    const bay = Math.max(430 * k, total / 2 + 90 * k)
-    const grain = 760 * k
-    const frame = new Mesh()
-      .box(
-        [-half, deck - 36 * k, back],
-        [half, deck, front],
-        3 * k,
-        grain,
-        0.13,
-      )
-      .box([-half, top, back], [half, top + 40 * k, front], 3 * k, grain, 0.57)
-      .box(
-        [-half, top + 40 * k, back],
-        [half, height, front - 16 * k],
-        3 * k,
-        grain,
-        0.31,
-      )
-      .box([-half, low - 90 * k, back], [half, low, front], 3 * k, grain, 0.71)
-    for (const side of [-1, 1])
-      frame.box(
-        [side * bay - 19 * k, low, back],
-        [side * bay + 19 * k, top, front - 6 * k],
-        3 * k,
-        grain,
-        side * 0.23,
-      )
-
-    const wall = new Mesh()
-    const plank = 118 * k
-    const count = Math.ceil(half / plank)
-    for (let i = -count; i < count; i++)
-      wall.box(
-        [i * plank + 0.8 * k, low, back - 12 * k],
-        [(i + 1) * plank - 0.8 * k, top, back],
-        2.4 * k,
-        grain * 0.8,
-        i * 0.538,
-      )
-
-    const brass = new Mesh()
-    for (const side of [-1, 1]) {
-      const at = side * (total / 2 + 9 * k)
-      brass.box(
-        [at - 3.5 * k, deck, -150 * k],
-        [at + 3.5 * k, deck + 178 * k, -8 * k],
-        2 * k,
-        grain,
-      )
-      const foot = [at, at + side * 62 * k].sort((a, b) => a - b)
-      if (width > 700)
-        brass.box(
-          [foot[0], deck, -150 * k],
-          [foot[1], deck + 6 * k, -8 * k],
-          2 * k,
-          grain,
-        )
-    }
-
-    const pot = new Mesh()
-    if (width > 700)
-      pot.lathe(
-        (
-          [
-            [0, 0],
-            [38, 0],
-            [43, 4],
-            [58, 34],
-            [66, 68],
-            [64, 100],
-            [50, 130],
-            [31, 150],
-            [24, 162],
-            [23, 178],
-            [29, 190],
-            [31, 193],
-            [28, 195],
-            [21, 184],
-            [19, 160],
-            [0, 150],
-          ] as [number, number][]
-        ).flatMap(([r, h], i, all) => {
-          // Round off the corners between the measured points.
-          const [r0, h0] = all[Math.max(0, i - 1)]
-          const [r2, h2] = all[Math.min(all.length - 1, i + 1)]
-          const [r3, h3] = all[Math.min(all.length - 1, i + 2)]
-          return [0, 0.25, 0.5, 0.75].map((t): [number, number] => {
-            const curve = (a: number, b: number, c: number, d: number) =>
-              b +
-              0.5 *
-                t *
-                (c -
-                  a +
-                  t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))
-            return [
-              Math.max(0, curve(r0, r, r2, r3)) * k,
-              curve(h0, h, h2, h3) * k,
-            ]
-          })
-        }),
-        total / 2 + 158 * k,
-        deck,
-        -110 * k,
-        72,
-      )
-    nestle({ frame, wall, brass, pot }, this.room, [width * 0.6, height * 0.64])
-    for (const [name, mesh] of Object.entries({ frame, wall, brass, pot }))
-      this.renderer.solid(name, mesh)
-
-    this.renderer.solid(
-      'card',
-      new Mesh().sheet(-82 * k, -32 * k, 82 * k, 32 * k, 0),
-    )
-    bindings.forEach(({ thick, tall }, i) => {
-      const volume = this.shelved(thick * k, tall * k)
-      this.renderer.solid('spine' + i, spineMesh(volume))
-      this.renderer.solid('cover' + i, coverMesh(volume))
-      this.renderer.solid('back' + i, backMesh(volume))
-      this.renderer.solid('pages' + i, pagesMesh(volume))
-    })
-    const far = Math.max(width, height) * 3
-    this.renderer.solid('desk', deskMesh(far, Math.max(720, height)))
-  }
-
-  private shelved(thick: number, tall: number): Volume {
-    const board = 0.007 * tall
-    const lip = 0.01 * tall
-    return {
-      width: tall * 0.68,
-      height: tall - 2 * lip,
-      thick: thick - 2 * board,
-      board,
-      lip,
-      open: 0,
-      near: 1,
-    }
-  }
-
-  /** Stands a book on the shelf with its spine facing out. */
-  private standing(i: number, volume: Volume, scale: number) {
-    const { deck, books, k } = this.room!
-    const lift = this.raised[i]
-    const deep = volume.width / 2 + 1 + spineDepth(volume)
-    return {
-      position: [
-        books[i].x + (volume.thick / 2) * scale,
-        deck + (bindings[i].tall * k) / 2 + 15 * k * lift,
-        books[i].z - deep * scale + 58 * k * lift,
-      ] as Point,
-      turnX: 2.5 * lift,
-    }
-  }
-
-  private shelfItems(model: Matrix, skip = -1, pull = 0): Item[] {
-    const { deck, k, top } = this.room!
-    const get = (name: string) => this.renderer.saved(name)
-    const shift: Point = [model[12], model[13], model[14]]
-    const items: Item[] = [
-      {
-        solid: get('frame'),
-        model,
-        kind: WOOD,
-        art: this.pictures.wood,
-        varnish: [
-          [0, deck, 0],
-          [0, 1, 0],
-        ],
-      },
-      {
-        solid: get('wall'),
-        model,
-        kind: WOOD,
-        art: this.pictures.wood,
-        colour: '#e6cdbb',
-      },
-      { solid: get('brass'), model, kind: BRASS, colour: '#a8927a' },
-      {
-        solid: get('pot'),
-        model,
-        kind: PLAIN,
-        colour: '#b9b19d',
-        grainScale: 0,
-      },
-      {
-        solid: get('card'),
-        model: place(
-          [shift[0], top + 10 * k + shift[1], 43 * k + shift[2]],
-          1,
-          0,
-          0,
-          1.5,
-        ),
-        kind: PAPER,
-        art: this.pictures.card,
-        back: this.pictures.card,
-      },
-    ]
-    bindings.forEach(({ thick, tall }, i) => {
-      if (i === skip) return
-      const { cloth } = this.pictures.look.covers[i]
-      const volume = this.shelved(thick * k, tall * k)
-      const { position, turnX } = this.standing(i, volume, 1)
-      const at = place(
-        position.map((n, axis) => n + shift[axis]) as Point,
-        1,
-        90,
-        turnX,
-      )
-      const crowd = beside(this.room!, this.raised, i, shift, skip, pull)
-      items.push(
-        {
-          solid: get('spine' + i),
-          model: at,
-          kind: LEATHER,
-          colour: cloth,
-          art: this.pictures.spines[i].art,
-          warmth: this.raised[i],
-          crowd,
-        },
-        ...['cover', 'back'].map((part) => ({
-          solid: get(part + i),
-          model: at,
-          kind: PLAIN,
-          colour: cloth,
-          crowd,
-        })),
-        { solid: get('pages' + i), model: at, kind: EDGES, colour: EDGE },
-      )
-    })
-    return items
-  }
-
-  private pool(): Point {
-    const { deck, k } = this.room!
-    return [-30 * k, deck + 270 * k, 385 * k]
-  }
-
-  private paintShelf(entrance: number) {
-    const { k } = this.room!
-    this.renderer.draw(
-      this.shelfItems(place([0, 0, 260 * k * (1 - entrance)])),
-      this.pictures.grain,
-      {
-        depth: 0,
-        pool: this.pool(),
-        settle: 0,
-        dim: mix(0.4, SHELF_LIGHT, entrance),
-      },
-    )
-  }
-
-  private spots(): ShelfSpots {
-    const { deck, gap, k, books, top } = this.room!
-    const box = (x: number, y: number, w: number, h: number, z: number) => {
-      const [left, upper] = this.renderer.project([x - w / 2, y + h, z])
-      const [right, lower] = this.renderer.project([x + w / 2, y, z])
-      return {
-        left,
-        top: upper,
-        width: right - left,
-        height: lower - upper,
-      }
-    }
-    return {
-      books: bindings.map(({ thick, tall }, i) =>
-        box(books[i].x, deck, thick * k + gap, tall * k, books[i].z),
-      ),
-      card: box(0, top - 22 * k, 164 * k, 64 * k, 43 * k),
-    }
   }
 
   /** Shows the bookcase and keeps it drawn until the returned function runs. */
@@ -456,7 +150,7 @@ class Library {
   ) {
     cancelAnimationFrame(this.frame)
     this.still = !animate
-    this.raised.fill(0)
+    this.shelf.raised.fill(0)
     this.target = -1
     this.picked = false
     this.shown = animate ? 0 : 1
@@ -468,15 +162,15 @@ class Library {
       if (last) this.renderer.pace(now - last)
       last = now
       let moving = this.approach(Number(!leaving), leaving ? 14 : 10.5, step)
-      this.raised.forEach((value, i) => {
+      this.shelf.raised.forEach((value, i) => {
         const goal = Number(i === this.target)
         const next = this.still
           ? goal
           : value + (goal - value) * (1 - Math.exp(-step / 70))
-        this.raised[i] = Math.abs(goal - next) < 0.004 ? goal : next
-        moving ||= this.raised[i] !== goal
+        this.shelf.raised[i] = Math.abs(goal - next) < 0.004 ? goal : next
+        moving ||= this.shelf.raised[i] !== goal
       })
-      this.paintShelf(this.shown)
+      this.shelf.paint(this.shown)
       if (moving) this.frame = requestAnimationFrame(tick)
       else last = this.frame = 0
     }
@@ -485,8 +179,8 @@ class Library {
     }
     const arrange = () => {
       if (!this.mount(host)) return
-      place(this.spots())
-      this.paintShelf(this.shown)
+      place(this.shelf.spots())
+      this.shelf.paint(this.shown)
       this.wake()
     }
     this.frame = 0
@@ -554,7 +248,7 @@ class Library {
     const fromShelf = this.picked || launch
     // A book can be chosen before the shelf has quite arrived.
     const late = this.picked ? 1 - this.shown : 0
-    if (!this.picked) this.raised.fill(0)
+    if (!this.picked) this.shelf.raised.fill(0)
     this.picked = false
     const bounds = host.getBoundingClientRect()
     if (!this.mount(host) || !page.width || !page.height) {
@@ -563,7 +257,7 @@ class Library {
     }
     const { renderer } = this
     const { eye, width: vw, height: vh } = renderer
-    const { k } = this.room!
+    const { k } = this.shelf.room!
     const { width, height } = page
     const centre: Point = [
       page.left - bounds.left + width / 2 - vw / 2,
@@ -623,7 +317,7 @@ class Library {
       const desk = place(rest, 1, 0, tiltX, tiltZ)
       let model = desk
       if (swing < 1) {
-        const from = this.standing(index, volume, sized)
+        const from = this.shelf.standing(index, volume, sized)
         from.position[2] +=
           pull * (shelfWidth * sized * 1.06 + 40 * k) + 260 * k * behind
         from.position[1] += pull * 14 * k
@@ -649,8 +343,8 @@ class Library {
         // The camera drops from the shelf to the desk below it.
         const drop = smooth(clamp((t - start - 330) / 500))
         const shift: Point = [0, drop * vh * 2.6, 260 * k * behind]
-        items.push(...this.shelfItems(place(shift), index, pull))
-        crowd = beside(this.room!, this.raised, index, shift)
+        items.push(...this.shelf.items(place(shift), index, pull))
+        crowd = beside(this.shelf.room!, this.shelf.raised, index, shift)
       }
       const above = Math.hypot(...rest.map((n, axis) => model[12 + axis] - n))
       const table = place(
@@ -680,7 +374,7 @@ class Library {
       const shelfParts = items.length
       // Foil warms as the book comes out, and cools once it is on the desk.
       const warmth = fromShelf
-        ? Math.max(this.raised[index], pull) *
+        ? Math.max(this.shelf.raised[index], pull) *
           (1 - smooth(clamp((t - land + 200) / 350)))
         : 0
       const part = (name: string, mesh: Mesh) =>
@@ -776,7 +470,7 @@ class Library {
         // The book's own shadow arrives on the desk as it lands.
         items[shelfParts - 1].shelter = 1 - landed
       }
-      const [px, py, radius] = this.pool()
+      const [px, py, radius] = this.shelf.pool()
       renderer.draw(items, this.pictures.grain, {
         depth,
         pool: [
@@ -816,8 +510,8 @@ class Library {
         const step = Math.min(40, now - before)
         elapsed += step / PACE
         // Books the finger only passed over settle back into the row.
-        this.raised.forEach((value, i) => {
-          if (i !== index) this.raised[i] = value * Math.exp(-step / 70)
+        this.shelf.raised.forEach((value, i) => {
+          if (i !== index) this.shelf.raised[i] = value * Math.exp(-step / 70)
         })
         renderer.pace(now - before)
       }

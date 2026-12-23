@@ -1,0 +1,168 @@
+import { bindings } from '../lib/bindings'
+import { backMesh, coverMesh, pagesMesh, spineMesh, type Volume } from './book'
+import { Mesh } from './geometry'
+import { deskMesh } from './light/noise'
+import { nestle } from './light/occlusion'
+import type { Renderer } from './renderer'
+
+/** Where everything stands in the bookcase, at one size of screen. */
+export type Room = {
+  /** How many times larger things are here than the sizes in the code. */
+  k: number
+  /** From one book to the next. */
+  gap: number
+  /** The height of the shelf the books stand on, and of the board above. */
+  deck: number
+  top: number
+  /** The middle of each spine, and how far forward it stands. */
+  books: { x: number; z: number }[]
+}
+
+/** The shape of a shut book standing on the shelf. */
+export function shelved(thick: number, tall: number): Volume {
+  const board = 0.007 * tall
+  const lip = 0.01 * tall
+  return {
+    width: tall * 0.68,
+    height: tall - 2 * lip,
+    thick: thick - 2 * board,
+    board,
+    lip,
+    open: 0,
+    near: 1,
+  }
+}
+
+/** The side of the pot, from its foot to its mouth, as radius and height. */
+function potOutline(k: number) {
+  return (
+    [
+      [0, 0],
+      [38, 0],
+      [43, 4],
+      [58, 34],
+      [66, 68],
+      [64, 100],
+      [50, 130],
+      [31, 150],
+      [24, 162],
+      [23, 178],
+      [29, 190],
+      [31, 193],
+      [28, 195],
+      [21, 184],
+      [19, 160],
+      [0, 150],
+    ] as [number, number][]
+  ).flatMap(([r, h], i, all) => {
+    // Round off the corners between the measured points.
+    const [r0, h0] = all[Math.max(0, i - 1)]
+    const [r2, h2] = all[Math.min(all.length - 1, i + 1)]
+    const [r3, h3] = all[Math.min(all.length - 1, i + 2)]
+    return [0, 0.25, 0.5, 0.75].map((t): [number, number] => {
+      const curve = (a: number, b: number, c: number, d: number) =>
+        b +
+        0.5 *
+          t *
+          (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))
+      return [Math.max(0, curve(r0, r, r2, r3)) * k, curve(h0, h, h2, h3) * k]
+    })
+  })
+}
+
+/** The bookcase never moves on its own, so it is only built once per size. */
+export function buildBookcase(renderer: Renderer): Room {
+  const { width, height } = renderer
+  const k = Math.min(width / 372, height / 800)
+  const deck = -height * 0.215
+  const top = deck + 498 * k
+  // Short screens draw thin books, so leave room to tap between them.
+  const gap = Math.max(3.5 * k, Math.min(14, 36 - 45 * k))
+  const total =
+    bindings.reduce((sum, b) => sum + b.thick * k, 0) +
+    gap * (bindings.length - 1)
+  let x = -total / 2
+  const books = bindings.map(({ thick }, i) => {
+    const spot = { x: x + (thick * k) / 2, z: [0, -5, 3, -7, -1, -4][i] * k }
+    x += thick * k + gap
+    return spot
+  })
+  const room = { k, gap, deck, top, books }
+
+  const back = -300 * k
+  const front = 40 * k
+  const half = width * 1.1 + 200
+  const low = -height * 0.5 - 150 * k
+  const bay = Math.max(430 * k, total / 2 + 90 * k)
+  const grain = 760 * k
+  const frame = new Mesh()
+    .box([-half, deck - 36 * k, back], [half, deck, front], 3 * k, grain, 0.13)
+    .box([-half, top, back], [half, top + 40 * k, front], 3 * k, grain, 0.57)
+    .box(
+      [-half, top + 40 * k, back],
+      [half, height, front - 16 * k],
+      3 * k,
+      grain,
+      0.31,
+    )
+    .box([-half, low - 90 * k, back], [half, low, front], 3 * k, grain, 0.71)
+  for (const side of [-1, 1])
+    frame.box(
+      [side * bay - 19 * k, low, back],
+      [side * bay + 19 * k, top, front - 6 * k],
+      3 * k,
+      grain,
+      side * 0.23,
+    )
+
+  const wall = new Mesh()
+  const plank = 118 * k
+  const count = Math.ceil(half / plank)
+  for (let i = -count; i < count; i++)
+    wall.box(
+      [i * plank + 0.8 * k, low, back - 12 * k],
+      [(i + 1) * plank - 0.8 * k, top, back],
+      2.4 * k,
+      grain * 0.8,
+      i * 0.538,
+    )
+
+  // A bookend on each side, with a foot where the screen has room for one.
+  const brass = new Mesh()
+  for (const side of [-1, 1]) {
+    const at = side * (total / 2 + 9 * k)
+    brass.box(
+      [at - 3.5 * k, deck, -150 * k],
+      [at + 3.5 * k, deck + 178 * k, -8 * k],
+      2 * k,
+      grain,
+    )
+    const foot = [at, at + side * 62 * k].sort((a, b) => a - b)
+    if (width > 700)
+      brass.box(
+        [foot[0], deck, -150 * k],
+        [foot[1], deck + 6 * k, -8 * k],
+        2 * k,
+        grain,
+      )
+  }
+
+  const pot = new Mesh()
+  if (width > 700)
+    pot.lathe(potOutline(k), total / 2 + 158 * k, deck, -110 * k, 72)
+  nestle({ frame, wall, brass, pot }, room, [width * 0.6, height * 0.64])
+  for (const [name, mesh] of Object.entries({ frame, wall, brass, pot }))
+    renderer.solid(name, mesh)
+
+  renderer.solid('card', new Mesh().sheet(-82 * k, -32 * k, 82 * k, 32 * k, 0))
+  bindings.forEach(({ thick, tall }, i) => {
+    const volume = shelved(thick * k, tall * k)
+    renderer.solid('spine' + i, spineMesh(volume))
+    renderer.solid('cover' + i, coverMesh(volume))
+    renderer.solid('back' + i, backMesh(volume))
+    renderer.solid('pages' + i, pagesMesh(volume))
+  })
+  const far = Math.max(width, height) * 3
+  renderer.solid('desk', deskMesh(far, Math.max(720, height)))
+  return room
+}
