@@ -1,7 +1,7 @@
 import { apply, type Point } from '../geometry'
 import type { Frame, Item, Program, Stage } from '../renderer'
 import { head, LEATHER, WINDOW, WOOD } from '../shaders'
-import { lamp } from './lamp'
+import { bindLamp, lamp } from './lamp'
 import { along } from './surface'
 
 /** How strongly varnish reflects, seen straight on and at a low glance. */
@@ -244,11 +244,7 @@ export class Mirror {
     gl.uniform4fv(program.at('camera'), camera)
     gl.uniform4fv(program.at('varnish'), this.varnish)
     gl.uniform2fv(program.at('band'), this.band)
-    gl.uniform3fv(program.at('lamp'), frame.lamp)
-    gl.uniform3fv(program.at('hung'), frame.hung)
-    gl.uniform4fv(program.at('evening'), frame.evening)
-    gl.uniform3fv(program.at('pool'), view.pool)
-    gl.uniform1f(program.at('settle'), view.settle)
+    bindLamp(gl, program, frame)
     gl.uniform1f(program.at('fades'), this.fades)
     stage.dressed(things, program)
     const [w, h] = [this.width, this.height]

@@ -1,6 +1,6 @@
 import { Mesh, place, STRIDE, type Matrix, type Point } from './geometry'
 import { Bloom } from './light/bloom'
-import { EVENING, hang, type Evening } from './light/lamp'
+import { bindLamp, EVENING, hang, type Evening } from './light/lamp'
 import { Mirror } from './light/mirror'
 import { Relief, type Carved } from './light/relief'
 import { NOISE, noiseTile } from './light/noise'
@@ -48,7 +48,7 @@ export type Light = {
   pool: Point
   /** How far back the things are that it falls on. */
   depth: number
-  evening?: Evening
+  evening: Evening
   /** 0 is lamplight, 1 is the plain light of the finished page. */
   settle: number
   dim: number
@@ -59,18 +59,13 @@ export type Program = {
   at: (name: string) => WebGLUniformLocation | null
 }
 /** One moment to draw, shared by every pass. */
-export type Frame = {
+export type Frame = ReturnType<typeof hang> & {
   items: Item[]
   view: Light
   camera: Matrix
   eye: number
   width: number
   height: number
-  /** Which way the lamp is from the middle of its light, and where it hangs. */
-  lamp: Point
-  hung: Point
-  /** The rest of \`Evening\`, as the shaders read it. */
-  evening: number[]
 }
 /** What a pass in `light` may use. */
 export type Stage = {
@@ -95,9 +90,6 @@ export type Stage = {
 
 const alone = Array<number>(12).fill(0)
 const clear = Array<number>(40).fill(0)
-const direction: Point = [-0.5, 0.62, 0.86]
-const size = Math.hypot(...direction)
-export const lamp = direction.map((n) => n / size) as Point
 
 const pause = () => new Promise((done) => setTimeout(done, 4))
 
@@ -309,7 +301,7 @@ export class Renderer {
         },
         { ...scrap, kind: LEATHER },
       ],
-      { depth: 0, pool: [0, 0, 64], settle: 0, dim: 1 },
+      { depth: 0, pool: [0, 0, 64], evening: EVENING, settle: 0, dim: 1 },
     )
   }
 
@@ -477,15 +469,12 @@ export class Renderer {
       ...[0, 0, -a, -1],
       ...[0, 0, a * eye - (2 * far * near) / (far - near), eye],
     ])
-    const { away, outside, room, dusk, pale } = view.evening ?? EVENING
-    const evening = [outside, room, dusk, pale]
-    const hung = hang(lamp, view.pool, view.depth, away)
-    return { items, view, camera, eye, width, height, lamp, hung, evening }
+    return { items, view, camera, eye, width, height, ...hang(view) }
   }
 
   /** The picture itself, once the passes above have left theirs. */
   private paint(frame: Frame, grain: Picture) {
-    const { items, view, camera, eye, hung, evening } = frame
+    const { items, view, camera, eye } = frame
     const { gl, main, stage } = this
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.viewport(0, 0, this.canvas.width, this.canvas.height)
@@ -493,12 +482,8 @@ export class Renderer {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     gl.useProgram(main.program)
     gl.uniform4fv(main.at('camera'), camera)
-    gl.uniform3fv(main.at('lamp'), lamp)
-    gl.uniform3fv(main.at('hung'), hung)
-    gl.uniform4fv(main.at('evening'), evening)
-    gl.uniform3fv(main.at('pool'), view.pool)
+    bindLamp(gl, main, frame)
     gl.uniform1f(main.at('eye'), eye)
-    gl.uniform1f(main.at('settle'), view.settle)
     gl.uniform1f(main.at('dim'), view.dim)
     stage.texture(main, 2, 'grain', grain.texture)
     stage.texture(main, 5, 'noises', this.noises)

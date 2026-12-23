@@ -3,16 +3,36 @@ import { spineDepth, type Volume } from './book'
 import { buildBookcase, shelved, type Room } from './bookcase'
 import { mix } from './easing'
 import { place, type Matrix, type Point } from './geometry'
+import { EVENING, type Evening } from './light/lamp'
 import { beside } from './light/occlusion'
 import type { Pictures } from './pictures'
-import type { Item, Renderer } from './renderer'
+import type { Item, Light, Renderer } from './renderer'
 import { BRASS, EDGES, LEATHER, PAPER, PLAIN, WOOD } from './shaders'
 
 type Box = { left: number; top: number; width: number; height: number }
 export type ShelfSpots = { books: Box[]; card: Box }
 
-/** The shelf sits further from the page's calibrated light. */
-export const SHELF_LIGHT = 1.6
+/**
+ * The pool of lamplight on the books: how far across and up from the middle of
+ * the shelf it is, and how wide. It comes up from a small one, low down, as the
+ * shelf arrives. Sizes are for a 390-wide shelf.
+ */
+const POOL: Point = [-15, 195, 480]
+const POOL_FIRST: Point = [-45, 130, 210]
+/** The pool is flat, so the boards above and below the books stay dark. The lamp
+ * is large, so that a book grows only a little brighter close to it, and hangs
+ * lower than over the desk, so it gets in behind the books. */
+const SHELF: Evening = {
+  ...EVENING,
+  lean: [0.09, -0.34, 0.17],
+  large: 1,
+  squat: 1,
+}
+/** How bright it is, at first and in the end. */
+const LIGHT_FIRST = 0.4
+const SHELF_LIGHT = 1.4
+/** How far in front of its place the shelf sets out from. */
+export const CLOSER = 260
 /** The cut edges of the pages, between the boards of a book. */
 export const EDGE = '#e3d3b0'
 
@@ -72,7 +92,7 @@ export class Shelf {
         model,
         kind: WOOD,
         art: this.pictures.wood,
-        colour: '#e6cdbb',
+        colour: '#dac3b2',
       },
       { solid: get('brass'), model, kind: BRASS, colour: '#a8927a' },
       {
@@ -131,23 +151,27 @@ export class Shelf {
     return items
   }
 
-  /** Where the lamplight falls: across, up, and how far it spreads. */
-  pool(): Point {
+  /** The lamp over the books, which comes up as the shelf arrives. */
+  light(entrance = 1): Light {
     const { deck, k } = this.room!
-    return [-30 * k, deck + 270 * k, 385 * k]
+    // A little behind the shelf itself, as a lamp takes a moment to warm.
+    const up = entrance * entrance
+    const [x, y, wide] = POOL.map((n, i) => mix(POOL_FIRST[i], n, up) * k)
+    return {
+      depth: -CLOSER * k * (1 - entrance),
+      pool: [x, deck + y, wide],
+      evening: SHELF,
+      settle: 0,
+      dim: mix(LIGHT_FIRST, SHELF_LIGHT, up),
+    }
   }
 
   paint(entrance: number) {
     const { k } = this.room!
     this.renderer.draw(
-      this.items(place([0, 0, 260 * k * (1 - entrance)])),
+      this.items(place([0, 0, CLOSER * k * (1 - entrance)])),
       this.pictures.grain,
-      {
-        depth: 0,
-        pool: this.pool(),
-        settle: 0,
-        dim: mix(0.4, SHELF_LIGHT, entrance),
-      },
+      this.light(entrance),
     )
   }
 
