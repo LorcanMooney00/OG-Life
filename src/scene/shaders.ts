@@ -123,7 +123,7 @@ void main(){
   float direct = max(toLamp, 0.) * lit * key;
   // Open pages bounce light back into their own shadows.
   bool sheet = kind == PAPER || kind == WINDOW || kind == EDGES;
-  vec3 bounce = sheet ? vec3(.36, .29, .215) * (toLamp > 0. ? (1. - lit) * toLamp : .5) * falloff : vec3(0);
+  vec3 bounce = sheet ? vec3(.36, .29, .215) * mix(.5, (1. - lit) * max(toLamp, .5), smoothstep(0., SCATTER_SOFT, toLamp)) * falloff : vec3(0);
 
   if (kind == WINDOW) {
     vec3 seen = pow((.28 + .72 * lit + bounce) * mix(.72, 1., ao), vec3(1. / 2.2));
