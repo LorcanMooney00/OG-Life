@@ -192,13 +192,44 @@
   border: 0;
 }
 .app-frame .overview .event-line .plan-line > small:first-child {
-  flex: 0 0 66px;
+  flex: 0 0 4.125em;
 }
 .app-frame .overview .daily-lines .event-line .plan-line > small:first-child {
-  flex-basis: 52px;
+  flex-basis: 3.25em;
   min-width: 0;
 }
-.app-frame .overview .plan-line > small:last-child,
+
+/* However long its name, a plan stays small enough to keep its box in view.
+   The note sits beside a short name and moves underneath a long one. */
+.app-frame .overview .plan-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+}
+.app-frame .overview .plan-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-width: 0;
+  max-width: calc(100% + 6px);
+  /* Room for slanted letters, which lean past their own edges. */
+  margin-inline: -3px;
+  padding-inline: 3px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.app-frame .overview .plan-text small {
+  max-width: 100%;
+  margin: 0;
+  line-height: 24px;
+  text-align: left;
+}
+:root[data-paper='lined'] .app-frame .overview .plan-text small {
+  line-height: 44px;
+}
 .app-frame .overview button.writing-line > small:last-child,
 .app-frame .overview .list-ink small,
 .app-frame .overview .activity-row small {

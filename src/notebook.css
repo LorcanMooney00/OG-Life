@@ -709,10 +709,6 @@ h2 {
   font-weight: 600;
   color: var(--pine);
 }
-.overview .plan-line > small:last-child {
-  flex-shrink: 0;
-  max-width: 30%;
-}
 .overview .board .entry-row b {
   -webkit-line-clamp: 2;
   font-size: var(--text-entry);

@@ -1,6 +1,6 @@
 import { EventCheck } from './EventCheck'
 import { Link } from 'react-router-dom'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useSpace, attendee } from '../lib/space'
 import { OverviewSetup, EveningPlanner, ActivityFeed } from './SharedHome'
 import { EntryBoard, type Action } from './QuickAdd'
@@ -62,6 +62,18 @@ function Chapter({
         <Icon name="next" size={16} />
       </button>
     </h2>
+  )
+}
+
+/** A plan's name, kept to two lines, with its note alongside or underneath. */
+function PlanText({ note, children }: { note: ReactNode; children: string }) {
+  return (
+    <span className="plan-text">
+      <span className="plan-clamp">
+        <span className="plan-name">{children}</span>
+      </span>
+      {note && <small>{note}</small>}
+    </span>
   )
 }
 
@@ -128,16 +140,15 @@ export function HomeView({
               ? o.date.toLocaleDateString(undefined, { weekday: 'short' })
               : (formatClockTime(o.event.eventTime) ?? 'All day')}
           </small>
-          <span>
-            <span className="plan-name">{o.event.title}</span>
-          </span>
-          {withDay ? (
-            <small>{formatClockTime(o.event.eventTime) ?? 'All day'}</small>
-          ) : (
-            space.partners.length > 0 && (
-              <small>{attendee(o.event, space)}</small>
-            )
-          )}
+          <PlanText
+            note={
+              withDay
+                ? (formatClockTime(o.event.eventTime) ?? 'All day')
+                : space.partners.length > 0 && attendee(o.event, space)
+            }
+          >
+            {o.event.title}
+          </PlanText>
         </button>
       </EventCheck>
     )
@@ -252,13 +263,20 @@ export function HomeView({
               className="writing-line"
               onClick={() => openCalendar(occurrence.date)}
             >
-              <span>{occurrence.event.title}</span>
-              <small>
-                {anniversaryCountdownLabel(daysUntil)}
-                {yearsSince > 0
-                  ? ' · ' + yearsSince + (yearsSince === 1 ? ' year' : ' years')
-                  : ''}
-              </small>
+              <PlanText
+                note={
+                  <>
+                    {anniversaryCountdownLabel(daysUntil)}
+                    {yearsSince > 0
+                      ? ' · ' +
+                        yearsSince +
+                        (yearsSince === 1 ? ' year' : ' years')
+                      : ''}
+                  </>
+                }
+              >
+                {occurrence.event.title}
+              </PlanText>
             </button>
           ))}
         </section>
