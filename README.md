@@ -111,7 +111,7 @@ Run these in order in the Supabase SQL Editor:
 
 8. Deploy `send-push-notification` with its configured webhook secret and OneSignal secrets. Run `supabase/notification_delivery.sql` after the other scripts.
 9. `supabase/usage_limits.sql` — faster access rules, the "has anything changed?" check, limits on what one account can add, and a nightly tidy-up
-10. `supabase/push_queue.sql` — groups new items into one alert and tries failed alerts again. Set `time_zone` in `og_push_config` to the clock your events use
+10. `supabase/push_queue.sql` — which alerts are sent, to whom and when; also groups and retries them. Set `time_zone` in `og_push_config` to the clock your events use
 
 If you run an earlier script again, run 9 and 10 again after it.
 
@@ -131,7 +131,16 @@ The web app uses a OneSignal worker scoped to `/onesignal/`. Install the web app
 
 In Account, enable notifications and choose **Send test notification** to check your own registered devices. Tests are limited to one per account per minute. A queued test or provider acceptance does not confirm receipt. Web push is disabled in local previews by default.
 
-The shared reminder job checks every minute, skips completed items and catches up for 15 minutes. It notifies the creator and linked partners without including reminder text. Existing calendar schedules cover timed one-off events, biweekly events one day ahead and yearly events one week ahead. New calendar and shopping items notify linked partners a minute or two later, with everything added together in one alert. Invitations stay in-app.
+| Alert                      | When                                                                     | Who                                  |
+| -------------------------- | ------------------------------------------------------------------------ | ------------------------------------ |
+| Starting soon              | About half an hour before anything with a time, repeating or not         | The person the plan is for, or both  |
+| Tomorrow                   | One summary at 7 pm, only when something is on. Daily plans are left out | The person each plan is for, or both |
+| Birthdays and yearly plans | A week before                                                            | The person the plan is for, or both  |
+| Calendar                   | A minute or two after a plan still to come is added, moved or cancelled  | The other person                     |
+| Shopping, Notes            | A minute or two after something is added                                 | The other person                     |
+| Reminder due               | At the time set, catching up for 15 minutes                              | Both                                 |
+
+Each person can turn off each kind in Settings; `alert_settings` holds the choices, and no row means the defaults. News from a partner is grouped, and waits from 10 pm to 8 am unless it changes a plan that starts before noon. Reminder text and note text stay out of alerts, except reminder text for people who choose to see it. Alerts name the partner once they have picked a display name, and say “Your partner” until then. Invitations stay in-app. The rules are in `supabase/push_queue.sql`; the repeat rules there must match `src/lib/calendarOccurrences.ts`.
 
 Run `deno test --allow-env supabase/tests/notifications_test.ts` to check the handler with a simulated provider. A secret-authenticated webhook request with `{"type":"health"}` reads aggregate statistics for the last ten API messages without sending a push.
 

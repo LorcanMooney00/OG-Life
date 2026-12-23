@@ -119,6 +119,8 @@ Deno.test('Grouped alerts, wording and retries', async () => {
     contents: { en: string }
     include_aliases: { external_id: string[] }
     idempotency_key: string
+    data: { url: string }
+    ttl?: number
   }
   let status = 200
   const send = async (data: object) => {
@@ -166,7 +168,71 @@ Deno.test('Grouped alerts, wording and retries', async () => {
         title: 'Dinner',
         event_time: '19:00',
       },
-      'Event starting soon / Dinner starts at 7:00 PM',
+      'Event starting soon / Dinner starts at 7 pm',
+    )
+    // The queue's own alerts.
+    const dinner = { title: 'Dinner', date: '2027-01-09', time: '19:00' }
+    const party = { title: 'Party', date: '2027-01-10', time: null }
+    await says(
+      {
+        type: 'plans',
+        by: 'Sam',
+        items: [{ ...dinner, what: 'added', recurrence: 'weekly' }],
+      },
+      'Sam added a plan / Dinner on Sat 9 Jan at 7 pm, then weekly',
+    )
+    check(
+      sent!.data.url === '/app?screen=calendar&date=2027-01-09',
+      'opens the day of the plan',
+    )
+    await says(
+      { type: 'plans', by: null, items: [{ ...party, what: 'moved' }] },
+      'Your partner moved a plan / Party is now on Sun 10 Jan',
+    )
+    await says(
+      {
+        type: 'plans',
+        by: 'Sam',
+        count: 5,
+        items: [
+          { ...dinner, what: 'cancelled' },
+          { ...party, what: 'added' },
+        ],
+      },
+      'Sam changed the calendar / Dinner cancelled, Party added and 3 more',
+    )
+    await says(
+      {
+        type: 'tomorrow',
+        date: '2027-01-09',
+        count: 2,
+        items: [
+          { title: 'Mum’s birthday', is_anniversary: true },
+          { ...dinner, time: '09:30:00' },
+        ],
+      },
+      'Tomorrow: 2 plans / 🎂 Mum’s birthday and Dinner at 9:30 am',
+    )
+    await says(
+      { type: 'soon', date: '2027-01-09', count: 1, items: [dinner] },
+      'Starting soon / Dinner at 7 pm',
+    )
+    check(sent!.ttl === 1800, 'too late to be useful after half an hour')
+    await says(
+      { type: 'shopping', by: 'Sam', names: ['Milk'], count: 1 },
+      'Sam added to the shopping list / Milk',
+    )
+    await says(
+      { type: 'notes', by: 'Sam', count: 1 },
+      'Sam left a note / Open OG Life to read it.',
+    )
+    await says(
+      { type: 'reminder' },
+      'Reminder due / Open OG Life to check your reminders.',
+    )
+    await says(
+      { type: 'reminder', names: ['Call the vet'], count: 1 },
+      'Reminder due / Call the vet',
     )
     check(
       sent!.include_aliases.external_id.join() === 'a,b' &&

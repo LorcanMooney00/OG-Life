@@ -15,15 +15,103 @@ function oneSignalAuthHeader(restKey: string): string {
   return `Basic ${btoa(`${k}:`)}`
 }
 
+type Plan = {
+  what?: 'added' | 'moved' | 'cancelled'
+  title?: string
+  date?: string
+  time?: string | null
+  recurrence?: string
+  is_anniversary?: boolean
+}
+
+function short(name: string): string {
+  return name.length > 40 ? name.slice(0, 39).trimEnd() + '…' : name
+}
+
 /** "Milk, eggs and bread", or "Milk, eggs, bread and 17 more". */
 function listNames(names: string[], count: number): string {
-  const short = names.map((name) =>
-    name.length > 40 ? name.slice(0, 39).trimEnd() + '…' : name,
-  )
-  if (count > short.length)
-    return short.join(', ') + ` and ${count - short.length} more`
-  if (short.length < 2) return short.join('')
-  return short.slice(0, -1).join(', ') + ' and ' + short.at(-1)
+  if (count > names.length)
+    return names.join(', ') + ` and ${count - names.length} more`
+  if (names.length < 2) return names.join('')
+  return names.slice(0, -1).join(', ') + ' and ' + names.at(-1)
+}
+
+/** "7 pm" or "7:30 pm". Empty for an all-day plan. */
+function formatClock(raw: unknown): string {
+  const [, hour, minute] = /^(\d\d):(\d\d)/.exec(String(raw ?? '')) ?? []
+  if (!hour) return ''
+  return `${+hour % 12 || 12}${minute === '00' ? '' : ':' + minute} ${+hour < 12 ? 'am' : 'pm'}`
+}
+
+/** "Sat 9 Jan". */
+function formatDay(raw: unknown): string {
+  const day = new Date(String(raw).slice(0, 10) + 'T00:00:00Z')
+  if (Number.isNaN(day.getTime())) return ''
+  return day
+    .toLocaleDateString('en-GB', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'UTC',
+    })
+    .replace(',', '')
+}
+
+/** Cake for birthdays, confetti for anything else marked as an anniversary. */
+function planName({ title, is_anniversary }: Plan): string {
+  const name = short(title || 'A plan')
+  if (!is_anniversary) return name
+  return `${/birthday|bday|b-day/i.test(name) ? '🎂' : '🎉'} ${name}`
+}
+
+/** "Dentist at 9 am", or just "Holiday" when it lasts all day. */
+function planAtTime(plan: Plan): string {
+  const time = formatClock(plan.time)
+  return planName(plan) + (time && ` at ${time}`)
+}
+
+const repeats: Record<string, string> = {
+  daily: 'then daily',
+  weekly: 'then weekly',
+  biweekly: 'then every two weeks',
+  every4weeks: 'then every four weeks',
+  monthly: 'then monthly',
+  yearly: 'then yearly',
+}
+
+/** What a partner did to the calendar, in one heading and one line. */
+function describePlans(
+  who: string,
+  plans: Plan[],
+  count: number,
+  what?: string,
+) {
+  if (count === 1) {
+    const [plan] = plans
+    const time = formatClock(plan.time)
+    const when = formatDay(plan.date) + (time && ` at ${time}`)
+    const again = plan.what !== 'cancelled' && repeats[plan.recurrence ?? '']
+    return {
+      heading: `${who} ${plan.what} a plan`,
+      content:
+        planName(plan) +
+        (plan.what === 'moved' ? ' is now on ' : ' on ') +
+        when +
+        (again ? `, ${again}` : ''),
+    }
+  }
+  if (what)
+    return {
+      heading: `${who} ${what} ${count} plans`,
+      content: listNames(plans.map(planName), count),
+    }
+  return {
+    heading: `${who} changed the calendar`,
+    content: listNames(
+      plans.map((plan) => `${planName(plan)} ${plan.what}`),
+      count,
+    ),
+  }
 }
 
 export async function handlePush(req: Request): Promise<Response> {
@@ -52,8 +140,13 @@ export async function handlePush(req: Request): Promise<Response> {
       user_ids,
       // The queue row's id. The same key on every attempt cannot arrive twice.
       key,
-      names,
+      names: rawNames,
       count = 1,
+      // The queue's own alerts: who did it, and the plans concerned.
+      by,
+      what,
+      items,
+      date,
       title: singleTitle,
       item_name,
       event_date,
@@ -71,7 +164,12 @@ export async function handlePush(req: Request): Promise<Response> {
     const recipients: string[] = (user_ids ?? [user_id])
       .filter(Boolean)
       .map(String)
-    const several = Array.isArray(names) && count > 1
+    const names: string[] | undefined = Array.isArray(rawNames)
+      ? rawNames.map((name) => short(String(name)))
+      : undefined
+    const plans: Plan[] = Array.isArray(items) ? items : []
+    const several = !!names && count > 1
+    const who = typeof by === 'string' && by.trim() ? short(by.trim()) : ''
     const title = singleTitle ?? names?.[0]
 
     if (!recipients.length && type !== 'health') {
@@ -133,15 +231,52 @@ export async function handlePush(req: Request): Promise<Response> {
 
     switch (type) {
       case 'reminder':
-        heading = 'Reminder due'
-        content = 'Open OG Life to check your reminders.'
+        // Says what it is only for people who chose that in Settings.
+        heading = names && count > 1 ? `${count} reminders due` : 'Reminder due'
+        content = names?.length
+          ? listNames(names, count)
+          : 'Open OG Life to check your reminders.'
+        path = '/app?screen=notes'
+        break
+      case 'notes':
+        heading = `${who || 'Your partner'} left ${count > 1 ? `${count} notes` : 'a note'}`
+        content = 'Open OG Life to read it.'
+        if (count > 1) content = 'Open OG Life to read them.'
+        path = '/app?screen=notes'
+        break
+      case 'plans':
+        ;({ heading, content } = describePlans(
+          who || 'Your partner',
+          plans,
+          count,
+          what,
+        ))
+        path = '/app?screen=calendar'
+        if (count === 1 && /^\d{4}-\d{2}-\d{2}$/.test(plans[0].date ?? ''))
+          path += '&date=' + plans[0].date
+        break
+      case 'soon':
+      case 'tomorrow':
+        heading =
+          type === 'soon'
+            ? 'Starting soon'
+            : count > 1
+              ? `Tomorrow: ${count} plans`
+              : 'Tomorrow'
+        content = listNames(plans.map(planAtTime), count)
+        path = '/app?screen=calendar'
+        if (/^\d{4}-\d{2}-\d{2}$/.test(date)) path += '&date=' + date
         break
       case 'test':
         heading = 'Notifications are working'
         content = 'This is your OG Life test notification.'
         break
       case 'shopping':
-        heading = several ? `${count} new shopping items` : 'New shopping item'
+        heading = who
+          ? `${who} added ${several ? `${count} items` : 'to the shopping list'}`
+          : several
+            ? `${count} new shopping items`
+            : 'New shopping item'
         content =
           item_name ||
           (names?.length && listNames(names, count)) ||
@@ -162,30 +297,6 @@ export async function handlePush(req: Request): Promise<Response> {
               : 'new'
 
         const safeTitle = typeof title === 'string' ? title : ''
-        const formatClock = (raw: unknown): string => {
-          if (!raw || typeof raw !== 'string') return ''
-          try {
-            return new Date(`2000-01-01T${raw}`).toLocaleTimeString('en-US', {
-              hour: 'numeric',
-              minute: '2-digit',
-              hour12: true,
-            })
-          } catch {
-            return raw
-          }
-        }
-        const formatDay = (raw: unknown): string => {
-          if (!raw) return ''
-          try {
-            return new Date(String(raw)).toLocaleDateString('en-US', {
-              weekday: 'long',
-              month: 'short',
-              day: 'numeric',
-            })
-          } catch {
-            return ''
-          }
-        }
         // Anniversary heuristic mirrors the client: cake for birthdays,
         // confetti for anything else flagged as an anniversary.
         const emoji = isAnniversary
@@ -212,11 +323,9 @@ export async function handlePush(req: Request): Promise<Response> {
             : 'You have an event tomorrow.'
         } else if (kind === 'week_before') {
           const dayStr = formatDay(event_date)
-          heading = isAnniversary
-            ? `${emoji} One week to go`
-            : 'Coming up next week'
+          heading = isAnniversary ? 'One week to go' : 'Coming up next week'
           content = safeTitle
-            ? `${titleWithEmoji}${dayStr ? ` · ${dayStr}` : ' · next week'}`
+            ? `${titleWithEmoji}${dayStr ? ` on ${dayStr}` : ' is next week'}`
             : 'You have an event coming up next week.'
         } else if (several) {
           heading = `${count} new calendar events`
@@ -226,12 +335,7 @@ export async function handlePush(req: Request): Promise<Response> {
           heading = isAnniversary
             ? `${emoji} New anniversary`
             : 'New calendar event'
-          const dateStr = event_date
-            ? new Date(String(event_date)).toLocaleDateString('en-US', {
-                month: 'short',
-                day: 'numeric',
-              })
-            : ''
+          const dateStr = event_date ? formatDay(event_date) : ''
           content = safeTitle
             ? `${titleWithEmoji}${dateStr ? ` on ${dateStr}` : ''}${timeStr ? ` at ${timeStr}` : ''}`
             : 'New event on your calendar'
@@ -264,9 +368,12 @@ export async function handlePush(req: Request): Promise<Response> {
       },
       web_url: openUrl,
       // "Starts at 7 PM" is no use to a phone that comes back online tomorrow.
-      ...((reminderKind ?? (reminder === true ? '30min' : '')) === '30min'
+      ...(type === 'soon' ||
+      (reminderKind ?? (reminder === true ? '30min' : '')) === '30min'
         ? { ttl: 1800 }
-        : {}),
+        : type === 'tomorrow'
+          ? { ttl: 14400 }
+          : {}),
       idempotency_key: key ?? crypto.randomUUID(),
     }
 

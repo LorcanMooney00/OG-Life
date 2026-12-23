@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { AlertChoices } from './AlertChoices'
 import { supabase } from '../lib/supabaseClient'
 import { isAndroidNative } from '../lib/widgetBridge'
 import {
@@ -19,7 +20,7 @@ const messages = {
   off: 'Notifications are off on this device.',
   pending:
     'Waiting for this device to register. If this continues, check notification permissions and try again.',
-  on: 'This device is registered for partner updates, calendar alerts and due reminders.',
+  on: 'Notifications are on for this device.',
   error: 'Could not verify notifications. Check your connection and try again.',
 }
 
@@ -145,7 +146,12 @@ export function NotificationSettings({ userId }: { userId: string }) {
             )}
         </>
       )}
-      {isOneSignalConfigured() && <NotificationTest />}
+      {isOneSignalConfigured() && (
+        <>
+          <AlertChoices userId={userId} />
+          <NotificationTest />
+        </>
+      )}
     </section>
   )
 }
