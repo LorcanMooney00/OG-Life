@@ -84,6 +84,8 @@ const direction: Point = [-0.5, 0.62, 0.86]
 const size = Math.hypot(...direction)
 const lamp = direction.map((n) => n / size) as Point
 
+const pause = () => new Promise((done) => setTimeout(done, 10))
+
 function linear(hex: string) {
   return [1, 3, 5].map((i) =>
     Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2),
@@ -106,7 +108,6 @@ export class Renderer {
   private relief: Relief
   private white: Picture
   private solids = new Map<string, Solid>()
-  private programs: WebGLProgram[] = []
   private ratio = 1
   private slow = 0
 
@@ -187,7 +188,6 @@ export class Renderer {
       gl.deleteShader(shader)
     }
     gl.linkProgram(program)
-    this.programs.push(program)
     const found = new Map<string, WebGLUniformLocation | null>()
     return {
       program,
@@ -199,19 +199,43 @@ export class Renderer {
     }
   }
 
+  /** Until then `picture` would make the whole page wait. */
+  canCarve() {
+    return this.built(this.relief.programs)
+  }
+
   /**
-   * Waits until this device has built the shaders and drawn with each of them,
-   * or throws if it cannot. Asking for a result makes the whole page wait for
-   * it, so this only ever asks whether one is there yet.
+   * Waits until this device has built every shader and drawn with it, or throws
+   * if it cannot. The main one takes far longer to build than the rest, so they
+   * have their turn first, each as soon as it is there.
    */
   async ready() {
-    const { gl, programs } = this
-    const pause = () => new Promise((done) => setTimeout(done, 10))
+    const { shadows, mirror, bloom, main } = this
+    const frame = this.scrap()
+    const turns: [Program[], () => void][] = [
+      [shadows.programs, () => shadows.draw(frame)],
+      [mirror.programs, () => mirror.draw(frame)],
+      [bloom.programs, () => bloom.gather(frame)],
+      [[main], () => this.paint(frame, this.white)],
+    ]
+    for (const [programs, draw] of turns) {
+      await this.built(programs)
+      draw()
+      await this.drawn()
+    }
+  }
+
+  /**
+   * Asking for a result makes the whole page wait for it, so this only ever
+   * asks whether one is there yet.
+   */
+  private async built(programs: Program[]) {
+    const { gl } = this
     const aside = gl.getExtension('KHR_parallel_shader_compile')
-    const busy = (program: WebGLProgram) =>
+    const busy = ({ program }: Program) =>
       !gl.getProgramParameter(program, aside!.COMPLETION_STATUS_KHR)
     while (aside && programs.some(busy)) await pause()
-    for (const program of programs)
+    for (const { program } of programs)
       if (!gl.getProgramParameter(program, gl.LINK_STATUS))
         throw new Error(
           'Could not build the book renderer. ' +
@@ -219,25 +243,29 @@ export class Renderer {
               .map((shader) => gl.getShaderInfoLog(shader))
               .join(' '),
         )
-    this.rehearse()
-    const drawn = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!
+  }
+
+  /** Waits for everything asked for so far, without freezing the page. */
+  private async drawn() {
+    const { gl } = this
+    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!
     gl.flush()
-    while (gl.getSyncParameter(drawn, gl.SYNC_STATUS) === gl.UNSIGNALED)
+    while (gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.UNSIGNALED)
       await pause()
-    gl.deleteSync(drawn)
+    gl.deleteSync(sync)
   }
 
   /**
    * A shader is slow the first time it draws, too. One scrap of leather over
    * polished wood uses them all, so none has to start while a book is moving.
    */
-  private rehearse() {
+  private scrap() {
     this.resize(64, 64)
     const scrap = {
       solid: this.solid('scrap', new Mesh().sheet(-9, -9, 9, 9, 0)),
       model: place([0, 0, 0]),
     }
-    this.draw(
+    return this.frame(
       [
         {
           ...scrap,
@@ -250,7 +278,6 @@ export class Renderer {
         },
         { ...scrap, kind: LEATHER },
       ],
-      this.white,
       { depth: 0, pool: [0, 0, 64], settle: 0, dim: 1 },
     )
   }
@@ -399,8 +426,16 @@ export class Renderer {
   }
 
   draw(items: Item[], grain: Picture, view: Light) {
-    const { gl, main, stage, eye, width, height } = this
     if (this.lost) return
+    const frame = this.frame(items, view)
+    this.shadows.draw(frame)
+    this.mirror.draw(frame)
+    this.bloom.gather(frame)
+    this.paint(frame, grain)
+  }
+
+  private frame(items: Item[], view: Light): Frame {
+    const { eye, width, height } = this
     const [near, far] = [eye * 0.2, eye * 5]
     const a = (far + near) / (far - near)
     const camera = new Float32Array([
@@ -409,11 +444,12 @@ export class Renderer {
       ...[0, 0, -a, -1],
       ...[0, 0, a * eye - (2 * far * near) / (far - near), eye],
     ])
-    const frame: Frame = { items, view, camera, eye, width, height, lamp }
-    this.shadows.draw(frame)
-    this.mirror.draw(frame)
-    this.bloom.gather(frame)
+    return { items, view, camera, eye, width, height, lamp }
+  }
 
+  /** The picture itself, once the passes above have left theirs. */
+  private paint({ items, view, camera, eye }: Frame, grain: Picture) {
+    const { gl, main, stage } = this
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.viewport(0, 0, this.canvas.width, this.canvas.height)
     gl.clearColor(0, 0, 0, 1)

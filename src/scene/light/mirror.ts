@@ -101,6 +101,7 @@ void main(){
 
 /** What polished wood shows of the things standing on it. */
 export class Mirror {
+  readonly programs: Program[]
   private stage: Stage
   private program: Program
   /** Drawn with smooth edges here, then copied to the texture. */
@@ -122,6 +123,7 @@ export class Mirror {
     this.stage = stage
     const { gl } = stage
     this.program = stage.program(vertex, fragment(stage.phone))
+    this.programs = [this.program]
     this.target = gl.createFramebuffer()
     this.colour = gl.createRenderbuffer()
     this.depth = gl.createRenderbuffer()

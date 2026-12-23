@@ -68,7 +68,7 @@ async function startRenderer() {
   const renderer = new Renderer(
     matchMedia('(pointer: coarse), (max-width: 680px)').matches,
   )
-  await renderer.ready()
+  await renderer.canCarve()
   return renderer
 }
 
@@ -92,9 +92,12 @@ export function prepareLibrary() {
     image('/leather.webp'),
     Promise.all(fonts.map((font) => document.fonts.load(font))),
   ])
-    .then(([renderer, wood, grain]) => {
-      library = new Library(look!, renderer, wood, grain)
-      return library
+    .then(async ([renderer, wood, grain]) => {
+      const made = new Library(look!, renderer, wood, grain)
+      await renderer.ready()
+      // Someone may have renamed a book in the meantime.
+      made.dress(look!)
+      return (library = made)
     })
     .catch((error) => {
       console.warn('Book artwork is unavailable', error)

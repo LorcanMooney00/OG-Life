@@ -51,6 +51,7 @@ export type Carved = keyof typeof shapes
  * shimmering.
  */
 export class Relief {
+  readonly programs: Program[]
   private stage: Stage
   private program: Program
   private target: WebGLFramebuffer
@@ -58,6 +59,7 @@ export class Relief {
   constructor(stage: Stage) {
     this.stage = stage
     this.program = stage.program(vertex, fragment)
+    this.programs = [this.program]
     this.target = stage.gl.createFramebuffer()
   }
 

@@ -119,6 +119,7 @@ void main(){
 
 /** The soft glow around bright gold, for the main picture to add. */
 export class Bloom {
+  readonly programs: Program[]
   private stage: Stage
   private shadows: Shadows
   private gold: Program
@@ -137,6 +138,7 @@ export class Bloom {
     const top = head(phone)
     this.gold = stage.program(corners, top + surface + gold)
     this.blur = stage.program(cover, top + blur())
+    this.programs = [this.gold, this.blur]
     this.pictures = [gl.createTexture(), gl.createTexture()]
     this.targets = [gl.createFramebuffer(), gl.createFramebuffer()]
     this.depth = gl.createRenderbuffer()

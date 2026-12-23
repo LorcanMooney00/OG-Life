@@ -109,6 +109,7 @@ class Patch {
 /** The scene seen from the lamp: whatever it cannot see is in shadow. */
 export class Shadows {
   readonly map: WebGLTexture
+  readonly programs: Program[]
   private stage: Stage
   private program: Program
   private size: number
@@ -163,6 +164,7 @@ export class Shadows {
       gl.samplerParameteri(this.compare, name, value)
 
     this.survey = stage.program(cover, survey)
+    this.programs = [this.program, this.survey]
     this.small = [0, 1].map(() => {
       const map = gl.createTexture()
       gl.bindTexture(gl.TEXTURE_2D, map)
