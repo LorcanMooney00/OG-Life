@@ -36,8 +36,9 @@ vec3 rim(Surface s, vec3 v, float lit, float falloff, float ao){
   float edge = max(sharp * turn, round_ * turn * turn * turn * turn) * max(dot(n, rimFrom), 0.);
   // Slivers of a side that faces away would show up as dots along the outline.
   edge *= smoothstep(-.12, -.04, dot(s.flat_, v));
-  // In the row the next book stands in the way, so only the top is lit.
-  float row = 1. - max(shelter, smoothstep(.05, .14, abs(at.z) / pool.z));
+  // In the row the next book stands in the way, so only the top is lit. A book
+  // is out of the row once it is lifted, or down on the desk behind the shelf.
+  float row = 1. - max(max(shelter, warmth), smoothstep(.05, .14, -at.z / pool.z));
   edge *= 1. - .75 * row * smoothstep(.02, .16, st.y);
   // Leather has some shine of its own. Paper mostly passes on its own colour.
   vec3 seen = mix(sqrt(s.base), vec3(1), kind == PAPER ? .15 : .5);

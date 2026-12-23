@@ -55,7 +55,6 @@ void main(){
 // Everything but gold is drawn black, so that covers and pages hide it.
 const gold = `
 in float corner;
-uniform float warmth;
 out vec4 result;
 ${shine}
 void main(){
@@ -289,8 +288,6 @@ export class Bloom {
 }
 
 export const bloom = `
-uniform float warmth;
-
 // Light given off by the surface itself. Nothing here truly glows, but the
 // foil of a chosen book warms a little as it is lifted.
 vec3 emissive(Surface s, vec3 v, float lit, float falloff){

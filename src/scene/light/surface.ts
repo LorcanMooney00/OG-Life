@@ -6,7 +6,7 @@ in float open;
 uniform int kind;
 uniform vec3 colour, lamp, pool;
 uniform vec2 texel;
-uniform float eye, reach, settle, grainScale, dim, shelter;
+uniform float eye, reach, settle, grainScale, dim, shelter, warmth;
 uniform mat4 light;
 uniform sampler2D art, back, grain;
 
