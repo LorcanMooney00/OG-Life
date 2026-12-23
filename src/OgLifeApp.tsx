@@ -25,6 +25,7 @@ import { readCache, writeCache } from './lib/deviceCache'
 import type { PlannerChange } from './lib/outbox'
 import { invertChange } from './lib/planner'
 import { useSpace } from './lib/space'
+import { leftOver, moveToWeek } from './lib/weekPlans'
 import type { CalendarEvent, ShoppingItem } from './types'
 
 type Undo = {
@@ -122,6 +123,19 @@ export default function OgLifeApp() {
     return () => window.clearTimeout(id)
   }, [saving])
 
+  // Refresh the date, time of day and overdue reminders while the planner is open,
+  // and at once when it is opened again, perhaps in another week.
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const look = () => setNow(new Date())
+    const id = window.setInterval(look, 60_000)
+    document.addEventListener('visibilitychange', look)
+    return () => {
+      window.clearInterval(id)
+      document.removeEventListener('visibilitychange', look)
+    }
+  }, [])
+
   const [undo, setUndo] = useState<Undo | null>(null)
   useEffect(() => {
     if (!undo) return
@@ -144,6 +158,26 @@ export default function OgLifeApp() {
         [...space.ticks].filter((id) => id.startsWith(removed.id)),
       )
     else setUndo(null)
+  }
+
+  // What last week ended without, offered wherever this week is shown.
+  // A new phone waits for the ticks, or it would offer what is already done.
+  const leftovers = space.ticksShared
+    ? leftOver(data.agenda, now, space.ticks)
+    : []
+  const moveLeftovers = () => {
+    const change: PlannerChange = {
+      kind: 'calendar',
+      prev: leftovers,
+      next: moveToWeek(leftovers, now),
+    }
+    data.commit(change)
+    offerUndo(
+      (leftovers.length === 1
+        ? leftovers[0].title
+        : leftovers.length + ' to-dos') + ' moved to this week',
+      change,
+    )
   }
 
   // Keep the current trip when moving between books or reopening the app.
@@ -197,14 +231,11 @@ export default function OgLifeApp() {
     data.commit(change)
     if (undo.ticks.length) space.setTicked(undo.ticks, undo.message, true)
     setUndo(null)
+    // The button goes, so carry on from the page.
+    const page = mainRef.current!
+    page.tabIndex = -1
+    page.focus({ preventScroll: true })
   }
-
-  // Refresh the date, time of day and overdue reminders while the planner is open.
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 60_000)
-    return () => window.clearInterval(id)
-  }, [])
 
   const { pullY, refreshing, pulling } = usePullToRefresh({
     scrollRef: mainRef,
@@ -244,7 +275,9 @@ export default function OgLifeApp() {
                 {
                   screen: 'calendar',
                   date: event.eventDate,
-                  view: searchParams.get('view') ?? 'Month',
+                  view: event.forWeek
+                    ? 'Week'
+                    : (searchParams.get('view') ?? 'Month'),
                 },
                 { replace: true },
               )
@@ -319,6 +352,8 @@ export default function OgLifeApp() {
               items={shopping}
               shoppingReady={data.shoppingReady}
               inStore={beforeTrip !== null}
+              leftovers={leftovers}
+              onMoveLeftovers={moveLeftovers}
               onAddEvent={(event) => handleEventsChange([...events, event])}
               onShoppingChange={handleShoppingChange}
               openCalendar={openCalendar}
@@ -342,6 +377,8 @@ export default function OgLifeApp() {
                   ready={data.eventsReady}
                   loadFailed={!!data.failed.month}
                   events={events}
+                  leftovers={leftovers}
+                  onMoveLeftovers={moveLeftovers}
                   onChange={handleEventsChange}
                 />
               ) : !data.shoppingReady ? (

@@ -4,6 +4,14 @@ export function mondayOf(date: Date) {
   return addDays(date, -((date.getDay() + 6) % 7))
 }
 
+/** Counted the way printed diaries do, where week 1 holds the first Thursday. */
+export function weekNumber(date: Date) {
+  const thursday = addDays(mondayOf(date), 3)
+  thursday.setHours(12, 0, 0, 0)
+  const first = new Date(thursday.getFullYear(), 0, 1, 12)
+  return 1 + Math.floor(Math.round((+thursday - +first) / 86400000) / 7)
+}
+
 /** Include the entire first and last weeks, even across a year boundary. */
 export function calendarGrid(year: number, month: number) {
   const start = mondayOf(new Date(year, month, 1))

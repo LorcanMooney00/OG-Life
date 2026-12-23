@@ -24,6 +24,11 @@ export type CalendarEvent = {
    * but the form defaults to `recurrence: 'yearly'` when the toggle is on.
    */
   isAnniversary: boolean
+  /**
+   * To be done on any day of the week `eventDate` falls in, rather than on that
+   * date. These have no time, and `lib/weekPlans` finds them.
+   */
+  forWeek?: boolean
   createdAt: string
 }
 

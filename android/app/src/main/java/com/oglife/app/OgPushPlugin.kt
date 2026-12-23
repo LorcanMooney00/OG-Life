@@ -38,8 +38,9 @@ class OgPushPlugin : Plugin(), IPushSubscriptionObserver, INotificationClickList
     }
 
     override fun onClick(event: INotificationClickEvent) {
-        val path = event.notification.additionalData?.optString("url") ?: return
-        notifyListeners("open", JSObject().put("path", path), true)
+        val data = event.notification.additionalData ?: return
+        val opens = JSObject().put("path", data.optString("url")).put("view", data.optString("view"))
+        notifyListeners("open", opens, true)
     }
 
     @PluginMethod

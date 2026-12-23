@@ -10,9 +10,10 @@ import {
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useSpace } from '../lib/space'
 import { haptic } from '../lib/haptics'
-import { addDays, formatLongDate, parseYmd } from '../lib/date'
-import { mondayOf } from '../lib/calendarGrid'
+import { addDays, formatLongDate, parseYmd, toYmd } from '../lib/date'
+import { mondayOf, weekNumber } from '../lib/calendarGrid'
 import { collectOccurrencesInRange } from '../lib/calendarOccurrences'
+import { WEEKS_KEPT, weekLabel, weekPlans, whichWeek } from '../lib/weekPlans'
 import type { CalendarEvent, ShoppingItem } from '../types'
 import { animateBooks } from '../lib/bookAnimation'
 import { books, lookOf, type BookId } from '../lib/notebooks'
@@ -34,15 +35,6 @@ const SEEN = 200
 type Section = BookId
 export type Screen = Exclude<Section, 'settings'>
 type Contents = { events?: CalendarEvent[]; items?: ShoppingItem[] }
-
-function folio(date: Date) {
-  const thursday = addDays(mondayOf(date), 3)
-  thursday.setHours(12, 0, 0, 0)
-  const first = new Date(thursday.getFullYear(), 0, 1, 12)
-  return (
-    'Week ' + (1 + Math.floor(Math.round((+thursday - +first) / 86400000) / 7))
-  )
-}
 
 const adds: Partial<Record<Section, string>> = {
   calendar: 'Add event',
@@ -114,6 +106,18 @@ function Index({
         url: books[1].url + '&date=' + ymd + '&view=Day',
       }),
     ),
+    // Three months of weeks, then the last few, most recent first.
+    ...Array.from({ length: 13 + WEEKS_KEPT }, (_, i) =>
+      addDays(mondayOf(today), 7 * (i < 13 ? i : 12 - i)),
+    ).flatMap((monday) => {
+      const week = whichWeek(monday, today)
+      return weekPlans(events, monday).map(({ event }) => ({
+        heading:
+          week === 'that week' ? 'In ' + weekLabel(monday) : 'Any day ' + week,
+        title: event.title,
+        url: books[1].url + '&date=' + toYmd(monday) + '&view=Week',
+      }))
+    }),
   ].filter((x) => (x.title + ' ' + x.heading).toLocaleLowerCase().includes(q))
   return (
     <section className="shelf-index">
@@ -335,7 +339,7 @@ export function AppHeader({
           ))}
         </nav>
         {screen === 'home' || screen === 'calendar' || screen === 'personal' ? (
-          <span className="folio">{folio(date)}</span>
+          <span className="folio">{'Week ' + weekNumber(date)}</span>
         ) : (
           <span className="page-label">{name}</span>
         )}

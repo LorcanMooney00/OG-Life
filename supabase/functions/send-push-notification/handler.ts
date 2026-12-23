@@ -22,6 +22,10 @@ type Plan = {
   time?: string | null
   recurrence?: string
   is_anniversary?: boolean
+  /** For any day of the week that starts on `date`. */
+  for_week?: boolean
+  /** Given to the person who is being told. */
+  for_you?: boolean
 }
 
 function short(name: string): string {
@@ -57,6 +61,19 @@ function formatDay(raw: unknown): string {
     .replace(',', '')
 }
 
+/**
+ * "this week", "next week", or "in the week of 4 Jan". Both dates are Mondays.
+ * Without the second it goes by the date, which is never wrong.
+ */
+function formatWeek(monday: unknown, thisWeek: unknown): string {
+  const away =
+    (Date.parse(String(monday)) - Date.parse(String(thisWeek))) / 604_800_000
+  return (
+    ['this week', 'next week'][away] ??
+    'in the week of ' + formatDay(monday).replace('Mon ', '')
+  )
+}
+
 /** Cake for birthdays, confetti for anything else marked as an anniversary. */
 function planName({ title, is_anniversary }: Plan): string {
   const name = short(title || 'A plan')
@@ -79,36 +96,50 @@ const repeats: Record<string, string> = {
   yearly: 'then yearly',
 }
 
+/** A plan is cancelled, but a to-do is only taken off the list. */
+function did(what: string | undefined, toDo: boolean | undefined) {
+  return toDo && what === 'cancelled' ? 'removed' : what
+}
+
 /** What a partner did to the calendar, in one heading and one line. */
 function describePlans(
   who: string,
   plans: Plan[],
   count: number,
   what?: string,
+  toDos?: boolean,
+  thisWeek?: string,
 ) {
+  const kind = toDos ? 'to-do' : 'plan'
+  // Only what is new: "moved a plan for you" would mean something else.
+  const yours =
+    (what ?? plans[0]?.what) === 'added' &&
+    plans.length === count &&
+    plans.every((plan) => plan.for_you)
+      ? ' for you'
+      : ''
   if (count === 1) {
     const [plan] = plans
     const time = formatClock(plan.time)
-    const when = formatDay(plan.date) + (time && ` at ${time}`)
+    const moved = plan.what === 'moved'
+    const when = plan.for_week
+      ? `${moved ? ' is now for' : ','} any day ${formatWeek(plan.date, thisWeek)}`
+      : `${moved ? ' is now' : ''} on ${formatDay(plan.date)}${time && ` at ${time}`}`
     const again = plan.what !== 'cancelled' && repeats[plan.recurrence ?? '']
     return {
-      heading: `${who} ${plan.what} a plan`,
-      content:
-        planName(plan) +
-        (plan.what === 'moved' ? ' is now on ' : ' on ') +
-        when +
-        (again ? `, ${again}` : ''),
+      heading: `${who} ${did(plan.what, toDos)} a ${kind}${yours}`,
+      content: planName(plan) + when + (again ? `, ${again}` : ''),
     }
   }
   if (what)
     return {
-      heading: `${who} ${what} ${count} plans`,
+      heading: `${who} ${did(what, toDos)} ${count} ${kind}s${yours}`,
       content: listNames(plans.map(planName), count),
     }
   return {
     heading: `${who} changed the calendar`,
     content: listNames(
-      plans.map((plan) => `${planName(plan)} ${plan.what}`),
+      plans.map((plan) => `${planName(plan)} ${did(plan.what, plan.for_week)}`),
       count,
     ),
   }
@@ -146,6 +177,11 @@ export async function handlePush(req: Request): Promise<Response> {
       by,
       what,
       items,
+      // Whether they are all to-dos, the Monday of the couple's own week, and
+      // the seconds left of it.
+      to_dos: toDos,
+      this_week: thisWeek,
+      week_left: weekLeft,
       date,
       title: singleTitle,
       item_name,
@@ -228,6 +264,7 @@ export async function handlePush(req: Request): Promise<Response> {
     let heading = 'OG Life'
     let content = 'New update'
     let path = '/app'
+    let view = ''
 
     switch (type) {
       case 'reminder':
@@ -250,10 +287,17 @@ export async function handlePush(req: Request): Promise<Response> {
           plans,
           count,
           what,
+          toDos,
+          thisWeek,
         ))
         path = '/app?screen=calendar'
-        if (count === 1 && /^\d{4}-\d{2}-\d{2}$/.test(plans[0].date ?? ''))
+        if (
+          (count === 1 || toDos) &&
+          /^\d{4}-\d{2}-\d{2}$/.test(plans[0].date ?? '')
+        ) {
           path += '&date=' + plans[0].date
+          if (plans[0].for_week) view = 'Week'
+        }
         break
       case 'soon':
       case 'tomorrow':
@@ -350,7 +394,9 @@ export async function handlePush(req: Request): Promise<Response> {
         content = title || item_name || 'New update'
     }
 
-    const openUrl = siteBase ? `${siteBase}${path}` : undefined
+    const openUrl = siteBase
+      ? siteBase + path + (view && '&view=' + view)
+      : undefined
 
     const oneSignalBody = {
       app_id: appId,
@@ -365,15 +411,20 @@ export async function handlePush(req: Request): Promise<Response> {
         event_id: event_id ?? null,
         shopping_id: shopping_id ?? null,
         url: path,
+        // On its own, because older Android builds refuse a longer link.
+        view,
       },
       web_url: openUrl,
-      // "Starts at 7 PM" is no use to a phone that comes back online tomorrow.
+      // "Starts at 7 PM" is no use to a phone that comes back online tomorrow,
+      // and "any day this week" is wrong on one that does so next week.
       ...(type === 'soon' ||
       (reminderKind ?? (reminder === true ? '30min' : '')) === '30min'
         ? { ttl: 1800 }
         : type === 'tomorrow'
           ? { ttl: 14400 }
-          : {}),
+          : count === 1 && plans[0]?.for_week
+            ? { ttl: weekLeft }
+            : {}),
       idempotency_key: key ?? crypto.randomUUID(),
     }
 

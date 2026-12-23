@@ -1,4 +1,5 @@
 import type { CalendarEvent } from '../types'
+import { formatClockTime, parseYmd } from './date'
 
 export const repeats: Record<CalendarEvent['recurrence'], string> = {
   none: 'Never',
@@ -8,4 +9,32 @@ export const repeats: Record<CalendarEvent['recurrence'], string> = {
   every4weeks: 'Every 4 weeks',
   monthly: 'Every month',
   yearly: 'Every year',
+}
+
+/** The choices for something that is to be done in a week, not on a day. */
+export const weekRepeats = {
+  none: 'Once',
+  weekly: repeats.weekly,
+  biweekly: repeats.biweekly,
+}
+
+const shortDate = new Intl.DateTimeFormat(undefined, {
+  day: 'numeric',
+  month: 'short',
+})
+
+/** "Sam · until 21:00 · every week". Empty for an ordinary shared plan. */
+export function details(event: CalendarEvent, who: string | false) {
+  const end = formatClockTime(event.endTime ?? null)
+  const line = [
+    who,
+    end && 'until ' + end,
+    event.recurrence !== 'none' && repeats[event.recurrence].toLowerCase(),
+    event.recurrenceEndDate &&
+      'ends ' + shortDate.format(parseYmd(event.recurrenceEndDate)),
+    event.isAnniversary && 'anniversary',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  return line.charAt(0).toUpperCase() + line.slice(1)
 }

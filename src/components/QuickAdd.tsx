@@ -1,16 +1,19 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useSpace, relativeTime, type Entry } from '../lib/space'
+import { mondayOf } from '../lib/calendarGrid'
 import { toYmd, formatShortDayLabel, formatClockTime } from '../lib/date'
+import { weekName } from '../lib/weekPlans'
 import type { CalendarEvent, ShoppingItem } from '../types'
 import { EventSheet } from './EventSheet'
 import { ShoppingComposer } from './shopping/ShoppingComposer'
 import { Icon, Sheet, SheetClose } from './Design'
 
 export type Action =
-  'menu' | 'entry' | 'event' | 'shopping' | 'note' | 'reminder'
+  'menu' | 'entry' | 'event' | 'todo' | 'shopping' | 'note' | 'reminder'
 const options = [
   ['event', 'calendar', 'Calendar event'],
+  ['todo', 'check', 'To-do for '],
   ['shopping', 'shopping', 'Shopping item'],
   ['reminder', 'bell', 'Reminder'],
   ['note', 'note', 'Shared note'],
@@ -195,8 +198,17 @@ export function QuickAdd({
 }) {
   const { ready } = useSpace()
   const close = () => setAction(null)
-  if (action === 'event')
-    return <EventSheet date={toYmd(date)} onSave={addEvent} onClose={close} />
+  if (action === 'event' || action === 'todo') {
+    const forWeek = action === 'todo'
+    return (
+      <EventSheet
+        date={toYmd(forWeek ? mondayOf(date) : date)}
+        forWeek={forWeek}
+        onSave={addEvent}
+        onClose={close}
+      />
+    )
+  }
   if (action === 'shopping')
     return (
       <Sheet title="Add to shopping" onClose={close}>
@@ -226,12 +238,12 @@ export function QuickAdd({
         <SheetClose>Cancel</SheetClose>
       </div>
       <div className="add-options">
-        {(action === 'entry' ? options.slice(2) : options).map(
+        {(action === 'entry' ? options.slice(3) : options).map(
           ([kind, icon, label]) => (
             <button
               key={kind}
               disabled={
-                kind === 'event'
+                kind === 'event' || kind === 'todo'
                   ? !calendarReady
                   : kind === 'shopping'
                     ? !shoppingReady
@@ -242,7 +254,10 @@ export function QuickAdd({
               <span className="icon-tile">
                 <Icon name={icon} size={22} />
               </span>
-              <span className="add-name">{label}</span>
+              <span className="add-name">
+                {label}
+                {kind === 'todo' && weekName(date, new Date())}
+              </span>
             </button>
           ),
         )}

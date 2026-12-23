@@ -158,6 +158,15 @@ export function createOutbox({
     for (const listener of listeners) listener()
   }
 
+  function retryIn(wait: number) {
+    retryAt = Date.now() + wait
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      retryAt = 0
+      void flush()
+    }, wait)
+  }
+
   async function drain() {
     for (let key = keys()[0]; key; key = keys()[0]) {
       const change = read(key)
@@ -175,15 +184,10 @@ export function createOutbox({
               Date.now() - firstStrike >= MIN_SERVER_MS)
           if (!refused) {
             // Spread out, so many devices don't all return at the same moment.
-            const wait =
+            retryIn(
               RETRY_MS[Math.min(attempts, RETRY_MS.length) - 1] *
-              (0.8 + Math.random() * 0.4)
-            retryAt = Date.now() + wait
-            clearTimeout(timer)
-            timer = setTimeout(() => {
-              retryAt = 0
-              void flush()
-            }, wait)
+                (0.8 + Math.random() * 0.4),
+            )
             update({ waiting: true })
             return
           }
@@ -203,11 +207,16 @@ export function createOutbox({
   /** Polling waits its turn. `urgent` is for a person or a new connection. */
   function flush(urgent = false): Promise<void> {
     if (running) return running
-    if (
-      state.waiting &&
-      Date.now() < (urgent ? Math.min(retryAt, lastTry + URGENT_MS) : retryAt)
-    )
-      return Promise.resolve()
+    const now = Date.now()
+    if (state.waiting && now < retryAt) {
+      if (!urgent) return Promise.resolve()
+      const soon = Math.min(URGENT_MS, lastTry + URGENT_MS - now)
+      if (soon > 0) {
+        // Only just tried, so the next attempt is brought forward instead.
+        if (now + soon < retryAt) retryIn(soon)
+        return Promise.resolve()
+      }
+    }
     clearTimeout(timer)
     running = exclusive(drain).finally(() => {
       running = undefined

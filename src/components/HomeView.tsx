@@ -1,11 +1,13 @@
-import { EventCheck } from './EventCheck'
 import { Link } from 'react-router-dom'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { useSpace, attendee } from '../lib/space'
 import { OverviewSetup, EveningPlanner, ActivityFeed } from './SharedHome'
 import { EntryBoard, type Action } from './QuickAdd'
 import { Icon, WeekStrip } from './Design'
+import { PlanLine, PlanText } from './PlanLine'
 import { ShoppingEditSheet } from './shopping/ShoppingEditSheet'
+import { ThisWeek } from './ThisWeek'
+import { Upcoming } from './Upcoming'
 import {
   addDays,
   anniversaryCountdownLabel,
@@ -16,7 +18,6 @@ import { mondayOf } from '../lib/calendarGrid'
 import {
   collectOccurrencesInRange,
   findUpcomingAnniversaries,
-  type EventOccurrence,
 } from '../lib/calendarOccurrences'
 import type { CalendarEvent, ShoppingItem } from '../types'
 
@@ -29,6 +30,9 @@ type Props = {
   items: ShoppingItem[]
   shoppingReady: boolean
   inStore: boolean
+  /** To-dos that last week ended without. See `Leftovers`. */
+  leftovers: CalendarEvent[]
+  onMoveLeftovers: () => void
   onAddEvent: (event: CalendarEvent) => void
   onShoppingChange: (items: ShoppingItem[]) => void
   openCalendar: (date: Date, view?: string) => void
@@ -65,18 +69,6 @@ function Chapter({
   )
 }
 
-/** A plan's name, kept to two lines, with its note alongside or underneath. */
-function PlanText({ note, children }: { note: ReactNode; children: string }) {
-  return (
-    <span className="plan-text">
-      <span className="plan-clamp">
-        <span className="plan-name">{children}</span>
-      </span>
-      {note && <small>{note}</small>}
-    </span>
-  )
-}
-
 export function HomeView({
   today,
   create,
@@ -86,6 +78,8 @@ export function HomeView({
   items,
   shoppingReady,
   inStore,
+  leftovers,
+  onMoveLeftovers,
   onAddEvent,
   onShoppingChange,
   openCalendar,
@@ -94,7 +88,6 @@ export function HomeView({
   const space = useSpace()
   const [planning, setPlanning] = useState(false)
   const [editingItem, setEditingItem] = useState<ShoppingItem | null>(null)
-  const end = addDays(mondayOf(today), 6)
   const [expanded, setExpanded] = useState(false)
   const key = toYmd(today)
   const { occurrences, celebrations } = useMemo(
@@ -111,7 +104,6 @@ export function HomeView({
   const counts = new Map<string, number>()
   for (const { ymd } of occurrences) counts.set(ymd, (counts.get(ymd) ?? 0) + 1)
   const day = occurrences.filter((o) => o.ymd === key)
-  const week = occurrences.filter((o) => o.ymd > key && o.ymd <= toYmd(end))
   const remaining = items.filter((item) => !item.purchased)
   const photo = space.prefs.wallpaper
   const artwork = photo.startsWith('data:image/jpeg;')
@@ -128,31 +120,6 @@ export function HomeView({
     month: 'long',
     day: 'numeric',
   })
-  function entry(o: EventOccurrence, withDay = false) {
-    return (
-      <EventCheck key={o.ymd + o.event.id} event={o.event} ymd={o.ymd}>
-        <button
-          className="writing-line plan-line"
-          onClick={() => openCalendar(o.date)}
-        >
-          <small>
-            {withDay
-              ? o.date.toLocaleDateString(undefined, { weekday: 'short' })
-              : (formatClockTime(o.event.eventTime) ?? 'All day')}
-          </small>
-          <PlanText
-            note={
-              withDay
-                ? (formatClockTime(o.event.eventTime) ?? 'All day')
-                : space.partners.length > 0 && attendee(o.event, space)
-            }
-          >
-            {o.event.title}
-          </PlanText>
-        </button>
-      </EventCheck>
-    )
-  }
   return (
     <div className="overview">
       <OverviewSetup />
@@ -211,7 +178,15 @@ export function HomeView({
           </p>
         ) : (
           <div className="daily-lines">
-            {day.slice(0, 4).map((o) => entry(o))}
+            {day.slice(0, 4).map((o) => (
+              <PlanLine
+                key={o.ymd + o.event.id}
+                plan={o}
+                when={formatClockTime(o.event.eventTime) ?? 'All day'}
+                note={space.partners.length > 0 && attendee(o.event, space)}
+                open={() => openCalendar(o.date)}
+              />
+            ))}
             {day.length > 4 && (
               <button className="ink-link" onClick={() => openCalendar(today)}>
                 See all {day.length} events
@@ -221,36 +196,22 @@ export function HomeView({
         )}
       </section>
       {calendarReady && (
-        <section className="week-ahead">
-          <div className="week-heading">
-            <h2>
-              <button
-                className="chapter"
-                onClick={() => openCalendar(today, 'Week')}
-              >
-                <span className="underlined">This week</span>{' '}
-                <Icon name="next" size={16} />
-              </button>
-            </h2>
-            <button className="ink-link" onClick={() => setPlanning(true)}>
-              Find free evenings
-            </button>
-          </div>
-          {week.slice(0, 3).map((o) => entry(o, true))}
-          {!week.length && (
-            <p className="writing-line quiet-line">
-              Nothing else planned this week.
-            </p>
-          )}
-          {week.length > 3 && (
-            <button
-              className="ink-link"
-              onClick={() => openCalendar(today, 'Week')}
-            >
-              See {week.length - 3} more this week
-            </button>
-          )}
-        </section>
+        <>
+          <ThisWeek
+            today={today}
+            events={events}
+            leftovers={leftovers}
+            onMoveLeftovers={onMoveLeftovers}
+            onAddEvent={onAddEvent}
+            openCalendar={openCalendar}
+          />
+          <Upcoming
+            today={today}
+            plans={occurrences.filter((o) => o.ymd > key)}
+            onFindEvenings={() => setPlanning(true)}
+            openCalendar={openCalendar}
+          />
+        </>
       )}
       {celebrations.length > 0 && (
         <section>

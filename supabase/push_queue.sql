@@ -13,8 +13,12 @@
 -- plan is for. News from a partner waits from 10 pm until 8 am, unless it changes
 -- something that starts before noon.
 --
+-- A to-do is for a whole week and not for a day, so only "plans" mentions it. It is
+-- still to come until that Sunday, and carrying it over afterwards is not news.
+--
 -- Deploy the matching send-push-notification function FIRST: it understands both
--- the old requests and these. Then run this after notification_delivery.sql.
+-- the old requests and these. Then run this after event_checks.sql,
+-- notification_delivery.sql and week_plans.sql.
 -- Safe to run twice. Deletes nothing but its own finished alerts. Running
 -- push_partner_alerts.sql afterwards would bring back one alert for each item, and
 -- either calendar reminder script would bring back the older reminders.
@@ -103,12 +107,23 @@ language sql stable set search_path='' as $$
         else false end
     end
 $$;
+-- A to-do, for any day of its week. One that has been given a time is not: see
+-- week_plans.sql. The brackets in "(e)" are for the message when that has not been
+-- run: with them it names the missing column.
+create or replace function private.for_week(e public.calendar_events) returns boolean
+language sql stable set search_path='' as $$
+  select coalesce((e).for_week, false) and coalesce(e.event_time, '') = ''
+$$;
+-- The next day it is on. For a to-do, the Monday of the next week it is for, as in
+-- src/lib/weekPlans.ts, and the week it is now counts to the end.
 create or replace function private.next_date(e public.calendar_events, since date) returns date
 language sql stable set search_path='' as $$
-  select case when coalesce(e.recurrence, 'none') = 'none'
-    then case when e.event_date >= since then e.event_date end
-    else (select min(greatest(since, e.event_date) + n) from generate_series(0, 366) n
-      where private.occurs_on(e, greatest(since, e.event_date) + n)) end
+  select case when private.for_week(e) then date_trunc('week', found.day::timestamp)::date else found.day end
+  from (select case when private.for_week(e) then date_trunc('week', since::timestamp)::date else since end as day) start
+  cross join lateral (select case when coalesce(e.recurrence, 'none') = 'none'
+    then case when e.event_date >= start.day then e.event_date end
+    else (select min(greatest(start.day, e.event_date) + n) from generate_series(0, 366) n
+      where private.occurs_on(e, greatest(start.day, e.event_date) + n)) end as day) found
 $$;
 -- Null for an all-day plan, and for a time that cannot be read.
 create or replace function private.starts_at(d date, clock text) returns timestamp
@@ -116,8 +131,9 @@ language sql stable set search_path='' as $$
   select case when clock ~ '^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$' then d + clock::time end
 $$;
 revoke all on function private.who_wants(uuid[], text), private.plan_people(public.calendar_events),
-  private.occurs_on(public.calendar_events, date), private.next_date(public.calendar_events, date),
-  private.starts_at(date, text) from public, anon, authenticated;
+  private.occurs_on(public.calendar_events, date), private.for_week(public.calendar_events),
+  private.next_date(public.calendar_events, date), private.starts_at(date, text)
+  from public, anon, authenticated;
 
 -- What was deleted in the last ten minutes. Pressing Undo adds the same row again,
 -- which is not news to anybody.
@@ -199,7 +215,7 @@ begin
   else
     select jsonb_agg(jsonb_build_object('id', o.id, 'owner', o.created_by, 'was', to_jsonb(o) - 'notes')) into touched
       from was o join added n on n.id = o.id
-      where (o.event_date, o.event_time) is distinct from (n.event_date, n.event_time);
+      where (o.event_date, o.event_time, o.for_week) is distinct from (n.event_date, n.event_time, n.for_week);
     -- A new time deserves its own reminder.
     delete from public.calendar_event_reminder_log l
       where l.kind = '30min' and l.event_id in (select (t->>'id')::uuid from jsonb_array_elements(touched) t);
@@ -259,7 +275,7 @@ update public.og_push_queue set body = '{"type":"plans"}', ids = null,
 create or replace function public.send_queued_og_alerts() returns void
 language plpgsql security definer set search_path='' as $$
 declare
-  q record; code int; names text[]; total int; extra jsonb; items jsonb; action text; urgent boolean;
+  q record; code int; names text[]; total int; extra jsonb; items jsonb; action text; urgent boolean; to_dos boolean;
   endpoint text; secret text; served uuid[] := '{}'; news boolean;
   zone text := coalesce((select value from public.og_push_config where key='time_zone'), 'UTC');
   clock timestamp := now() at time zone zone;
@@ -297,15 +313,19 @@ begin
       end if;
       if q.changes is not null then
         select jsonb_agg(jsonb_build_object('what', x.what, 'title', x.title, 'date', x.day, 'time', x.at,
-              'recurrence', x.recurrence, 'is_anniversary', x.is_anniversary) order by x.place) filter (where x.place <= 3),
-            count(*), case when count(distinct x.what) = 1 then min(x.what) end, coalesce(bool_or(x.hurry), false)
-          into items, total, action, urgent
+              'recurrence', x.recurrence, 'is_anniversary', x.is_anniversary, 'for_week', x.for_week, 'for_you', x.for_you)
+              order by x.place) filter (where x.place <= 3),
+            count(*), case when count(distinct x.what) = 1 then min(x.what) end, coalesce(bool_or(x.hurry), false), coalesce(bool_and(x.to_do), false)
+          into items, total, action, urgent, to_dos
         from (
           select case when o.id is null then 'added' when n.id is null then 'cancelled' else 'moved' end as what,
             coalesce(n.title, o.title) as title, coalesce(nxt.new_day, n.event_date, nxt.old_day) as day,
             case when n.id is null then o.event_time else n.event_time end as at,
             coalesce(n.recurrence, o.recurrence) as recurrence,
             coalesce(n.is_anniversary, o.is_anniversary, false) as is_anniversary,
+            case when n.id is null then nxt.was_to_do else nxt.is_to_do end as for_week,
+            coalesce(n.assigned_to = all(q.recipients), false) as for_you,
+            case when o.id is null then nxt.is_to_do else nxt.was_to_do end as to_do, -- as the person knows it
             coalesce(private.starts_at(nxt.new_day, n.event_time) between clock and morning + interval '4 hours', false)
               or coalesce(private.starts_at(nxt.old_day, o.event_time) between clock and morning + interval '4 hours', false) as hurry,
             row_number() over (order by coalesce(nxt.new_day, n.event_date, nxt.old_day),
@@ -313,16 +333,24 @@ begin
           from jsonb_each(q.changes) c
           left join public.calendar_events n on n.id = c.key::uuid
           left join lateral jsonb_populate_record(null::public.calendar_events, nullif(c.value, 'null'::jsonb)) o on true
-          cross join lateral (select
+          cross join lateral (select private.for_week(o) as was_to_do, private.for_week(n) as is_to_do,
             case when n.id is not null then private.next_date(n, clock::date) end as new_day,
             case when o.id is not null then private.next_date(o, clock::date) end as old_day) nxt
-          -- Leaves out what is over, what never lasted, and what is back as it was.
+          -- Leaves out what is over, what never lasted, and what is back as it was. A to-do
+          -- has moved only if its week has, and not if it was left over from one that ended.
+          -- One ticked off while this waited is no longer news either.
           where (nxt.new_day is not null or nxt.old_day is not null)
             and q.recipients <@ public.og_household(coalesce(n.created_by, o.created_by))
-            and (o.id is null or n.id is null
-              or (o.event_date, o.event_time) is distinct from (n.event_date, n.event_time))
+            and (o.id is null or n.id is null or case when nxt.was_to_do and nxt.is_to_do
+              then nxt.old_day is not null and nxt.old_day is distinct from nxt.new_day
+              else (nxt.was_to_do, o.event_date, o.event_time) is distinct from (nxt.is_to_do, n.event_date, n.event_time) end)
+            and not (nxt.is_to_do and exists (select 1 from public.event_checks t where t.event_id = n.id and t.occurrence = ''))
         ) x;
-        extra := jsonb_build_object('items', items, 'count', total, 'what', action);
+        -- Only the database knows the couple's own clock, so it says which week this is,
+        -- and how many seconds are left of it.
+        extra := jsonb_build_object('items', items, 'count', total, 'what', action, 'to_dos', to_dos,
+          'this_week', date_trunc('week', clock)::date,
+          'week_left', extract(epoch from ((date_trunc('week', clock) + interval '1 week') at time zone zone) - now())::int);
       elsif q.body->>'type' = 'shopping' then
         -- Anything deleted or bought while waiting is no longer news.
         select array_agg(s.item_name order by s.sort_order, s.created_at), count(*) into names, total
@@ -381,7 +409,8 @@ end $$;
 revoke all on function public.send_due_og_reminders() from public, anon, authenticated;
 
 -- One alert at 7 pm listing tomorrow, or none when nothing is on. Every-day plans
--- are left out, or there would be an alert every evening of the year.
+-- are left out, or there would be an alert every evening of the year. So are to-dos,
+-- which are for no day and would be listed every Sunday as if they were for Monday.
 create or replace function public.send_og_tomorrow_summary() returns void
 language plpgsql security definer set search_path='' as $$
 declare
@@ -402,6 +431,7 @@ begin
     from public.calendar_events e
     cross join lateral unnest(private.who_wants(private.plan_people(e), 'tomorrow')) p(id)
     where e.event_date <= tomorrow and e.recurrence is distinct from 'daily' and private.occurs_on(e, tomorrow)
+      and not private.for_week(e)
     group by p.id) d
   group by d.items, d.total;
 end $$;

@@ -1,0 +1,119 @@
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react'
+import { haptic } from '../lib/haptics'
+import { PenLoop } from './Tally'
+
+type Draft<R> = { text?: string; choice?: R }
+/** What is half-written on each page. */
+export type Drafts = Record<string, Draft<string>>
+export type Kept = [Drafts, (drafts: Drafts) => void]
+type Props<R extends string> = {
+  /** The page it is on. Half-written words stay behind when that turns. */
+  page: string
+  /** Where they are kept, if this line goes away while others are looked at. */
+  kept?: Kept
+  /** "goal" is read out as "New goal" and "Add goal". */
+  noun: string
+  placeholder: string
+  /** How often, with the usual answer first. */
+  choices?: Record<R, string>
+  /** Something to know about the choice that is picked. */
+  note?: (choice: R) => ReactNode
+  /** Return false when it could not be saved, and the words are kept. */
+  onWrite: (text: string, choice: R) => boolean | void
+} & Omit<ComponentProps<'input'>, 'ref' | 'value' | 'onChange'>
+
+/** The next empty line on a page, with a pencilled box waiting for its tick. */
+export function WritingLine<R extends string>({
+  page,
+  kept,
+  noun,
+  placeholder,
+  choices,
+  note,
+  onWrite,
+  ...input
+}: Props<R>) {
+  const own = useState<Drafts>({})
+  const [drafts, setDrafts] = kept ?? own
+  const field = useRef<HTMLInputElement>(null)
+  // It keeps its place on the screen while the list grows above it.
+  const place = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    if (place.current === null) return
+    const { top } = field.current!.getBoundingClientRect()
+    field.current!.closest('.app-scroll')!.scrollTop += top - place.current
+    place.current = null
+  })
+  const options = Object.keys(choices ?? {}) as R[]
+  const { text = '', choice = options[0] } = (drafts[page] ?? {}) as Draft<R>
+  const change = (draft: Draft<R>) =>
+    setDrafts({ ...drafts, [page]: { text, choice, ...draft } })
+  const more = note?.(choice)
+  return (
+    <form
+      className="goal-draft"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const words = text.trim()
+        if (!words || onWrite(words, choice) === false) return
+        place.current = field.current!.getBoundingClientRect().top
+        setDrafts({ ...drafts, [page]: {} })
+        field.current?.focus()
+        haptic()
+      }}
+    >
+      <div>
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3.6 5.1 19.5 4.4 20 20.1 4.1 20.6Z" />
+        </svg>
+        <input
+          aria-label={'New ' + noun}
+          autoComplete="off"
+          maxLength={240}
+          {...input}
+          ref={field}
+          placeholder={placeholder}
+          value={text}
+          onChange={(e) => change({ text: e.target.value })}
+        />
+        <button aria-label={'Add ' + noun} disabled={!text.trim()}>
+          Add
+        </button>
+      </div>
+      {choices && (
+        <fieldset className="goal-options">
+          <legend className="sr-only">How often</legend>
+          {options.map((option) => (
+            <label key={option}>
+              <input
+                type="radio"
+                name="how-often"
+                value={option}
+                checked={choice === option}
+                onChange={() => {
+                  change({ choice: option })
+                  haptic()
+                }}
+              />
+              <span>
+                {choices[option]}
+                <PenLoop />
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {more && (
+        <p className="goal-start" role="status">
+          {more}
+        </p>
+      )}
+    </form>
+  )
+}

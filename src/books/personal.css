@@ -1,48 +1,49 @@
 /* Personal: a private bullet journal. Strokes and inks come from pen.css.
    PersonalBook.css loads after this file, so every rule here names the book. */
 
-/* The day's count is kept as a tally: pencilled in for each goal, and gone over
-   in ink as they are done. */
+/* Two lists on one page, each with its heading underlined and its count kept
+   as a tally. The tally drops to a line of its own when it gets too long. */
+.app-frame .personal-book .goal-list {
+  display: flex;
+  flex-direction: column;
+}
+.app-frame .personal-book .goal-list + .goal-list {
+  margin-top: 24px;
+}
 .app-frame .personal-book .chapter {
-  gap: 10px;
+  flex-flow: row-reverse wrap-reverse;
+  gap: 0 10px;
+}
+.app-frame .personal-book .chapter > :is(h2, small) {
+  flex: none;
+  line-height: 44px;
 }
 .app-frame .personal-book .chapter h2 {
-  flex: none;
+  position: relative;
+  order: 1;
+  margin-right: auto;
 }
-.app-frame .personal-book .chapter small {
-  flex: none;
-  max-width: none;
+.app-frame .personal-book .chapter h2::after {
+  content: '';
+  position: absolute;
+  inset: auto -5px 0 -2px;
+  height: 7px;
+  background: currentColor;
+  -webkit-mask: var(--pen-under) 0 0 / 100% 100%;
+  mask: var(--pen-under) 0 0 / 100% 100%;
 }
 .app-frame .personal-book .tally {
-  flex: 1;
-  height: auto;
-  margin: 0;
-  background: none;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 5px 8px;
+  flex: 0 1 auto;
 }
-.app-frame .personal-book .tally + small {
-  margin-left: 0;
+.app-frame .personal-book .chapter small {
+  order: -1;
 }
-.app-frame .personal-book .tally path {
-  fill: none;
-  stroke: var(--muted);
-  stroke-width: 1.1;
-  stroke-linecap: round;
-  opacity: 0.75;
+/* Room for the loop round "All done", which goes round the middle of its line. */
+.app-frame .personal-book .count {
+  margin-left: 6px;
 }
-.app-frame .personal-book .tally path + path {
-  stroke: var(--pine);
-  stroke-width: 2.2;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  opacity: 0;
-}
-.app-frame .personal-book .tally [data-inked] path + path {
-  stroke-dashoffset: 0;
-  opacity: 1;
+.app-frame .personal-book .count .pen-loop {
+  top: 4px;
 }
 
 /* A goal: a box, the words, and a pencilled note beside them if it repeats. */
@@ -148,82 +149,19 @@
   mask: var(--pen-under) 0 0 / 100% 100%;
 }
 
-/* The next line, waiting for the pen. */
-.app-frame .personal-book .goal-draft > div {
-  container-type: inline-size;
-  position: relative;
-  padding-bottom: 4px;
-}
-.app-frame .personal-book .goal-draft > div::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0 34px;
-  height: 4px;
-  background: var(--pencil) 0 0 / 100% 100% no-repeat;
-  pointer-events: none;
-}
-.app-frame .personal-book .goal-draft > div:has(input:focus-visible) {
-  box-shadow: none;
-}
-.app-frame .personal-book .goal-draft > div:has(input:focus-visible)::after {
-  height: 7px;
-  bottom: -2px;
-  background: var(--pine);
-  -webkit-mask: var(--pen-under) 0 0 / 100% 100%;
-  mask: var(--pen-under) 0 0 / 100% 100%;
-}
-.app-frame .personal-book .goal-draft > div svg {
-  position: absolute;
-  left: 0;
-  fill: none;
-  stroke: var(--muted);
-  stroke-width: 1.2;
-  stroke-linejoin: round;
-  opacity: 0.6;
-  pointer-events: none;
-}
-.app-frame .personal-book .goal-draft > div input {
-  padding-left: 34px;
-}
-/* The longest weekday still fits on a small phone. */
-.app-frame .personal-book .goal-draft > div input::placeholder {
-  font-size: clamp(14px, (100cqi - 78px) / 13.4, var(--text-entry));
-}
-
-/* How often, written out in a row with the choice ringed. */
-.app-frame .personal-book .goal-options {
-  gap: 0 20px;
-  padding-top: 4px;
-  margin-left: min(34px, max(9px, 100% - 284px));
-}
-.app-frame .personal-book .goal-options label {
-  min-width: 44px;
-}
-.app-frame .personal-book .goal-options svg {
-  position: absolute;
-  inset: -8px -10px auto;
-  width: calc(100% + 20px);
-  height: 36px;
-  fill: none;
-  stroke: var(--pine);
-  stroke-width: 1.9;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  opacity: 0;
-}
-.app-frame .personal-book .goal-options input:checked + span svg {
-  stroke-dashoffset: 0;
-  opacity: 1;
-}
-.app-frame .personal-book .goal-start {
-  padding-left: 34px;
-  line-height: 36px;
-}
-
-.app-frame .personal-book .personal-page > .ink-link {
+.app-frame .personal-book .goal-list > .ink-link {
   align-self: flex-start;
   margin-left: 34px;
+}
+/* It could not be saved. */
+.app-frame .personal-book .goal-list > p {
+  padding-block: 8px;
+  color: var(--warm);
+}
+/* In line with the words above it, where there is room. */
+.app-frame .personal-book .week-left {
+  gap: 0 8px;
+  padding-left: clamp(0px, 100% - 278px, 34px);
 }
 
 /* A note to self at the foot of the page. */
@@ -252,13 +190,7 @@
 :root[data-paper='lined']
   .app-frame
   .personal-book
-  :is(
-    .chapter,
-    .goal-line,
-    .goal-draft > *,
-    .personal-page > .ink-link,
-    .personal-local
-  ) {
+  :is(.chapter, .goal-line, .goal-list > :is(p, .ink-link), .personal-local) {
   min-height: 44px;
   margin-bottom: 0;
   padding-block: 0;
@@ -266,33 +198,40 @@
       0deg,
       transparent 0 var(--below),
       var(--rule-ink) var(--below) calc(var(--below) + 1px),
-      transparent calc(var(--below) + 1px) var(--every, 44px)
+      transparent calc(var(--below) + 1px) 44px
     )
     fill 0 / 0 / 0 var(--bleed);
 }
-:root[data-paper='lined'] .app-frame .personal-book .chapter {
-  --every: 100vh;
-}
-:root[data-paper='lined'] .app-frame .personal-book .goal-start {
+:root[data-paper='lined'] .app-frame .personal-book .goal-list > p {
   line-height: 44px;
 }
-/* The strip being moved leaves its line behind on the page. */
-:root[data-paper='lined'] .app-frame .personal-book .goal-line[data-dragging] {
-  border-image: none;
+:root[data-paper='lined'] .app-frame .personal-book .chapter h2::after {
+  bottom: 2px;
 }
-:root[data-paper='lined'] .app-frame .personal-book .personal-local {
+/* A line is left empty between the two lists. */
+:root[data-paper='lined'] .app-frame .personal-book .goal-list + .goal-list {
   margin-top: 0;
-}
-:root[data-paper='lined'] .app-frame .personal-book .goal-draft > div::after {
-  display: none;
 }
 :root[data-paper='lined']
   .app-frame
   .personal-book
-  .goal-draft
-  > div:has(input:focus-visible)::after {
-  display: block;
-  bottom: 2px;
+  .goal-list
+  + .goal-list
+  .chapter {
+  min-height: 88px;
+  margin-top: 0;
+  padding-top: 44px;
+}
+/* Only as wide as its words, so its line has further to go. */
+:root[data-paper='lined'] .app-frame .personal-book .goal-list > .ink-link {
+  --bleed: 100vw;
+}
+/* The strip being moved leaves its line behind on the page. */
+:root[data-paper='lined'] .app-frame .personal-book .goal-line[data-dragging] {
+  border-image-source: none;
+}
+:root[data-paper='lined'] .app-frame .personal-book .personal-local {
+  margin-top: 0;
 }
 :root[data-paper='lined'] .app-frame .personal-book .personal-page::after {
   background: linear-gradient(
@@ -313,14 +252,6 @@
       stroke-dashoffset 320ms ease-out,
       opacity 100ms;
   }
-  .app-frame .personal-book .tally [data-inked] path + path {
-    transition:
-      stroke-dashoffset 420ms ease-out 260ms,
-      opacity 1ms 260ms;
-  }
-  .app-frame .personal-book .goal-options input:checked + span svg {
-    transition: stroke-dashoffset 480ms ease-out;
-  }
   .app-frame .personal-book .goal-line[data-fresh] .goal-tick > span {
     animation: goal-written 620ms cubic-bezier(0.3, 0.1, 0.4, 1);
   }
@@ -331,10 +262,5 @@
     to {
       clip-path: inset(-4px 0 -4px 0);
     }
-  }
-}
-@media (max-width: 350px) {
-  .app-frame .personal-book .goal-options {
-    column-gap: 14px;
   }
 }

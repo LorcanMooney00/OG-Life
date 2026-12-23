@@ -662,6 +662,7 @@ h2 {
 }
 .week-heading h2 {
   flex-shrink: 0;
+  margin: 0;
 }
 .shop-summary h2 {
   flex: 1;
@@ -1546,8 +1547,7 @@ i[data-paper='lined'] {
     .notebook .entry-row,
     .overview .board .entry-row,
     .activity-row,
-    .goal-line,
-    .goal-draft > div
+    .goal-line
   ) {
   border-image: linear-gradient(
       transparent calc(100% - 1px),
@@ -1559,7 +1559,8 @@ i[data-paper='lined'] {
   --bleed: 0px;
 }
 :root[data-paper='lined'] .cal-group .event-line:last-child {
-  border-image: none;
+  /* Only the source, as the build empties `border-image: none`. */
+  border-image-source: none;
   border-color: transparent;
 }
 :root[data-paper='lined'] .overview > section {
@@ -1569,7 +1570,7 @@ i[data-paper='lined'] {
 :root[data-paper='lined'] .activity-row {
   border-color: transparent;
 }
-:root[data-paper='lined'] .overview .measure {
+:root[data-paper='lined'] .overview .measure:not(.tally) {
   background: none;
   margin-top: -2px;
 }
@@ -1607,7 +1608,8 @@ i[data-paper='lined'] {
 }
 /* Side by side, each column keeps to its own lines. */
 @media (min-width: 681px) {
-  :root[data-paper='lined'] :is(.cal-layout, .shopping-layout) {
+  :root[data-paper='lined']
+    :is(.cal[data-view='Month'] .cal-layout, .shopping-layout) {
     --bleed: 0px;
   }
 }

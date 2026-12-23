@@ -51,6 +51,16 @@ object SupabaseWidgetClient {
         return response.code to response.body?.string()
     }
 
+    /**
+     * Leaves out to-dos, which are for any day of a week and have no time.
+     * Until supabase/week_plans.sql has been run there are none, and asking
+     * about them is answered with 400.
+     */
+    private fun getEvents(session: WidgetSession, endpoint: String): Pair<Int, String?> {
+        val reply = httpGet(session, "$endpoint&not.and=(for_week.is.true,event_time.is.null)")
+        return if (reply.first == 400) httpGet(session, endpoint) else reply
+    }
+
     fun fetchTodayEvents(session: WidgetSession): List<CalendarEventWidget> {
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         val endpoint =
@@ -58,7 +68,7 @@ object SupabaseWidgetClient {
                 "&select=id,title,event_date,event_time,is_anniversary" +
                 "&order=event_time.asc.nullslast"
 
-        val (code, body) = httpGet(session, endpoint)
+        val (code, body) = getEvents(session, endpoint)
         if (code != 200 || body == null) return emptyList()
         return parseCalendarEvents(body)
     }
@@ -75,7 +85,7 @@ object SupabaseWidgetClient {
                 "&select=id,title,event_date,event_time,is_anniversary" +
                 "&order=event_date.asc,event_time.asc.nullslast&limit=10"
 
-        val (code, body) = httpGet(session, endpoint)
+        val (code, body) = getEvents(session, endpoint)
         if (code != 200 || body == null) return emptyList()
         return parseCalendarEvents(body)
     }

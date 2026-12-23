@@ -100,6 +100,35 @@ describe('outbox', () => {
     expect(box.snapshot()).toMatchObject({ pending: 0, waiting: false })
   })
 
+  it.each([
+    ['however long it was gone', 0],
+    ['even if the clock was put back', 3_600_000],
+  ])('sends soon after the signal is back, %s', async (_, back) => {
+    let online = false
+    const sent: string[] = []
+    const box = createOutbox({
+      prefix: 'q:',
+      store,
+      async send(change) {
+        if (!online) throw network()
+        sent.push(idOf(change))
+      },
+    })
+    box.push(add('a'))
+    // Long enough for the attempts to be minutes apart.
+    await vi.advanceTimersByTimeAsync(10 * 60_000)
+    void box.flush(true)
+    await vi.advanceTimersByTimeAsync(1_000)
+    vi.setSystemTime(Date.now() - back)
+    online = true
+    void box.flush(true)
+    await vi.advanceTimersByTimeAsync(1_900)
+    expect(sent).toEqual([])
+    await vi.advanceTimersByTimeAsync(1_200)
+    expect(sent).toEqual(['a'])
+    expect(box.snapshot()).toMatchObject({ pending: 0, waiting: false })
+  })
+
   it('never gives up on a connection failure', async () => {
     const send = vi.fn().mockRejectedValue(network())
     const box = createOutbox({ prefix: 'q:', store, send })

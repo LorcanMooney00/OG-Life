@@ -1,23 +1,39 @@
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import {
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type TouchEvent,
+} from 'react'
 import { useSlide, useSlidingPill } from '../hooks/useMotion'
 import { useDominantHorizontalSwipe } from '../hooks/useDominantHorizontalSwipe'
 import { calendarGrid, inMonth, mondayOf } from '../lib/calendarGrid'
 import {
   collectOccurrencesInRange,
+  occurrenceNear,
   type EventOccurrence,
 } from '../lib/calendarOccurrences'
 import { addDays, formatLongDate, parseYmd, toYmd } from '../lib/date'
+import { tickId } from '../lib/eventChecks'
+import { newEvent } from '../lib/newEvent'
+import { mergePlan } from '../lib/planner'
+import { weekOf, weekPlans } from '../lib/weekPlans'
 import type { CalendarEvent } from '../types'
 import { TurningPage } from './TurningPage'
 import { Icon, Sheet, SheetClose, WeekStrip } from './Design'
 import { EventSheet } from './EventSheet'
 import { useSpace, ownerTone } from '../lib/space'
 import { CalendarSchedule, EventRow, PenRing } from './CalendarSchedule'
+import { AnyDay, WeekLeft, WeekList } from './CalendarWeek'
+import { WritingLine, type Drafts } from './WritingLine'
 import './CalendarView.css'
 
 type Props = {
   requestedView: string | null
   events: CalendarEvent[]
+  /** To-dos that last week ended without. See `Leftovers`. */
+  leftovers: CalendarEvent[]
+  onMoveLeftovers: () => void
   selected: Date
   ready: boolean
   loadFailed: boolean
@@ -27,10 +43,6 @@ type Props = {
 
 const views = ['Day', 'Week', 'Month', 'Agenda'] as const
 const monthName = new Intl.DateTimeFormat(undefined, { month: 'long' })
-const shortDate = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-})
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
 
 /** Ruled over the days in pencil, so every line can run on past its corner. */
@@ -105,6 +117,8 @@ function MonthPicker({
 export function CalendarView({
   requestedView,
   events,
+  leftovers,
+  onMoveLeftovers,
   selected,
   ready,
   loadFailed,
@@ -113,15 +127,22 @@ export function CalendarView({
 }: Props) {
   const space = useSpace()
   const view = views.find((v) => v === requestedView) ?? 'Month'
-  const [editor, setEditor] = useState<CalendarEvent | Date | null>(null)
+  const [editor, setEditor] = useState<{
+    date: Date
+    event?: CalendarEvent
+    forWeek?: boolean
+  } | null>(null)
   const [jump, setJump] = useState(false)
   const [query, setQuery] = useState('')
+  // Half-written words wait while another page is looked at.
+  const drafts = useState<Drafts>({})
   const root = useRef<HTMLDivElement>(null)
   const details = useRef<HTMLElement>(null)
   const year = selected.getFullYear()
   const month = selected.getMonth()
   const selectedKey = toYmd(selected)
-  const today = toYmd(new Date())
+  const now = new Date()
+  const today = toYmd(now)
   const grid = useMemo(() => calendarGrid(year, month), [year, month])
   const byDay = useMemo(() => {
     const groups = new Map<string, EventOccurrence[]>()
@@ -144,7 +165,8 @@ export function CalendarView({
   const isDay = view === 'Day'
   const isWeek = view === 'Week'
   const start = mondayOf(selected)
-  const end = addDays(start, 6)
+  const plansIn = (monday: Date) => weekPlans(events, monday)
+  const plans = plansIn(start)
   const modes = useSlidingPill<HTMLDivElement>(view)
   const periodPage = isDay
     ? Date.parse(selectedKey) / 86400000
@@ -179,6 +201,14 @@ export function CalendarView({
   const goToDay = (date: Date) => {
     changeView('Day', date)
   }
+  /** Opens that week on the same day of it as now. */
+  const goToWeek = (date: Date) => {
+    const day = addDays(mondayOf(date), (selected.getDay() + 6) % 7)
+    if (!isWeek || toYmd(day) !== selectedKey) changeView('Week', day)
+  }
+  const add = (event: CalendarEvent) => onChange([...events, event])
+  const edit = (event: CalendarEvent, date = selected) =>
+    setEditor({ event, date })
   const shift = (step: number) => {
     onSelect(
       isDay
@@ -189,10 +219,17 @@ export function CalendarView({
     )
     root.current?.scrollIntoView({ block: 'start' })
   }
-  const swipe = useDominantHorizontalSwipe({
+  const turn = useDominantHorizontalSwipe({
     onSwipeLeft: () => shift(1),
     onSwipeRight: () => shift(-1),
   })
+  const swipe = {
+    ...turn,
+    onTouchStart: (e: TouchEvent) => {
+      if (!(e.target as Element).closest('input,.goal-draft'))
+        turn.onTouchStart(e)
+    },
+  }
   const navigateGrid = (e: KeyboardEvent<HTMLButtonElement>, date: Date) => {
     const moves: Record<string, number> = {
       ArrowLeft: -1,
@@ -267,7 +304,7 @@ export function CalendarView({
           className="primary cal-add"
           data-add-here=""
           disabled={!ready}
-          onClick={() => setEditor(selected)}
+          onClick={() => setEditor({ date: selected })}
           aria-label="Add event"
         >
           <Icon name="plus" size={19} />
@@ -425,15 +462,54 @@ export function CalendarView({
                         ymd={selectedKey}
                         key={event.id}
                         event={event}
-                        onEdit={setEditor}
+                        onEdit={edit}
                       />
                     ))
                   ) : (
                     <p className="cal-status">No events scheduled.</p>
                   )}
+                  {isDay && (
+                    <>
+                      <div hidden={selectedKey < today}>
+                        <WritingLine
+                          page={selectedKey}
+                          kept={drafts}
+                          noun="plan"
+                          placeholder={
+                            'Add something for ' +
+                            (selectedKey === today
+                              ? 'today'
+                              : selectedKey === toYmd(addDays(now, 1))
+                                ? 'tomorrow'
+                                : selected.toLocaleDateString(undefined, {
+                                    weekday: 'long',
+                                  }))
+                          }
+                          onWrite={(title) =>
+                            add(newEvent({ title, eventDate: selectedKey }))
+                          }
+                        />
+                      </div>
+                      <AnyDay
+                        plans={plans}
+                        date={selected}
+                        today={now}
+                        onOpen={goToWeek}
+                        onEdit={edit}
+                      />
+                    </>
+                  )}
+                  {!isDay && (
+                    <WeekLeft
+                      plans={plans}
+                      date={selected}
+                      today={now}
+                      onOpen={goToWeek}
+                    />
+                  )}
                   {upcoming.length > 0 && (
                     <div className="cal-later">
-                      <h3 className="section-label">Coming up</h3>
+                      <h3>Upcoming</h3>
                       {upcoming.map(([first, ...others]) => (
                         <button
                           key={first.ymd}
@@ -464,11 +540,20 @@ export function CalendarView({
             </section>
           </div>
         ) : (
-          <section className="panel cal-list">
+          <section className="panel cal-list" {...swipe}>
             {isWeek ? (
-              <h2 className="cal-range">
-                {shortDate.format(start)} – {shortDate.format(end)}
-              </h2>
+              <WeekList
+                date={selected}
+                today={now}
+                ready={ready}
+                plansIn={plansIn}
+                leftovers={leftovers}
+                onMoveLeftovers={onMoveLeftovers}
+                drafts={drafts}
+                onOpen={goToWeek}
+                onEdit={edit}
+                onAdd={add}
+              />
             ) : (
               <div className="cal-search">
                 <Icon name="search" size={18} />
@@ -488,7 +573,7 @@ export function CalendarView({
                 )}
               </div>
             )}
-            <div {...swipe}>
+            <div>
               {ready ? (
                 <CalendarSchedule
                   days={
@@ -497,12 +582,13 @@ export function CalendarView({
                       : grid.days.filter((day) => day.getMonth() === month)
                   }
                   byDay={byDay}
-                  showEmpty={isWeek}
+                  plansIn={isWeek ? undefined : plansIn}
                   today={today}
                   query={query}
                   onSelect={goToDay}
-                  onAdd={setEditor}
-                  onEdit={setEditor}
+                  onOpenWeek={goToWeek}
+                  onAdd={(date, forWeek) => setEditor({ date, forWeek })}
+                  onEdit={edit}
                 />
               ) : (
                 loading
@@ -523,23 +609,39 @@ export function CalendarView({
       )}
       {editor && (
         <EventSheet
-          date={editor instanceof Date ? toYmd(editor) : selectedKey}
-          event={editor instanceof Date ? undefined : editor}
+          date={toYmd(editor.date)}
+          forWeek={editor.forWeek}
+          event={editor.event}
           onClose={() => setEditor(null)}
-          onSave={(next) => {
-            if (editor instanceof Date || editor.eventDate !== next.eventDate)
-              onSelect(parseYmd(next.eventDate))
-            setQuery('')
-            onChange(
-              editor instanceof Date
-                ? [...events, next]
-                : events.map((ev) => (ev.id === next.id ? next : ev)),
+          onSave={(edited, opened) => {
+            const { event: shown, date } = editor
+            const event = events.find((ev) => ev.id === edited.id)
+            const next = event ? mergePlan(event, opened, edited) : edited
+            const open = occurrenceNear(shown ?? next, toYmd(date))
+            const ymd = shown ? occurrenceNear(next, open) : next.eventDate
+            // What is new or has moved is opened, or it would seem to be gone.
+            if (!shown || ymd !== open || !!shown.forWeek !== !!next.forWeek) {
+              setQuery('')
+              if (next.forWeek) goToWeek(parseYmd(ymd))
+              else if (shown?.forWeek) goToDay(parseYmd(ymd))
+              else onSelect(parseYmd(ymd))
+            }
+            // Saving something that a partner has just deleted puts it back.
+            if (!event) return add(next)
+            onChange(events.map((ev) => (ev.id === next.id ? next : ev)))
+            // Ticks go by the day once something repeats. This one follows it,
+            // but only within its week, or it would tick what nobody has done.
+            const tick = tickId(next, ymd)
+            if (
+              tick !== tickId(event, open) &&
+              space.ticks.has(tickId(event, open)) &&
+              weekOf(ymd) === weekOf(open)
             )
+              space.setTicked([tick], next.title, true)
           }}
           onDelete={
-            editor instanceof Date
-              ? undefined
-              : () => onChange(events.filter((ev) => ev.id !== editor.id))
+            editor.event &&
+            (() => onChange(events.filter((ev) => ev.id !== editor.event?.id)))
           }
         />
       )}

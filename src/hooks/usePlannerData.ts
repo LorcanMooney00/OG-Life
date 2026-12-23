@@ -18,6 +18,7 @@ import {
   fetchCalendarEventsForDashboard,
   fetchCalendarEventsForMonth,
   fetchShoppingItems,
+  monthRange,
 } from '../lib/supabaseData'
 import { outboxFor } from '../lib/sync'
 import { askVersions, type Part } from '../lib/versions'
@@ -35,9 +36,11 @@ export type Resource = 'agenda' | 'month' | 'shopping'
 
 const none: never[] = []
 
-function covers(agenda: Pick<Agenda, 'start' | 'end'>, y: number, m: number) {
-  const { start, end } = calendarGrid(y, m)
-  return agenda.start <= toYmd(start) && agenda.end >= toYmd(end)
+/** The agenda brings this month and the next few with it. */
+function isNearby(year: number, month: number) {
+  const { start, end } = monthRange(year, month)
+  const agenda = dashboardRange()
+  return agenda.start <= start && agenda.end >= end
 }
 
 /**
@@ -114,8 +117,7 @@ export function usePlannerData(userId: string, year: number, month: number) {
 
   const loadMonth = useCallback(
     async (wanted?: () => boolean) => {
-      // The agenda brings this month and the next few with it.
-      if (covers(dashboardRange(), year, month)) return
+      if (isNearby(year, month)) return
       const key = year + '-' + month
       await load(
         'month',
@@ -187,13 +189,18 @@ export function usePlannerData(userId: string, year: number, month: number) {
     return () => window.clearTimeout(next)
   }, [sync.rejected])
 
-  // The agenda already covers the next few months, so most of them open at
-  // once and still work offline.
-  const inAgenda = !!agenda && covers(agenda, year, month)
+  // Months in the agenda open at once and still work offline. Whichever list is
+  // kept up to date for this month comes first, and the other will do until then.
+  const nearby = isNearby(year, month)
   const events = useMemo(() => {
-    if (inAgenda) return agenda!.rows
-    return loadedMonth?.key === monthKey ? loadedMonth.rows : null
-  }, [inAgenda, agenda, loadedMonth, monthKey])
+    const { start, end } = calendarGrid(year, month)
+    const inAgenda =
+      agenda && agenda.start <= toYmd(start) && agenda.end >= toYmd(end)
+        ? agenda.rows
+        : null
+    const alone = loadedMonth?.key === monthKey ? loadedMonth.rows : null
+    return nearby ? (inAgenda ?? alone) : (alone ?? inAgenda)
+  }, [nearby, agenda, loadedMonth, monthKey, year, month])
 
   const commit = useCallback(
     (change: PlannerChange) => {
@@ -221,9 +228,7 @@ export function usePlannerData(userId: string, year: number, month: number) {
     agendaReady: agenda !== null,
     shopping: shopping?.rows ?? none,
     shoppingReady: shopping !== null,
-    failed: covers(dashboardRange(), year, month)
-      ? { ...failed, month: failed.agenda }
-      : failed,
+    failed: nearby ? { ...failed, month: failed.agenda } : failed,
     sync,
     refresh,
     commit,
