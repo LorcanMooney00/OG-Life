@@ -135,9 +135,7 @@ export function Customize() {
                 aria-label={accent}
                 aria-pressed={prefs.accent === accent}
                 onClick={() => customize({ accent })}
-              >
-                {prefs.accent === accent && <Icon name="check" />}
-              </button>
+              />
             ),
           )}
         </div>
@@ -402,19 +400,14 @@ export function Setup({
     onClose()
   }
   if (initial !== 0) {
-    const title =
-      initial === 2
-        ? 'Personalise Overview'
-        : partners.length
-          ? 'Your people'
-          : 'Invite your partner'
+    const title = partners.length ? 'Your people' : 'Invite your partner'
     return (
       <Sheet title={title} onClose={onClose}>
         <div className="sheet-heading">
           <h2>{title}</h2>
           <SheetClose>Done</SheetClose>
         </div>
-        {initial === 2 ? <Customize /> : <Partners />}
+        <Partners />
       </Sheet>
     )
   }

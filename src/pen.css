@@ -59,8 +59,7 @@
     .cal-weekday,
     .cal-num,
     .cal-stamp,
-    .cal-stamp small,
-    .cal-eyebrow
+    .cal-stamp small
   ) {
   font-family: var(--type);
 }
@@ -146,26 +145,13 @@
   background: none;
   border-color: transparent;
 }
-.pen-ring::before,
-.pen-box::before,
 .app-frame .page-strip [aria-pressed='true']::before {
   content: '';
   position: absolute;
-  inset: -2px -1px;
   pointer-events: none;
   background: var(--pine);
   -webkit-mask: var(--pen-ring) 0 0 / 100% 100%;
   mask: var(--pen-ring) 0 0 / 100% 100%;
-}
-.pen-ring,
-.pen-box {
-  position: relative;
-}
-.pen-box::before {
-  inset: 0;
-  background: currentColor;
-  -webkit-mask-image: var(--pen-box);
-  mask-image: var(--pen-box);
 }
 .struck {
   -webkit-box-decoration-break: clone;

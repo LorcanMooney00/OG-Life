@@ -4,14 +4,10 @@
 /* Two voices. Handwriting is for titles and the things you write yourself.
    Print is for everything around them: labels, times, names and controls. */
 :root {
-  --text-caption: 13px;
-  --text-small: 15px;
-  --text-body: 16px;
   --text-entry: 20px;
   --text-heading: 22px;
   --text-title: 24px;
   --serif: Literata, Georgia, serif;
-  --print: 'Source Sans 3', -apple-system, sans-serif;
   --writing: Kalam, 'Segoe Print', cursive;
   --field-line: #867760aa;
   --field: #efe8dc;
@@ -38,8 +34,6 @@
     #3e2d1712 10px,
     transparent 24px
   );
-  --margin-rule: color-mix(in srgb, var(--warm) 29%, transparent);
-  --shadow: 0 2px 6px #24150413;
   --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6.8 12.1 4.3 4.6Q16 9 22 2.8'/%3E%3C/svg%3E");
   --calendar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.5h16v13.5H4zM4 11h16M8.5 3.5v5M15.5 3.5v5'/%3E%3C/svg%3E");
   --clock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 7v5l3.4 2.2'/%3E%3C/svg%3E");
@@ -67,9 +61,6 @@ h2,
 h2 {
   font-size: var(--text-title);
   font-weight: 500;
-}
-.app-frame {
-  background: var(--gutter), var(--paper);
 }
 .app-scroll {
   overflow-x: hidden;

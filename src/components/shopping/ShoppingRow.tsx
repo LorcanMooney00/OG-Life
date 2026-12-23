@@ -1,7 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { ShoppingItem } from '../../types'
-import { Icon } from '../Design'
 import { IconGrip } from './ShoppingIcons'
 import { penOf } from './useCrossedOut'
 import { Quantity } from './Written'
@@ -56,7 +55,6 @@ export function ShoppingRow({ item, onToggle, onOpenEdit, draggable }: Props) {
       </button>
       <button type="button" onClick={onOpenEdit} className="shop-item">
         <b>{item.name}</b> <Quantity value={item.quantity} />
-        {!draggable && <Icon name="next" size={15} />}
       </button>
       {draggable ? (
         <button

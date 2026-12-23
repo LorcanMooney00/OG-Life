@@ -250,7 +250,6 @@
   small {
   top: 4px;
 }
-.app-frame .overview button.writing-line > small:last-child,
 .app-frame .overview .list-ink small,
 .app-frame .overview .activity-row small {
   margin-left: 4px;

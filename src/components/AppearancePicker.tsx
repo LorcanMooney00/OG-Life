@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { getAppearance, setAppearance } from '../lib/appearance'
 import { bookAnimationsEnabled, setBookAnimations } from '../lib/bookAnimation'
-import { Icon } from './Design'
 
 export function AppearancePicker() {
   const [animated, setAnimated] = useState(bookAnimationsEnabled)
@@ -29,10 +28,7 @@ export function AppearancePicker() {
               <i />
               <i />
             </span>
-            <span>
-              {option === mode && <Icon name="check" size={14} />}
-              {option}
-            </span>
+            <span>{option}</span>
           </button>
         ))}
       </div>

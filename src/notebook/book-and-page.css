@@ -5,16 +5,12 @@
 :root {
   --leaf: #f3eddf;
   --track: #afa595;
-  --stock-wash: #c4b7a4;
-  --stock-fiber: #b9ae9c;
   --stock-deep: #c2b9aa;
   --stock-card: #e4dcd0;
 }
 :root[data-appearance='dark'] {
   --leaf: #28241f;
   --track: #6b6258;
-  --stock-wash: #51463b;
-  --stock-fiber: #968875;
   --stock-deep: #110e0b;
   --stock-card: #3f3831;
 }
@@ -43,7 +39,6 @@
 .app-frame {
   position: relative;
   overflow: hidden;
-  background: var(--leaf);
   --left: max(30px, env(safe-area-inset-left));
   --right: max(18px, env(safe-area-inset-right));
 }
@@ -54,12 +49,9 @@
 .app-frame .workspace {
   padding: 10px var(--right) 22px var(--left);
 }
-.page-stock,
-.page-stock > * {
+.page-stock {
   position: absolute;
   pointer-events: none;
-}
-.page-stock {
   inset: 0;
   overflow: hidden;
   background: linear-gradient(

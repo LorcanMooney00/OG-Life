@@ -125,9 +125,6 @@
   padding-block: 7px;
   min-height: 44px;
 }
-.overview .board .entry-row > svg {
-  display: none;
-}
 .overview .entry-row button:last-child {
   font-family: var(--writing);
 }

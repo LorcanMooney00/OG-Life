@@ -13,29 +13,11 @@
   }
 }
 @media (max-width: 680px) {
-  .app-bar-inner {
-    display: flex;
-    justify-content: space-between;
-  }
   .workspace {
     padding: 20px max(16px, env(safe-area-inset-right))
       calc(92px + env(safe-area-inset-bottom))
       max(16px, env(safe-area-inset-left));
   }
-  .shopping-preview {
-    grid-row: 2;
-  }
-  .home-card .icon-tile {
-    width: 34px;
-    height: 34px;
-  }
-  .shop-item small {
-    max-width: 45%;
-  }
-  .app-scroll {
-    scroll-padding-bottom: 100px;
-  }
-
   .page-title {
     margin: 3px 0 18px;
   }

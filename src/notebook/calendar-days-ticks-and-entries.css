@@ -2,15 +2,10 @@
    any list, the artwork to choose from, and the Notes page. */
 
 .cal-num,
-.cal-stamp,
-.day-plan .week-strip b {
+.cal-stamp {
   font-family: var(--print);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-}
-.cal .cal-grid .cal-num,
-.day-plan .week-strip button b {
-  border-radius: 49% 53% 45% 55% / 56% 45% 55% 44%;
 }
 .cal .cal-detail {
   padding: 12px 0 0;
@@ -67,7 +62,6 @@
 }
 .app-frame .shop-item b,
 .entry-row b,
-.agenda-details b,
 .cal-description b,
 .cal-later .cal-next-name b,
 .app-frame .trip-item b,
@@ -78,21 +72,16 @@
 }
 .app-frame .shop-item small,
 .entry-row small,
-.data-row small,
 .cal-description small,
 .activity-row small {
   font-size: var(--text-small);
 }
 .shop-item small,
 .quantity,
-.app-frame .count,
-.app-frame .agenda-row .next-label {
+.app-frame .count {
   background: transparent;
   padding: 0;
   font-size: var(--text-small);
-}
-.app-frame .shop-item svg:last-child {
-  color: var(--muted);
 }
 .app-frame .shop-tools,
 .app-frame .shop-entry-heading {
@@ -101,9 +90,6 @@
 .shop-rows li:last-child,
 .entry-row:last-of-type {
   border-bottom: 1px solid var(--line);
-}
-.app-frame .trip-bar {
-  background: var(--paper);
 }
 .wallpapers {
   flex-wrap: wrap;

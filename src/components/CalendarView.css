@@ -188,13 +188,8 @@
   position: absolute;
   background: var(--mark);
 }
-.cal-description b {
-  font-weight: 600;
-  font-size: var(--text-small);
-}
 .cal-description small,
 .cal-note,
-.cal-event > svg,
 .cal-later svg {
   font-size: var(--text-caption);
   color: var(--muted);

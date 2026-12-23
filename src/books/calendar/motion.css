@@ -3,9 +3,6 @@
 
 /* The ring is drawn once, at the pace of a hand. */
 @media (prefers-reduced-motion: no-preference) {
-  .app-frame .cal .cal-grid .cal-day .cal-num {
-    animation: none;
-  }
   .app-frame .cal .cal-ring path {
     animation: cal-draw 520ms ease-out backwards;
   }

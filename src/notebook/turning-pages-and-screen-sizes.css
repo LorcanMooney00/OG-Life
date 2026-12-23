@@ -19,9 +19,6 @@
   background-position: var(--paper-from, 0 0);
   min-height: 100%;
 }
-.turning-paper.reverse {
-  z-index: -1;
-}
 .turning-paper > i {
   position: absolute;
   left: 0;
@@ -169,14 +166,10 @@
   display: none;
 }
 @media (max-width: 360px) {
-  .app-frame .cal .cal-toolbar h1 {
-    font-size: var(--text-entry);
-  }
   .app-frame .cal .cal-toolbar .cal-jump {
     gap: 5px;
   }
   .app-frame .cal .cal-toolbar .cal-nav button {
-    min-width: 24px;
     padding: 0;
   }
   .app-frame .cal .cal-toolbar .cal-nav button:nth-child(2) {

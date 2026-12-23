@@ -28,16 +28,9 @@
 :root[data-appearance='dark'][data-accent='clay'] {
   --color-pine: #ffb59d;
 }
-.app-frame .count,
-.app-frame .agenda-row .next-label {
-  background: var(--soft);
-  color: var(--pine);
-}
-.app-bar .avatar,
 .portrait {
   overflow: hidden;
 }
-.avatar img,
 .portrait img {
   width: 100%;
   height: 100%;
@@ -50,8 +43,6 @@
   border-radius: 50%;
 }
 .pair,
-.hero-people,
-.people-link,
 .entry-row,
 .activity-row,
 .partner-row,
@@ -92,7 +83,6 @@
   color: #673925;
 }
 .invite-banner svg:last-child,
-.add-options button > svg,
 .partner-row .text-action,
 .setup-buttons .primary,
 .setup-top button {
@@ -100,58 +90,12 @@
 }
 .invite-banner {
   width: 100%;
-  border-radius: 15px;
   background: var(--soft);
   color: var(--pine);
   margin-top: 14px;
   padding: 14px 18px;
   font-size: var(--text-small);
   font-weight: 600;
-}
-.home-columns {
-  grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr);
-  margin-top: 16px;
-  gap: 16px;
-}
-.home-stack {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-.day-plan .week-strip {
-  margin-bottom: 20px;
-  padding: 0 0 16px;
-  border-bottom: 1px solid var(--line);
-  gap: 4px;
-}
-.day-plan .week-strip button {
-  border-radius: 15px;
-  gap: 3px;
-  min-height: 61px;
-}
-.day-plan .week-strip button[aria-pressed='true'] {
-  color: var(--surface);
-  background: var(--pine);
-}
-.day-plan .week-strip button[aria-current][aria-pressed='false'] {
-  box-shadow: inset 0 0 0 1px var(--pine);
-  color: var(--pine);
-}
-.day-plan .week-strip small {
-  font-weight: 550;
-  font-size: var(--text-caption);
-}
-.agenda-row[data-kind='self'] .agenda-details {
-  border-color: #9c83d6;
-}
-.agenda-row[data-kind='partner'] .agenda-details {
-  border-color: #e48a9c;
-}
-.agenda-row[data-kind='together'] .agenda-details {
-  border-color: #56ac93;
-}
-#home-board {
-  scroll-margin-top: 14px;
-  min-width: 0;
 }
 .entry-row,
 .activity-row,
@@ -165,10 +109,6 @@
 .entry-row > .check-item {
   margin: -7px -11px -7px -12px;
 }
-.entry-row > svg {
-  width: 21px;
-  color: var(--muted);
-}
 .entry-row button:last-child {
   flex: 1;
   min-width: 0;
@@ -176,7 +116,6 @@
   font-size: var(--text-small);
 }
 .entry-row b {
-  font-weight: 550;
   white-space: pre-line;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -190,7 +129,6 @@
 .entry-row small,
 .activity-row small {
   color: var(--muted);
-  font-size: var(--text-caption);
 }
 .entry-row [data-overdue] {
   color: var(--warm);
@@ -278,8 +216,6 @@
   min-height: 40px;
 }
 .customize h3 {
-  font-size: var(--text-caption);
-  font-weight: 600;
   margin-bottom: 10px;
 }
 .swatches button {
@@ -316,7 +252,6 @@
   place-items: center;
   flex: 1;
   height: 65px;
-  border-radius: 12px;
   background-color: #5f5346;
   background-position: center;
   background-size: cover;
@@ -344,28 +279,6 @@
 @media (hover: hover) {
   .app-frame :is(.primary, .small-primary):hover {
     filter: brightness(0.92);
-  }
-}
-@media (max-width: 680px) {
-  .home-columns {
-    grid-template-columns: minmax(0, 1fr);
-    margin-top: 12px;
-    gap: 12px;
-  }
-  .home-columns .shopping-preview {
-    grid-row: auto;
-  }
-  .day-plan .week-strip {
-    margin-bottom: 14px;
-    padding-bottom: 12px;
-    gap: 2px;
-  }
-  .day-plan .week-strip button {
-    min-height: 56px;
-    border-radius: 12px;
-  }
-  .day-plan .week-strip small {
-    font-size: var(--text-caption);
   }
 }
 @media (max-width: 365px) {

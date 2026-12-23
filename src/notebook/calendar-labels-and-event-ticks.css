@@ -36,9 +36,6 @@
   }
 }
 @media (max-width: 360px) {
-  .app-frame .notebook .new-note span {
-    display: none;
-  }
   .app-frame .cal .cal-toolbar .cal-nav button {
     min-width: 34px;
   }
@@ -82,9 +79,6 @@
 .overview .event-line .plan-line {
   min-height: 44px;
   margin: 0;
-}
-.overview .event-line .plan-line > small:first-child {
-  min-width: 42px;
 }
 .overview .daily-lines .event-line .plan-line > small:first-child {
   min-width: 58px;

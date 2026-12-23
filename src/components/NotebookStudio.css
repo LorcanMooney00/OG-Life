@@ -100,9 +100,6 @@
 :root[data-appearance='dark'] .studio .swatches button {
   filter: drop-shadow(0 0 0.75px #fff9);
 }
-.studio .swatches svg {
-  display: none;
-}
 .studio .swatches + .text-action {
   margin-top: 8px;
 }

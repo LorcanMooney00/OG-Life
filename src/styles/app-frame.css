@@ -1,0 +1,33 @@
+/* The frame around every page: the part that scrolls, its margins, and the
+   notices at the top. */
+.app-frame {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.app-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.workspace {
+  max-width: 1184px;
+  margin: auto;
+  padding: 32px max(32px, env(safe-area-inset-right))
+    max(50px, env(safe-area-inset-bottom)) max(32px, env(safe-area-inset-left));
+}
+.workspace > .notice {
+  margin-bottom: 15px;
+}
+.install {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.install button {
+  font-weight: 650;
+}
