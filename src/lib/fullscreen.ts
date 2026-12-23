@@ -6,6 +6,14 @@ export const display = registerPlugin<{
   setMode: (options: { enabled: boolean }) => Promise<void>
 }>('OgDisplay')
 
+// An iPhone only lets videos go full screen, never a page. The nearest it has
+// is a copy on the Home Screen, which opens without the browser's bars.
+export const iphoneOnly =
+  /iPhone|iPod/.test(navigator.userAgent) && !document.fullscreenEnabled
+export const onHomeScreen =
+  matchMedia('(display-mode: standalone)').matches ||
+  (navigator as Navigator & { standalone?: boolean }).standalone === true
+
 // An installed copy on Android opens full screen by itself, without a message.
 const fullscreenMode = matchMedia('(display-mode: fullscreen)')
 export function inFullscreen() {

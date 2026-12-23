@@ -1,15 +1,22 @@
 import { useState, useSyncExternalStore } from 'react'
+import { Sheet, SheetClose } from './Design'
+import { HomeScreenSteps } from './HomeScreenSteps'
 import {
   inFullscreen,
+  iphoneOnly,
   nativeDisplay,
   observeFullscreen,
+  onHomeScreen,
   setBrowserFullscreen,
 } from '../lib/fullscreen'
 
 export function FullscreenShortcut() {
   const active = useSyncExternalStore(observeFullscreen, inFullscreen)
   const [failed, setFailed] = useState(false)
-  if (nativeDisplay || active || !document.fullscreenEnabled) return null
+  const [steps, setSteps] = useState(false)
+  const explain = iphoneOnly && !onHomeScreen
+  if (nativeDisplay || active || !(document.fullscreenEnabled || explain))
+    return null
   return (
     <>
       <button
@@ -18,6 +25,7 @@ export function FullscreenShortcut() {
         aria-label="Open full screen"
         title="Open full screen"
         onClick={() => {
+          if (explain) return setSteps(true)
           setFailed(false)
           void setBrowserFullscreen(true).catch(() => setFailed(true))
         }}
@@ -36,6 +44,15 @@ export function FullscreenShortcut() {
           <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
         </svg>
       </button>
+      {steps && (
+        <Sheet title="Full screen" onClose={() => setSteps(false)}>
+          <div className="sheet-heading">
+            <h2>Full screen</h2>
+            <SheetClose>Done</SheetClose>
+          </div>
+          <HomeScreenSteps />
+        </Sheet>
+      )}
       {failed && (
         <button className="fullscreen-error" onClick={() => setFailed(false)}>
           Full screen unavailable. Tap to dismiss.

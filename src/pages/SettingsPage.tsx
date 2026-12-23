@@ -2,8 +2,10 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
   display,
+  iphoneOnly,
   nativeDisplay,
   observeFullscreen,
+  onHomeScreen,
   setBrowserFullscreen,
 } from '../lib/fullscreen'
 import { AppearancePicker } from '../components/AppearancePicker'
@@ -13,6 +15,7 @@ import { signOut, updateUsername, useAuth } from '../lib/auth'
 import { outboxFor } from '../lib/sync'
 import { Sheet, SheetClose } from '../components/Design'
 import { ProfilePhoto, Partners, Customize } from '../components/Personalize'
+import { HomeScreenSteps } from '../components/HomeScreenSteps'
 import { NotebookStudio } from '../components/NotebookStudio'
 import { NotificationSettings } from '../components/NotificationSettings'
 
@@ -43,6 +46,20 @@ function FullScreenSetting() {
     return observeFullscreen(() => setActive(!!document.fullscreenElement))
   }, [])
 
+  if (iphoneOnly)
+    return (
+      <section className="panel settings-card">
+        <h2>Full screen</h2>
+        {onHomeScreen ? (
+          <p>
+            OG Life is open from your Home Screen, which is as full as an iPhone
+            allows. The clock and battery always stay at the top.
+          </p>
+        ) : (
+          <HomeScreenSteps />
+        )}
+      </section>
+    )
   if (
     !nativeDisplay &&
     (!document.fullscreenEnabled ||
@@ -244,31 +261,36 @@ export default function SettingsPage() {
             <AppearancePicker />
             <FullScreenSetting />
             {user && <NotificationSettings userId={user.id} />}
-            <section className="panel settings-card">
-              <h2>Home screen</h2>
-              {deferredInstall ? (
-                <button
-                  className="secondary"
-                  onClick={() => void promptInstall()}
-                >
-                  Install OG Life
-                </button>
-              ) : (
-                <p>
-                  On iPhone, open OG Life in Safari, tap Share, then Add to Home
-                  Screen. On Android, choose Install app or Add to Home screen
-                  from your browser menu.
-                </p>
-              )}
-              {installMessage && (
-                <p className="notice">
-                  {installMessage}{' '}
-                  <button className="text-action" onClick={clearInstallMessage}>
-                    Dismiss
+            {!iphoneOnly && (
+              <section className="panel settings-card">
+                <h2>Home screen</h2>
+                {deferredInstall ? (
+                  <button
+                    className="secondary"
+                    onClick={() => void promptInstall()}
+                  >
+                    Install OG Life
                   </button>
-                </p>
-              )}
-            </section>
+                ) : (
+                  <p>
+                    On iPad, tap Share, then Add to Home Screen. On Android,
+                    choose Install app or Add to Home screen from your browser
+                    menu.
+                  </p>
+                )}
+                {installMessage && (
+                  <p className="notice">
+                    {installMessage}{' '}
+                    <button
+                      className="text-action"
+                      onClick={clearInstallMessage}
+                    >
+                      Dismiss
+                    </button>
+                  </p>
+                )}
+              </section>
+            )}
           </div>
           <button
             className="danger sign-out"

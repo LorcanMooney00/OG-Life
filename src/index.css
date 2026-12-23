@@ -93,6 +93,27 @@ body {
   margin: 0;
   overflow: hidden;
 }
+/* An iPhone can tell a Home Screen app that it is shorter than the screen, by
+   the height of the clock, and leave a bare strip along the bottom (WebKit
+   313800). Where the height is right this changes nothing. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html {
+    min-height: min(100lvh, calc(100% + env(safe-area-inset-top)));
+  }
+  body {
+    height: 100%;
+  }
+}
+/* Safari's toolbar sits over whatever is behind the page, so that matches the
+   page and doesn't show as a bar under the hold button. */
+@media (max-width: 680px) {
+  html:has(.app-frame) {
+    background: var(--leaf);
+  }
+  html:has(.bookshelf[open]) {
+    background: #1d100a;
+  }
+}
 #root {
   height: 100%;
   display: flex;
@@ -1107,4 +1128,17 @@ textarea::placeholder {
 }
 .appearance-picker button:not([data-option='system']) i:last-child {
   display: none;
+}
+
+/* Steps to follow on an iPhone. */
+.home-screen-steps {
+  display: grid;
+  gap: 14px;
+}
+.home-screen-steps ol {
+  display: grid;
+  gap: 10px;
+  padding-left: 1.5em;
+  list-style: decimal;
+  color: var(--ink);
 }
