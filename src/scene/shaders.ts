@@ -89,7 +89,7 @@ Surface material(){
   s.base = colour;
   s.print = vec4(0); s.height = .5; s.gold = 0.;
   if (kind == LEATHER) {
-    s.height = texture(grain, st * grainScale).r;
+    s.height = hide();
     s.print = texture(art, st);
     s.gold = smoothstep(.25, .7, s.print.g);
     s.base *= .88 + .2 * s.height;

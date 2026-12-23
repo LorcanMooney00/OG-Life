@@ -1,6 +1,7 @@
 import { STRIDE, type Matrix, type Mesh, type Point } from './geometry'
 import { Bloom } from './light/bloom'
 import { Mirror } from './light/mirror'
+import { Relief, type Carved } from './light/relief'
 import { NOISE, noiseTile } from './light/noise'
 import { Shadows } from './light/shadow'
 import { fragment, PLAIN, vertex, WINDOW } from './shaders'
@@ -88,6 +89,7 @@ export class Renderer {
   private mirror: Mirror
   private bloom: Bloom
   private noises: WebGLTexture
+  private relief: Relief
   private white: Picture
   private solids = new Map<string, Solid>()
   private ratio = 1
@@ -123,6 +125,7 @@ export class Renderer {
       dressed: (items, program) => this.dressed(items, program),
     }
     this.stage = stage
+    this.relief = new Relief(stage)
     this.shadows = new Shadows(stage)
     this.mirror = new Mirror(stage)
     this.bloom = new Bloom(stage, this.shadows)
@@ -187,7 +190,10 @@ export class Renderer {
     }
   }
 
-  picture(source: HTMLCanvasElement | HTMLImageElement): Picture {
+  picture(
+    source: HTMLCanvasElement | HTMLImageElement,
+    carved?: Carved,
+  ): Picture {
     const gl = this.gl
     const texture = gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D, texture)
@@ -205,6 +211,7 @@ export class Renderer {
         sharp.TEXTURE_MAX_ANISOTROPY_EXT,
         this.light ? 4 : 8,
       )
+    if (carved) this.relief.carve(texture, source, carved)
     return { texture, width: source.width, height: source.height }
   }
 
