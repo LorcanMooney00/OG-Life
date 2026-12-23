@@ -3,11 +3,16 @@ import { Bloom } from './light/bloom'
 import { Mirror } from './light/mirror'
 import { Relief, type Carved } from './light/relief'
 import { NOISE, noiseTile } from './light/noise'
-import { Shadows } from './light/shadow'
+import { around, Shadows, type Box } from './light/shadow'
 import { fragment, PLAIN, vertex, WINDOW } from './shaders'
 
 export type Picture = { texture: WebGLTexture; width: number; height: number }
-type Solid = { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number }
+type Solid = {
+  vao: WebGLVertexArrayObject
+  buffer: WebGLBuffer
+  count: number
+  box: Box
+}
 export type Item = {
   solid: Solid
   model: Matrix
@@ -245,6 +250,7 @@ export class Renderer {
         vao: gl.createVertexArray(),
         buffer: gl.createBuffer(),
         count: 0,
+        box: around(mesh),
       }
       gl.bindVertexArray(solid.vao)
       gl.bindBuffer(gl.ARRAY_BUFFER, solid.buffer)
@@ -260,6 +266,7 @@ export class Renderer {
     gl.bindBuffer(gl.ARRAY_BUFFER, solid.buffer)
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.data), gl.DYNAMIC_DRAW)
     solid.count = mesh.data.length / STRIDE
+    solid.box = around(mesh)
     return solid
   }
 

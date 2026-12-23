@@ -1,5 +1,29 @@
-import type { Point } from '../geometry'
-import type { Frame, Program, Stage } from '../renderer'
+import { STRIDE, type Mesh, type Point } from '../geometry'
+import type { Frame, Item, Program, Stage } from '../renderer'
+
+/** The strengths to tune. Lengths are in the scene's own units. */
+const tuning = {
+  /** How wide the lamp is for its distance: softness gained per step away. */
+  LAMP: 0.1875,
+  /** Limits on that softness. */
+  SHARPEST: 1.4,
+  WIDEST: 34,
+  /** How far off the surface to look from, and how much height to ignore. */
+  LIFT: 0.4,
+  SLACK: 0.2,
+  /** Also ignore things this much lower than whatever casts the shadow. */
+  LOW: 0.1,
+  /** How far apart to read when looking straight at the lamp. */
+  AHEAD: 3,
+}
+/** Something tall matters less the further to the side it stands. */
+const TAPER = 0.1
+/** Spots across the map. */
+const SIZE = { phone: 1024, other: 2048 }
+/** Squares across the small map of how high things stand. */
+const CELLS = 128
+/** The view from the lamp is only moved in steps, so its edges hold still. */
+const STEP = 32
 
 const vertex = `#version 300 es
 layout(location=0) in vec3 position;
@@ -9,6 +33,89 @@ void main(){ gl_Position = light * model * vec4(position, 1.); }`
 const fragment = `#version 300 es
 void main(){}`
 
+/** Covers the whole of a small map. */
+const cover = `#version 300 es
+void main(){ gl_Position = vec4(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1, 0, 1); }`
+
+/**
+ * The highest and lowest thing in each square of the lamp's view. Reads every
+ * other spot, which is close enough for anything wider than a hair.
+ */
+const survey = `#version 300 es
+precision highp float;
+uniform highp sampler2D depths;
+uniform int side;
+out vec4 found;
+void main(){
+  vec2 near = vec2(1, 0);
+  for (int i = 0; i < 32; i++) {
+    ivec2 spot = ivec2(i & 7, (i >> 3) * 2 + (i & 1)) * side / 8;
+    float d = texelFetch(depths, ivec2(gl_FragCoord.xy) * side + spot, 0).r;
+    near = vec2(min(near.x, d), max(near.y, d));
+  }
+  // Rounded outwards, so nothing is missed.
+  found = vec4(1. - near + vec2(.49, -.49) / 1023., 0, 1);
+}`
+
+/** The same for the squares around it, as far as the softest shadow reaches. */
+const spread = `#version 300 es
+precision highp float;
+uniform highp sampler2D heights;
+uniform ivec2 along;
+uniform int count;
+uniform float fall;
+out vec4 found;
+void main(){
+  ivec2 here = ivec2(gl_FragCoord.xy), last = textureSize(heights, 0) - 1;
+  vec2 best = vec2(0, 1);
+  for (int i = -count; i <= count; i++) {
+    vec2 h = texelFetch(heights, clamp(here + along * i, ivec2(0), last), 0).rg;
+    float far = max(abs(float(i)) - 1., 0.);
+    best = vec2(max(best.x, h.x - far * far * fall), min(best.y, h.y));
+  }
+  found = vec4(best, 0, 1);
+}`
+
+export type Box = [low: Point, high: Point]
+
+/** The box a shape fits in. */
+export function around({ data }: Mesh): Box {
+  const low: Point = [Infinity, Infinity, Infinity]
+  const high: Point = [-Infinity, -Infinity, -Infinity]
+  for (let i = 0; i < data.length; i += STRIDE)
+    for (let axis = 0; axis < 3; axis++) {
+      const n = data[i + axis]
+      if (n < low[axis]) low[axis] = n
+      if (n > high[axis]) high[axis] = n
+    }
+  return [low, high]
+}
+
+const dot = (a: ArrayLike<number>, b: ArrayLike<number>) =>
+  a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+/** A patch of the map, and the heights found over it. */
+class Patch {
+  low = [Infinity, Infinity, Infinity]
+  high = [-Infinity, -Infinity, -Infinity]
+  add({ low, high }: Patch) {
+    for (let i = 0; i < 3; i++) {
+      this.low[i] = Math.min(this.low[i], low[i])
+      this.high[i] = Math.max(this.high[i], high[i])
+    }
+  }
+  /** Keeps only the ground both share. */
+  trim({ low, high }: Patch) {
+    for (let i = 0; i < 2; i++) {
+      this.low[i] = Math.max(this.low[i], low[i])
+      this.high[i] = Math.min(this.high[i], high[i])
+    }
+  }
+  get empty() {
+    return !(this.low[0] < this.high[0] && this.low[1] < this.high[1])
+  }
+}
+
 /** The scene seen from the lamp: whatever it cannot see is in shadow. */
 export class Shadows {
   readonly map: WebGLTexture
@@ -17,18 +124,21 @@ export class Shadows {
   private size: number
   private target: WebGLFramebuffer
   private compare: WebGLSampler
+  private survey: Program
+  private spread: Program
+  private small: { map: WebGLTexture; target: WebGLFramebuffer }[]
 
   constructor(stage: Stage) {
     this.stage = stage
     const { gl } = stage
     this.program = stage.program(vertex, fragment)
-    this.size = stage.phone ? 1024 : 2048
+    this.size = stage.phone ? SIZE.phone : SIZE.other
     this.map = gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D, this.map)
     gl.texStorage2D(
       gl.TEXTURE_2D,
       1,
-      gl.DEPTH_COMPONENT24,
+      gl.DEPTH_COMPONENT16,
       this.size,
       this.size,
     )
@@ -62,12 +172,146 @@ export class Shadows {
       [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
     ])
       gl.samplerParameteri(this.compare, name, value)
+
+    this.survey = stage.program(cover, survey)
+    this.spread = stage.program(cover, spread)
+    this.small = [0, 1].map(() => {
+      const map = gl.createTexture()
+      gl.bindTexture(gl.TEXTURE_2D, map)
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGB10_A2, CELLS, CELLS)
+      for (const [name, value] of [
+        [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+        [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+        [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+        [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+      ])
+        gl.texParameteri(gl.TEXTURE_2D, name, value)
+      const target = gl.createFramebuffer()
+      gl.bindFramebuffer(gl.FRAMEBUFFER, target)
+      gl.framebufferTexture2D(
+        gl.FRAMEBUFFER,
+        gl.COLOR_ATTACHMENT0,
+        gl.TEXTURE_2D,
+        map,
+        0,
+      )
+      return { map, target }
+    })
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
   }
 
   /** Runs before the picture is drawn. */
-  draw({ items, view, eye, width, height, lamp }: Frame) {
+  draw({ items, eye, width, height, lamp }: Frame) {
     const { gl } = this.stage
-    const reach = 1.24 * Math.hypot(width, height) * (1 + view.depth / eye)
+    const takes = ({ shelter = 0 }: Item) => shelter < 1
+    // Once the desk takes shadows, the shelf listed before it is out of sight.
+    const desk = items.findIndex((item) => item.casts === false && takes(item))
+    const near = items
+      .slice(Math.max(0, desk))
+      .filter(({ solid }) => solid.count)
+    // The map lies flat on the desk, or stands up facing the reader. Anything
+    // level with it is then the same depth all over, and cannot shade itself.
+    const m = items[desk]?.model
+    const x: Point = m ? [m[0], m[1], m[2]] : [1, 0, 0]
+    const y: Point = m ? [m[4], m[5], m[6]] : [0, 1, 0]
+    const z: Point = m ? [m[8], m[9], m[10]] : [0, 0, 1]
+    const from: Point = m ? [m[12], m[13], m[14]] : [0, 0, 0]
+    const steep = dot(z, lamp)
+    const slant = (axis: Point, lean: number): Point => [
+      axis[0] - z[0] * lean,
+      axis[1] - z[1] * lean,
+      axis[2] - z[2] * lean,
+    ]
+    const across = slant(x, dot(x, lamp) / steep)
+    const along = slant(y, dot(y, lamp) / steep)
+    // Where the lamp puts the shadow of a point, and how high the point is.
+    const land = [across, along, z]
+    const cover = ({ solid, model: t }: Item) => {
+      const patch = new Patch()
+      const [low, high] = solid.box
+      land.forEach((axis, i) => {
+        patch.low[i] = patch.high[i] =
+          axis[0] * (t[12] - from[0]) +
+          axis[1] * (t[13] - from[1]) +
+          axis[2] * (t[14] - from[2])
+        for (let k = 0; k < 3; k++) {
+          const n =
+            axis[0] * t[k * 4] + axis[1] * t[k * 4 + 1] + axis[2] * t[k * 4 + 2]
+          patch.low[i] += Math.min(n * low[k], n * high[k])
+          patch.high[i] += Math.max(n * low[k], n * high[k])
+        }
+      })
+      return patch
+    }
+    const reader = land.map((axis) => axis[2] * eye - dot(axis, from))
+    const corners = [-1, 1, -1, 1].map((side, i) => {
+      const ray = [(side * width) / 2, ((i < 2 ? 1 : -1) * height) / 2, -eye]
+      return land.map((axis) => dot(axis, ray) / dot(z, ray))
+    })
+    // The part of the map the reader can see between two heights.
+    const seen = ({ low, high }: Patch) => {
+      const patch = new Patch()
+      for (const h of [low[2], high[2]]) {
+        const drop = Math.min(h, reader[2] * 0.8) - reader[2]
+        for (const corner of corners)
+          for (let i = 0; i < 2; i++) {
+            const n = reader[i] + drop * corner[i]
+            patch.low[i] = Math.min(patch.low[i], n)
+            patch.high[i] = Math.max(patch.high[i], n)
+          }
+      }
+      return patch
+    }
+
+    const thrown = new Patch()
+    const shown = new Patch()
+    const casters: Item[] = []
+    for (const item of near) {
+      const patch = cover(item)
+      if (item.casts !== false) {
+        casters.push(item)
+        thrown.add(patch)
+      }
+      if (!takes(item)) continue
+      patch.trim(seen(patch))
+      if (!patch.empty) shown.add(patch)
+    }
+    // Only what can be seen, and only where a shadow could fall on it.
+    const fit = new Patch()
+    fit.add(shown)
+    fit.trim(thrown)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.target)
+    gl.viewport(0, 0, this.size, this.size)
+    gl.clear(gl.DEPTH_BUFFER_BIT)
+    // With nothing to draw, empty maps leave everything lit.
+    if (fit.empty) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.small[0].target)
+      gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0])
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      return
+    }
+    const low = [0, 1].map((i) => Math.floor(fit.low[i] / STEP - 0.25) * STEP)
+    const wide = [0, 1].map(
+      (i) => Math.ceil(fit.high[i] / STEP + 0.25) * STEP - low[i],
+    )
+    const top = Math.max(thrown.high[2], shown.high[2]) + 4
+    const tall = top - shown.low[2] + 4
+
+    const [u, v, w] = [2 / wide[0], 2 / wide[1], -2 / tall]
+    const matrix = new Float32Array([
+      ...[across[0] * u, along[0] * v, z[0] * w, 0],
+      ...[across[1] * u, along[1] * v, z[1] * w, 0],
+      ...[across[2] * u, along[2] * v, z[2] * w, 0],
+      -(dot(across, from) + low[0]) * u - 1,
+      -(dot(along, from) + low[1]) * v - 1,
+      -(dot(z, from) + top) * w - 1,
+      1,
+    ])
+    gl.useProgram(this.program.program)
+    gl.uniformMatrix4fv(this.program.at('light'), false, matrix)
+    this.stage.shapes(casters, this.program)
+
+    // The round face of the lamp, as its light spreads over the map.
     const flat = Math.hypot(lamp[0], lamp[2])
     const right: Point = [lamp[2] / flat, 0, -lamp[0] / flat]
     const up: Point = [
@@ -75,37 +319,72 @@ export class Shadows {
       lamp[2] * right[0] - lamp[0] * right[2],
       -lamp[1] * right[0],
     ]
-    const s = 2 / reach
-    const d = -s / 1.6
-    const middle = view.depth / 2
-    const matrix = new Float32Array([
-      ...[right[0] * s, up[0] * s, lamp[0] * d, 0],
-      ...[right[1] * s, up[1] * s, lamp[1] * d, 0],
-      ...[right[2] * s, up[2] * s, lamp[2] * d, 0],
-      ...[right[2] * s * middle, up[2] * s * middle, lamp[2] * d * middle, 1],
-    ])
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.target)
-    gl.viewport(0, 0, this.size, this.size)
-    gl.clear(gl.DEPTH_BUFFER_BIT)
-    gl.useProgram(this.program.program)
-    gl.uniformMatrix4fv(this.program.at('light'), false, matrix)
-    this.stage.shapes(
-      items.filter((item) => item.casts !== false),
-      this.program,
-    )
-    this.reach = reach
     this.matrix = matrix
+    this.reach = tall / steep
+    this.disc = new Float32Array([
+      dot(across, right) / wide[0],
+      dot(along, right) / wide[1],
+      dot(across, up) / wide[0],
+      dot(along, up) / wide[1],
+    ])
+    this.ground = new Float32Array([
+      ...x.map((n) => n * wide[0]),
+      ...y.map((n) => n * wide[1]),
+      ...lamp.map((n) => -n * this.reach),
+    ])
+    this.look([
+      [wide[0] / CELLS, Math.hypot(dot(across, right), dot(across, up))],
+      [wide[1] / CELLS, Math.hypot(dot(along, right), dot(along, up))],
+    ])
   }
-  private reach = 1
+
+  /**
+   * Notes how high things stand around each spot. Pixels with nothing near them
+   * can then skip the rest, and neighbours agree on how soft a shadow is.
+   */
+  private look(axes: [cell: number, stretch: number][]) {
+    const { gl } = this.stage
+    const { survey, spread, small } = this
+    gl.viewport(0, 0, CELLS, CELLS)
+    gl.bindVertexArray(null)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, small[0].target)
+    gl.useProgram(survey.program)
+    this.stage.texture(survey, 3, 'depths', this.map)
+    gl.uniform1i(survey.at('side'), this.size / CELLS)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    gl.useProgram(spread.program)
+    axes.forEach(([cell, stretch], i) => {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, small[1 - i].target)
+      this.stage.texture(spread, 3, 'heights', small[i].map)
+      gl.uniform2i(spread.at('along'), 1 - i, i)
+      gl.uniform1i(
+        spread.at('count'),
+        Math.ceil((tuning.WIDEST * stretch) / cell) + 1,
+      )
+      gl.uniform1f(
+        spread.at('fall'),
+        (TAPER * (cell / stretch) ** 2) / this.reach,
+      )
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+    })
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+  }
+
   private matrix = new Float32Array(16)
+  private ground = new Float32Array(9)
+  private disc = new Float32Array(4)
+  private reach = 1
 
   /** Hands the main picture what `shade` reads. */
   bind(main: Program) {
     const { gl } = this.stage
     gl.uniformMatrix4fv(main.at('light'), false, this.matrix)
+    gl.uniformMatrix3fv(main.at('mapAxes'), false, this.ground)
+    gl.uniformMatrix2fv(main.at('mapDisc'), false, this.disc)
     gl.uniform1f(main.at('reach'), this.reach)
     this.stage.texture(main, 3, 'depths', this.map)
     this.stage.texture(main, 4, 'shadows', this.map)
+    this.stage.texture(main, 8, 'heights', this.small[0].map)
     gl.bindSampler(4, this.compare)
   }
 
@@ -115,25 +394,116 @@ export class Shadows {
 }
 
 export const shadow = `
-uniform sampler2D depths;
+${Object.entries(tuning)
+  .map(([name, value]) => `const float SHADE_${name} = ${value.toFixed(4)};`)
+  .join('\n')}
+uniform highp sampler2D depths, heights;
 uniform sampler2DShadow shadows;
+uniform mat3 mapAxes; // One step across, along and down the map, in the scene.
+uniform mat2 mapDisc; // The face of the lamp, laid over the map.
 
-// Wide shadows far from what casts them, crisp ones where things touch.
+// Where to read a soft shadow. Each set is used four times, a quarter turn
+// apart, by the four pixels of a block. The first four spots ring the edge, so
+// if they all agree there is nothing more to find.
+#ifdef PHONE
+const float SHADE_SIZE = ${SIZE.phone}.;
+const int SHADE_SPOTS = 8;
+const vec2 SHADE_SPOT[SHADE_SPOTS] = vec2[](vec2(.94, 0), vec2(.665, .665), vec2(-.398, -.379), vec2(.413, -.066),
+  vec2(-.742, .3), vec2(-.358, .736), vec2(.177, -.188), vec2(.651, .053));
+#else
+const float SHADE_SIZE = ${SIZE.other}.;
+const int SHADE_SPOTS = 12;
+const vec2 SHADE_SPOT[SHADE_SPOTS] = vec2[](vec2(.94, 0), vec2(.665, .665), vec2(-.542, -.049), vec2(.233, -.276),
+  vec2(-.455, -.247), vec2(.161, .056), vec2(.44, .548), vec2(-.234, -.487),
+  vec2(.743, -.125), vec2(.182, -.783), vec2(-.348, -.789), vec2(-.422, .72));
+#endif
+
+// The average over a block of four pixels, which are always worked out together.
+// Some phones only compare one row and one column, so there it is of those three.
+vec4 pooled(vec4 v, vec2 side, bool whole){
+  vec4 row = dFdx(v * -side.x), column = dFdy((whole ? row : v) * -side.y);
+  return (whole ? column : row + column) * .25;
+}
+float pooled(float v, vec2 side, bool whole){
+  float row = dFdx(v * -side.x), column = dFdy((whole ? row : v) * -side.y);
+  return (whole ? column : row + column) * .25;
+}
+
+// Whether light from one spot on the lamp gets here. It meets a leaf later on
+// the side the leaf climbs towards, and sooner on the side it climbs from.
+float peek(int i, vec3 p, mat3 fan, vec2 climb, float most){
+  vec2 spot = SHADE_SPOT[i];
+  float met = 1. / (1. - min(dot(climb, spot), most));
+  return textureLod(shadows, p + fan * vec3(spot, 1) * met, 0.);
+}
+
+// Wide shadows far from what casts them, crisp ones where things touch. Call it
+// for every pixel of a shape: it compares each with its neighbours.
 float shade(vec3 n){
-  vec3 p = (light * vec4(at + n * 2.5, 1.)).xyz * .5 + .5;
-  if (any(lessThan(p, vec3(0))) || any(greaterThan(p, vec3(1)))) return 1.;
-  float turn = 6.2831853 * noise(gl_FragCoord.xy), gap = 0., found = 0.;
-  for (int i = 0; i < 6; i++) {
-    float a = turn + float(i) * 2.3999632;
-    float d = texture(depths, p.xy + vec2(cos(a), sin(a)) * sqrt((float(i) + .5) / 6.) * 46. / reach).r;
-    if (d < p.z - .0006) { gap += p.z - d; found++; }
+  if (shelter >= 1.) return 1.;
+  float up = dot(n, lamp);
+  // A sheet lit from behind takes its light on the other face.
+  if (kind == PAPER && up < 0.) { n = -n; up = -up; }
+  vec3 p = (light * vec4(at + n * SHADE_LIFT, 1.)).xyz * .5 + .5;
+  // How the surface slopes away under the spots, so it does not shade itself.
+  vec2 slope = n * mat2x3(mapAxes[0], mapAxes[1]) / (reach * max(up, .03));
+  float slack = dot(abs(slope), vec2(1.5 / SHADE_SIZE)) + SHADE_SLACK / reach;
+
+  // Most places have nothing standing over them, or lie deep in shadow.
+  vec2 near = textureLod(heights, p.xy, 0.).rg - 1. + p.z;
+  bool dark = up < .01 || near.y > slack + length(slope * mapDisc) * SHADE_WIDEST;
+  bool sure = dark || near.x < SHADE_SLACK / reach + 1. / 1023.;
+  float lit = dark ? 0. : 1.;
+
+  // Which way the other pixels of this block lie. The four share what they
+  // find, so if one has to look they all do.
+  vec2 place = fract(gl_FragCoord.xy * .5) - .5;
+  vec2 side = -sign(place * vec2(dFdx(place.x), dFdy(place.y)));
+  bool whole = abs(dFdy(dFdx(side.x * side.y))) > .5;
+  bool look = pooled(sure ? 0. : 1., side, whole) > .1;
+
+  // What is straight ahead, how far off, and which way it climbs.
+  mat2 swing = mat2(0), disc = mat2(0);
+  vec2 lean = vec2(0);
+  vec4 ahead = vec4(0), found = vec4(0);
+  if (look) {
+    // Neighbouring blocks look in very different directions, so what one misses
+    // the next one finds, and the eye sees their average.
+    ivec2 block = ivec2(gl_FragCoord.xy + min(side, 0.)) >> 1, mixed = ivec2(block.x ^ block.y, block.y);
+    ivec2 bits = (mixed & 1) * 4 + (mixed >> 1 & 1);
+    float turn = float(bits.x * 2 + bits.y);
+    vec2 spin = mat2(side, -side.y, side.x) * normalize(vec2(16. - turn, turn)) * .70710678;
+    swing = mat2(spin, -spin.y, spin.x);
+    disc = mapDisc * swing;
+    lean = slope * disc;
+    float gap = (p.z + lean.x * SHADE_AHEAD - slack - textureLod(depths, p.xy + disc[0] * SHADE_AHEAD, 0.).r) * reach;
+    if (gap > 0.) { ahead = vec4(spin * gap, gap, 1); found.xy = spin; }
   }
-  if (found == 0.) return 1.;
-  float radius = clamp(gap / found * reach * .3, 1.4, 34.) / reach, lit = 0.;
-  for (int i = 0; i < 16; i++) {
-    float a = turn + float(i) * 2.3999632;
-    lit += texture(shadows, vec3(p.xy + vec2(cos(a), sin(a)) * sqrt((float(i) + .5) / 16.) * radius, p.z - .0006));
+  ahead = pooled(ahead, side, whole);
+  found = pooled(found, side, whole);
+
+  vec2 climb = vec2(0);
+  float most = 0.;
+  mat3 fan = mat3(0);
+  if (look) {
+    float over = ahead.z / max(ahead.w, .01);
+    climb = (ahead.xy - over * found.xy) * swing * 2. * SHADE_LAMP / SHADE_AHEAD;
+    // With nothing ahead, go by the tallest thing near.
+    float gap = mix(max(near.x, 0.) * reach, over, ahead.w);
+    float radius = clamp(gap * SHADE_LAMP, SHADE_SHARPEST, SHADE_WIDEST);
+    most = min(.6, 1. - radius / SHADE_WIDEST);
+    fan = mat3(vec3(disc[0], lean.x) * radius, vec3(disc[1], lean.y) * radius, vec3(0, 0, -SHADE_LOW * gap / reach));
+    p.z -= slack;
+    lit = 0.;
+    for (int i = 0; i < 4; i++) lit += peek(i, p, fan, climb, most) / 4.;
   }
-  return lit / 16.;
+  float first = pooled(lit, side, whole);
+  if (look && first > .001 && first < .999) {
+    lit *= 4.;
+    for (int i = 4; i < SHADE_SPOTS; i++) lit += peek(i, p, fan, climb, most);
+    lit /= float(SHADE_SPOTS);
+  }
+  // Light skimming a surface fades out before the surface turns away from it.
+  return pooled(lit, side, whole) * smoothstep(0., .15, up);
 }
 `
