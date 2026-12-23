@@ -52,8 +52,6 @@
 .page-stock {
   position: absolute;
   pointer-events: none;
-}
-.page-stock {
   inset: 0;
   overflow: hidden;
   background: linear-gradient(

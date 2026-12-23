@@ -18,7 +18,6 @@
       calc(92px + env(safe-area-inset-bottom))
       max(16px, env(safe-area-inset-left));
   }
-
   .page-title {
     margin: 3px 0 18px;
   }
