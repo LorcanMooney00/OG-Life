@@ -157,7 +157,7 @@ export function spineArt(index: number, name: string) {
   c.fillRect(0, 9, w, 4)
   c.fillRect(0, h - 13, w, 4)
   // A darker label panel behind the title.
-  c.fillStyle = 'rgb(84,0,0)'
+  c.fillStyle = 'rgb(74,0,0)'
   c.fillRect(0, h * 0.36 + 26, w, h * 0.44 - 52)
   c.fillStyle = FOIL
   c.lineWidth = 2.4
