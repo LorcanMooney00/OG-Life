@@ -2,7 +2,7 @@
 // kind of light has its own file in `light`; this puts them together.
 import { aloft } from './light/aloft'
 import { bloom } from './light/bloom'
-import { lamp } from './light/lamp'
+import { lamp, room } from './light/lamp'
 import { mirror } from './light/mirror'
 import { noise } from './light/noise'
 import { occlusion, row } from './light/occlusion'
@@ -73,6 +73,7 @@ export const fragment = (phone: boolean) =>
   aloft +
   scatter +
   page +
+  room +
   rim +
   (phone ? '' : mirror) +
   bloom +
@@ -82,12 +83,12 @@ out vec4 result;
 
 // A soft window and a warm lamp for things to reflect. A rougher surface spreads
 // them wider and dimmer. At .6 they are their plain size.
-vec3 room(vec3 r, vec3 way, float rough){
+vec3 around(vec3 r, vec3 way, float rough){
   float r2 = rough * rough, wide = .3 + 5.4 * r2 * r2, spread = sqrt(wide);
-  float bulb = smoothstep(-.28, -.02, (dot(r, way) - 1.) / wide);
+  float disc = smoothstep(-.28, -.02, (dot(r, way) - 1.) / wide);
   float side = (r.y - .5) / spread;
   float strip = smoothstep(-.38, 0., side) * (1. - smoothstep(0., .45, side));
-  return vec3(.17, .12, .085) + (vec3(1.3, 1.08, .76) * bulb + vec3(.62, .52, .4) * strip) / spread;
+  return vec3(.17, .12, .085) + (vec3(1.3, 1.08, .76) * disc + vec3(.62, .52, .4) * strip) / spread;
 }
 
 // The plain material, before any light reaches it.
@@ -130,11 +131,10 @@ void main(){
   float lit = mix(shade(s.flat_), kind == WOOD ? past(at) : 1., shelter), ao = occlude(s);
   vec3 way = toward(at);
   float toLamp = dot(s.n, way), falloff = pooling(at);
-  vec3 bulb = mix(vec3(1.2, .98, .7), vec3(1), settle) * falloff;
-  vec3 sky = mix(vec3(.98, .8, .66), vec3(1.), settle) * mix(.3, .28, settle);
+  vec3 bulb = lampColour() * falloff;
   // Paper facing the reader ends at exactly the page's own colour.
   float key = .72 / lamp.z;
-  vec3 ambient = sky * (.72 + .28 * s.flat_.z + .1 * s.flat_.y) * ao;
+  vec3 ambient = sky(falloff) * (.72 + .28 * s.flat_.z + .1 * s.flat_.y) * ao;
   float direct = max(toLamp, 0.) * lit * key;
   vec3 bounced = bounce(toLamp, lit, falloff);
   if (kind == WINDOW) {
@@ -152,12 +152,19 @@ void main(){
   float a2 = s.rough * s.rough * s.rough * s.rough;
   float d = a2 / (3.14159 * pow(nh * nh * (a2 - 1.) + 1., 2.));
   float fresnel = s.gloss + (1. - s.gloss) * pow(1. - max(dot(half_, v), 0.), 5.);
-  c += bulb * key * lit * nl * d * fresnel / (4. * mix(nl, 1., .5) * mix(nv, 1., .5));
+  vec3 shine = bulb * key * lit * nl * d * fresnel / (4. * mix(nl, 1., .5) * mix(nv, 1., .5));
   // The room itself is dimmer wherever the lamp does not reach.
   float dusk = ao * (.35 + .65 * lit);
-  vec3 seen = kind == PAPER ? vec3(0) : room(reflect(-v, s.n), way, s.rough);
+  vec3 seen = kind == PAPER ? vec3(0) : around(reflect(-v, s.n), way, s.rough);
   vec3 sheen = seen * falloff * dusk * (s.gloss * .7 + .4 * (1. - s.rough) * pow(1. - nv, 5.));
-  c += sheen;
+  vec3 sweep = vec3(0);
+  if (isCover()) {
+    sweep = bulb * sweeping(dot(s.flat_, half_), toLamp) * lit;
+    vec3 wax = mix(sqrt(s.base), vec3(1), SWEEP_PALE);
+    shine = (shine + sweep * SWEEP_LEATHER) * wax;
+    sheen *= wax;
+  }
+  c += shine + sheen;
 #ifndef PHONE
   if (kind == WOOD) c += mirrored(s, v, dusk, sheen);
 #endif
@@ -165,7 +172,7 @@ void main(){
   if (s.gold > 0.) {
     vec3 leaf = vec3(1., .69, .32) * (kind == BRASS ? colour : vec3(1));
     vec3 g = leaf * (seen * .85 + vec3(.2) + bulb * direct * .5) * falloff * (.38 + .62 * lit) * mix(.6, 1., ao);
-    c = mix(c, g, s.gold);
+    c = mix(c, g + leaf * sweep * SWEEP_FOIL, s.gold);
   }
   c += rim(s, v, lit, falloff, ao);
   c += emissive(s, v, lit, falloff);

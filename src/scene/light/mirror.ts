@@ -246,6 +246,7 @@ export class Mirror {
     gl.uniform2fv(program.at('band'), this.band)
     gl.uniform3fv(program.at('lamp'), frame.lamp)
     gl.uniform3fv(program.at('hung'), frame.hung)
+    gl.uniform4fv(program.at('evening'), frame.evening)
     gl.uniform3fv(program.at('pool'), view.pool)
     gl.uniform1f(program.at('settle'), view.settle)
     gl.uniform1f(program.at('fades'), this.fades)
