@@ -19,6 +19,7 @@ import {
   type Volume,
 } from './book'
 import { apply, Mesh, place, type Matrix, type Point } from './geometry'
+import { deskMesh } from './light/noise'
 import { Renderer, type Item, type Picture } from './renderer'
 import { BRASS, EDGES, LEATHER, PAPER, PLAIN, WINDOW, WOOD } from './shaders'
 
@@ -222,7 +223,7 @@ class Library {
         [(i + 1) * plank - 0.8 * k, top, back],
         2.4 * k,
         grain * 0.8,
-        i * 0.37,
+        i * 0.538,
       )
     this.renderer.solid('wall', wall)
 
@@ -306,10 +307,7 @@ class Library {
       this.renderer.solid('pages' + i, pagesMesh(volume))
     })
     const far = Math.max(width, height) * 3
-    this.renderer.solid(
-      'desk',
-      new Mesh().sheet(-far, -far, far, far, 0, Math.max(720, height)),
-    )
+    this.renderer.solid('desk', deskMesh(far, Math.max(720, height)))
   }
 
   private shelved(thick: number, tall: number): Volume {
