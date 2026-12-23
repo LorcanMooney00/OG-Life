@@ -28,6 +28,8 @@ const SHELF: Evening = {
   large: 1,
   squat: 1,
 }
+/** How much further across it reaches for all that a wide screen shows more. */
+const REACH = 0.2
 /** How bright it is, at first and in the end. */
 const LIGHT_FIRST = 0.4
 const SHELF_LIGHT = 1.38
@@ -171,10 +173,16 @@ export class Shelf {
     // A little behind the shelf itself, as a lamp takes a moment to warm.
     const up = entrance * entrance
     const [x, y, wide] = POOL.map((n, i) => mix(POOL_FIRST[i], n, up) * k)
+    const across = this.renderer.width / (POOL[2] * k)
+    const reach = 1 + REACH * Math.max(0, across - 1)
     return {
       depth: -CLOSER * k * (1 - entrance),
-      pool: [x, deck + y, wide],
-      evening: SHELF,
+      pool: [x, deck + y, wide * reach],
+      evening: {
+        ...SHELF,
+        squat: SHELF.squat * reach,
+        outside: SHELF.outside * reach * reach,
+      },
       settle: 0,
       dim: mix(LIGHT_FIRST, SHELF_LIGHT, up),
     }
