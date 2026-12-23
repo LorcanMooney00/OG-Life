@@ -62,7 +62,9 @@ export type Space = {
   ready: boolean
   online: boolean
   error: string
-  refresh: () => Promise<void>
+  /** After saving something, ask for a `fresh` look. */
+  refresh: (fresh?: boolean) => Promise<void>
+  refreshActivity: () => Promise<void>
   prefs: Preferences
   /** Returns false when this device could not store the change. */
   customize: (changes: Partial<Preferences>) => boolean

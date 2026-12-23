@@ -162,7 +162,7 @@ describe('outbox', () => {
     })
     box.push(add('bad'))
     box.push(add('good'))
-    await vi.advanceTimersByTimeAsync(5 * 60_000)
+    await vi.advanceTimersByTimeAsync(30 * 60_000)
     expect(sent).toEqual(['good'])
     expect(box.snapshot().rejected).toBe('“bad”')
   })
@@ -179,6 +179,86 @@ describe('outbox', () => {
     await vi.runAllTimersAsync()
     expect(sent).toEqual(['a'])
     expect(box.snapshot().pending).toBe(0)
+  })
+
+  it.each([
+    '25006',
+    '53100',
+    '53300',
+    '57014',
+    'PGRST003',
+    'PGRST303',
+    'exceed_egress_quota',
+  ])('keeps every change through a day of %s', async (code) => {
+    let down = true
+    let tries = 0
+    const sent: string[] = []
+    const box = createOutbox({
+      prefix: 'q:',
+      store,
+      async send(change) {
+        tries++
+        if (down) throw server(code)
+        sent.push(idOf(change))
+      },
+    })
+    for (const id of 'abcdefgh') {
+      box.push(add(id))
+      await vi.advanceTimersByTimeAsync(200)
+    }
+    // The app also asks each time it refreshes a list.
+    for (let i = 0; i < 180; i++) {
+      void box.flush()
+      await vi.advanceTimersByTimeAsync(20_000)
+    }
+    expect(tries).toBeLessThan(25)
+    await vi.advanceTimersByTimeAsync(23 * 3600_000)
+    expect(box.snapshot()).toMatchObject({ pending: 8, rejected: null })
+    down = false
+    // Never longer than the longest pause, even if nobody presses anything.
+    await vi.advanceTimersByTimeAsync(6 * 60_000)
+    expect(sent.join('')).toBe('abcdefgh')
+  })
+
+  it('keeps the order when the clock is put back', async () => {
+    let online = false
+    const sent: string[] = []
+    const box = createOutbox({
+      prefix: 'q:',
+      store,
+      async send(change) {
+        if (!online) throw network()
+        sent.push(idOf(change))
+      },
+    })
+    box.push(add('created'))
+    vi.setSystemTime(Date.now() - 3600_000)
+    box.push(add('edited'))
+    online = true
+    await vi.advanceTimersByTimeAsync(2 * 3600_000)
+    expect(sent).toEqual(['created', 'edited'])
+  })
+
+  it('passes on what the database says, only when it is meant for people', async () => {
+    const box = createOutbox({
+      prefix: 'q:',
+      store,
+      async send(change) {
+        throw idOf(change) === 'full'
+          ? { code: 'P0001', message: 'Your list is full.' }
+          : { code: '23514', message: 'violates check constraint' }
+      },
+    })
+    box.push(add('full'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(box.snapshot()).toMatchObject({
+      rejected: '“full”',
+      reason: 'Your list is full.',
+    })
+    box.push(add('long'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(box.snapshot().rejected).toBe('“long”')
+    expect(box.snapshot().reason).toBeUndefined()
   })
 
   it('ignores entries that belong to another account', async () => {

@@ -9,6 +9,10 @@ import { Icon } from '../components/Design'
 
 function friendlyAuthMessage(message: string): string {
   const m = message.toLowerCase()
+  if (m.includes('email rate limit') || m.includes('sending'))
+    return 'We can’t send any more emails right now. Try again in an hour.'
+  if (m.includes('not authorized') && m.includes('email'))
+    return 'We can’t send email to that address yet.'
   if (m.includes('rate limit')) {
     return 'Too many attempts. Wait a few minutes, then try again.'
   }

@@ -86,7 +86,7 @@ export function NotificationSettings({ userId }: { userId: string }) {
     try {
       if (status === 'error' || status === 'pending')
         await linkOneSignalUser(userId)
-      else await setPushEnabled(status !== 'on', userId)
+      else await setPushEnabled(status !== 'on')
       const next = await pushStatus(userId)
       setStatus(next)
       if (status === 'off' && next === 'off')

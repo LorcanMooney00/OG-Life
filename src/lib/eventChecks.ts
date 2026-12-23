@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { CalendarEvent } from '../types'
+import { everyRow } from './supabaseData'
 
 /** A ticked-off event. `id` is the event id, plus the day if it repeats. */
 export type EventTick = { id: string; title: string }
@@ -12,25 +13,28 @@ function toRow(id: string) {
   return { event_id, occurrence }
 }
 
-/** Newest first, within the row limit of one Supabase reply. */
-const LIMIT = 1000
-
 /** Returns null until supabase/event_checks.sql has been run. */
 export async function fetchTicks(
   client: SupabaseClient,
 ): Promise<string[] | null> {
-  const { data, error } = await client
-    .from('event_checks')
-    .select('event_id,occurrence')
-    .order('created_at', { ascending: false })
-    .limit(LIMIT)
-  if (error) {
-    if (['PGRST205', '42P01'].includes(error.code)) return null
+  try {
+    const rows = await everyRow<{ event_id: string; occurrence: string }>(
+      (from, to) =>
+        client
+          .from('event_checks')
+          .select('event_id,occurrence')
+          .order('event_id')
+          .order('occurrence')
+          .range(from, to),
+    )
+    return rows.map(({ event_id, occurrence }) =>
+      occurrence ? event_id + ':' + occurrence : event_id,
+    )
+  } catch (error) {
+    if (['PGRST205', '42P01'].includes((error as { code: string }).code))
+      return null
     throw error
   }
-  return data.map(({ event_id, occurrence }) =>
-    occurrence ? event_id + ':' + occurrence : event_id,
-  )
 }
 
 async function addTicks(client: SupabaseClient, ids: string[]) {

@@ -17,6 +17,8 @@ export type OutboxState = {
   waiting: boolean
   /** The server refused a change, so it has been dropped. */
   rejected: string | null
+  /** What the database said, when it was written for the person to read. */
+  reason?: string
 }
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key'> & {
@@ -30,9 +32,12 @@ type Options = {
   exclusive?: (task: () => Promise<void>) => Promise<void>
 }
 
-const RETRY_MS = [3_000, 10_000, 30_000, 60_000]
+const RETRY_MS = [3_000, 10_000, 30_000, 60_000, 120_000, 300_000]
 /** Unrecognised server errors must not hold up later changes forever. */
 const MAX_SERVER_ATTEMPTS = 5
+const MIN_SERVER_MS = 15 * 60_000
+/** However often someone presses, one attempt in this long is enough. */
+const URGENT_MS = 3_000
 
 /** Keep only the rows that changed. Returns null when there is nothing to save. */
 export function minimalChange<T extends { id: string }>(
@@ -63,8 +68,18 @@ export function isPermanent(error: unknown): boolean {
   return /^(22|23|42|P0)...$/.test(code) || /^PGRST[12]\d\d$/.test(code)
 }
 
-function hasServerCode(error: unknown) {
-  return !!(error as { code?: unknown } | null)?.code
+/** Full, busy, restarting or read-only databases, stale sessions and gateways. */
+export function isTemporary(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code
+  if (typeof code !== 'string') return true
+  if (!/^([0-9A-Z]{5}|PGRST\w{3})$/.test(code)) return true
+  return /^(08|25|40|53|55|57|58|PGRST[03X])/.test(code)
+}
+
+/** Our own database rules explain themselves in plain words. */
+function reasonFor(error: unknown) {
+  const { code, message } = error as { code?: unknown; message?: unknown }
+  return code === 'P0001' && typeof message === 'string' ? message : undefined
 }
 
 export function describeChange(change: Change): string {
@@ -89,8 +104,11 @@ export function createOutbox({
   const listeners = new Set<() => void>()
   let state: OutboxState = { pending: 0, waiting: false, rejected: null }
   let revision = 0
-  let sequence = 0
   let attempts = 0
+  let strikes = 0
+  let firstStrike = 0
+  let lastTry = 0
+  let retryAt = 0
   let timer: ReturnType<typeof setTimeout> | undefined
   let running: Promise<void> | undefined
 
@@ -132,7 +150,8 @@ export function createOutbox({
     if (
       next.pending === state.pending &&
       next.waiting === state.waiting &&
-      next.rejected === state.rejected
+      next.rejected === state.rejected &&
+      next.reason === state.reason
     )
       return
     state = next
@@ -143,26 +162,35 @@ export function createOutbox({
     for (let key = keys()[0]; key; key = keys()[0]) {
       const change = read(key)
       if (change) {
+        lastTry = Date.now()
         try {
           await send(change)
-          attempts = 0
+          attempts = strikes = 0
         } catch (error) {
           attempts++
+          if (!isTemporary(error) && !strikes++) firstStrike = Date.now()
           const refused =
             isPermanent(error) ||
-            (hasServerCode(error) && attempts >= MAX_SERVER_ATTEMPTS)
+            (strikes >= MAX_SERVER_ATTEMPTS &&
+              Date.now() - firstStrike >= MIN_SERVER_MS)
           if (!refused) {
-            timer = setTimeout(
-              () => void flush(),
-              RETRY_MS[Math.min(attempts, RETRY_MS.length) - 1],
-            )
+            // Spread out, so many devices don't all return at the same moment.
+            const wait =
+              RETRY_MS[Math.min(attempts, RETRY_MS.length) - 1] *
+              (0.8 + Math.random() * 0.4)
+            retryAt = Date.now() + wait
+            clearTimeout(timer)
+            timer = setTimeout(() => {
+              retryAt = 0
+              void flush()
+            }, wait)
             update({ waiting: true })
             return
           }
-          attempts = 0
+          attempts = strikes = 0
           drop(key)
           revision++
-          update({ rejected: describeChange(change) })
+          update({ rejected: describeChange(change), reason: reasonFor(error) })
           continue
         }
       }
@@ -172,8 +200,14 @@ export function createOutbox({
     update({ waiting: false })
   }
 
-  function flush(): Promise<void> {
+  /** Polling waits its turn. `urgent` is for a person or a new connection. */
+  function flush(urgent = false): Promise<void> {
     if (running) return running
+    if (
+      state.waiting &&
+      Date.now() < (urgent ? Math.min(retryAt, lastTry + URGENT_MS) : retryAt)
+    )
+      return Promise.resolve()
     clearTimeout(timer)
     running = exclusive(drain).finally(() => {
       running = undefined
@@ -185,10 +219,15 @@ export function createOutbox({
 
   return {
     push(change: Change) {
-      const order =
-        String(Date.now()).padStart(15, '0') +
-        String(sequence++ % 1e6).padStart(6, '0')
-      const key = prefix + order + Math.random().toString(36).slice(2, 7)
+      // A clock that was put back must not move this ahead of earlier changes.
+      const last = keys()
+        .at(-1)
+        ?.slice(prefix.length, prefix.length + 15)
+      const order = Math.max(Date.now(), (Number(last) || 0) + 1)
+      const key =
+        prefix +
+        String(order).padStart(15, '0') +
+        Math.random().toString(36).slice(2, 7)
       try {
         store.setItem(key, JSON.stringify(change))
       } catch {
@@ -196,19 +235,19 @@ export function createOutbox({
       }
       revision++
       update()
-      void flush()
+      void flush(true)
     },
     flush,
     /** Changes whenever a fetched list could be out of date. */
     revision: () => revision,
     /** Notice changes queued or sent by another tab. */
     sync: () => update(),
-    dismiss: () => update({ rejected: null }),
+    dismiss: () => update({ rejected: null, reason: undefined }),
     clear() {
       clearTimeout(timer)
       for (const key of keys()) drop(key)
       revision++
-      update({ waiting: false, rejected: null })
+      update({ waiting: false, rejected: null, reason: undefined })
     },
     snapshot: () => state,
     subscribe(listener: () => void) {

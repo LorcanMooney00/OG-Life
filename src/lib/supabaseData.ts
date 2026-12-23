@@ -128,6 +128,10 @@ async function fetchCalendarRowsForRange(
   if (!rpc.error && rpc.data) {
     return (rpc.data as CalendarRow[]).map(rowToEvent)
   }
+  // Only a missing function has another way in. Asking twice more while the
+  // database is struggling would make things worse.
+  if (rpc.error && !['PGRST202', '42883'].includes(rpc.error.code))
+    throw rpc.error
 
   const [noneSeries, recurring] = await Promise.all([
     client
@@ -163,13 +167,32 @@ export async function fetchCalendarEventsForMonth(
   return fetchCalendarRowsForRange(client, toYmd(start), toYmd(end))
 }
 
-/** From this Monday, for the Home week strip, to six months ahead. */
+/** From the first day shown for this month to six months ahead. */
 export function dashboardRange() {
-  const start = new Date()
-  const end = new Date(start)
+  const today = new Date()
+  const { start } = calendarGrid(today.getFullYear(), today.getMonth())
+  const end = new Date(today)
   end.setMonth(end.getMonth() + 6)
-  start.setDate(start.getDate() - ((start.getDay() + 6) % 7))
   return { start: toYmd(start), end: toYmd(end) }
+}
+
+/** The most rows Supabase puts in one reply. It drops the rest silently. */
+const PAGE = 1000
+
+/** Every row, however many there are. The order must never leave a tie. */
+export async function everyRow<T>(
+  page: (
+    from: number,
+    to: number,
+  ) => PromiseLike<{ data: T[] | null; error: { code: string } | null }>,
+): Promise<T[]> {
+  const rows: T[] = []
+  for (;;) {
+    const { data, error } = await page(rows.length, rows.length + PAGE - 1)
+    if (error) throw error
+    rows.push(...(data ?? []))
+    if ((data?.length ?? 0) < PAGE) return rows
+  }
 }
 
 export async function fetchCalendarEventsForDashboard(
@@ -184,28 +207,25 @@ export async function fetchShoppingItems(
 ): Promise<ShoppingItem[]> {
   // Try the new ordering first. If the column isn’t deployed yet we’ll get a
   // PostgREST/Postgres “column does not exist” error and silently fall back.
+  const load = (byPosition: boolean) =>
+    everyRow<ShoppingRow>((from, to) => {
+      const rows = client.from('shopping_items').select(SHOP_SELECT)
+      return (byPosition ? rows.order('sort_order') : rows)
+        .order('created_at')
+        .order('id')
+        .range(from, to)
+    })
   if (sortOrderSupported !== false) {
-    const { data, error } = await client
-      .from('shopping_items')
-      .select(SHOP_SELECT)
-      .order('sort_order', { ascending: true })
-      .order('created_at', { ascending: true })
-
-    if (!error) {
-      if (sortOrderSupported === null) sortOrderSupported = true
-      return (data as ShoppingRow[] | null)?.map(rowToShoppingItem) ?? []
+    try {
+      const rows = await load(true)
+      sortOrderSupported = true
+      return rows.map(rowToShoppingItem)
+    } catch (error) {
+      if (!isMissingSortOrderError(error as { code?: string })) throw error
+      sortOrderSupported = false
     }
-    if (!isMissingSortOrderError(error)) throw error
-    sortOrderSupported = false
   }
-
-  const { data, error } = await client
-    .from('shopping_items')
-    .select(SHOP_SELECT)
-    .order('created_at', { ascending: true })
-
-  if (error) throw error
-  return (data as ShoppingRow[] | null)?.map(rowToShoppingItem) ?? []
+  return (await load(false)).map(rowToShoppingItem)
 }
 
 function eventPayload(e: CalendarEvent, userId: string) {
@@ -243,27 +263,66 @@ function shoppingPayload(i: ShoppingItem, userId: string) {
     : { ...base, sort_order: i.sortOrder }
 }
 
-function sameEvent(a: CalendarEvent, b: CalendarEvent) {
-  return (
-    a.title === b.title &&
-    a.notes === b.notes &&
-    a.eventDate === b.eventDate &&
-    a.eventTime === b.eventTime &&
-    a.endTime === b.endTime &&
-    a.assignedTo === b.assignedTo &&
-    a.recurrence === b.recurrence &&
-    a.recurrenceEndDate === b.recurrenceEndDate &&
-    a.isAnniversary === b.isAnniversary
+type Fields = Record<string, unknown>
+
+/** Only what this person changed, so a partner's edit to the rest is kept. */
+function changedFields(before: Fields, after: Fields): Fields {
+  return Object.fromEntries(
+    Object.entries(after).filter(([name, value]) => value !== before[name]),
   )
 }
 
-function sameItem(a: ShoppingItem, b: ShoppingItem) {
-  return (
-    a.name === b.name &&
-    a.quantity === b.quantity &&
-    a.purchased === b.purchased &&
-    a.sortOrder === b.sortOrder
-  )
+function changedEvent(p: CalendarEvent, e: CalendarEvent): Fields {
+  const details = (row: CalendarEvent) => ({
+    title: row.title,
+    notes: row.notes,
+    assigned_to: row.assignedTo ?? null,
+    is_anniversary: row.isAnniversary,
+  })
+  // When it happens is one decision. Half of one and half of another could end
+  // before it starts.
+  const when = (row: CalendarEvent) => ({
+    event_date: row.eventDate,
+    event_time: row.eventTime,
+    end_time: row.endTime ?? null,
+    recurrence: row.recurrence,
+    recurrence_end_date: row.recurrenceEndDate,
+  })
+  const fields = changedFields(details(p), details(e))
+  if (anniversarySupported === false) delete fields.is_anniversary
+  return Object.keys(changedFields(when(p), when(e))).length
+    ? { ...fields, ...when(e) }
+    : fields
+}
+
+function changedItem(p: ShoppingItem, i: ShoppingItem): Fields {
+  const row = (item: ShoppingItem) => ({
+    item_name: item.name,
+    quantity: item.quantity,
+    purchased: item.purchased,
+    sort_order: item.sortOrder,
+  })
+  const fields = changedFields(row(p), row(i))
+  if (sortOrderSupported === false) delete fields.sort_order
+  return fields
+}
+
+/** Matches og_cap_rows in supabase/usage_limits.sql. */
+const MAX_INSERT = 500
+
+/** One request for up to a hundred rows, rather than one for each. */
+async function removeRows(
+  client: SupabaseClient,
+  table: 'calendar_events' | 'shopping_items',
+  ids: string[],
+) {
+  for (let i = 0; i < ids.length; i += 100) {
+    const { error } = await client
+      .from(table)
+      .delete()
+      .in('id', ids.slice(i, i + 100))
+    if (error) throw error
+  }
 }
 
 export async function persistCalendarChange(
@@ -275,11 +334,11 @@ export async function persistCalendarChange(
   const prevMap = new Map(prev.map((e) => [e.id, e]))
   const nextMap = new Map(next.map((e) => [e.id, e]))
 
-  const removed = [...prevMap.keys()].filter((id) => !nextMap.has(id))
-  for (const id of removed) {
-    const { error } = await client.from('calendar_events').delete().eq('id', id)
-    if (error) throw error
-  }
+  await removeRows(
+    client,
+    'calendar_events',
+    [...prevMap.keys()].filter((id) => !nextMap.has(id)),
+  )
 
   for (const e of next) {
     if (!prevMap.has(e.id)) {
@@ -299,38 +358,18 @@ export async function persistCalendarChange(
       }
       continue
     }
-    const p = prevMap.get(e.id)!
-    if (!sameEvent(p, e)) {
-      const updatePayload: Record<string, unknown> = {
-        title: e.title,
-        notes: e.notes,
-        event_date: e.eventDate,
-        event_time: e.eventTime,
-        recurrence: e.recurrence,
-        recurrence_end_date: e.recurrenceEndDate,
-      }
-      if (e.assignedTo !== p.assignedTo)
-        updatePayload.assigned_to = e.assignedTo ?? null
-      if (e.endTime !== p.endTime) updatePayload.end_time = e.endTime ?? null
-      if (anniversarySupported !== false) {
-        updatePayload.is_anniversary = e.isAnniversary
-      }
-      const { error } = await client
-        .from('calendar_events')
-        .update(updatePayload)
-        .eq('id', e.id)
-      if (error && isMissingAnniversaryError(error)) {
-        anniversarySupported = false
-        delete updatePayload.is_anniversary
-        const retry = await client
-          .from('calendar_events')
-          .update(updatePayload)
-          .eq('id', e.id)
-        if (retry.error) throw retry.error
-      } else if (error) {
-        throw error
-      }
-    }
+    const fields = changedEvent(prevMap.get(e.id)!, e)
+    if (!Object.keys(fields).length) continue
+    const update = () =>
+      client.from('calendar_events').update(fields).eq('id', e.id)
+    const { error } = await update()
+    if (error && isMissingAnniversaryError(error)) {
+      anniversarySupported = false
+      delete fields.is_anniversary
+      if (!Object.keys(fields).length) continue
+      const retry = await update()
+      if (retry.error) throw retry.error
+    } else if (error) throw error
   }
 }
 
@@ -343,19 +382,20 @@ export async function persistShoppingChange(
   const prevMap = new Map(prev.map((i) => [i.id, i]))
   const nextMap = new Map(next.map((i) => [i.id, i]))
 
-  const removed = [...prevMap.keys()].filter((id) => !nextMap.has(id))
-  for (const id of removed) {
-    const { error } = await client.from('shopping_items').delete().eq('id', id)
-    if (error) throw error
-  }
+  await removeRows(
+    client,
+    'shopping_items',
+    [...prevMap.keys()].filter((id) => !nextMap.has(id)),
+  )
 
-  // A pasted list should succeed or fail together in one request.
+  // A pasted list goes in one request, up to the most the database accepts.
   const additions = next.filter((item) => !prevMap.has(item.id))
-  if (additions.length) {
+  for (let i = 0; i < additions.length; i += MAX_INSERT) {
+    const batch = additions.slice(i, i + MAX_INSERT)
     const insert = () =>
       client
         .from('shopping_items')
-        .insert(additions.map((item) => shoppingPayload(item, userId)))
+        .insert(batch.map((item) => shoppingPayload(item, userId)))
     const { error } = await insert()
     if (error && isMissingSortOrderError(error)) {
       sortOrderSupported = false
@@ -367,32 +407,19 @@ export async function persistShoppingChange(
   for (const item of next) {
     const p = prevMap.get(item.id)
     if (!p) continue
-    if (!sameItem(p, item)) {
-      const updatePayload: Record<string, unknown> = {
-        item_name: item.name,
-        quantity: item.quantity,
-        purchased: item.purchased,
-      }
-      if (sortOrderSupported !== false) {
-        updatePayload.sort_order = item.sortOrder
-      }
-      const { error } = await client
-        .from('shopping_items')
-        .update(updatePayload)
-        .eq('id', item.id)
-      // If the column truly isn’t there, flip the flag and retry without it
-      // so a subsequent partner edit doesn’t spam errors forever.
-      if (error && isMissingSortOrderError(error)) {
-        sortOrderSupported = false
-        delete updatePayload.sort_order
-        const retry = await client
-          .from('shopping_items')
-          .update(updatePayload)
-          .eq('id', item.id)
-        if (retry.error) throw retry.error
-      } else if (error) {
-        throw error
-      }
-    }
+    const fields = changedItem(p, item)
+    if (!Object.keys(fields).length) continue
+    const update = () =>
+      client.from('shopping_items').update(fields).eq('id', item.id)
+    const { error } = await update()
+    // If the column truly isn’t there, flip the flag and retry without it
+    // so a subsequent partner edit doesn’t spam errors forever.
+    if (error && isMissingSortOrderError(error)) {
+      sortOrderSupported = false
+      delete fields.sort_order
+      if (!Object.keys(fields).length) continue
+      const retry = await update()
+      if (retry.error) throw retry.error
+    } else if (error) throw error
   }
 }

@@ -1,4 +1,6 @@
-@import 'tailwindcss';
+/* Only the app's own files, so editing a document or script here never makes
+   every device download the stylesheet again. */
+@import 'tailwindcss' source('.');
 
 @font-face {
   font-family: Literata;

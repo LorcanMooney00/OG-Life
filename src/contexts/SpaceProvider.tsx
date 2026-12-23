@@ -6,11 +6,13 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import type { User } from '@supabase/supabase-js'
+import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabaseClient'
 import { fetchTicks, importTicks } from '../lib/eventChecks'
 import { createId } from '../lib/id'
 import { outboxFor } from '../lib/sync'
+import { everyRow } from '../lib/supabaseData'
+import { askVersions, type Part, type Versions } from '../lib/versions'
 import { readCache, writeCache } from '../lib/deviceCache'
 import {
   SpaceContext,
@@ -32,7 +34,10 @@ type Data = {
   invites: Invitation[]
   ready: boolean
   online: boolean
+  /** What the server called each list when it was loaded. */
+  versions?: Versions
 }
+type Ticks = { ids: string[]; version?: string }
 const initial: Data = {
   partners: [],
   entries: [],
@@ -41,6 +46,55 @@ const initial: Data = {
   ready: false,
   online: false,
 }
+
+async function loadPeople(client: SupabaseClient, id: string) {
+  const [profile, links, invites] = await Promise.all([
+    client.from('user_profiles').select('*'),
+    client.from('partner_links').select('partner_id').eq('user_id', id),
+    client.rpc('space_invitations'),
+  ])
+  if (profile.error || links.error) throw profile.error || links.error
+  if (invites.error && !['PGRST202', '42883'].includes(invites.error.code))
+    throw invites.error
+  const partnerIds = new Set(links.data?.map((l) => l.partner_id))
+  return {
+    partners: profile
+      .data!.filter((p) => partnerIds.has(p.id))
+      .map((p) => ({
+        id: p.id,
+        name: p.username || p.email.split('@')[0],
+        avatar: p.avatar_data,
+      })),
+    avatar: profile.data!.find((p) => p.id === id)?.avatar_data,
+    invites: invites.data ?? [],
+    online: !invites.error,
+  }
+}
+
+const loadNotes = (client: SupabaseClient) =>
+  everyRow<Entry>((from, to) =>
+    client
+      .from('shared_entries')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, to),
+  )
+
+async function loadActivity(client: SupabaseClient): Promise<Activity[]> {
+  const { data, error } = await client
+    .from('space_activity')
+    .select('id,actor,action,subject,created_at')
+    .order('created_at', { ascending: false })
+    .order('id')
+    .limit(30)
+  if (error) throw error
+  return data
+}
+
+/** Our own database rules explain themselves in plain words. */
+const saveProblem = ({ code, message }: { code: string; message: string }) =>
+  code === 'P0001' ? message : 'Could not save. Refresh and try again.'
 
 export function SpaceProvider({
   user,
@@ -52,6 +106,12 @@ export function SpaceProvider({
   const [data, setData] = useState<Data>(
     () => readCache<Data>(user.id, 'space') ?? initial,
   )
+  // The newest lists, for a refresh that started before they were on screen.
+  const latest = useRef(data)
+  const show = useCallback((changes: Partial<Data>) => {
+    latest.current = { ...latest.current, ...changes }
+    setData(latest.current)
+  }, [])
   const [error, setError] = useState('')
   const [prefs, setPrefs] = useState(() => localPrefs(user.id))
   const latestPrefs = useRef(prefs)
@@ -83,31 +143,42 @@ export function SpaceProvider({
   )
 
   // Null until the shared table answers. Until then ticks stay in preferences.
-  const [shared, setShared] = useState(() => readCache<string[]>(id, 'ticks'))
+  const [shared, setShared] = useState<Ticks | null>(() => {
+    const saved = readCache<Ticks | string[]>(id, 'ticks')
+    // Before versions, only the ids were kept.
+    return Array.isArray(saved) ? { ids: saved } : saved
+  })
   const ticks = useMemo(
-    () => new Set(shared ?? Object.keys(prefs.checkedEvents ?? {})),
+    () => new Set(shared?.ids ?? Object.keys(prefs.checkedEvents ?? {})),
     [shared, prefs.checkedEvents],
   )
+  const latestTicks = useRef(shared)
   useEffect(() => {
+    latestTicks.current = shared
     if (shared) writeCache(id, 'ticks', shared)
   }, [id, shared])
-  const refreshTicks = useCallback(async () => {
-    const outbox = outboxFor(id)
-    if (!supabase || outbox.snapshot().pending) return
-    const revision = outbox.revision()
-    let rows = await fetchTicks(supabase)
-    if (!rows) return
-    const local = Object.keys(latestPrefs.current.checkedEvents ?? {})
-    if (local.length) {
-      await importTicks(supabase, local)
-      rows = (await fetchTicks(supabase)) ?? rows
-      const left = { ...latestPrefs.current.checkedEvents }
-      for (const key of local) delete left[key]
-      customize({ checkedEvents: left })
-    }
-    // A tick made while this was loading is newer than these rows.
-    if (revision === outbox.revision()) setShared(rows)
-  }, [id, customize])
+  const refreshTicks = useCallback(
+    async (version?: string) => {
+      const outbox = outboxFor(id)
+      if (!supabase || outbox.snapshot().pending) return
+      const revision = outbox.revision()
+      const local = Object.keys(latestPrefs.current.checkedEvents ?? {})
+      if (version && version === latestTicks.current?.version && !local.length)
+        return
+      let rows = await fetchTicks(supabase)
+      if (!rows) return
+      if (local.length) {
+        await importTicks(supabase, local)
+        rows = (await fetchTicks(supabase)) ?? rows
+        const left = { ...latestPrefs.current.checkedEvents }
+        for (const key of local) delete left[key]
+        customize({ checkedEvents: left })
+      }
+      // A tick made while this was loading is newer than these rows.
+      if (revision === outbox.revision()) setShared({ ids: rows, version })
+    },
+    [id, customize],
+  )
   function setTicked(ids: string[], title: string, ticked: boolean) {
     if (!shared) {
       const checkedEvents = { ...latestPrefs.current.checkedEvents }
@@ -118,8 +189,8 @@ export function SpaceProvider({
       customize({ checkedEvents })
       return
     }
-    const rest = shared.filter((key) => !ids.includes(key))
-    setShared(ticked ? [...ids, ...rest] : rest)
+    const rest = shared.ids.filter((key) => !ids.includes(key))
+    setShared({ ids: ticked ? [...ids, ...rest] : rest })
     const rows = ids.map((key) => ({ id: key, title }))
     outboxFor(id).push({
       kind: 'tick',
@@ -128,72 +199,62 @@ export function SpaceProvider({
     })
   }
 
-  const refresh = useCallback(async () => {
-    if (!supabase) return
-    // Saved ticks stay on screen if this fails, and the next refresh retries.
-    const loadingTicks = refreshTicks().catch((e) =>
-      console.error('Could not load ticked events', e),
-    )
-    const request = ++seq.current
-    try {
-      const [profile, links, invites] = await Promise.all([
-        supabase.from('user_profiles').select('*'),
-        supabase.from('partner_links').select('partner_id').eq('user_id', id),
-        supabase.rpc('space_invitations'),
-      ])
-      if (profile.error || links.error) throw profile.error || links.error
-      if (invites.error && !['PGRST202', '42883'].includes(invites.error.code))
-        throw invites.error
-      const online = !invites.error
-      const partnerIds = new Set(links.data?.map((l) => l.partner_id))
-      const partners = profile
-        .data!.filter((p) => partnerIds.has(p.id))
-        .map((p) => ({
-          id: p.id,
-          name: p.username || p.email.split('@')[0],
-          avatar: p.avatar_data,
-        }))
-      const avatar = profile.data!.find((p) => p.id === id)?.avatar_data
-      let entries: Entry[] = [],
-        activity: Activity[] = []
-      if (online) {
-        const [notes, log] = await Promise.all([
-          supabase
-            .from('shared_entries')
-            .select('*')
-            .order('created_at', { ascending: false }),
-          supabase
-            .from('space_activity')
-            .select('id,actor,action,subject,created_at')
-            .order('created_at', { ascending: false })
-            .limit(30),
-        ])
-        if (notes.error || log.error) throw notes.error || log.error
-        entries = notes.data!
-        activity = log.data!
-      } else entries = JSON.parse(localStorage.getItem(offlineKey) ?? '[]')
-      if (request === seq.current) {
-        const next = {
-          partners,
-          avatar,
-          entries,
-          activity,
-          invites: invites.data ?? [],
-          online,
-          ready: true,
+  const refresh = useCallback(
+    async (fresh = false) => {
+      if (!supabase) return
+      const client = supabase
+      const request = ++seq.current
+      let loadingTicks: Promise<void> | undefined
+      try {
+        const versions = await askVersions(client, fresh)
+        // Saved ticks stay on screen if this fails, and the next refresh retries.
+        loadingTicks = refreshTicks(versions?.ticks).catch((e) =>
+          console.error('Could not load ticked events', e),
+        )
+        const had = latest.current
+        const changed = (part: Part) =>
+          !had.ready ||
+          !versions?.[part] ||
+          versions[part] !== had.versions?.[part]
+        const people = changed('people') ? await loadPeople(client, id) : null
+        const online = people?.online ?? had.online
+        const [entries, activity] = online
+          ? await Promise.all([
+              changed('notes') ? loadNotes(client) : had.entries,
+              changed('activity') ? loadActivity(client) : had.activity,
+            ])
+          : [JSON.parse(localStorage.getItem(offlineKey) ?? '[]'), []]
+        if (request === seq.current) {
+          show({
+            ...people,
+            entries,
+            activity,
+            ready: true,
+            versions: versions ?? undefined,
+          })
+          writeCache(id, 'space', latest.current)
+          setError('')
         }
-        setData(next)
-        writeCache(id, 'space', next)
-        setError('')
+      } catch {
+        if (request === seq.current)
+          setError('Couldn’t refresh your notes and partner details.')
       }
+      await loadingTicks
+    },
+    [id, offlineKey, refreshTicks, show],
+  )
+  const refreshActivity = useCallback(async () => {
+    if (!supabase || !latest.current.online) return
+    try {
+      const activity = await loadActivity(supabase)
+      const versions = { ...latest.current.versions, activity: undefined }
+      show({ activity, versions })
     } catch {
-      if (request === seq.current)
-        setError('Couldn’t refresh your notes and partner details.')
+      /* The next refresh brings it. */
     }
-    await loadingTicks
-  }, [id, offlineKey, refreshTicks])
+  }, [show])
   useEffect(() => {
-    const first = window.setTimeout(refresh, 0)
+    const first = window.setTimeout(() => void refresh())
     const visible = () => {
       if (!document.hidden) void refresh()
     }
@@ -223,7 +284,28 @@ export function SpaceProvider({
   }, [hand, paper])
   function local(entries: Entry[]) {
     localStorage.setItem(offlineKey, JSON.stringify(entries))
-    setData((prev) => ({ ...prev, entries }))
+    show({ entries })
+  }
+  // If a reply is lost, saving again must find the first copy, not add another.
+  const unsure = useRef<{ note: string; id: string } | null>(null)
+  async function addEntry(
+    client: SupabaseClient,
+    body: string,
+    due_at: string | null,
+  ) {
+    const note = JSON.stringify([body, due_at])
+    if (unsure.current?.note !== note) unsure.current = { note, id: createId() }
+    const add = (row: Partial<Entry>) =>
+      client.from('shared_entries').insert(row)
+    let { error } = await add({
+      id: unsure.current.id,
+      body,
+      due_at,
+    })
+    // Until supabase/usage_limits.sql has been run, only the server picks ids.
+    if (error?.code === '42501') ({ error } = await add({ body, due_at }))
+    if (error && error.code !== '23505') throw new Error(saveProblem(error))
+    unsure.current = null
   }
   async function saveEntry(draft: Partial<Entry>) {
     if (!data.ready || !supabase)
@@ -250,16 +332,25 @@ export function SpaceProvider({
         ])
       return
     }
-    const table = supabase.from('shared_entries')
-    const result = await (
-      entryId
-        ? table.update({ body, due_at, done }).eq('id', entryId)
-        : table.insert({ body, due_at })
-    )
-      .select('id')
-      .single()
-    if (result.error) throw new Error('Could not save. Refresh and try again.')
-    await refresh()
+    if (entryId) {
+      const before = data.entries.find((row) => row.id === entryId)
+      const time = (value?: string | null) => value && Date.parse(value)
+      const changes = {
+        ...(body !== undefined && body !== before?.body && { body }),
+        ...(due_at !== undefined &&
+          time(due_at) !== time(before?.due_at) && { due_at }),
+        ...(done !== undefined && done !== before?.done && { done }),
+      }
+      if (!Object.keys(changes).length) return
+      const { error } = await supabase
+        .from('shared_entries')
+        .update(changes)
+        .eq('id', entryId)
+        .select('id')
+        .single()
+      if (error) throw new Error(saveProblem(error))
+    } else await addEntry(supabase, body!, due_at ?? null)
+    await refresh(true)
   }
   async function removeEntry(entryId: string) {
     if (!data.online) {
@@ -273,7 +364,7 @@ export function SpaceProvider({
       .select('id')
       .single()
     if (result.error) throw new Error('Could not delete this item.')
-    await refresh()
+    await refresh(true)
   }
   return (
     <SpaceContext.Provider
@@ -282,6 +373,7 @@ export function SpaceProvider({
         me,
         error,
         refresh,
+        refreshActivity,
         prefs,
         customize,
         ticks,

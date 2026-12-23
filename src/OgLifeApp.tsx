@@ -70,7 +70,7 @@ export default function OgLifeApp() {
   const data = usePlannerData(space.me.id, year, month)
   const { shopping, events, sync } = data
   const refreshAll = async () => {
-    await Promise.all([space.refresh(), data.refresh()])
+    await Promise.all([space.refresh(true), data.refresh()])
   }
 
   // Pick up a partner's changes when they join or leave, when the app returns
@@ -88,27 +88,38 @@ export default function OgLifeApp() {
     if (lastPartners.current !== null) reload()
     lastPartners.current = partnerKey
   }, [partnerKey, space.ready])
+  const lastLook = useRef(0)
+  const lookAgain = useEffectEvent((every?: number) => {
+    const wait = every ?? (screen === 'shopping' ? 20_000 : 90_000)
+    if (document.hidden || Date.now() - lastLook.current < wait) return
+    lastLook.current = Date.now()
+    reload()
+  })
+  // One clock for every book, so changing books never puts off the next look.
   useEffect(() => {
-    const visible = () => reload()
+    lastLook.current = Date.now()
+    const visible = () => lookAgain(0)
     document.addEventListener('visibilitychange', visible)
-    const timer = window.setInterval(
-      visible,
-      screen === 'shopping' ? 20_000 : 90_000,
-    )
+    const timer = window.setInterval(() => lookAgain(), 5_000)
     return () => {
       document.removeEventListener('visibilitychange', visible)
       window.clearInterval(timer)
     }
-  }, [screen])
+  }, [])
 
-  // The activity feed is written by the server as each change arrives.
-  const refreshSpace = useEffectEvent(() => void space.refresh())
+  // The activity feed is written by the server as each change arrives. Wait
+  // until a run of ticks is over, then ask once.
+  const refreshActivity = useEffectEvent(() => void space.refreshActivity())
   const saving = sync.pending > 0
+  const saved = useRef(false)
   useEffect(() => {
-    if (!saving) return
-    return () => {
-      window.setTimeout(refreshSpace, 600)
+    if (saving) {
+      saved.current = true
+      return
     }
+    if (!saved.current) return
+    const id = window.setTimeout(refreshActivity, 3000)
+    return () => window.clearTimeout(id)
   }, [saving])
 
   const [undo, setUndo] = useState<Undo | null>(null)

@@ -3,6 +3,7 @@ import {
   useEffect,
   useEffectEvent,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react'
@@ -19,13 +20,25 @@ import {
   fetchShoppingItems,
 } from '../lib/supabaseData'
 import { outboxFor } from '../lib/sync'
+import { askVersions, type Part } from '../lib/versions'
 import type { CalendarEvent, ShoppingItem } from '../types'
 
-type Agenda = { start: string; end: string; rows: CalendarEvent[] }
-type Month = { key: string; rows: CalendarEvent[] }
+/**
+ * A list and the server's version of it. Any change made here clears the
+ * version, so the list is always checked against the server's rows afterwards.
+ */
+type Saved<T> = { rows: T[]; version?: string }
+type Agenda = Saved<CalendarEvent> & { start: string; end: string }
+type Month = Saved<CalendarEvent> & { key: string }
+type Shopping = Saved<ShoppingItem>
 export type Resource = 'agenda' | 'month' | 'shopping'
 
 const none: never[] = []
+
+function covers(agenda: Pick<Agenda, 'start' | 'end'>, y: number, m: number) {
+  const { start, end } = calendarGrid(y, m)
+  return agenda.start <= toYmd(start) && agenda.end >= toYmd(end)
+}
 
 /**
  * The shared calendar and shopping list. Edits show at once, then travel
@@ -36,9 +49,11 @@ export function usePlannerData(userId: string, year: number, month: number) {
   const outbox = outboxFor(userId)
   const sync = useSyncExternalStore(outbox.subscribe, outbox.snapshot)
   const monthKey = year + '-' + month
-  const [shopping, setShopping] = useState(() =>
-    readCache<ShoppingItem[]>(userId, 'shopping'),
-  )
+  const [shopping, setShopping] = useState<Shopping | null>(() => {
+    const saved = readCache<Shopping | ShoppingItem[]>(userId, 'shopping')
+    // Before versions, only the rows were kept.
+    return Array.isArray(saved) ? { rows: saved } : saved
+  })
   const [agenda, setAgenda] = useState(() =>
     readCache<Agenda>(userId, 'agenda'),
   )
@@ -47,21 +62,28 @@ export function usePlannerData(userId: string, year: number, month: number) {
   )
   const [failed, setFailed] = useState<Partial<Record<Resource, boolean>>>({})
 
+  const latest = useRef({ shopping, agenda, loadedMonth })
   useEffect(() => {
+    latest.current.shopping = shopping
     if (shopping) writeCache(userId, 'shopping', shopping)
   }, [userId, shopping])
   useEffect(() => {
+    latest.current.agenda = agenda
     if (agenda) writeCache(userId, 'agenda', agenda)
   }, [userId, agenda])
   useEffect(() => {
+    latest.current.loadedMonth = loadedMonth
     if (loadedMonth) writeCache(userId, 'month', loadedMonth)
   }, [userId, loadedMonth])
 
   const load = useCallback(
     async <T>(
       resource: Resource,
+      part: Part,
+      /** The version on screen, or undefined to load it whatever it is. */
+      shown: () => string | undefined,
       read: () => Promise<T>,
-      apply: (value: T) => void,
+      apply: (value: T, version?: string) => void,
       wanted: () => boolean = () => true,
     ) => {
       try {
@@ -70,10 +92,15 @@ export function usePlannerData(userId: string, year: number, month: number) {
           // Unsent changes are on screen. Older server rows would hide them.
           if (!wanted() || outbox.snapshot().pending) return
           const revision = outbox.revision()
-          const value = await read()
+          const version = (await askVersions(supabase!))?.[part]
           if (!wanted()) return
           if (revision !== outbox.revision()) continue
-          apply(value)
+          if (!version || version !== shown()) {
+            const value = await read()
+            if (!wanted()) return
+            if (revision !== outbox.revision()) continue
+            apply(value, version)
+          }
           setFailed((prev) => ({ ...prev, [resource]: false }))
           return
         }
@@ -86,13 +113,22 @@ export function usePlannerData(userId: string, year: number, month: number) {
   )
 
   const loadMonth = useCallback(
-    (wanted?: () => boolean) =>
-      load(
+    async (wanted?: () => boolean) => {
+      // The agenda brings this month and the next few with it.
+      if (covers(dashboardRange(), year, month)) return
+      const key = year + '-' + month
+      await load(
         'month',
+        'calendar',
+        () => {
+          const saved = latest.current.loadedMonth
+          return saved?.key === key ? saved.version : undefined
+        },
         () => fetchCalendarEventsForMonth(supabase!, year, month),
-        (rows) => setLoadedMonth({ key: year + '-' + month, rows }),
+        (rows, version) => setLoadedMonth({ key, rows, version }),
         wanted,
-      ),
+      )
+    },
     [load, year, month],
   )
   const loadShared = useCallback(
@@ -100,10 +136,24 @@ export function usePlannerData(userId: string, year: number, month: number) {
       Promise.all([
         load(
           'agenda',
+          'calendar',
+          () => {
+            const saved = latest.current.agenda
+            const { start, end } = dashboardRange()
+            return saved?.start === start && saved.end === end
+              ? saved.version
+              : undefined
+          },
           () => fetchCalendarEventsForDashboard(supabase!),
-          (rows) => setAgenda({ ...dashboardRange(), rows }),
+          (rows, version) => setAgenda({ ...dashboardRange(), rows, version }),
         ),
-        load('shopping', () => fetchShoppingItems(supabase!), setShopping),
+        load(
+          'shopping',
+          'shopping',
+          () => latest.current.shopping?.version,
+          () => fetchShoppingItems(supabase!),
+          (rows, version) => setShopping({ rows, version }),
+        ),
       ]),
     [load],
   )
@@ -139,25 +189,25 @@ export function usePlannerData(userId: string, year: number, month: number) {
 
   // The agenda already covers the next few months, so most of them open at
   // once and still work offline.
+  const inAgenda = !!agenda && covers(agenda, year, month)
   const events = useMemo(() => {
-    if (loadedMonth?.key === monthKey) return loadedMonth.rows
-    const { start, end } = calendarGrid(year, month)
-    return agenda && agenda.start <= toYmd(start) && agenda.end >= toYmd(end)
-      ? agenda.rows
-      : null
-  }, [loadedMonth, monthKey, agenda, year, month])
+    if (inAgenda) return agenda!.rows
+    return loadedMonth?.key === monthKey ? loadedMonth.rows : null
+  }, [inAgenda, agenda, loadedMonth, monthKey])
 
   const commit = useCallback(
     (change: PlannerChange) => {
       if (change.kind === 'shopping')
-        setShopping((rows) => applyChange(rows ?? [], change))
+        setShopping((prev) => ({ rows: applyChange(prev?.rows ?? [], change) }))
       else {
-        setLoadedMonth(
-          (prev) => prev && { ...prev, rows: applyChange(prev.rows, change) },
-        )
-        setAgenda(
-          (prev) => prev && { ...prev, rows: applyChange(prev.rows, change) },
-        )
+        const changed = <T extends Saved<CalendarEvent>>(prev: T | null) =>
+          prev && {
+            ...prev,
+            rows: applyChange(prev.rows, change),
+            version: undefined,
+          }
+        setLoadedMonth(changed)
+        setAgenda(changed)
       }
       outbox.push(change)
     },
@@ -169,15 +219,16 @@ export function usePlannerData(userId: string, year: number, month: number) {
     eventsReady: events !== null,
     agenda: agenda?.rows ?? none,
     agendaReady: agenda !== null,
-    shopping: shopping ?? none,
+    shopping: shopping?.rows ?? none,
     shoppingReady: shopping !== null,
-    failed,
+    failed: covers(dashboardRange(), year, month)
+      ? { ...failed, month: failed.agenda }
+      : failed,
     sync,
     refresh,
     commit,
     retry: () => {
-      void outbox.flush()
-      void refresh()
+      void outbox.flush(true).then(refresh)
     },
     dismissRejected: outbox.dismiss,
     changeEvents(next: CalendarEvent[]): PlannerChange | null {
@@ -188,7 +239,7 @@ export function usePlannerData(userId: string, year: number, month: number) {
       return change
     },
     changeShopping(next: ShoppingItem[]): PlannerChange | null {
-      const rows = minimalChange(shopping ?? none, next)
+      const rows = minimalChange(shopping?.rows ?? none, next)
       if (!rows) return null
       const change: PlannerChange = { kind: 'shopping', ...rows }
       commit(change)

@@ -81,15 +81,16 @@ object SupabaseWidgetClient {
     }
 
     /**
-     * Mirrors the web app: fetch all linked rows, filter unpurchased in Kotlin.
+     * The first 50 things still to buy. Bought items stay on the list, so they
+     * must be left out here or they would use up the 50.
      * Tries sort_order ordering first, then falls back to created_at only.
      */
     fun fetchShoppingItems(session: WidgetSession): WidgetFetchResult<List<ShoppingItemWidget>> {
         val endpoints = listOf(
             "shopping_items?select=id,item_name,quantity,purchased" +
-                "&order=sort_order.asc,created_at.asc&limit=50",
+                "&purchased=eq.false&order=sort_order.asc,created_at.asc&limit=50",
             "shopping_items?select=id,item_name,quantity,purchased" +
-                "&order=created_at.asc&limit=50",
+                "&purchased=eq.false&order=created_at.asc&limit=50",
         )
 
         var lastCode = 0

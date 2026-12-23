@@ -160,7 +160,7 @@ export default function SettingsPage() {
         const outbox = outboxFor(user.id)
         // Give anything still on its way a moment to arrive.
         await Promise.race([
-          outbox.flush(),
+          outbox.flush(true),
           new Promise((resolve) => setTimeout(resolve, 3000)),
         ])
         const { pending } = outbox.snapshot()

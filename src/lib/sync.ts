@@ -29,9 +29,17 @@ export function outboxFor(userId: string): Outbox {
       navigator.locks ? navigator.locks.request(prefix, task) : task(),
   })
   outboxes.set(userId, outbox)
-  window.addEventListener('online', () => void outbox.flush())
+  const sendWaiting = () => {
+    if (outbox.snapshot().pending) void outbox.flush(true)
+  }
+  window.addEventListener('online', sendWaiting)
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && outbox.snapshot().pending) void outbox.flush()
+    if (!document.hidden) sendWaiting()
+  })
+  // A renewed session can send what an expired one could not. The library must
+  // finish announcing it first.
+  supabase?.auth.onAuthStateChange((_event, session) => {
+    if (session?.user.id === userId) window.setTimeout(sendWaiting)
   })
   window.addEventListener('storage', (e) => {
     if (e.key === null || e.key.startsWith(prefix)) outbox.sync()

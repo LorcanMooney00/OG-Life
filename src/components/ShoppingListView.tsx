@@ -146,9 +146,14 @@ export function ShoppingListView({
     const newIndex = active.findIndex((i) => i.id === over.id)
     if (oldIndex < 0 || newIndex < 0) return
     haptic('light')
+    // Reuse the numbers already there, so only the items that moved are saved.
+    let last = -Infinity
+    const places = active.map(
+      (item) => (last = Math.max(item.sortOrder, last + 1)),
+    )
     const reordered = arrayMove(active, oldIndex, newIndex).map((it, i) => ({
       ...it,
-      sortOrder: i + 1,
+      sortOrder: places[i],
     }))
     onChange([...reordered, ...completed])
   }

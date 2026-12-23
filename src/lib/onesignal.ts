@@ -1,6 +1,5 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import OneSignal from 'react-onesignal'
-import { supabase } from './supabaseClient'
 import { isAndroidNative } from './widgetBridge'
 
 type Subscription = {
@@ -25,7 +24,6 @@ const android = registerPlugin<{
 const native = isAndroidNative()
 let initPromise: Promise<void> | undefined
 let currentUser: string | undefined
-let lastRegistration: string | undefined
 let sessionQueue = Promise.resolve()
 const changed = () => window.dispatchEvent(new Event('og:push-change'))
 
@@ -53,7 +51,7 @@ function openNotification({ path }: { path?: string }) {
 async function setup() {
   if (native) {
     await android.addListener('open', openNotification)
-    await android.addListener('change', subscriptionChanged)
+    await android.addListener('change', changed)
     return
   }
   await OneSignal.init({
@@ -65,14 +63,8 @@ async function setup() {
     serviceWorkerParam: { scope: '/onesignal/' },
     autoResubscribe: true,
   })
-  OneSignal.User.PushSubscription.addEventListener(
-    'change',
-    subscriptionChanged,
-  )
-  OneSignal.Notifications.addEventListener(
-    'permissionChange',
-    subscriptionChanged,
-  )
+  OneSignal.User.PushSubscription.addEventListener('change', changed)
+  OneSignal.Notifications.addEventListener('permissionChange', changed)
 }
 
 function init() {
@@ -96,51 +88,6 @@ async function readSubscription(): Promise<Subscription> {
   }
 }
 
-async function forget(userId: string, id: string) {
-  if (!supabase) return
-  const { error } = await supabase
-    .from('push_subscriptions')
-    .delete()
-    .eq('user_id', userId)
-    .eq('onesignal_player_id', id)
-  if (error) throw error
-  if (lastRegistration === id) lastRegistration = undefined
-}
-
-async function sync(userId: string, sub: Subscription) {
-  if (!supabase || userId !== currentUser) return
-  const active =
-    sub.permitted && sub.optedIn && sub.hasToken && sub.externalId === userId
-  if (lastRegistration && (!active || sub.id !== lastRegistration))
-    await forget(userId, lastRegistration)
-  if (
-    !active ||
-    !sub.id ||
-    lastRegistration === sub.id ||
-    userId !== currentUser
-  )
-    return
-  const { error } = await supabase
-    .from('push_subscriptions')
-    .upsert(
-      { user_id: userId, onesignal_player_id: sub.id },
-      { onConflict: 'user_id,onesignal_player_id' },
-    )
-  if (error) throw error
-  if (currentUser === userId) lastRegistration = sub.id
-}
-
-function subscriptionChanged() {
-  changed()
-  const id = currentUser
-  if (id)
-    void readSubscription()
-      .then((sub) => sync(id, sub))
-      .catch(() =>
-        console.warn('Could not sync this notification subscription.'),
-      )
-}
-
 export function linkOneSignalUser(userId: string) {
   if (!isOneSignalRuntimeEnabled()) return Promise.resolve()
   sessionQueue = sessionQueue
@@ -151,35 +98,21 @@ export function linkOneSignalUser(userId: string) {
         if (native) await android.login({ userId })
         else await OneSignal.login(userId)
         currentUser = userId
-        lastRegistration = undefined
       }
-      await sync(userId, await readSubscription())
       changed()
     })
   return sessionQueue
 }
 
-export async function unlinkOneSignalUserForSignOut(
-  userId: string | undefined,
-) {
+export async function unlinkOneSignalUserForSignOut() {
   if (!isOneSignalRuntimeEnabled()) return
   sessionQueue = sessionQueue
     .catch(() => {})
     .then(async () => {
       currentUser = undefined
-      let sid = lastRegistration
-      lastRegistration = undefined
-      try {
-        await init()
-        sid = (await readSubscription()).id || sid
-      } finally {
-        try {
-          if (native) await android.logout()
-          else if (initPromise) await OneSignal.logout()
-        } finally {
-          if (userId && sid) await forget(userId, sid)
-        }
-      }
+      if (native) return android.logout()
+      await init()
+      await OneSignal.logout()
     })
   await sessionQueue.catch(() =>
     console.warn('Could not fully disconnect this notification subscription.'),
@@ -203,21 +136,18 @@ export async function pushStatus(userId: string): Promise<PushStatus> {
     currentUser !== userId
   )
     return 'pending'
-  await sync(userId, sub)
   return 'on'
 }
 
 // Called from a direct tap, after the SDK is ready. This also handles re-enabling
 // a subscription when the OS permission is already granted.
-export async function setPushEnabled(enabled: boolean, userId: string) {
+export async function setPushEnabled(enabled: boolean) {
   if (enabled) {
     if (native) await android.enable()
     else await OneSignal.User.PushSubscription.optIn()
   } else {
-    const { id } = await readSubscription()
     if (native) await android.disable()
     else await OneSignal.User.PushSubscription.optOut()
-    if (id) await forget(userId, id)
   }
   changed()
 }

@@ -63,7 +63,7 @@ export function ProfilePhoto() {
         .select('id')
         .single()
       if (error) throw error
-      await refresh()
+      await refresh(true)
     } catch {
       setError('Could not save your photo. Try a different image.')
     } finally {
@@ -262,7 +262,7 @@ export function Partners() {
       setInviting(false)
       setUnlink(null)
       setMessage(result)
-      await refresh()
+      await refresh(true)
     } finally {
       setBusy(false)
     }

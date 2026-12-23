@@ -40,7 +40,11 @@ export async function signIn(email: string, password: string) {
   return supabase.auth.signInWithPassword({ email, password })
 }
 
-export async function signUp(email: string, password: string, username: string) {
+export async function signUp(
+  email: string,
+  password: string,
+  username: string,
+) {
   if (!supabase) {
     return { data: null, error: new Error('Supabase is not configured') }
   }
@@ -69,7 +73,7 @@ export async function signOut() {
   }
   const { data: sessionData } = await supabase.auth.getSession()
   const uid = sessionData.session?.user?.id
-  await unlinkOneSignalUserForSignOut(uid)
+  await unlinkOneSignalUserForSignOut()
   await clearWidgetSession()
   const result = await supabase.auth.signOut({ scope: 'local' })
   if (uid && !result.error) {
@@ -119,7 +123,10 @@ export async function updateUsername(newUsername: string) {
     return { success: false, error: 'Display name cannot be empty' as const }
   }
   if (username.length > 40) {
-    return { success: false, error: 'Display name must be 40 characters or fewer' as const }
+    return {
+      success: false,
+      error: 'Display name must be 40 characters or fewer' as const,
+    }
   }
 
   const { data: authData, error: authErr } = await supabase.auth.updateUser({
@@ -139,6 +146,11 @@ export async function updateUsername(newUsername: string) {
       // The Home greeting still works (auth metadata is the source of truth),
       // but partners won’t see the new name until the row exists.
       console.error('user_profiles upsert (username)', profErr)
+      return {
+        success: false,
+        error:
+          'Your name changed here, but your partner may still see the old one. Save it again in a moment.' as const,
+      }
     }
   }
 
