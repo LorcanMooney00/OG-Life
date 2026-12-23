@@ -1,0 +1,212 @@
+import { curl, type Volume } from '../book'
+import { clamp, smooth } from '../easing'
+import type { Matrix, Point } from '../geometry'
+import type { Program, Stage } from '../renderer'
+
+// The cover and the leaves are bound at the gutter and curl evenly from there,
+// so the shadow each one throws on a page can be worked out exactly. Looking it
+// up in the shadow map takes many reads, and never enough of them for the wide
+// soft edge of a page held high.
+
+/** How wide the lamp is for its distance: softness gained per step away. */
+const LAMP = 0.1875
+/** Half the width of the softest edge there could be, and of the crispest. */
+const WIDEST = 260
+const SHARPEST = 1.4
+/** How much of the lamp each stops from far off. Paper lets the rest through. */
+const COVER = 0.94
+const LEAF = 0.42
+/** And where it all but touches the page. */
+const CLOSE = 0.97
+/** How far off is halfway from one to the other, in widths of the page. */
+const HALFWAY = 0.12
+/**
+ * The last leaf lets go of its shadow between these two parts of its turn, so
+ * nothing changes when the picture gives way to the real page.
+ */
+const LETS_GO = [0.46, 0.82]
+
+/** The cover and four leaves, and how many rows of numbers each one takes. */
+const MOST = 5
+const ROWS = 5
+
+/** A cover or a leaf, part way through its turn. */
+export type Sheet = {
+  /** Its place in the book, from the cover, which is 0. */
+  order: number
+  /** The page's width, then the sheet's own and half its height. */
+  page: number
+  wide: number
+  half: number
+  /** How it curls, at its foot and at its top. */
+  curls: { root: number; bend: number }[]
+  /** How much of the lamp it stops, from far off and close to. */
+  stops: [far: number, close: number]
+}
+
+export function coverSheet({ width, height, lip, open }: Volume): Sheet {
+  const flat = { root: Math.PI * open, bend: 0 }
+  return {
+    order: 0,
+    page: width,
+    wide: width + lip,
+    half: height / 2 + lip,
+    curls: [flat, flat],
+    stops: [COVER, 1],
+  }
+}
+
+export function leafSheet(
+  { width, height }: Volume,
+  order: number,
+  turn: number,
+  last: boolean,
+): Sheet {
+  const [from, to] = LETS_GO
+  const gone = last ? smooth(clamp((turn - from) / (to - from))) : 0
+  return {
+    order,
+    page: width,
+    wide: width,
+    half: height / 2,
+    curls: [curl(turn, 0), curl(turn, 1)],
+    stops: [LEAF * (1 - gone), CLOSE * (1 - gone)],
+  }
+}
+
+const dot = (a: ArrayLike<number>, b: ArrayLike<number>) =>
+  a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+/**
+ * Every sheet of the open book, as `past` reads them. Looking along the gutter,
+ * each spot has a place across the lamp's rays and one along them. All lengths
+ * are in widths of the page.
+ */
+export class Sheets {
+  private count = 0
+  private axes = new Float32Array(12)
+  private rays = new Float32Array(4)
+  private rows = new Float32Array(MOST * ROWS * 4)
+
+  lay(sheets: { sheet: Sheet; model: Matrix }[], lamp: Point) {
+    this.count = sheets.length
+    if (!this.count) return
+    const { page } = sheets[0].sheet
+    const { model } = sheets[0]
+    const [x, y, z, middle] = [0, 4, 8, 12].map((i) => model.slice(i, i + 3))
+    const flat = Math.hypot(dot(x, lamp), dot(z, lamp))
+    const [rx, rz] = [dot(x, lamp) / flat, dot(z, lamp) / flat]
+    // The gutter is half a page to the left of the middle.
+    const axis = (row: number, sx: number, sy: number, sz: number) => {
+      const way = [0, 1, 2].map(
+        (i) => (sx * x[i] + sy * y[i] + sz * z[i]) / page,
+      )
+      this.axes.set([...way, sx / 2 - dot(way, middle)], row * 4)
+    }
+    axis(0, -rz, 0, rx)
+    axis(1, rx, 0, rz)
+    axis(2, 0, 1, 0)
+    const gain = LAMP / flat
+    const slope = dot(y, lamp) / flat
+    this.rays.set([gain, (gain * page) / WIDEST, SHARPEST / page, slope])
+    const to = Math.atan2(rz, rx)
+    for (const { sheet } of sheets) this.write(sheet, to)
+  }
+
+  private write({ order, page, wide, half, curls, stops }: Sheet, to: number) {
+    const first = order * ROWS * 4
+    curls.forEach(({ root, bend }, end) => {
+      const way = root - to
+      const length = wide / page
+      // Where it has got to across and along the rays, this far out.
+      const spot = (u: number) => {
+        const h = (bend * u) / 2
+        const chord = length * u * (h ? Math.sin(h) / h : 1)
+        return [chord * Math.sin(way + h), chord * Math.cos(way + h)]
+      }
+      // It reaches furthest at its free edge, or where it runs along the rays.
+      const spots = [spot(0), spot(1)]
+      const level = -way / bend
+      if (level > 0 && level < 1) spots.push(spot(level))
+      spots.sort((a, b) => a[0] - b[0])
+      this.rows.set([...spots[0], ...spots.at(-1)!], first + end * 4)
+      this.rows.set(
+        [Math.cos(way), Math.sin(way), bend / length, 0],
+        first + (2 + end) * 4,
+      )
+    })
+    this.rows.set([half / page, ...stops, 0], first + 16)
+  }
+
+  bind(main: Program, { gl }: Stage) {
+    gl.uniform1i(main.at('sheetCount'), this.count)
+    if (!this.count) return
+    gl.uniform4fv(main.at('sheetAxes'), this.axes)
+    gl.uniform4fv(main.at('sheetRays'), this.rays)
+    gl.uniform4fv(main.at('sheets'), this.rows)
+  }
+}
+
+export const sheet = `
+uniform int sheetCount, order;
+uniform vec4 sheetAxes[3], sheets[${MOST * ROWS}];
+uniform vec4 sheetRays; // Softness: gained, lost again, least. Then how they lean along the gutter.
+
+// Half the width of a soft edge, this far from what throws it.
+float softness(float far){
+  far = max(far, 0.);
+  return sheetRays.z + sheetRays.x * far / (1. + sheetRays.y * far);
+}
+
+// How much of the light here came through a leaf rather than past it, from 0 to 1.
+float seeped = 0.;
+
+// How far one sheet is in the way of the lamp, and how much it then stops. \`q\`
+// is across the rays, along them and along the gutter.
+vec2 stopped(int row, vec3 q){
+  float side = q.x > 0. ? 1. : -1.;
+  vec4 size = sheets[row + 4], foot = sheets[row], top = sheets[row + 1];
+  if (side > 0.) { foot = foot.zwxy; top = top.zwxy; }
+  // It is a little ahead at its foot, so see how far up a ray would pass it.
+  float up = q.z / (2. * size.x) + .5;
+  up += max(mix(foot.y, top.y, clamp(up, 0., 1.)) - q.y, 0.) * sheetRays.w / (2. * size.x);
+  up = clamp(up, 0., 1.);
+  vec2 edge = mix(foot.xy, top.xy, up) * vec2(side, 1);
+  float place = side * q.x, soft = softness(edge.y - q.y), inside = (edge.x - place + sheetRays.z) / soft;
+  if (inside <= -1.) return vec2(0);
+
+  // Where the ray itself meets the curl, which is part of a circle. Near the
+  // edge only some rays do, so this goes by the middle one of those.
+  vec3 arc = mix(sheets[row + 2], sheets[row + 3], up).xyz;
+  float across = side * clamp(min(place, .5 * (place + edge.x - soft)), 0., max(edge.x, 0.));
+  float c = arc.x - arc.z * across, s = side * sqrt(max(1. - c * c, 0.));
+  float along = arc.y * side < 0. ? (s - arc.y) / arc.z : across * (arc.x + c) / (arc.y + s + side * 1e-4);
+  float far = max(along - q.y, 0.);
+  float ends = (size.x - abs(q.z + far * sheetRays.w)) * .75 / softness(far);
+  float stops = mix(size.y, size.z, ${HALFWAY.toFixed(3)} / (${HALFWAY.toFixed(3)} + far));
+  return vec2(smoothstep(-1., 1., inside) * smoothstep(-1., 1., ends), stops);
+}
+
+// How much of the lamp gets past every sheet over this spot.
+float leaves(vec3 p){
+  int from = kind == WINDOW ? 0 : 1, to = sheetCount;
+  // The light on a leaf comes past those before it, or on its back past those after.
+  if (kind == PAPER) {
+    bool front = dot(facing, lamp) > 0.;
+    from = front ? 0 : order + 1;
+    to = front ? order : sheetCount;
+  }
+  if (from >= to) return 1.;
+  vec4 spot = vec4(p, 1);
+  vec3 q = vec3(dot(sheetAxes[0], spot), dot(sheetAxes[1], spot), dot(sheetAxes[2], spot));
+  // Two leaves over each other let through less than one.
+  float light = 1.;
+  for (int i = from; i < to; i++) {
+    vec2 s = stopped(i * ${ROWS}, q);
+    light *= 1. - s.x * s.y;
+    seeped += 4. * s.x * s.y * (1. - s.y);
+  }
+  seeped *= light;
+  return light;
+}
+`

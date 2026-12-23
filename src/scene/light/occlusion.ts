@@ -1,6 +1,5 @@
 import { bindings } from '../../lib/bindings'
-import type { Volume } from '../book'
-import { STRIDE, type Matrix, type Mesh, type Point } from '../geometry'
+import { STRIDE, type Mesh, type Point } from '../geometry'
 
 // How much light things take from each other when they are close. 0 is none.
 /** Corners of the bookcase, and the shelf around what stands on it. */
@@ -9,12 +8,14 @@ const CORNERS = 0.75
 const TOUCH = 0.7
 /** Between the books, and at their feet. */
 const ROW = 0.78
-/** On the desk around the book. */
-const DESK = 0.9
 /** On a page with another sheet leaning over it. */
 const FOLD = 0.6
 /** In the groove where a cover bends. */
 const GROOVE = 0.3
+/** How much light the books throw back at the wall, right above them. */
+const THROWN = 4
+/** What is left of the soft light on the shelf, far away from the lamp. */
+const CORNER = 0.05
 /** Wood that light hardly reaches still shows, rather than going black. */
 const DARKEST = 0.3
 
@@ -331,6 +332,12 @@ export function nestle(
     }
   }
   darken(wall, [...boards, ...shelved], k, view, 0.2)
+  // Light comes back at the wall off the books, so their tops stand out from it.
+  for (let i = 0; i < wall.data.length; i += STRIDE) {
+    const across = wall.data[i] / (230 * k)
+    const up = (wall.data[i + 1] - deck - 400 * k) / (120 * k)
+    wall.data[i + 8] *= 1 + THROWN * Math.exp(-across * across - up * up)
+  }
   // Dark wood behind the joints, or whatever is behind the case shows through.
   wall.grid(1, 1, (u, v) => [
     [
@@ -381,30 +388,6 @@ export function beside(
 }
 
 /**
- * What crowds the desk, for `occlude`: half the size of the book on it, its
- * thickness, and how close it is when `above` where it comes to rest. Then how
- * to find a spot's place across and up the desk, from the middle of the book.
- */
-export function resting(
-  { width, height, thick, board, lip, near }: Volume,
-  above: number,
-  desk: Matrix,
-) {
-  const along = (axis: number) => {
-    const [x, y, z] = desk.slice(axis * 4, axis * 4 + 3)
-    return [x, y, z, -(x * desk[12] + y * desk[13] + z * desk[14])]
-  }
-  return [
-    width / 2 + lip,
-    height / 2 + lip,
-    thick + 2 * board,
-    near * Math.exp(-above / 30),
-    ...along(0),
-    ...along(1),
-  ]
-}
-
-/**
  * How open a page is, `u` of the way out from the spine, when another sheet
  * bound beside it leans over it at an angle.
  */
@@ -448,17 +431,18 @@ float row(vec3 spot, vec3 face, float away){
 export const occlusion = `
 ${row}
 
+// For the desk, in \`aloft\`.
+bool isDesk();
+float roomy(vec3 p);
+
 // How much of the room's soft light reaches this spot, from 0 to 1.
 float occlude(Surface s){
   float o = open;
   if (kind == WOOD) {
-    vec4 book = crowd[0];
-    if (book.w <= 0.) return o;
-    vec2 spot = vec2(dot(at, crowd[1].xyz) + crowd[1].w, dot(at, crowd[2].xyz) + crowd[2].w);
-    float far = length(max(abs(spot) - book.xy, 0.));
-    // A wide soft shade, and a thin one right at the edge.
-    vec2 shade = .5 - .5 * far * inversesqrt(far * far + book.z * book.z * vec2(1., .02) + 1e-9);
-    return o * (1. - ${glsl(DESK)} * book.w * (shade.x * .8 + shade.y * .5));
+    if (isDesk()) return o * roomy(at);
+    // The bookcase has no light but the lamp's, so what the room throws back is
+    // gone from the corners too.
+    return o * mix(${glsl(CORNER)}, 1., min(pooling(at), 1.));
   }
   if (kind == PLAIN) o *= row(at, s.flat_, shelter);
   if (kind == LEATHER) o *= 1. - ${glsl(GROOVE)} * (1. - smoothstep(.17, .34, s.print.r));

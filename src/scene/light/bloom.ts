@@ -1,6 +1,6 @@
 import type { Frame, Item, Program, Stage } from '../renderer'
 import { BRASS, head, LEATHER, PLAIN, WOOD } from '../shaders'
-import { lamp } from './lamp'
+import { bindLamp, lamp } from './lamp'
 import type { Shadows } from './shadow'
 import { along, surface } from './surface'
 
@@ -206,12 +206,8 @@ export class Bloom {
     gl.scissor(1, 1, w - 2, h - 2)
     gl.useProgram(gold.program)
     gl.uniform4fv(gold.at('camera'), frame.camera)
-    gl.uniform3fv(gold.at('lamp'), frame.lamp)
-    gl.uniform3fv(gold.at('hung'), frame.hung)
-    gl.uniform4fv(gold.at('evening'), frame.evening)
-    gl.uniform3fv(gold.at('pool'), view.pool)
+    bindLamp(gl, gold, frame)
     gl.uniform1f(gold.at('eye'), frame.eye)
-    gl.uniform1f(gold.at('settle'), view.settle)
     gl.uniform1f(gold.at('dim'), view.dim)
     this.shadows.bind(gold)
     // Wood only ever stands behind the gold. The rest can be plain shapes.

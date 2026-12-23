@@ -1,7 +1,7 @@
-import { mix } from '../easing'
+import { clamp, mix, smooth } from '../easing'
+import type { Point } from '../geometry'
 import { EVENING, type Evening } from '../light/lamp'
 import type { Light } from '../renderer'
-import { SHELF_LIGHT } from '../shelf'
 import type { Shot } from './shot'
 import type { Progress } from './timeline'
 
@@ -13,6 +13,7 @@ const DESK_LIGHT = 1.45
 /** The lamp hangs closer than over the shelf, so its light falls off sooner.
  * The room is darker away from it and less warm, so that shadows have depth. */
 const DESK: Evening = {
+  ...EVENING,
   away: 1.45,
   outside: 0.4,
   room: 0.21,
@@ -30,28 +31,34 @@ export function lamplight(
   { behind, swing, zoom }: Progress,
   depth: number,
 ): Light {
-  const [px, py, radius] = shelf.pool()
+  const from = shelf.light(1 - behind)
+  const [x, y, wide] = from.pool
+  const row = from.evening
   const blend = (from: number, to: number) => mix(from, to, swing)
   // The desk's light is as strong as the page's well before it is as pale.
   const calm = 1 - (1 - zoom) ** 3
   return {
     // The shelf is right in front of the reader, and the desk further back.
-    depth: depth * swing,
+    depth: blend(from.depth, depth),
     pool: [
-      blend(px, vw * POOL[0]),
-      blend(py, vh * POOL[1]),
-      blend(radius, Math.max(vw, vh) * POOL[2]),
+      blend(x, vw * POOL[0]),
+      blend(y, vh * POOL[1]),
+      blend(wide, Math.max(vw, vh) * POOL[2]),
     ],
     evening: {
+      lean: row.lean.map((n, i) => blend(n, DESK.lean[i])) as Point,
       away:
-        1 /
-        (blend(1 / EVENING.away, 1 / DESK.away) - FLIGHT * swing * (1 - swing)),
-      outside: blend(EVENING.outside, DESK.outside),
-      room: blend(EVENING.room, DESK.room),
-      dusk: blend(EVENING.dusk, DESK.dusk),
-      pale: blend(EVENING.pale, DESK.pale),
+        1 / (blend(1 / row.away, 1 / DESK.away) - FLIGHT * swing * (1 - swing)),
+      // The shelf passes close by the lamp on its way out, so that stays large
+      // until it is gone.
+      large: mix(row.large, DESK.large, smooth(clamp(2 * swing - 1))),
+      squat: blend(row.squat, DESK.squat),
+      outside: blend(row.outside, DESK.outside),
+      room: blend(row.room, DESK.room),
+      dusk: blend(row.dusk, DESK.dusk),
+      pale: blend(row.pale, DESK.pale),
     },
     settle: zoom,
-    dim: mix(blend(mix(SHELF_LIGHT, 0.4, behind), DESK_LIGHT), 1, calm),
+    dim: mix(blend(from.dim, DESK_LIGHT), 1, calm),
   }
 }
