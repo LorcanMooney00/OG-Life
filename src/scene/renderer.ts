@@ -351,8 +351,8 @@ export class Renderer {
     stage.texture(main, 5, 'noises', this.noises)
     this.shadows.bind(main)
     this.mirror.bind(main)
+    this.bloom.bind(main)
     this.dressed(items, main)
     this.shadows.release()
-    this.bloom.draw(frame)
   }
 }

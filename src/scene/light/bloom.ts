@@ -115,30 +115,18 @@ void main(){
 }`
 }
 
-const lay = `
-uniform sampler2D glow;
-uniform vec3 near, far;
-in vec2 spot;
-out vec4 result;
-void main(){
-  vec2 g = texture(glow, spot).rg;
-  // Uneven rounding, so a faint halo fades away without visible steps.
-  float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
-  result = vec4(g.r * near + g.g * far + (grain - .5) / 255., 0);
-}`
-
-/** The soft glow around bright gold, laid over the finished picture. */
+/** The soft glow around bright gold, for the main picture to add. */
 export class Bloom {
   private stage: Stage
   private shadows: Shadows
   private gold: Program
   private blur: Program
-  private lay: Program
   private pictures: WebGLTexture[]
   private targets: WebGLFramebuffer[]
   private depth: WebGLRenderbuffer
   private width = 0
   private height = 0
+  private strength = 0
 
   constructor(stage: Stage, shadows: Shadows) {
     const { gl, phone } = stage
@@ -147,7 +135,6 @@ export class Bloom {
     const top = head(phone)
     this.gold = stage.program(corners, top + surface + noise + shadow + gold)
     this.blur = stage.program(cover, top + blur())
-    this.lay = stage.program(cover, top + lay)
     this.pictures = [gl.createTexture(), gl.createTexture()]
     this.targets = [gl.createFramebuffer(), gl.createFramebuffer()]
     this.depth = gl.createRenderbuffer()
@@ -197,17 +184,14 @@ export class Bloom {
     })
   }
 
-  /** The cover has turned away by half way, and then no gold is left. */
-  private strength({ view }: Frame) {
-    return Math.max(0, 1 - 2 * view.settle)
-  }
-
   /**
    * Draws the gold at about a quarter size and blurs it. This goes before the
    * main picture because leaving the canvas and coming back is slow on phones.
    */
   gather(frame: Frame) {
-    if (!this.strength(frame)) return
+    // The cover has turned away by half way, and then no gold is left.
+    this.strength = Math.max(0, 1 - 2 * frame.view.settle)
+    if (!this.strength) return
     const { gl, phone } = this.stage
     const { gold, blur } = this
     const { items, view, width, height } = frame
@@ -264,30 +248,30 @@ export class Bloom {
     gl.enable(gl.DEPTH_TEST)
   }
 
-  /** Runs once the picture is on the canvas. Uses texture unit 7. */
-  draw(frame: Frame) {
-    const strength = this.strength(frame)
-    if (!strength) return
-    const { gl } = this.stage
-    const { lay } = this
-    gl.useProgram(lay.program)
-    this.stage.texture(lay, 7, 'glow', this.pictures[0])
-    for (const [name, colour] of Object.entries({ near: NEAR, far: FAR }))
-      gl.uniform3fv(
-        lay.at(name),
-        colour.map((n) => n * strength),
-      )
-    gl.disable(gl.DEPTH_TEST)
-    gl.enable(gl.BLEND)
-    // Adds the colour, and leaves the canvas exactly as see-through as it was.
-    gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE)
-    gl.drawArrays(gl.TRIANGLES, 0, 3)
-    gl.disable(gl.BLEND)
-    gl.enable(gl.DEPTH_TEST)
+  /** Hands the main picture what `halo` reads. Uses texture unit 7. */
+  bind(main: Program) {
+    const { gl, canvas } = this.stage
+    this.stage.texture(main, 7, 'glow', this.pictures[0])
+    gl.uniform3f(
+      main.at('glowing'),
+      this.strength,
+      1 / canvas.width,
+      1 / canvas.height,
+    )
   }
 }
 
 export const bloom = `
+uniform sampler2D glow; // How bright the gold near here is, blurred a little and a lot.
+uniform vec3 glowing;   // How strong that is, or 0 for none, then the size of a pixel.
+
+// The halo is in the reader's eye and not on any surface, so it goes on last.
+vec3 halo(){
+  if (glowing.x <= 0.) return vec3(0);
+  vec2 g = textureLod(glow, gl_FragCoord.xy * glowing.yz, 0.).rg * glowing.x;
+  return g.x * ${glsl(...NEAR)} + g.y * ${glsl(...FAR)};
+}
+
 // Light given off by the surface itself. Nothing here truly glows, but the
 // foil of a chosen book warms a little as it is lifted.
 vec3 emissive(Surface s, vec3 v, float lit, float falloff){

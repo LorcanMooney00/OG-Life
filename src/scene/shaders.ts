@@ -3,7 +3,7 @@
 import { bloom } from './light/bloom'
 import { mirror } from './light/mirror'
 import { noise } from './light/noise'
-import { occlusion } from './light/occlusion'
+import { occlusion, row } from './light/occlusion'
 import { relief } from './light/relief'
 import { rim } from './light/rim'
 import { rough } from './light/rough'
@@ -41,6 +41,9 @@ layout(location=1) in vec3 normal;
 layout(location=2) in vec2 uv;
 layout(location=3) in float occlusion;
 uniform mat4 model, camera;
+uniform mediump int kind;
+uniform float shelter;
+${row}
 out vec3 at, facing;
 out vec2 st;
 out float open;
@@ -50,6 +53,7 @@ void main(){
   facing = mat3(model) * normal;
   st = uv;
   open = occlusion;
+  if (kind == ${LEATHER}) open *= row(at, normalize(facing), shelter);
   gl_Position = camera * world;
 }`
 
@@ -162,5 +166,5 @@ void main(){
   c += rim(s, v, lit, falloff, ao);
   c += emissive(s, v, lit, falloff);
   c *= dim;
-  result = vec4(grade(c) + (noise(gl_FragCoord.xy + 7.) - .5) / 255., 1);
+  result = vec4(grade(c) + halo() + (noise(gl_FragCoord.xy + 7.) - .5) / 255., 1);
 }`

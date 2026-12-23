@@ -417,10 +417,35 @@ export function fold(u: number, angle: number) {
 
 const glsl = (n: number) => n.toFixed(3)
 
-export const occlusion = `
+/**
+ * How the row shades a book. A spine has corners enough to carry this, so the
+ * vertex shader does it there; the plain boards beside it go pixel by pixel.
+ */
+export const row = `
 // What stands close to this item, from \`beside\` for a book in the row or from
 // \`resting\` for the desk. All zero when nothing does.
 uniform vec4 crowd[3];
+
+float row(vec3 spot, vec3 face, float away){
+  vec4 left = crowd[0], right = crowd[1], shelf = crowd[2];
+  float k = shelf.z, snug = ${glsl(ROW)} * shelf.w * (1. - away);
+  if (snug <= 0.) return 1.;
+  // The books on either side and the shelf below, all at once: how far off
+  // each one is, how far it rises past this spot, and the lean towards it.
+  vec3 far = max(vec3(spot.x - left.x, right.x - spot.x, spot.y - shelf.x), .5 * k);
+  vec3 tall = min(vec3(left.y, right.y, shelf.y) - spot.z, 26. * k);
+  vec3 to = vec3(-face.x, face.x, -face.y);
+  vec3 lost = .5 + .5 * (to * tall - face.z * far) * inversesqrt(far * far + tall * tall);
+  lost *= step(0., to * far + face.z * tall) * 900. * k * k / (900. * k * k + far * far);
+  // A shorter book hides nothing above its top.
+  lost.xy *= clamp((vec2(left.z, right.z) - spot.y) / (far.xy + 6. * k) * .5 + .5, 0., 1.);
+  vec3 kept = 1. - snug * lost;
+  return kept.x * kept.y * kept.z;
+}
+`
+
+export const occlusion = `
+${row}
 
 // How much of the room's soft light reaches this spot, from 0 to 1.
 float occlude(Surface s){
@@ -434,22 +459,7 @@ float occlude(Surface s){
     vec2 shade = .5 - .5 * far * inversesqrt(far * far + book.z * book.z * vec2(1., .02) + 1e-9);
     return o * (1. - ${glsl(DESK)} * book.w * (shade.x * .8 + shade.y * .5));
   }
-  if (kind != LEATHER && kind != PLAIN) return o;
-  vec4 left = crowd[0], right = crowd[1], shelf = crowd[2];
-  float k = shelf.z, snug = ${glsl(ROW)} * shelf.w * (1. - shelter);
-  if (snug > 0.) {
-    // The books on either side and the shelf below, all at once: how far off
-    // each one is, how far it rises past this spot, and the lean towards it.
-    vec3 far = max(vec3(at.x - left.x, right.x - at.x, at.y - shelf.x), .5 * k);
-    vec3 tall = min(vec3(left.y, right.y, shelf.y) - at.z, 26. * k);
-    vec3 to = vec3(-s.flat_.x, s.flat_.x, -s.flat_.y);
-    vec3 lost = .5 + .5 * (to * tall - s.flat_.z * far) * inversesqrt(far * far + tall * tall);
-    lost *= step(0., to * far + s.flat_.z * tall) * 900. * k * k / (900. * k * k + far * far);
-    // A shorter book hides nothing above its top.
-    lost.xy *= clamp((vec2(left.z, right.z) - at.y) / (far.xy + 6. * k) * .5 + .5, 0., 1.);
-    vec3 kept = 1. - snug * lost;
-    o *= kept.x * kept.y * kept.z;
-  }
+  if (kind == PLAIN) o *= row(at, s.flat_, shelter);
   if (kind == LEATHER) o *= 1. - ${glsl(GROOVE)} * (1. - smoothstep(.17, .34, s.print.r));
   return o;
 }
