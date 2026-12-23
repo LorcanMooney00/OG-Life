@@ -16,15 +16,19 @@ export type ShelfSpots = { books: Box[]; card: Box }
  * the shelf it is, and how wide. It comes up from a small one, low down, as the
  * shelf arrives. Sizes are for a 390-wide shelf.
  */
-const POOL: Point = [-35, 195, 450]
-const POOL_FIRST: Point = [-60, 120, 190]
+const POOL: Point = [-15, 195, 480]
+const POOL_FIRST: Point = [-45, 130, 210]
 /** Less tall than wide, so the boards above and below the books stay dark. */
-const SQUAT = 0.85
+const SQUAT = 1
+/** The lamp is large, so that a book grows only a little brighter close to it. */
+const LARGE = 1
 /** Lower than it hangs over the desk, so it gets in behind the books. */
-const LEAN: Point = [0.04, -0.34, 0.15]
+const LEAN: Point = [0.09, -0.34, 0.17]
 /** How bright it is, at first and in the end. */
 const LIGHT_FIRST = 0.4
-const SHELF_LIGHT = 1.55
+const SHELF_LIGHT = 1.4
+/** How far in front of its place the shelf sets out from. */
+export const CLOSER = 260
 /** The cut edges of the pages, between the boards of a book. */
 export const EDGE = '#e3d3b0'
 
@@ -84,7 +88,7 @@ export class Shelf {
         model,
         kind: WOOD,
         art: this.pictures.wood,
-        colour: '#c6b0a1',
+        colour: '#dac3b2',
       },
       { solid: get('brass'), model, kind: BRASS, colour: '#a8927a' },
       {
@@ -150,9 +154,9 @@ export class Shelf {
     const up = entrance * entrance
     const [x, y, wide] = POOL.map((n, i) => mix(POOL_FIRST[i], n, up) * k)
     return {
-      depth: 0,
+      depth: -CLOSER * k * (1 - entrance),
       pool: [x, deck + y, wide],
-      squat: SQUAT,
+      form: [SQUAT, LARGE],
       lean: LEAN,
       settle: 0,
       dim: mix(LIGHT_FIRST, SHELF_LIGHT, up),
@@ -162,7 +166,7 @@ export class Shelf {
   paint(entrance: number) {
     const { k } = this.room!
     this.renderer.draw(
-      this.items(place([0, 0, 260 * k * (1 - entrance)])),
+      this.items(place([0, 0, CLOSER * k * (1 - entrance)])),
       this.pictures.grain,
       this.light(entrance),
     )

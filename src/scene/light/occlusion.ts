@@ -15,8 +15,8 @@ const DESK = 0.9
 const FOLD = 0.6
 /** In the groove where a cover bends. */
 const GROOVE = 0.3
-/** How much light the books and the shelf throw back at the wall behind them. */
-const THROWN = 2.4
+/** How much light the books throw back at the wall, right above them. */
+const THROWN = 4
 /** What is left of the soft light on the shelf, far away from the lamp. */
 const CORNER = 0.05
 /** Wood that light hardly reaches still shows, rather than going black. */
@@ -335,8 +335,12 @@ export function nestle(
     }
   }
   darken(wall, [...boards, ...shelved], k, view, 0.2)
-  // Light comes back at it off the books and the shelf, so that they stand out.
-  for (let i = 0; i < wall.data.length; i += STRIDE) wall.data[i + 8] *= THROWN
+  // Light comes back at the wall off the books, so their tops stand out from it.
+  for (let i = 0; i < wall.data.length; i += STRIDE) {
+    const across = wall.data[i] / (230 * k)
+    const up = (wall.data[i + 1] - deck - 400 * k) / (120 * k)
+    wall.data[i + 8] *= 1 + THROWN * Math.exp(-across * across - up * up)
+  }
   // Dark wood behind the joints, or whatever is behind the case shows through.
   wall.grid(1, 1, (u, v) => [
     [

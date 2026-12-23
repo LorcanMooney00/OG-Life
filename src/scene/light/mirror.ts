@@ -248,7 +248,7 @@ export class Mirror {
     gl.uniform3fv(program.at('hung'), frame.hung)
     gl.uniform3fv(program.at('pool'), view.pool)
     gl.uniform1f(program.at('settle'), view.settle)
-    gl.uniform1f(program.at('squat'), view.squat ?? 0)
+    gl.uniform2fv(program.at('form'), view.form ?? [0, 0])
     gl.uniform1f(program.at('fades'), this.fades)
     stage.dressed(things, program)
     const [w, h] = [this.width, this.height]

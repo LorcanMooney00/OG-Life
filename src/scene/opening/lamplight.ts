@@ -12,11 +12,9 @@ export function lamplight(
 ): Light {
   const from = shelf.light(1 - behind)
   const [px, py, radius] = from.pool
-  // The lamp is back in its usual place before the desk comes into sight.
-  const low = 1 - smooth(clamp(swing * 2))
   return {
     // The shelf is right in front of the reader, and the desk further back.
-    depth: depth * swing,
+    depth: mix(from.depth, depth, swing),
     pool: [
       mix(px, 0, swing),
       mix(py, vh * 0.04, swing),
@@ -24,7 +22,12 @@ export function lamplight(
     ],
     settle: zoom,
     dim: times.fromShelf ? mix(from.dim, 1, swing) : 1,
-    squat: from.squat! * low,
-    lean: from.lean!.map((n) => n * low) as Point,
+    // The shelf passes right by the lamp on its way out, so that stays large
+    // until it is gone. It hangs in its usual place once the book is down.
+    form: [
+      from.form![0] * (1 - swing),
+      from.form![1] * (1 - smooth(clamp(2 * swing - 1))),
+    ],
+    lean: from.lean!.map((n) => n * (1 - swing)) as Point,
   }
 }

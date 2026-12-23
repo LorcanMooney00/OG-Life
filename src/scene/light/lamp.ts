@@ -23,7 +23,7 @@ export function hang(way: Point, [x, y, wide]: Point, depth: number): Point {
  */
 export const lamp = `
 uniform vec3 hung; // Where it hangs.
-uniform float squat; // How much less tall than wide its pool is. 0 is round.
+uniform vec2 form; // How much less tall than wide its pool is, then its own size.
 
 // The finished page has light from one direction only, so it is even all over.
 vec3 toward(vec3 p){ return normalize(mix(normalize(hung - p), lamp, settle)); }
@@ -32,8 +32,10 @@ vec3 toward(vec3 p){ return normalize(mix(normalize(hung - p), lamp, settle)); }
 // any far outside.
 float pooling(vec3 p){
   vec3 to = hung - p;
-  vec2 away = (p.xy - pool.xy) / pool.z * vec2(1, 1. + squat);
-  float near = pool.z * pool.z * ${(AWAY * AWAY).toFixed(3)} / dot(to, to);
+  vec2 away = (p.xy - pool.xy) / pool.z * vec2(1, 1. + form.x);
+  // Coming closer to a large lamp makes less of a difference than to a small one.
+  float far = pool.z * pool.z * ${(AWAY * AWAY).toFixed(3)};
+  float near = far * (1. + form.y) / (dot(to, to) + far * form.y);
   return mix(near * mix(${OUTSIDE.toFixed(3)}, 1., exp(-dot(away, away))), 1., settle);
 }
 `

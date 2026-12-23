@@ -46,8 +46,8 @@ export type Light = {
   /** 0 is lamplight, 1 is the plain light of the finished page. */
   settle: number
   dim: number
-  /** How much less tall than wide the pool is, if it is not round. */
-  squat?: number
+  /** How much less tall than wide the pool is, and how large the lamp is. */
+  form?: [squat: number, large: number]
   /** Added to the way the lamp always is, to hang it elsewhere. */
   lean?: Point
 }
@@ -499,7 +499,7 @@ export class Renderer {
     gl.uniform1f(main.at('eye'), eye)
     gl.uniform1f(main.at('settle'), view.settle)
     gl.uniform1f(main.at('dim'), view.dim)
-    gl.uniform1f(main.at('squat'), view.squat ?? 0)
+    gl.uniform2fv(main.at('form'), view.form ?? [0, 0])
     stage.texture(main, 2, 'grain', grain.texture)
     stage.texture(main, 5, 'noises', this.noises)
     this.shadows.bind(main)
