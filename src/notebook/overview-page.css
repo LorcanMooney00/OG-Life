@@ -1,0 +1,133 @@
+/* Overview: its sections and headings, the plans in them, and the date. */
+
+.overview {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.overview section {
+  min-width: 0;
+}
+.overview > section,
+.overview > .chapter {
+  padding-block: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.overview > section:has(> .measure:last-child) {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.overview > .chapter {
+  border-bottom: 0;
+  min-height: 56px;
+}
+.overview .chapter svg {
+  flex: none;
+  color: var(--muted);
+}
+.overview .chapter small:empty {
+  display: none;
+}
+.overview .chapter:not(:has(small:not(:empty))) svg {
+  margin-left: auto;
+}
+.overview .date-entry h1 {
+  font-size: var(--text-title);
+  line-height: 1.35;
+}
+.date-entry {
+  padding: 0 0 10px;
+}
+.overview .page-strip {
+  padding-block: 3px;
+}
+.overview .page-strip button {
+  padding-block: 5px;
+  gap: 1px;
+}
+.week-heading,
+.shop-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.week-heading .ink-link {
+  font-size: var(--text-small);
+  text-decoration: none;
+}
+.week-heading h2 {
+  flex-shrink: 0;
+  margin: 0;
+}
+.shop-summary h2 {
+  flex: 1;
+}
+.show-items {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  margin-right: -8px;
+  color: var(--pine);
+}
+.show-items::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 20px;
+  background: var(--line);
+}
+.show-items[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.overview .plan-line {
+  border: 0;
+  margin: 0;
+  min-height: 40px;
+  padding-block: 5px;
+}
+.overview .plan-line > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.overview .plan-line > small:first-child {
+  min-width: 65px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.daily-lines .plan-line > span {
+  padding-left: 12px;
+  border-left: 3px solid var(--pine);
+}
+.daily-lines .plan-line > small:first-child {
+  font-weight: 600;
+  color: var(--pine);
+}
+.overview .board .entry-row b {
+  -webkit-line-clamp: 2;
+  font-size: var(--text-entry);
+}
+.overview .board .entry-row small {
+  font: 500 var(--text-small)/20px var(--print);
+}
+.overview .board .entry-row button:last-child {
+  display: grid;
+  gap: 2px;
+}
+.date-entry[data-wallpaper] {
+  background-size: cover;
+  background-position: center;
+  color: #fff;
+  padding: 22px 14px;
+  margin-bottom: 12px;
+  border: 5px solid #faf6ec;
+  border-radius: 1px;
+  box-shadow: 0 1px 4px #24150455;
+}
+.date-entry[data-wallpaper='dusk'] {
+  background-color: #72445a;
+  background-blend-mode: normal, luminosity;
+}

@@ -1,0 +1,30 @@
+/* The light colours, and the type every page starts from. The dark colours are
+   in dark-colours.css. */
+@theme {
+  --color-canvas: #d6cfc2;
+  --color-surface: #e4dcd0;
+  --color-ink: #1a1713;
+  --color-muted: #5c554c;
+  --color-pine: #173f39;
+  --color-line: #59493638;
+}
+:root {
+  --canvas: var(--color-canvas);
+  --surface: var(--color-surface);
+  --ink: var(--color-ink);
+  --muted: var(--color-muted);
+  --pine: var(--color-pine);
+  --line: var(--color-line);
+  font-family:
+    'Source Sans 3',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  letter-spacing: normal;
+  font-optical-sizing: auto;
+  color: var(--ink);
+  background: var(--canvas);
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+}

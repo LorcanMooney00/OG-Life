@@ -1,0 +1,22 @@
+/* Plans are read at a glance, so the everyday hand prints them upright. The
+   flowing and typed styles are a choice, and stay as chosen. */
+:root:not([data-hand='flowing'], [data-hand='typed'])
+  .app-frame
+  .cal
+  :is(.cal-description b, .cal-todos .cal-description, .cal-next-name b) {
+  font: 400 21px/28px var(--print);
+}
+:root:not([data-hand='flowing'], [data-hand='typed'])
+  .app-frame
+  .cal
+  .goal-draft
+  > div
+  input {
+  font: 400 21px/40px var(--print);
+}
+:root:not([data-hand='flowing'], [data-hand='typed'])
+  .app-frame
+  .cal
+  .cal-note {
+  font: 400 17px/24px var(--print);
+}

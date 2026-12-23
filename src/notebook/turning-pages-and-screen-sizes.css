@@ -1,0 +1,240 @@
+/* How a page turns, and what changes on wide and narrow screens, mostly in the
+   calendar's toolbar. A few rules for a shopping trip are here too. */
+
+.leaf-stack {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+}
+.turning-paper {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+.turning-paper .leaf-ink,
+.leaf-stack:has(.turning-paper) > .leaf-ink {
+  background: var(--paper-marks) var(--leaf);
+  background-position: var(--paper-from, 0 0);
+  min-height: 100%;
+}
+.turning-paper.reverse {
+  z-index: -1;
+}
+.turning-paper > i {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  transform-origin: left center;
+  top: 0;
+  bottom: 0;
+  /* The back of the sheet, rolling over: dark in the fold, lit on the crown. */
+  background:
+    linear-gradient(
+      90deg,
+      #2a190c59,
+      #2a190c1f 14%,
+      transparent 34%,
+      #fff6e02e 56%,
+      transparent 74%,
+      #2a190c2e 92%,
+      #2a190c66
+    ),
+    var(--leaf);
+  /* Squashed sideways with the curl, so these widths are generous. */
+  box-shadow:
+    50px 0 90px #2a190c5c,
+    -30px 0 60px #2a190c38;
+}
+@media (min-width: 681px) {
+  :root {
+    --text-title: 28px;
+  }
+  .app-frame {
+    --left: clamp(45px, 5vw, 68px);
+    --right: clamp(30px, 4vw, 48px);
+  }
+  .running-head {
+    margin-top: 30px;
+  }
+  .app-frame .workspace {
+    padding-top: 16px;
+  }
+  .overview .date-entry h1 {
+    font-size: var(--text-title);
+    line-height: 42px;
+  }
+  .app-frame .cal-layout {
+    column-gap: 25px;
+  }
+  .cal-layout .cal-day {
+    min-height: 84px;
+  }
+  .app-frame .shopping-layout {
+    column-gap: 32px;
+  }
+  .app-frame .cal-toolbar .segmented button {
+    flex: 0 1 auto;
+    padding-inline: 20px;
+  }
+}
+@media (max-width: 680px) {
+  .app-frame .cal-toolbar h1 {
+    font-size: var(--text-title);
+  }
+  .app-frame .cal-toolbar .segmented {
+    margin-right: 62px;
+  }
+  .app-frame .cal-toolbar .cal-add-long {
+    display: none;
+  }
+  .app-frame .cal-toolbar .segmented button {
+    font-size: var(--text-small);
+    padding-inline: 1px;
+  }
+  .cal .cal-nav button {
+    min-width: 30px;
+  }
+  .app-frame .cal-nav button {
+    font-size: var(--text-small);
+  }
+  .cal .cal-day[aria-pressed='true'] {
+    box-shadow: none;
+  }
+  .app-frame .notebook .panel-heading h1 {
+    font-size: var(--text-heading);
+  }
+  .app-frame .shop-title h1 {
+    font-size: var(--text-heading);
+  }
+  .app-frame .shop-title .primary {
+    font-size: var(--text-body);
+  }
+  .app-frame .shop-title .primary svg {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .app-frame .cal-toolbar .segmented button,
+  .app-frame .shop-tools .segmented button {
+    font-size: var(--text-caption);
+  }
+  .app-frame .cal-toolbar h1 {
+    font-size: var(--text-entry);
+  }
+  .app-frame .shop-title h1,
+  .app-frame .notebook .panel-heading h1 {
+    font-size: var(--text-heading);
+  }
+  .app-frame .cal-nav button {
+    min-width: 24px;
+  }
+}
+.app-frame .cal-nav button {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.app-frame .cal .cal-toolbar h1 {
+  font-size: var(--text-title);
+}
+.app-frame .cal .cal-detail h2 {
+  font-size: var(--text-heading);
+}
+.app-frame .cal .cal-range {
+  font-size: var(--text-heading);
+}
+.cal [data-day][aria-current] .cal-num {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.app-frame .cal .cal-toolbar .cal-nav button:nth-child(2) {
+  min-width: 40px;
+}
+.app-frame .cal .cal-toolbar .cal-nav {
+  gap: 0;
+}
+.turning-paper.reverse {
+  z-index: 0;
+}
+.leaf-stack:has(.reverse) > .leaf-ink {
+  position: relative;
+  z-index: 1;
+}
+.turning-paper.reverse > i {
+  display: none;
+}
+.hold-notch[hidden] {
+  display: none;
+}
+@media (max-width: 360px) {
+  .app-frame .cal .cal-toolbar h1 {
+    font-size: var(--text-entry);
+  }
+  .app-frame .cal .cal-toolbar .cal-jump {
+    gap: 5px;
+  }
+  .app-frame .cal .cal-toolbar .cal-nav button {
+    min-width: 24px;
+    padding: 0;
+  }
+  .app-frame .cal .cal-toolbar .cal-nav button:nth-child(2) {
+    min-width: 34px;
+  }
+  .app-frame .cal .cal-toolbar .cal-nav button svg {
+    width: 15px;
+  }
+  .app-frame .cal .cal-toolbar .segmented {
+    margin-right: 48px;
+  }
+  .app-frame .cal .cal-toolbar .cal-add {
+    font-size: var(--text-small);
+  }
+}
+.app-frame .trip-bar {
+  position: relative;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.app-frame .trip-item b,
+.app-frame .trip-item .quantity {
+  font-weight: 400;
+}
+.app-frame .trip-progress progress {
+  height: 3px;
+}
+.app-frame .undo-toast {
+  bottom: calc(78px + env(safe-area-inset-bottom));
+}
+
+.calendar-leaf {
+  position: absolute;
+  inset: 0;
+  box-shadow: 4px 0 15px #523c2340;
+}
+.turning-paper:not(.reverse) > .leaf-ink {
+  position: relative;
+}
+.ruled {
+  background-color: #ebe2ce;
+}
+.ruled:nth-child(odd) {
+  background-color: #f6efdf;
+}
+:root[data-appearance='dark'] .ruled {
+  background-color: #322d26;
+}
+:root[data-appearance='dark'] .ruled:nth-child(odd) {
+  background-color: var(--leaf);
+}
+.calendar-leaf.ruled::before {
+  content: '';
+  position: absolute;
+  inset: 12% 7% 8%;
+  background: repeating-linear-gradient(
+    transparent 0 29px,
+    #70563638 29px 30px
+  );
+}

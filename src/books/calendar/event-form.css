@@ -1,0 +1,84 @@
+/* The event form: a slip filled in by hand, each answer on its own line. */
+/* As tall for a to-do as for an event, which has two more rows to answer, so
+   changing one into the other moves nothing. */
+.app-frame .sheet .event-form[data-any-day] textarea {
+  min-height: 176px;
+}
+.app-frame .sheet .event-form {
+  align-content: start;
+}
+.app-frame .sheet .event-header {
+  border: 0;
+}
+.app-frame .sheet .event-header::after,
+.app-frame .sheet .event-form .event-title::after,
+.app-frame .sheet .event-form .event-schedule label::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -2px;
+  height: 4px;
+  pointer-events: none;
+  background: var(--graphite);
+  -webkit-mask: var(--cal-across) 0 0 / 100% 100%;
+  mask: var(--cal-across) 0 0 / 100% 100%;
+}
+.app-frame .sheet .event-form :is(.event-title, .event-schedule label) {
+  position: relative;
+}
+.app-frame .sheet .event-form .event-schedule label:nth-child(even)::after {
+  scale: -1 1;
+}
+.app-frame .sheet .event-form .event-schedule,
+.app-frame .sheet .event-form .event-schedule label {
+  border: 0;
+}
+.app-frame .sheet .event-form .event-schedule label:not(.toggle-row) {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+}
+.app-frame .sheet .event-form .event-title > input:not([type='checkbox']) {
+  border: 0;
+  color: var(--pen-ink);
+  padding-block: 6px;
+  font: 400 24px/40px var(--writing);
+}
+/* Safari centres a date unless it is told not to. */
+.app-frame .sheet .event-form ::-webkit-date-and-time-value {
+  text-align: left;
+}
+.app-frame
+  .sheet
+  .event-form
+  .event-schedule
+  label
+  > :is(input:not([type='checkbox']), select) {
+  display: block;
+  width: 100%;
+  border: 0;
+  padding-inline: 0;
+  text-align: left;
+  color: var(--pen-ink);
+  font: 400 var(--text-entry) / 28px var(--writing);
+}
+.app-frame
+  .sheet
+  .event-form
+  label:focus-within:has(
+    :is(input:not([type='checkbox']), select):focus-visible
+  )::after {
+  height: 7px;
+  background: var(--pine);
+  -webkit-mask-image: var(--pen-under);
+  mask-image: var(--pen-under);
+}
+.app-frame .sheet .event-form :is(input, select):not([type='checkbox']) {
+  box-shadow: none;
+}
+.app-frame .sheet .event-form textarea {
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  color: var(--pen-ink);
+  background: linear-gradient(transparent 27px, var(--graphite) 27px) 0 0 / 100%
+    28px local;
+}

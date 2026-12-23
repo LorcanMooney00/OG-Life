@@ -1,0 +1,174 @@
+import { bindings } from '../lib/bindings'
+import { spineDepth, type Volume } from './book'
+import { buildBookcase, shelved, type Room } from './bookcase'
+import { mix } from './easing'
+import { place, type Matrix, type Point } from './geometry'
+import { beside } from './light/occlusion'
+import type { Pictures } from './pictures'
+import type { Item, Renderer } from './renderer'
+import { BRASS, EDGES, LEATHER, PAPER, PLAIN, WOOD } from './shaders'
+
+type Box = { left: number; top: number; width: number; height: number }
+export type ShelfSpots = { books: Box[]; card: Box }
+
+/** The shelf sits further from the page's calibrated light. */
+export const SHELF_LIGHT = 1.6
+/** The cut edges of the pages, between the boards of a book. */
+export const EDGE = '#e3d3b0'
+
+/** The bookcase as it looks right now, with the books standing in it. */
+export class Shelf {
+  room: Room | null = null
+  /** How far each book is lifted out of the row, from 0 to 1. */
+  raised = bindings.map(() => 0)
+  private renderer: Renderer
+  private pictures: Pictures
+
+  constructor(renderer: Renderer, pictures: Pictures) {
+    this.renderer = renderer
+    this.pictures = pictures
+  }
+
+  build() {
+    this.room = buildBookcase(this.renderer)
+  }
+
+  /** Stands a book on the shelf with its spine facing out. */
+  standing(i: number, volume: Volume, scale: number) {
+    const { deck, books, k } = this.room!
+    const lift = this.raised[i]
+    const deep = volume.width / 2 + 1 + spineDepth(volume)
+    return {
+      position: [
+        books[i].x + (volume.thick / 2) * scale,
+        deck + (bindings[i].tall * k) / 2 + 15 * k * lift,
+        books[i].z - deep * scale + 58 * k * lift,
+      ] as Point,
+      turnX: 2.5 * lift,
+    }
+  }
+
+  /**
+   * All there is to draw, moved by `model`. The book at `skip` is left out, as
+   * `opening` draws that one, and `pull` is how far it is out of the row.
+   */
+  items(model: Matrix, skip = -1, pull = 0): Item[] {
+    const { deck, k, top } = this.room!
+    const get = (name: string) => this.renderer.saved(name)
+    const shift: Point = [model[12], model[13], model[14]]
+    const items: Item[] = [
+      {
+        solid: get('frame'),
+        model,
+        kind: WOOD,
+        art: this.pictures.wood,
+        varnish: [
+          [0, deck, 0],
+          [0, 1, 0],
+        ],
+      },
+      {
+        solid: get('wall'),
+        model,
+        kind: WOOD,
+        art: this.pictures.wood,
+        colour: '#e6cdbb',
+      },
+      { solid: get('brass'), model, kind: BRASS, colour: '#a8927a' },
+      {
+        solid: get('pot'),
+        model,
+        kind: PLAIN,
+        colour: '#b9b19d',
+        grainScale: 0,
+      },
+      {
+        solid: get('card'),
+        model: place(
+          [shift[0], top + 10 * k + shift[1], 43 * k + shift[2]],
+          1,
+          0,
+          0,
+          1.5,
+        ),
+        kind: PAPER,
+        art: this.pictures.card,
+        back: this.pictures.card,
+      },
+    ]
+    bindings.forEach(({ thick, tall }, i) => {
+      if (i === skip) return
+      const { cloth } = this.pictures.look.covers[i]
+      const volume = shelved(thick * k, tall * k)
+      const { position, turnX } = this.standing(i, volume, 1)
+      const at = place(
+        position.map((n, axis) => n + shift[axis]) as Point,
+        1,
+        90,
+        turnX,
+      )
+      const crowd = beside(this.room!, this.raised, i, shift, skip, pull)
+      items.push(
+        {
+          solid: get('spine' + i),
+          model: at,
+          kind: LEATHER,
+          colour: cloth,
+          art: this.pictures.spines[i].art,
+          warmth: this.raised[i],
+          crowd,
+        },
+        ...['cover', 'back'].map((part) => ({
+          solid: get(part + i),
+          model: at,
+          kind: PLAIN,
+          colour: cloth,
+          crowd,
+        })),
+        { solid: get('pages' + i), model: at, kind: EDGES, colour: EDGE },
+      )
+    })
+    return items
+  }
+
+  /** Where the lamplight falls: across, up, and how far it spreads. */
+  pool(): Point {
+    const { deck, k } = this.room!
+    return [-30 * k, deck + 270 * k, 385 * k]
+  }
+
+  paint(entrance: number) {
+    const { k } = this.room!
+    this.renderer.draw(
+      this.items(place([0, 0, 260 * k * (1 - entrance)])),
+      this.pictures.grain,
+      {
+        depth: 0,
+        pool: this.pool(),
+        settle: 0,
+        dim: mix(0.4, SHELF_LIGHT, entrance),
+      },
+    )
+  }
+
+  /** Where each book and the card are on screen, for the buttons over them. */
+  spots(): ShelfSpots {
+    const { deck, gap, k, books, top } = this.room!
+    const box = (x: number, y: number, w: number, h: number, z: number) => {
+      const [left, upper] = this.renderer.project([x - w / 2, y + h, z])
+      const [right, lower] = this.renderer.project([x + w / 2, y, z])
+      return {
+        left,
+        top: upper,
+        width: right - left,
+        height: lower - upper,
+      }
+    }
+    return {
+      books: bindings.map(({ thick, tall }, i) =>
+        box(books[i].x, deck, thick * k + gap, tall * k, books[i].z),
+      ),
+      card: box(0, top - 22 * k, 164 * k, 64 * k, 43 * k),
+    }
+  }
+}

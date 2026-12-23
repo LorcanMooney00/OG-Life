@@ -1,0 +1,96 @@
+/* The open book, the paper and margins of its pages, and their lettering. */
+
+/* Margin's BookPage and Screen. The running head and paper stay still,
+   while only the ink below the rule scrolls. */
+:root {
+  --leaf: #f3eddf;
+  --track: #afa595;
+  --stock-wash: #c4b7a4;
+  --stock-fiber: #b9ae9c;
+  --stock-deep: #c2b9aa;
+  --stock-card: #e4dcd0;
+}
+:root[data-appearance='dark'] {
+  --leaf: #28241f;
+  --track: #6b6258;
+  --stock-wash: #51463b;
+  --stock-fiber: #968875;
+  --stock-deep: #110e0b;
+  --stock-card: #3f3831;
+}
+.book-stage {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  justify-content: center;
+  overflow: hidden;
+}
+.bound-volume {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+  max-width: 980px;
+  box-shadow:
+    0 10px 40px #1a171392,
+    0 0 0 5px color-mix(in srgb, var(--binding, #523322) 82%, black);
+}
+.bound-volume:has(.overview),
+.bound-volume:has(.notebook) {
+  max-width: 720px;
+}
+.app-frame {
+  position: relative;
+  overflow: hidden;
+  background: var(--leaf);
+  --left: max(30px, env(safe-area-inset-left));
+  --right: max(18px, env(safe-area-inset-right));
+}
+.app-scroll {
+  scrollbar-width: none;
+  scroll-padding-bottom: 12px;
+}
+.app-frame .workspace {
+  padding: 10px var(--right) 22px var(--left);
+}
+.page-stock,
+.page-stock > * {
+  position: absolute;
+  pointer-events: none;
+}
+.page-stock {
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--stock-deep) 40%, transparent) 6px,
+    #1a171308 6px 14px,
+    transparent 14px 18px,
+    var(--binding-line, #352e2636) 18px 19px,
+    transparent 19px
+  );
+}
+.overview,
+.page-strip,
+.app-frame .cal,
+.app-frame .groceries,
+.app-frame .notebook,
+.app-frame .trip {
+  font: 400 var(--text-body)/24px var(--print);
+}
+.app-frame
+  :is(
+    h1,
+    .shop-title h1,
+    .page-title h1,
+    .cal-toolbar h1,
+    .notebook .panel-heading h1
+  ) {
+  font: 400 var(--text-title)/36px var(--writing);
+  letter-spacing: normal;
+}
+.app-frame :is(h2, .cal .cal-detail h2, .cal .cal-range) {
+  font: 400 var(--text-heading)/30px var(--writing);
+  letter-spacing: normal;
+}

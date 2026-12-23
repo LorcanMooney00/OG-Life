@@ -1,0 +1,86 @@
+/* Adding or changing an event: the bar that stays at the top, the title, and
+   the lines for its date and time. */
+.event-header {
+  position: sticky;
+  top: -25px;
+  z-index: 1;
+  background: var(--surface);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin: -25px -25px 0;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.event-header h2 {
+  font-size: var(--text-heading);
+}
+.event-header .text-action {
+  justify-self: start;
+  min-height: 40px;
+  font-size: var(--text-small);
+}
+.event-header .primary {
+  justify-self: end;
+  min-height: 38px;
+  padding: 8px 17px;
+  border-radius: 24px;
+}
+.event-form .event-title > input:not([type='checkbox']) {
+  font-size: var(--text-entry);
+  font-weight: 550;
+  margin: 0;
+}
+.event-schedule {
+  border-block: 1px solid var(--line);
+}
+.event-form .event-schedule label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 50px;
+  gap: 6px;
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+.event-schedule label + label {
+  border-top: 1px solid var(--line);
+}
+.form-stack .event-schedule label > input:not([type='checkbox']),
+.form-stack .event-schedule select {
+  margin: 0;
+  width: 61%;
+  text-align: right;
+  padding: 5px 0;
+  background: transparent;
+  border: none;
+  color: var(--pine);
+  min-height: 44px;
+}
+.form-stack .event-schedule label > input:not([type='checkbox']) {
+  width: auto;
+}
+.event-form textarea {
+  margin-top: 0;
+}
+@media (max-width: 680px) {
+  .event-header {
+    top: -20px;
+    margin: -6px -20px 0;
+    padding: 6px 16px 12px;
+  }
+  .event-header h2 {
+    font-size: var(--text-heading);
+  }
+  .event-header .primary {
+    padding-inline: 13px;
+  }
+  .event-form .event-schedule label {
+    font-size: var(--text-small);
+  }
+}
+.series-note {
+  font-size: var(--text-small);
+  color: var(--muted);
+  line-height: 1.45;
+}

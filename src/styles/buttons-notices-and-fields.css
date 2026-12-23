@@ -1,0 +1,143 @@
+/* The buttons every page shares, messages in the margin or across a whole page,
+   and the fields of a form. */
+.primary,
+.secondary,
+.danger,
+.small-primary {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  min-height: 47px;
+  border-radius: 13px;
+  font-size: var(--text-small);
+  font-weight: 650;
+  padding: 10px 20px;
+}
+.primary,
+.small-primary {
+  color: var(--surface);
+  background: var(--pine);
+  box-shadow: inset 0 1px 0 #ffffff20;
+}
+.secondary {
+  background: var(--soft);
+  color: var(--pine);
+}
+.danger {
+  background: color-mix(in srgb, var(--warm) 11%, var(--surface));
+  color: var(--warm);
+}
+.text-action {
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: var(--pine);
+}
+@media (hover: hover) {
+  .primary:hover,
+  .small-primary:hover {
+    filter: brightness(0.94);
+  }
+  .text-action:hover {
+    text-decoration: underline;
+  }
+}
+/* A line in the margin, drawn the way an event is. */
+.notice {
+  color: var(--ink);
+  border-left: 3px solid var(--pine);
+  padding: 4px 0 4px 12px;
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
+.notice.error {
+  border-color: var(--warm);
+  color: var(--warm);
+}
+.field-error {
+  color: var(--warm);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+.full-message {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  background: var(--canvas);
+}
+.full-message p {
+  max-width: 38ch;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.form-stack {
+  display: grid;
+  gap: 19px;
+}
+.form-stack label,
+.label-line {
+  display: block;
+  color: var(--ink);
+  font-size: var(--text-caption);
+  line-height: 1.5;
+  font-weight: 620;
+}
+.form-stack label > input:not([type='checkbox'], .sr-only),
+.form-stack select,
+.form-stack textarea,
+.input-wrap {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 49px;
+  padding: 10px 14px;
+  margin-top: 6px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
+  font-size: var(--text-body);
+  font-weight: 400;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  font-weight: 400;
+}
+.input-wrap {
+  gap: 10px;
+  color: var(--muted);
+  padding-block: 0;
+}
+.input-wrap input {
+  color: var(--ink);
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  outline: none;
+  min-height: 48px;
+}
+.input-wrap:focus-within {
+  outline: 2px solid #588c7c;
+  outline-offset: 1px;
+}
+.form-stack .label-line,
+.sheet-heading,
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.visibility {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-width: 40px;
+  margin-right: -10px;
+}

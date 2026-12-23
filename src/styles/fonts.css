@@ -1,0 +1,54 @@
+/* The typefaces: two for print and three kinds of handwriting. */
+@font-face {
+  font-family: Literata;
+  src: url('@fontsource-variable/literata/files/literata-latin-standard-normal.woff2')
+    format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Source Sans 3';
+  src: url('@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2')
+    format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+}
+/* Both are drawn small for their size, so they are scaled to match Kalam. */
+@font-face {
+  font-family: 'Patrick Hand';
+  src: url('@fontsource/patrick-hand/files/patrick-hand-latin-400-normal.woff2')
+    format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 106%;
+}
+@font-face {
+  font-family: Caveat;
+  src: url('@fontsource/caveat/files/caveat-latin-400-normal.woff2')
+    format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 122%;
+}
+@font-face {
+  font-family: Caveat;
+  src: url('@fontsource/caveat/files/caveat-latin-700-normal.woff2')
+    format('woff2');
+  font-weight: 700;
+  font-display: swap;
+  size-adjust: 122%;
+}
+@font-face {
+  font-family: Kalam;
+  src: url('@fontsource/kalam/files/kalam-latin-400-normal.woff2')
+    format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Kalam;
+  src: url('@fontsource/kalam/files/kalam-latin-700-normal.woff2')
+    format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}

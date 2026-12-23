@@ -1,0 +1,78 @@
+/* Choosing system, light or dark in Settings, with a small page to show each.
+   Then the steps for adding the app to an iPhone's Home Screen. */
+.appearance-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+.appearance-picker button {
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  font-size: var(--text-caption);
+  font-weight: 550;
+  color: var(--muted);
+}
+.appearance-picker button[aria-pressed='true'] {
+  border-color: var(--pine);
+  box-shadow: inset 0 0 0 1px var(--pine);
+  color: var(--pine);
+}
+.appearance-picker button > span:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-transform: capitalize;
+  min-height: 34px;
+}
+.theme-sample {
+  display: flex;
+  border-radius: 11px;
+  overflow: hidden;
+  height: 68px;
+}
+/* A small page of this planner: cream or dark leaf, margin and ruled lines. */
+.theme-sample i {
+  flex: 1;
+  --page: #f3eddf;
+  --pen: #1a1713;
+  --rule: #afa595;
+  --margin: #8f3929;
+  background:
+    linear-gradient(var(--pen) 0 0) 24px 13px / 34% 3px no-repeat,
+    linear-gradient(var(--pen) 0 0) 24px 30px / 46% 2px no-repeat,
+    linear-gradient(var(--pen) 0 0) 24px 45px / 40% 2px no-repeat,
+    linear-gradient(
+      90deg,
+      transparent 14px,
+      var(--margin) 14px 15px,
+      #0000 15px
+    ),
+    linear-gradient(transparent 14px, var(--rule) 14px) 0 7px / 100% 15px,
+    var(--page);
+}
+[data-option='dark'] .theme-sample i,
+[data-option='system'] .theme-sample i:last-child {
+  --page: #28241f;
+  --pen: #f2e9da;
+  --rule: #6b6258;
+  --margin: #f6ad8d;
+}
+.appearance-picker button:not([data-option='system']) i:last-child {
+  display: none;
+}
+
+/* Steps to follow on an iPhone. */
+.home-screen-steps {
+  display: grid;
+  gap: 14px;
+}
+.home-screen-steps ol {
+  display: grid;
+  gap: 10px;
+  padding-left: 1.5em;
+  list-style: decimal;
+  color: var(--ink);
+}

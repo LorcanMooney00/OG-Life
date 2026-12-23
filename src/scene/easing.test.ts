@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { smooth } from './library'
+import { smooth } from './easing'
 
 // At 60 frames a second one frame lands right on the end of a move, give or
 // take rounding. A hair above 1 there turned the whole picture black.
