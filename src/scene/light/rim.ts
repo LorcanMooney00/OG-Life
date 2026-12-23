@@ -1,9 +1,11 @@
 export const rim = `
-// A window across the room: to the right, fairly high and a little behind.
+// A window across the room: to the right, fairly high and a little behind. It has
+// the warm colour of the one the gilding shows: any cooler and it looks like frost.
 const vec3 rimFrom = vec3(.701, .661, -.270);
-const vec3 rimTint = vec3(1., .97, .92);
-// How much of it each material shows. Wood and page edges show none.
-const float rimLeather = .55, rimPlain = .3, rimBrass = 1., rimPaper = .4;
+const vec3 rimTint = vec3(1., .84, .65);
+// How much of it each material shows. Wood and page edges show none, and more
+// on leather than this draws a pale line round the cover.
+const float rimLeather = .28, rimPlain = .3, rimBrass = 1., rimPaper = .4;
 
 // A thin edge of light from behind, so a shape stands off what is behind it.
 vec3 rim(Surface s, vec3 v, float lit, float falloff, float ao){
