@@ -83,9 +83,6 @@
   padding: 0;
   font-size: var(--text-small);
 }
-.app-frame .shop-item svg:last-child {
-  color: var(--muted);
-}
 .app-frame .shop-tools,
 .app-frame .shop-entry-heading {
   margin-bottom: 20px;

@@ -94,9 +94,6 @@
 .cal[data-view='Day'] .cal-detail-head {
   padding-bottom: 8px;
 }
-.cal .cal-event > svg:last-child {
-  display: none;
-}
 .cal .cal-list {
   padding: 0;
 }
@@ -130,12 +127,6 @@
   background: none;
   border-radius: 0;
   color: var(--ink);
-}
-.app-frame .groceries .shop-item > svg:last-child {
-  display: none;
-}
-.app-frame .notebook .new-note span {
-  display: inline;
 }
 .app-frame .notebook .panel-heading {
   margin-bottom: 10px;

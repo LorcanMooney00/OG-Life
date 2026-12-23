@@ -18,10 +18,6 @@
       calc(92px + env(safe-area-inset-bottom))
       max(16px, env(safe-area-inset-left));
   }
-  .home-card .icon-tile {
-    width: 34px;
-    height: 34px;
-  }
 
   .page-title {
     margin: 3px 0 18px;

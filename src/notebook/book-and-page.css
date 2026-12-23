@@ -49,8 +49,7 @@
 .app-frame .workspace {
   padding: 10px var(--right) 22px var(--left);
 }
-.page-stock,
-.page-stock > * {
+.page-stock {
   position: absolute;
   pointer-events: none;
 }

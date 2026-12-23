@@ -11,7 +11,6 @@ import {
   type Paper,
 } from '../lib/notebooks'
 import { useSpace } from '../lib/space'
-import { Icon } from './Design'
 import './NotebookStudio.css'
 
 /** Names, cloth, handwriting and paper: what makes the books your own. */
@@ -67,9 +66,7 @@ export function NotebookStudio() {
               aria-pressed={cover.cloth === cloth}
               style={{ '--sample': cloth } as CSSProperties}
               onClick={() => dress({ cloth })}
-            >
-              {cover.cloth === cloth && <Icon name="check" />}
-            </button>
+            />
           ))}
         </div>
         {(own?.name || own?.cloth) && (

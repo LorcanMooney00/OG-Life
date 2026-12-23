@@ -420,7 +420,7 @@ export function EntryBoard({
             data-kind={due ? 'reminder' : 'note'}
             data-done={entry.done || undefined}
           >
-            {due ? (
+            {due && (
               <button
                 className={'check-item' + (entry.done ? ' bought' : '')}
                 disabled={!!saving}
@@ -429,8 +429,6 @@ export function EntryBoard({
               >
                 <span>{entry.done && <Icon name="check" size={14} />}</span>
               </button>
-            ) : (
-              !full && <Icon name="note" size={18} />
             )}
             <button onClick={() => setEditing(entry)}>
               <b>

@@ -358,7 +358,6 @@ export function ShoppingListView({
                     >
                       <b className="struck">{item.name}</b>{' '}
                       <Quantity value={item.quantity} />
-                      <Icon name="next" size={15} />
                     </button>
                   </li>
                 ))}

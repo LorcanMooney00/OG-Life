@@ -113,7 +113,6 @@ export function CalendarSchedule({
   if (!groups.length)
     return (
       <div className="empty-state" role="status">
-        <Icon name={search ? 'search' : 'calendar'} size={26} />
         <p>
           {search ? 'No matching events this month.' : 'No events this month.'}
         </p>

@@ -83,7 +83,6 @@
   color: #673925;
 }
 .invite-banner svg:last-child,
-.add-options button > svg,
 .partner-row .text-action,
 .setup-buttons .primary,
 .setup-top button {
@@ -98,10 +97,6 @@
   font-size: var(--text-small);
   font-weight: 600;
 }
-#home-board {
-  scroll-margin-top: 14px;
-  min-width: 0;
-}
 .entry-row,
 .activity-row,
 .partner-row,
@@ -113,10 +108,6 @@
 }
 .entry-row > .check-item {
   margin: -7px -11px -7px -12px;
-}
-.entry-row > svg {
-  width: 21px;
-  color: var(--muted);
 }
 .entry-row button:last-child {
   flex: 1;

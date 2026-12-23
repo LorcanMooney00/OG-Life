@@ -1,6 +1,6 @@
 /* The buttons that switch a view or a filter, the quantity beside a shopping
-   item, and the message that offers Undo. Then how that message and the home
-   page fit phones. */
+   item, and the message that offers Undo. Then how that message and the
+   panels fit phones. */
 .segmented {
   display: flex;
   padding: 4px;
@@ -76,9 +76,6 @@
   }
 }
 @media (max-width: 365px) {
-  .home-card .icon-tile {
-    display: none;
-  }
   .panel {
     padding-inline: 14px;
   }

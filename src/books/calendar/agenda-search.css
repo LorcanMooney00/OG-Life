@@ -27,6 +27,3 @@
   padding: 6px 2px;
   font-size: var(--text-body);
 }
-.app-frame .cal .empty-state svg {
-  display: none;
-}

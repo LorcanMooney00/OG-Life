@@ -41,8 +41,6 @@
   [data-pill] > :is(a, button) {
     transition: color 180ms ease;
   }
-  .book-tabs a[aria-current] svg,
-  .cal-day[aria-pressed='true'] .cal-num,
   .trip-done .icon-tile,
   .check-item.bought span {
     animation: pop 325ms var(--spring);
@@ -164,16 +162,6 @@
       --entry: translateY(100%);
       --exit: translateY(100%);
       animation-duration: 360ms;
-    }
-  }
-  @media (hover: hover) {
-    .card-action svg,
-    .shop-item > svg {
-      transition: translate 220ms var(--settle);
-    }
-    .card-action:hover svg,
-    .shop-item:hover > svg {
-      translate: 3px 0;
     }
   }
 }

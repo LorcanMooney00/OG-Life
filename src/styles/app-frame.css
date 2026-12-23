@@ -1,5 +1,5 @@
-/* A strip of seven days, then the frame around every page: its bar, the part
-   that scrolls and the notices at the top. */
+/* The frame around every page: the part that scrolls, its margins, and the
+   notices at the top. */
 .app-frame {
   flex: 1;
   min-height: 0;

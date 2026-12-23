@@ -84,9 +84,6 @@
   align-items: center;
   min-height: 44px;
 }
-.settings-card > .secondary + .text-action {
-  margin-left: 20px;
-}
 .wallpapers button,
 .wallpapers .photo-choice {
   padding-inline: 4px;

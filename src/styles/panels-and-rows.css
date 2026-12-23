@@ -24,8 +24,8 @@
 .panel-heading {
   justify-content: flex-start;
 }
-.panel-heading .round-button {
-  margin-left: auto;
+.upcoming h2 {
+  margin-bottom: 14px;
 }
 .icon-tile,
 .round-button {
@@ -77,6 +77,9 @@
   gap: 10px;
   min-height: 42px;
   margin-top: 8px;
+}
+.home-card .card-action {
+  margin: 4px 0 -8px;
 }
 .page-title {
   display: flex;
