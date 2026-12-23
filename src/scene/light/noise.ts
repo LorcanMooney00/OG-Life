@@ -11,7 +11,7 @@ const float WEAR = .55;     // Leather: how pale the edges have rubbed.
 const float MOTTLE = .12;   // Paper: cloudiness.
 const float FIBRE = .05;    // Paper: threads.
 const float STRATA = .6;    // The block of pages, seen from the side.
-const float TARNISH = .5;   // Brass that has gone dull.
+const float TARNISH = .25;  // Brass that has gone dull.
 const float GLAZE = .5;     // The pot, and anything else plain.
 
 // Different at every pixel of the screen, to hide banding and shadow steps.

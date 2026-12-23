@@ -4,7 +4,7 @@ export const rough = `
 const vec2 ROUGH_LEATHER = vec2(.4, .66);
 const vec2 ROUGH_FOIL = vec2(.47, .66);
 const vec2 ROUGH_WOOD = vec2(.42, .72);
-const vec2 ROUGH_BRASS = vec2(.44, .62);
+const vec2 ROUGH_BRASS = vec2(.46, .52);
 // How far relief too fine for the screen blurs a shine instead of sparkling.
 const float ROUGH_STEADY = .2;
 
