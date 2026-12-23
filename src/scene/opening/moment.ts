@@ -1,10 +1,10 @@
 import type { Volume } from '../book'
-import { clamp, mix, smooth } from '../easing'
+import { clamp, smooth } from '../easing'
 import { place, type Matrix, type Point } from '../geometry'
 import { beside, resting } from '../light/occlusion'
-import type { Item, Light } from '../renderer'
+import type { Item } from '../renderer'
 import { WOOD } from '../shaders'
-import { SHELF_LIGHT } from '../shelf'
+import { lamplight } from './lamplight'
 import { inside, outside } from './parts'
 import { path, shape } from './path'
 import type { Shot } from './shot'
@@ -99,24 +99,5 @@ function leaveRow(
     }
     // The book's own shadow arrives on the desk as it lands.
     desk.shelter = 1 - landed
-  }
-}
-
-/** From the pool of light on the shelf to the even light of the page. */
-function lamplight(
-  { shelf, times, vw, vh }: Shot,
-  { behind, swing, zoom }: Progress,
-  depth: number,
-): Light {
-  const [px, py, radius] = shelf.pool()
-  return {
-    depth,
-    pool: [
-      mix(px, 0, swing),
-      mix(py, vh * 0.04, swing),
-      mix(radius, Math.max(vw, vh) * 0.52, swing),
-    ],
-    settle: zoom,
-    dim: times.fromShelf ? mix(mix(SHELF_LIGHT, 0.4, behind), 1, swing) : 1,
   }
 }

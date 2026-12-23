@@ -1,9 +1,12 @@
 // Every surface is lit by the same lamp, so covers, pages and wood agree. Each
 // kind of light has its own file in `light`; this puts them together.
+import { aloft } from './light/aloft'
 import { bloom } from './light/bloom'
+import { lamp } from './light/lamp'
 import { mirror } from './light/mirror'
 import { noise } from './light/noise'
 import { occlusion, row } from './light/occlusion'
+import { page } from './light/page'
 import { relief } from './light/relief'
 import { rim } from './light/rim'
 import { rough } from './light/rough'
@@ -61,12 +64,15 @@ void main(){
 export const fragment = (phone: boolean) =>
   head(phone) +
   surface +
+  lamp +
   noise +
   relief +
   rough +
   occlusion +
   shadow +
+  aloft +
   scatter +
+  page +
   rim +
   (phone ? '' : mirror) +
   bloom +
@@ -76,9 +82,9 @@ out vec4 result;
 
 // A soft window and a warm lamp for things to reflect. A rougher surface spreads
 // them wider and dimmer. At .6 they are their plain size.
-vec3 room(vec3 r, float rough){
+vec3 room(vec3 r, vec3 way, float rough){
   float r2 = rough * rough, wide = .3 + 5.4 * r2 * r2, spread = sqrt(wide);
-  float bulb = smoothstep(-.28, -.02, (dot(r, lamp) - 1.) / wide);
+  float bulb = smoothstep(-.28, -.02, (dot(r, way) - 1.) / wide);
   float side = (r.y - .5) / spread;
   float strip = smoothstep(-.38, 0., side) * (1. - smoothstep(0., .45, side));
   return vec3(.17, .12, .085) + (vec3(1.3, 1.08, .76) * bulb + vec3(.62, .52, .4) * strip) / spread;
@@ -121,32 +127,25 @@ void main(){
   relief(s);
   polish(s);
 
-  float lit = mix(shade(s.flat_), 1., shelter), ao = occlude(s);
-  float toLamp = dot(s.n, lamp);
-  float falloff = mix(mix(.13, 1., exp(-dot((at.xy - pool.xy) / pool.z, (at.xy - pool.xy) / pool.z))), 1., settle);
+  float lit = mix(shade(s.flat_), kind == WOOD ? past(at) : 1., shelter), ao = occlude(s);
+  vec3 way = toward(at);
+  float toLamp = dot(s.n, way), falloff = pooling(at);
   vec3 bulb = mix(vec3(1.2, .98, .7), vec3(1), settle) * falloff;
   vec3 sky = mix(vec3(.98, .8, .66), vec3(1.), settle) * mix(.3, .28, settle);
   // Paper facing the reader ends at exactly the page's own colour.
   float key = .72 / lamp.z;
   vec3 ambient = sky * (.72 + .28 * s.flat_.z + .1 * s.flat_.y) * ao;
   float direct = max(toLamp, 0.) * lit * key;
-  // Open pages bounce light back into their own shadows.
-  bool sheet = kind == PAPER || kind == WINDOW || kind == EDGES;
-  vec3 bounce = sheet ? vec3(.36, .29, .215) * mix(.5, (1. - lit) * max(toLamp, .5), smoothstep(0., SCATTER_SOFT, toLamp)) * falloff : vec3(0);
-
+  vec3 bounced = bounce(toLamp, lit, falloff);
   if (kind == WINDOW) {
-    vec3 seen = pow((.28 + .72 * lit + bounce) * mix(.72, 1., ao), vec3(1. / 2.2));
-    float veil = 1. - seen.b;
-    // Tint the page's own colour, found in the corner of a blank sheet. Adding
-    // the same warmth to every page turned dark ones brown.
-    result = vec4(max(seen - (1. - veil), 0.) * texture(art, vec2(0)).rgb, veil);
+    result = overPage(bounced, lit, ao);
     return;
   }
 
-  vec3 c = s.base * (ambient + bounce + bulb * direct * mix(.75, 1., ao));
+  vec3 c = s.base * (ambient + bounced + bulb * direct * mix(.75, 1., ao));
   c += scatter(s, v, bulb * key, toLamp, lit);
 
-  vec3 half_ = normalize(lamp + v);
+  vec3 half_ = normalize(way + v);
   // Rounding can take \`nv\` past 1 on some phones, and \`pow\` then gives no number
   // at all, which shows as a black or white dot.
   float nh = max(dot(s.n, half_), 0.), nv = clamp(dot(s.n, v), .05, 1.), nl = max(toLamp, 0.);
@@ -156,7 +155,7 @@ void main(){
   c += bulb * key * lit * nl * d * fresnel / (4. * mix(nl, 1., .5) * mix(nv, 1., .5));
   // The room itself is dimmer wherever the lamp does not reach.
   float dusk = ao * (.35 + .65 * lit);
-  vec3 seen = kind == PAPER ? vec3(0) : room(reflect(-v, s.n), s.rough);
+  vec3 seen = kind == PAPER ? vec3(0) : room(reflect(-v, s.n), way, s.rough);
   vec3 sheen = seen * falloff * dusk * (s.gloss * .7 + .4 * (1. - s.rough) * pow(1. - nv, 5.));
   c += sheen;
 #ifndef PHONE
