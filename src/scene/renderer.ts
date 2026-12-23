@@ -46,6 +46,10 @@ export type Light = {
   /** 0 is lamplight, 1 is the plain light of the finished page. */
   settle: number
   dim: number
+  /** How much less tall than wide the pool is, if it is not round. */
+  squat?: number
+  /** Added to the way the lamp always is, to hang it elsewhere. */
+  lean?: Point
 }
 
 export type Program = {
@@ -89,6 +93,12 @@ const alone = Array<number>(12).fill(0)
 const direction: Point = [-0.5, 0.62, 0.86]
 const size = Math.hypot(...direction)
 const lamp = direction.map((n) => n / size) as Point
+
+function aim([x, y, z]: Point = [0, 0, 0]): Point {
+  const way: Point = [lamp[0] + x, lamp[1] + y, lamp[2] + z]
+  const length = Math.hypot(...way)
+  return [way[0] / length, way[1] / length, way[2] / length]
+}
 
 const pause = () => new Promise((done) => setTimeout(done, 4))
 
@@ -466,12 +476,16 @@ export class Renderer {
       ...[0, 0, -a, -1],
       ...[0, 0, a * eye - (2 * far * near) / (far - near), eye],
     ])
-    const hung = hang(lamp, view.pool, view.depth)
-    return { items, view, camera, eye, width, height, lamp, hung }
+    const way = aim(view.lean)
+    const hung = hang(way, view.pool, view.depth)
+    return { items, view, camera, eye, width, height, lamp: way, hung }
   }
 
   /** The picture itself, once the passes above have left theirs. */
-  private paint({ items, view, camera, eye, hung }: Frame, grain: Picture) {
+  private paint(
+    { items, view, camera, eye, lamp, hung }: Frame,
+    grain: Picture,
+  ) {
     const { gl, main, stage } = this
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.viewport(0, 0, this.canvas.width, this.canvas.height)
@@ -485,6 +499,7 @@ export class Renderer {
     gl.uniform1f(main.at('eye'), eye)
     gl.uniform1f(main.at('settle'), view.settle)
     gl.uniform1f(main.at('dim'), view.dim)
+    gl.uniform1f(main.at('squat'), view.squat ?? 0)
     stage.texture(main, 2, 'grain', grain.texture)
     stage.texture(main, 5, 'noises', this.noises)
     this.shadows.bind(main)

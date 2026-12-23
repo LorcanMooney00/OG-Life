@@ -1,6 +1,6 @@
-import { mix } from '../easing'
+import { clamp, mix, smooth } from '../easing'
+import type { Point } from '../geometry'
 import type { Light } from '../renderer'
-import { SHELF_LIGHT } from '../shelf'
 import type { Shot } from './shot'
 import type { Progress } from './timeline'
 
@@ -10,7 +10,10 @@ export function lamplight(
   { behind, swing, zoom }: Progress,
   depth: number,
 ): Light {
-  const [px, py, radius] = shelf.pool()
+  const from = shelf.light(1 - behind)
+  const [px, py, radius] = from.pool
+  // The lamp is back in its usual place before the desk comes into sight.
+  const low = 1 - smooth(clamp(swing * 2))
   return {
     // The shelf is right in front of the reader, and the desk further back.
     depth: depth * swing,
@@ -20,6 +23,8 @@ export function lamplight(
       mix(radius, Math.max(vw, vh) * 0.52, swing),
     ],
     settle: zoom,
-    dim: times.fromShelf ? mix(mix(SHELF_LIGHT, 0.4, behind), 1, swing) : 1,
+    dim: times.fromShelf ? mix(from.dim, 1, swing) : 1,
+    squat: from.squat! * low,
+    lean: from.lean!.map((n) => n * low) as Point,
   }
 }

@@ -212,6 +212,7 @@ export class Bloom {
     gl.uniform1f(gold.at('eye'), frame.eye)
     gl.uniform1f(gold.at('settle'), view.settle)
     gl.uniform1f(gold.at('dim'), view.dim)
+    gl.uniform1f(gold.at('squat'), view.squat ?? 0)
     this.shadows.bind(gold)
     // Wood only ever stands behind the gold. The rest can be plain shapes.
     const shiny = ({ kind }: Item) => kind === LEATHER || kind === BRASS

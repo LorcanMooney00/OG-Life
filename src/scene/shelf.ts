@@ -5,14 +5,26 @@ import { mix } from './easing'
 import { place, type Matrix, type Point } from './geometry'
 import { beside } from './light/occlusion'
 import type { Pictures } from './pictures'
-import type { Item, Renderer } from './renderer'
+import type { Item, Light, Renderer } from './renderer'
 import { BRASS, EDGES, LEATHER, PAPER, PLAIN, WOOD } from './shaders'
 
 type Box = { left: number; top: number; width: number; height: number }
 export type ShelfSpots = { books: Box[]; card: Box }
 
-/** The shelf sits further from the page's calibrated light. */
-export const SHELF_LIGHT = 1.6
+/**
+ * The pool of lamplight on the books: how far across and up from the middle of
+ * the shelf it is, and how wide. It comes up from a small one, low down, as the
+ * shelf arrives. Sizes are for a 390-wide shelf.
+ */
+const POOL: Point = [-35, 195, 450]
+const POOL_FIRST: Point = [-60, 120, 190]
+/** Less tall than wide, so the boards above and below the books stay dark. */
+const SQUAT = 0.85
+/** Lower than it hangs over the desk, so it gets in behind the books. */
+const LEAN: Point = [0.04, -0.34, 0.15]
+/** How bright it is, at first and in the end. */
+const LIGHT_FIRST = 0.4
+const SHELF_LIGHT = 1.55
 /** The cut edges of the pages, between the boards of a book. */
 export const EDGE = '#e3d3b0'
 
@@ -72,7 +84,7 @@ export class Shelf {
         model,
         kind: WOOD,
         art: this.pictures.wood,
-        colour: '#e6cdbb',
+        colour: '#c6b0a1',
       },
       { solid: get('brass'), model, kind: BRASS, colour: '#a8927a' },
       {
@@ -131,10 +143,20 @@ export class Shelf {
     return items
   }
 
-  /** Where the lamplight falls: across, up, and how far it spreads. */
-  pool(): Point {
+  /** The lamp over the books, which comes up as the shelf arrives. */
+  light(entrance = 1): Light {
     const { deck, k } = this.room!
-    return [-30 * k, deck + 270 * k, 385 * k]
+    // A little behind the shelf itself, as a lamp takes a moment to warm.
+    const up = entrance * entrance
+    const [x, y, wide] = POOL.map((n, i) => mix(POOL_FIRST[i], n, up) * k)
+    return {
+      depth: 0,
+      pool: [x, deck + y, wide],
+      squat: SQUAT,
+      lean: LEAN,
+      settle: 0,
+      dim: mix(LIGHT_FIRST, SHELF_LIGHT, up),
+    }
   }
 
   paint(entrance: number) {
@@ -142,12 +164,7 @@ export class Shelf {
     this.renderer.draw(
       this.items(place([0, 0, 260 * k * (1 - entrance)])),
       this.pictures.grain,
-      {
-        depth: 0,
-        pool: this.pool(),
-        settle: 0,
-        dim: mix(0.4, SHELF_LIGHT, entrance),
-      },
+      this.light(entrance),
     )
   }
 

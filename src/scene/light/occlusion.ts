@@ -15,6 +15,10 @@ const DESK = 0.9
 const FOLD = 0.6
 /** In the groove where a cover bends. */
 const GROOVE = 0.3
+/** How much light the books and the shelf throw back at the wall behind them. */
+const THROWN = 2.4
+/** What is left of the soft light on the shelf, far away from the lamp. */
+const CORNER = 0.05
 /** Wood that light hardly reaches still shows, rather than going black. */
 const DARKEST = 0.3
 
@@ -331,6 +335,8 @@ export function nestle(
     }
   }
   darken(wall, [...boards, ...shelved], k, view, 0.2)
+  // Light comes back at it off the books and the shelf, so that they stand out.
+  for (let i = 0; i < wall.data.length; i += STRIDE) wall.data[i + 8] *= THROWN
   // Dark wood behind the joints, or whatever is behind the case shows through.
   wall.grid(1, 1, (u, v) => [
     [
@@ -453,7 +459,9 @@ float occlude(Surface s){
   float o = open;
   if (kind == WOOD) {
     vec4 book = crowd[0];
-    if (book.w <= 0.) return o;
+    // The bookcase has no light but the lamp's, so what the room throws back is
+    // gone from the corners too.
+    if (book.w <= 0.) return o * mix(${glsl(CORNER)}, 1., min(pooling(at), 1.));
     vec2 spot = vec2(dot(at, crowd[1].xyz) + crowd[1].w, dot(at, crowd[2].xyz) + crowd[2].w);
     float far = length(max(abs(spot) - book.xy, 0.));
     // A wide soft shade, and a thin one right at the edge.
