@@ -7,8 +7,13 @@ export const STRIDE = 9
 /** Collects triangles in memory. One book is only a few hundred of them. */
 export class Mesh {
   data: number[] = []
+  /** The corners of each triangle, counted along `data`. Curves share theirs. */
+  corners: number[] = []
+  /** Each box and where its corners begin, to work out the light around them. */
+  boxes: { from: Point; to: Point; start: number }[] = []
 
   vertex(p: Point, n: Point, u: number, v: number, open = 1) {
+    this.corners.push(this.data.length / STRIDE)
     this.data.push(...p, ...n, u, v, open)
   }
 
@@ -17,15 +22,17 @@ export class Mesh {
     rows: number,
     at: (u: number, v: number) => [Point, Point, number, number, number?],
   ) {
-    const points = Array.from({ length: (columns + 1) * (rows + 1) }, (_, i) =>
-      at((i % (columns + 1)) / columns, Math.floor(i / (columns + 1)) / rows),
-    )
+    const first = this.data.length / STRIDE
+    for (let row = 0; row <= rows; row++)
+      for (let col = 0; col <= columns; col++) {
+        const [p, n, u, v, open = 1] = at(col / columns, row / rows)
+        this.data.push(...p, ...n, u, v, open)
+      }
     for (let row = 0; row < rows; row++)
       for (let col = 0; col < columns; col++) {
-        const a = row * (columns + 1) + col
+        const a = first + row * (columns + 1) + col
         const b = a + columns + 1
-        for (const i of [a, a + 1, b + 1, a, b + 1, b])
-          this.vertex(...points[i])
+        this.corners.push(a, a + 1, b + 1, a, b + 1, b)
       }
     return this
   }
@@ -108,6 +115,7 @@ export class Mesh {
   /** A box measured in the scene's own units, with wood running along it. */
   box(from: Point, to: Point, soft: number, grain: number, shift = 0) {
     const start = this.data.length
+    this.boxes.push({ from, to, start })
     this.slab(
       (i) => rectangle(from[0], from[1], to[0], to[1], i),
       from[2],
@@ -119,7 +127,8 @@ export class Mesh {
     for (let i = start; i < this.data.length; i += STRIDE) {
       const d = this.data
       const [x, y, z] = [d[i], d[i + 1], d[i + 2]]
-      const across = Math.abs(d[i + 4]) > 0.8 ? -z : upright ? x : y
+      const deep = Math.abs(d[i + (upright ? 3 : 4)]) > 0.8
+      const across = deep ? -z : upright ? x : y
       d[i + 6] = (upright ? y : x) / grain + shift
       d[i + 7] = (across / grain) * 1.6 + shift
     }

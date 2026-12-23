@@ -94,9 +94,10 @@ export function coverArt(index: number, cover: Cover, aspect: number) {
       c.fill()
     }
 
+  // A wide cover is short, so its title sits closer in to clear the name below.
   const wide = aspect > 0.75
   const ring = m * (wide ? 0.17 : 0.21)
-  const cy = h * (wide ? 0.36 : 0.35)
+  const cy = h * (wide ? 0.32 : 0.35)
   c.fillStyle = 'rgb(96,0,0)'
   c.beginPath()
   c.arc(cx, cy, ring, 0, Math.PI * 2)
@@ -125,10 +126,10 @@ export function coverArt(index: number, cover: Cover, aspect: number) {
 
   c.textAlign = 'center'
   c.textBaseline = 'alphabetic'
-  const title = cy + ring * 1.17 + m * 0.2
+  const title = cy + ring * 1.17 + m * (wide ? 0.155 : 0.2)
   fit(c, label, 500, m * 0.125, (right - left) * 0.8)
   c.fillText(label, cx, title)
-  const rule = title + m * 0.062
+  const rule = title + m * (wide ? 0.05 : 0.062)
   c.fillRect(cx - m * 0.16, rule, m * 0.13, m * 0.0035)
   c.fillRect(cx + m * 0.03, rule, m * 0.13, m * 0.0035)
   c.save()
@@ -156,7 +157,7 @@ export function spineArt(index: number, name: string) {
   c.fillRect(0, 9, w, 4)
   c.fillRect(0, h - 13, w, 4)
   // A darker label panel behind the title.
-  c.fillStyle = 'rgb(84,0,0)'
+  c.fillStyle = 'rgb(74,0,0)'
   c.fillRect(0, h * 0.36 + 26, w, h * 0.44 - 52)
   c.fillStyle = FOIL
   c.lineWidth = 2.4

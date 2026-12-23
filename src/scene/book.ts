@@ -1,4 +1,5 @@
-import { Mesh, rectangle, type Point } from './geometry'
+import { Mesh, rectangle, STRIDE, type Point } from './geometry'
+import { fold } from './light/occlusion'
 
 /** Sizes are in page units. The page's face is at z = 0, facing +z. */
 export type Volume = {
@@ -11,7 +12,13 @@ export type Volume = {
   board: number
   /** How far the boards reach past the pages. */
   lip: number
+  /** How much its parts darken each other. The real page has none of it. */
+  near: number
 }
+
+const mix = (a: number, b: number, t: number) => a + (b - a) * t
+/** Light falling into the fold beside the spine, `u` of the way out from it. */
+const gutter = (u: number) => 1 - 0.55 * Math.exp(-u / 0.07)
 
 export function spineDepth({ thick, board }: Volume) {
   return (thick + 2 * board) * 0.24
@@ -44,28 +51,33 @@ export function coverMesh(volume: Volume) {
   return boardMesh(volume, 0.6, volume.board, Math.PI * volume.open)
 }
 
-/** The paper pasted inside the cover. */
-export function liningMesh({ width, height, open }: Volume) {
+/** The paper pasted inside the cover, facing a first leaf turned this far. */
+export function liningMesh({ width, height, open, near }: Volume, leaf = 0) {
   const angle = Math.PI * open
   const [s, c] = [Math.sin(angle), Math.cos(angle)]
-  return new Mesh().grid(1, 1, (u, v) => {
+  return new Mesh().grid(12, 1, (u, v) => {
     const x = (width - 3) * u
+    const shut = gutter(u) * fold(u, Math.PI * Math.max(0, open - leaf))
     return [
       [-width / 2 - 2 + x * c, (v - 0.5) * (height - 2), x * s],
       [s, 0, -c],
       u,
       v,
-      u ? 1 : 0.6,
+      mix(0.6 + 0.4 * u, shut, near),
     ]
   })
 }
 
 export function backMesh(volume: Volume) {
-  return boardMesh(volume, -volume.thick - volume.board, -volume.thick, 0)
+  const mesh = boardMesh(volume, -volume.thick - volume.board, -volume.thick, 0)
+  // The pages stand on this board, so its rim is in their corner.
+  for (let i = 0; i < mesh.data.length; i += STRIDE)
+    if (mesh.data[i + 5] > 0.9) mesh.data[i + 8] = 1 - 0.4 * volume.near
+  return mesh
 }
 
-export function pagesMesh({ width, height, thick }: Volume) {
-  return new Mesh().slab(
+export function pagesMesh({ width, height, thick, open, near }: Volume) {
+  const mesh = new Mesh().slab(
     (i) => rectangle(-width / 2, -height / 2, width / 2, height / 2, i),
     -thick,
     -0.4,
@@ -74,6 +86,14 @@ export function pagesMesh({ width, height, thick }: Volume) {
     undefined,
     true,
   )
+  // Their sides are set back between the boards, until the cover lifts away.
+  for (let i = 0; i < mesh.data.length; i += STRIDE) {
+    const down = -mesh.data[i + 2] / thick
+    const lid = 1 - Math.min(1, open * 3)
+    if (Math.abs(mesh.data[i + 5]) < 0.9)
+      mesh.data[i + 8] = 1 - 0.5 * near * mix(lid, 1, down)
+  }
+  return mesh
 }
 
 const bands = [0.075, 0.2, 0.36, 0.8, 0.925]
@@ -85,8 +105,18 @@ export function spineMesh(volume: Volume) {
   const rear = -thick - board
   const depth = spineDepth(volume) * (1 - 0.45 * Math.min(1, open * 2))
   const x0 = -width / 2 - 1
+  // Darker at the foot of each band, and down in the joints at the sides.
+  const feet = Array.from({ length: 111 }, (_, i) => {
+    const off = Math.min(...bands.map((at) => Math.abs(i / 110 - at)))
+    return 1 - 0.3 * Math.exp(-Math.pow((off * tall - 8) / 5, 2))
+  })
+  const joints = Array.from(
+    { length: 17 },
+    (_, i) => 1 - 0.4 * Math.pow(1 - Math.sin((Math.PI * i) / 16), 4),
+  )
   return new Mesh().grid(16, 110, (u, v) => {
-    const a = Math.PI * u
+    // From front to back, so that its outside faces out like everything else.
+    const a = Math.PI * (1 - u)
     const band = bands.reduce(
       (sum, at) => sum + Math.exp(-Math.pow(((v - at) * tall) / 5.5, 4)),
       0,
@@ -113,19 +143,23 @@ export function spineMesh(volume: Volume) {
       [nx / length, slope / length, nz / length],
       (1 - Math.cos(a)) / 2,
       v,
+      feet[Math.round(v * 110)] * joints[Math.round(u * 16)],
     ]
   })
 }
 
 /**
  * A page part way through a turn. The free edge leads as it lifts and trails
- * as it lands, and the bottom corner goes a little ahead of the top.
+ * as it lands, and the bottom corner goes a little ahead of the top. `over`
+ * and `under` are how far the sheets on each side of it have turned.
  */
 export function leafMesh(
-  { width, height }: Volume,
+  { width, height, near }: Volume,
   turn: number,
   rest: number,
   landed: number,
+  over: number,
+  under: number,
 ) {
   return new Mesh().grid(26, 5, (u, v) => {
     const lift = Math.sin(Math.PI * turn)
@@ -140,6 +174,13 @@ export function leafMesh(
     const z = straight
       ? u * Math.sin(root)
       : (Math.cos(root) - Math.cos(tip)) / bend
+    // The side the reader sees is crowded by the sheet it faces.
+    const front = Math.max(0, Math.min(1, 0.5 + 2.5 * Math.cos(tip)))
+    const shut = mix(
+      fold(u, Math.PI * Math.max(0, t - under)),
+      fold(u, Math.PI * Math.max(0, over - t)),
+      front,
+    )
     return [
       [
         -width / 2 + x * width,
@@ -149,7 +190,7 @@ export function leafMesh(
       [-Math.sin(tip), 0, Math.cos(tip)],
       u,
       1 - v,
-      Math.min(1, 0.5 + u * 9),
+      mix(Math.min(1, 0.5 + u * 9), gutter(u) * shut, near),
     ]
   })
 }

@@ -1,15 +1,22 @@
-import { STRIDE, type Matrix, type Mesh, type Point } from './geometry'
-import {
-  depthFragment,
-  depthVertex,
-  fragment,
-  PLAIN,
-  vertex,
-  WINDOW,
-} from './shaders'
+import { Mesh, place, STRIDE, type Matrix, type Point } from './geometry'
+import { Bloom } from './light/bloom'
+import { Mirror } from './light/mirror'
+import { Relief, type Carved } from './light/relief'
+import { NOISE, noiseTile } from './light/noise'
+import { around, Shadows, type Box } from './light/shadow'
+import * as whole from './light/whole'
+import { fragment, LEATHER, PLAIN, vertex, WINDOW, WOOD } from './shaders'
 
 export type Picture = { texture: WebGLTexture; width: number; height: number }
-type Solid = { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number }
+type Solid = {
+  vao: WebGLVertexArrayObject
+  buffer: WebGLBuffer
+  corners: WebGLBuffer
+  /** How many corners to draw, and how many to skip first. */
+  count: number
+  from: number
+  box: Box
+}
 export type Item = {
   solid: Solid
   model: Matrix
@@ -23,6 +30,12 @@ export type Item = {
   held?: boolean
   /** 1 ignores shadows, 0 receives them in full. */
   shelter?: number
+  /** How far its foil has warmed, from 0 to 1. */
+  warmth?: number
+  /** What stands close to it, as `occlude` reads it. */
+  crowd?: number[]
+  /** A spot on its varnished face and the way that faces, in its own space. */
+  varnish?: [spot: Point, way: Point]
 }
 export type Light = {
   /** How far back the scene reaches, so shadows cover all of it. */
@@ -33,9 +46,47 @@ export type Light = {
   dim: number
 }
 
+export type Program = {
+  program: WebGLProgram
+  at: (name: string) => WebGLUniformLocation | null
+}
+/** One moment to draw, shared by every pass. */
+export type Frame = {
+  items: Item[]
+  view: Light
+  camera: Matrix
+  eye: number
+  width: number
+  height: number
+  lamp: Point
+}
+/** What a pass in `light` may use. */
+export type Stage = {
+  gl: WebGL2RenderingContext
+  canvas: HTMLCanvasElement
+  /** Phones get smaller maps and fewer samples. */
+  phone: boolean
+  program: (vs: string, fs: string) => Program
+  /** Gets the shader for whole pictures ready for one of its jobs. */
+  whole: (job: whole.Job) => Program
+  texture: (
+    program: Program,
+    unit: number,
+    name: string,
+    texture: WebGLTexture,
+  ) => void
+  /** Draws the shapes alone, setting only `model`. Skips the clear window. */
+  shapes: (items: Item[], program: Program) => void
+  /** Draws them with their colour and artwork, in units 0 and 1. */
+  dressed: (items: Item[], program: Program) => void
+}
+
+const alone = Array<number>(12).fill(0)
 const direction: Point = [-0.5, 0.62, 0.86]
 const size = Math.hypot(...direction)
 const lamp = direction.map((n) => n / size) as Point
+
+const pause = () => new Promise((done) => setTimeout(done, 4))
 
 function linear(hex: string) {
   return [1, 3, 5].map((i) =>
@@ -45,24 +96,25 @@ function linear(hex: string) {
 
 export class Renderer {
   readonly canvas = document.createElement('canvas')
-  lost = false
   width = 0
   height = 0
   /** Distance from the reader to the page. */
   eye = 2000
   private gl: WebGL2RenderingContext
-  private main: ReturnType<Renderer['program']>
-  private depth: ReturnType<Renderer['program']>
-  private map: WebGLTexture
-  private target: WebGLFramebuffer
-  private compare: WebGLSampler
+  private main: Program
+  private whole: Program
+  private shadows: Shadows
+  private mirror?: Mirror
+  private bloom: Bloom
+  private noises: WebGLTexture
+  private relief: Relief
   private white: Picture
   private solids = new Map<string, Solid>()
-  private mapSize: number
   private ratio = 1
   private slow = 0
 
   private light: boolean
+  private stage: Stage
 
   constructor(light: boolean) {
     this.light = light
@@ -75,49 +127,52 @@ export class Renderer {
     })
     if (!gl) throw new Error('WebGL is unavailable')
     this.gl = gl
-    canvas.addEventListener('webglcontextlost', () => (this.lost = true))
-    this.main = this.program(vertex, fragment)
-    this.depth = this.program(depthVertex, depthFragment)
-    this.mapSize = light ? 1024 : 2048
-    this.map = gl.createTexture()
-    gl.bindTexture(gl.TEXTURE_2D, this.map)
-    gl.texStorage2D(
+    const stage: Stage = {
+      gl,
+      canvas,
+      phone: light,
+      program: (vs, fs) => this.program(vs, fs),
+      whole: (job) => {
+        gl.useProgram(this.whole.program)
+        gl.uniform1i(this.whole.at('job'), whole.number(job))
+        return this.whole
+      },
+      texture: (program, unit, name, texture) => {
+        gl.activeTexture(gl.TEXTURE0 + unit)
+        gl.bindTexture(gl.TEXTURE_2D, texture)
+        gl.uniform1i(program.at(name), unit)
+      },
+      shapes: (items, program) => this.shapes(items, program),
+      dressed: (items, program) => this.dressed(items, program),
+    }
+    this.stage = stage
+    // First, because its map needs an answer from the graphics chip. Safari
+    // gives none until every shader asked for so far is built.
+    this.shadows = new Shadows(stage)
+    this.main = this.program(vertex, fragment(light))
+    this.whole = this.program(whole.vertex, whole.fragment)
+    this.relief = new Relief(stage)
+    if (!light) this.mirror = new Mirror(stage)
+    this.bloom = new Bloom(stage, this.shadows)
+    this.noises = gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D, this.noises)
+    gl.texImage2D(
       gl.TEXTURE_2D,
-      1,
-      gl.DEPTH_COMPONENT24,
-      this.mapSize,
-      this.mapSize,
-    )
-    for (const [name, value] of [
-      [gl.TEXTURE_MIN_FILTER, gl.NEAREST],
-      [gl.TEXTURE_MAG_FILTER, gl.NEAREST],
-      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
-      [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
-    ])
-      gl.texParameteri(gl.TEXTURE_2D, name, value)
-    this.target = gl.createFramebuffer()
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.target)
-    gl.framebufferTexture2D(
-      gl.FRAMEBUFFER,
-      gl.DEPTH_ATTACHMENT,
-      gl.TEXTURE_2D,
-      this.map,
       0,
+      gl.RGBA,
+      NOISE,
+      NOISE,
+      0,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      noiseTile(),
     )
-    gl.drawBuffers([gl.NONE])
-    gl.readBuffer(gl.NONE)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-    // The same map is read twice: raw depths, and filtered comparisons.
-    this.compare = gl.createSampler()
-    for (const [name, value] of [
-      [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE],
-      [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL],
-      [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
-      [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
-      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
-      [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
-    ])
-      gl.samplerParameteri(this.compare, name, value)
+    gl.generateMipmap(gl.TEXTURE_2D)
+    gl.texParameteri(
+      gl.TEXTURE_2D,
+      gl.TEXTURE_MIN_FILTER,
+      gl.LINEAR_MIPMAP_LINEAR,
+    )
     gl.enable(gl.DEPTH_TEST)
     gl.depthFunc(gl.LEQUAL)
     const dot = document.createElement('canvas')
@@ -128,7 +183,12 @@ export class Renderer {
     this.white = this.picture(dot)
   }
 
-  private program(vs: string, fs: string) {
+  /** Asks the context itself, since the event for it comes a moment later. */
+  get lost() {
+    return this.gl.isContextLost()
+  }
+
+  private program(vs: string, fs: string): Program {
     const gl = this.gl
     const program = gl.createProgram()
     for (const [type, source] of [
@@ -142,13 +202,6 @@ export class Renderer {
       gl.deleteShader(shader)
     }
     gl.linkProgram(program)
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-      throw new Error(
-        'Could not build the book renderer. ' +
-          (gl.getAttachedShaders(program) ?? [])
-            .map((shader) => gl.getShaderInfoLog(shader))
-            .join(' '),
-      )
     const found = new Map<string, WebGLUniformLocation | null>()
     return {
       program,
@@ -160,7 +213,97 @@ export class Renderer {
     }
   }
 
-  picture(source: HTMLCanvasElement | HTMLImageElement): Picture {
+  /** Until then `picture` would make the whole page wait. */
+  canCarve() {
+    return this.built([this.whole])
+  }
+
+  /**
+   * Waits until this device has built every shader and drawn with it, or throws
+   * if it cannot. The main one takes far longer to build than the rest, so they
+   * have their turn first.
+   */
+  async ready() {
+    const { shadows, mirror, bloom, main } = this
+    const frame = this.scrap()
+    const passes = mirror ? [shadows, mirror, bloom] : [shadows, bloom]
+    await this.built(passes.flatMap((pass) => pass.programs))
+    shadows.draw(frame)
+    mirror?.draw(frame)
+    bloom.gather(frame)
+    // With these still on their way, asking after the main one would make the
+    // whole page wait for them.
+    await this.drawn()
+    await this.built([main])
+    this.paint(frame, this.white)
+    await this.drawn()
+    if (this.lost) throw new Error('Lost the graphics context')
+  }
+
+  /**
+   * Asking for a result makes the whole page wait for it, so this only ever
+   * asks whether one is there yet.
+   */
+  private async built(programs: Program[]) {
+    const { gl } = this
+    const aside = gl.getExtension('KHR_parallel_shader_compile')
+    const busy = ({ program }: Program) =>
+      !gl.getProgramParameter(program, aside!.COMPLETION_STATUS_KHR)
+    while (aside && programs.some(busy)) await pause()
+    for (const { program } of programs)
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+        throw new Error(
+          'Could not build the book renderer. ' +
+            (gl.getAttachedShaders(program) ?? [])
+              .map((shader) => gl.getShaderInfoLog(shader))
+              .join(' '),
+        )
+  }
+
+  /** Waits for everything asked for so far, without freezing the page. */
+  private async drawn() {
+    const { gl } = this
+    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+    if (!sync) return
+    gl.flush()
+    while (gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.UNSIGNALED)
+      await pause()
+    gl.deleteSync(sync)
+  }
+
+  /**
+   * A shader is slow the first time it draws, too. One scrap of leather over
+   * polished wood uses them all, so none has to start while a book is moving.
+   */
+  private scrap() {
+    // The canvas stays as small as it was made, since a new size takes a while.
+    this.width = this.canvas.width
+    this.height = this.canvas.height
+    const scrap = {
+      solid: this.solid('scrap', new Mesh().sheet(-9, -9, 9, 9, 0)),
+      model: place([0, 0, 0]),
+    }
+    return this.frame(
+      [
+        {
+          ...scrap,
+          kind: WOOD,
+          casts: false,
+          varnish: [
+            [0, 0, 0],
+            [0, 0, 1],
+          ],
+        },
+        { ...scrap, kind: LEATHER },
+      ],
+      { depth: 0, pool: [0, 0, 64], settle: 0, dim: 1 },
+    )
+  }
+
+  picture(
+    source: HTMLCanvasElement | HTMLImageElement,
+    carved?: Carved,
+  ): Picture {
     const gl = this.gl
     const texture = gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D, texture)
@@ -178,6 +321,7 @@ export class Renderer {
         sharp.TEXTURE_MAX_ANISOTROPY_EXT,
         this.light ? 4 : 8,
       )
+    if (carved) this.relief.carve(texture, source, carved)
     return { texture, width: source.width, height: source.height }
   }
 
@@ -193,9 +337,13 @@ export class Renderer {
       solid = {
         vao: gl.createVertexArray(),
         buffer: gl.createBuffer(),
+        corners: gl.createBuffer(),
         count: 0,
+        from: 0,
+        box: around(mesh),
       }
       gl.bindVertexArray(solid.vao)
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, solid.corners)
       gl.bindBuffer(gl.ARRAY_BUFFER, solid.buffer)
       let offset = 0
       for (const [i, length] of [3, 3, 2, 1].entries()) {
@@ -205,10 +353,20 @@ export class Renderer {
       }
       this.solids.set(name, solid)
     }
+    // A moving part changes shape, but never which corners make up a triangle.
+    if (solid.count !== mesh.corners.length) {
+      gl.bindVertexArray(solid.vao)
+      gl.bufferData(
+        gl.ELEMENT_ARRAY_BUFFER,
+        new Uint32Array(mesh.corners),
+        gl.STATIC_DRAW,
+      )
+      solid.count = mesh.corners.length
+    }
     gl.bindVertexArray(null)
     gl.bindBuffer(gl.ARRAY_BUFFER, solid.buffer)
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.data), gl.DYNAMIC_DRAW)
-    solid.count = mesh.data.length / STRIDE
+    solid.box = around(mesh)
     return solid
   }
 
@@ -245,10 +403,57 @@ export class Renderer {
     return [this.width / 2 + x * near, this.height / 2 - y * near]
   }
 
+  private put({ solid, model }: Item, program: Program) {
+    const { gl } = this
+    gl.uniform4fv(program.at('model'), model)
+    gl.bindVertexArray(solid.vao)
+    gl.drawElements(
+      gl.TRIANGLES,
+      solid.count,
+      gl.UNSIGNED_INT,
+      solid.from * Uint32Array.BYTES_PER_ELEMENT,
+    )
+  }
+
+  private shapes(items: Item[], program: Program) {
+    for (const item of items) if (item.kind !== WINDOW) this.put(item, program)
+    this.gl.bindVertexArray(null)
+  }
+
+  private dressed(items: Item[], program: Program) {
+    const { gl, stage } = this
+    let held = false
+    for (const item of items) {
+      if (item.held && !held) {
+        held = true
+        gl.clear(gl.DEPTH_BUFFER_BIT)
+      }
+      const art = item.art ?? this.white
+      stage.texture(program, 0, 'art', art.texture)
+      stage.texture(program, 1, 'back', (item.back ?? this.white).texture)
+      gl.uniform2f(program.at('texel'), 1.5 / art.width, 1.5 / art.height)
+      gl.uniform1f(program.at('shelter'), item.shelter ?? 0)
+      gl.uniform1f(program.at('warmth'), item.warmth ?? 0)
+      gl.uniform4fv(program.at('crowd'), item.crowd ?? alone)
+      gl.uniform1i(program.at('kind'), item.kind ?? PLAIN)
+      gl.uniform1f(program.at('grainScale'), item.grainScale ?? 1)
+      gl.uniform3fv(program.at('colour'), linear(item.colour ?? '#ffffff'))
+      this.put(item, program)
+    }
+    gl.bindVertexArray(null)
+  }
+
   draw(items: Item[], grain: Picture, view: Light) {
-    const { gl, main, depth, eye, width, height } = this
     if (this.lost) return
-    const reach = 1.24 * Math.hypot(width, height) * (1 + view.depth / eye)
+    const frame = this.frame(items, view)
+    this.shadows.draw(frame)
+    this.mirror?.draw(frame)
+    this.bloom.gather(frame)
+    this.paint(frame, grain)
+  }
+
+  private frame(items: Item[], view: Light): Frame {
+    const { eye, width, height } = this
     const [near, far] = [eye * 0.2, eye * 5]
     const a = (far + near) / (far - near)
     const camera = new Float32Array([
@@ -257,77 +462,29 @@ export class Renderer {
       ...[0, 0, -a, -1],
       ...[0, 0, a * eye - (2 * far * near) / (far - near), eye],
     ])
-    // Look at the scene from the lamp to find what is in shadow.
-    const flat = Math.hypot(lamp[0], lamp[2])
-    const right: Point = [lamp[2] / flat, 0, -lamp[0] / flat]
-    const up: Point = [
-      lamp[1] * right[2],
-      lamp[2] * right[0] - lamp[0] * right[2],
-      -lamp[1] * right[0],
-    ]
-    const s = 2 / reach
-    const d = -s / 1.6
-    const middle = view.depth / 2
-    const shadow = new Float32Array([
-      ...[right[0] * s, up[0] * s, lamp[0] * d, 0],
-      ...[right[1] * s, up[1] * s, lamp[1] * d, 0],
-      ...[right[2] * s, up[2] * s, lamp[2] * d, 0],
-      ...[right[2] * s * middle, up[2] * s * middle, lamp[2] * d * middle, 1],
-    ])
+    return { items, view, camera, eye, width, height, lamp }
+  }
 
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.target)
-    gl.viewport(0, 0, this.mapSize, this.mapSize)
-    gl.clear(gl.DEPTH_BUFFER_BIT)
-    gl.useProgram(depth.program)
-    gl.uniformMatrix4fv(depth.at('light'), false, shadow)
-    for (const item of items) {
-      if (item.casts === false || item.kind === WINDOW) continue
-      gl.uniformMatrix4fv(depth.at('model'), false, item.model)
-      gl.bindVertexArray(item.solid.vao)
-      gl.drawArrays(gl.TRIANGLES, 0, item.solid.count)
-    }
-
+  /** The picture itself, once the passes above have left theirs. */
+  private paint({ items, view, camera, eye }: Frame, grain: Picture) {
+    const { gl, main, stage } = this
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.viewport(0, 0, this.canvas.width, this.canvas.height)
     gl.clearColor(0, 0, 0, 1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     gl.useProgram(main.program)
-    gl.uniformMatrix4fv(main.at('camera'), false, camera)
-    gl.uniformMatrix4fv(main.at('light'), false, shadow)
+    gl.uniform4fv(main.at('camera'), camera)
     gl.uniform3fv(main.at('lamp'), lamp)
     gl.uniform3fv(main.at('pool'), view.pool)
     gl.uniform1f(main.at('eye'), eye)
-    gl.uniform1f(main.at('reach'), reach)
     gl.uniform1f(main.at('settle'), view.settle)
     gl.uniform1f(main.at('dim'), view.dim)
-    const bind = (unit: number, name: string, texture: WebGLTexture) => {
-      gl.activeTexture(gl.TEXTURE0 + unit)
-      gl.bindTexture(gl.TEXTURE_2D, texture)
-      gl.uniform1i(main.at(name), unit)
-    }
-    bind(2, 'grain', grain.texture)
-    bind(3, 'depths', this.map)
-    bind(4, 'shadows', this.map)
-    gl.bindSampler(4, this.compare)
-    let held = false
-    for (const item of items) {
-      if (item.held && !held) {
-        held = true
-        gl.clear(gl.DEPTH_BUFFER_BIT)
-      }
-      const art = item.art ?? this.white
-      bind(0, 'art', art.texture)
-      bind(1, 'back', (item.back ?? this.white).texture)
-      gl.uniform2f(main.at('texel'), 1.5 / art.width, 1.5 / art.height)
-      gl.uniform1f(main.at('shelter'), item.shelter ?? 0)
-      gl.uniform1i(main.at('kind'), item.kind ?? PLAIN)
-      gl.uniform1f(main.at('grainScale'), item.grainScale ?? 1)
-      gl.uniform3fv(main.at('colour'), linear(item.colour ?? '#ffffff'))
-      gl.uniformMatrix4fv(main.at('model'), false, item.model)
-      gl.bindVertexArray(item.solid.vao)
-      gl.drawArrays(gl.TRIANGLES, 0, item.solid.count)
-    }
-    gl.bindVertexArray(null)
-    gl.bindSampler(4, null)
+    stage.texture(main, 2, 'grain', grain.texture)
+    stage.texture(main, 5, 'noises', this.noises)
+    this.shadows.bind(main)
+    this.mirror?.bind(main)
+    this.bloom.bind(main)
+    this.dressed(items, main)
+    this.shadows.release()
   }
 }

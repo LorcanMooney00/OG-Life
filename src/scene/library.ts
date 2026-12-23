@@ -19,6 +19,8 @@ import {
   type Volume,
 } from './book'
 import { apply, Mesh, place, type Matrix, type Point } from './geometry'
+import { deskMesh } from './light/noise'
+import { beside, nestle, resting } from './light/occlusion'
 import { Renderer, type Item, type Picture } from './renderer'
 import { BRASS, EDGES, LEATHER, PAPER, PLAIN, WINDOW, WOOD } from './shaders'
 
@@ -43,6 +45,7 @@ const SHELF_LIGHT = 1.6
 const EDGE = '#e3d3b0'
 
 let library: Library | null = null
+let renderer: Renderer | null = null
 let loading: Promise<Library | null> | null = null
 let look: Look | null = null
 
@@ -59,31 +62,46 @@ function image(src: string) {
   return el.decode().then(() => el)
 }
 
+/** Shaders take a while to build, so they start before the artwork is here. */
+async function startRenderer() {
+  // Let the page appear first.
+  await new Promise((done) => setTimeout(done))
+  return (renderer = new Renderer(
+    matchMedia('(pointer: coarse), (max-width: 680px)').matches,
+  ))
+}
+
 /** Null when this device cannot draw the books. The app works without them. */
 export function prepareLibrary() {
-  if (library?.renderer.lost) {
-    library.renderer.canvas.remove()
+  // Everything on it is gone, so start again, even if it had yet to finish.
+  if (renderer?.lost) {
+    renderer.canvas.remove()
+    renderer = null
     library = null
     loading = null
   }
+  const fonts = [
+    '500 20px Literata',
+    '600 20px Literata',
+    '600 20px "Source Sans 3"',
+    '400 20px Kalam',
+    '700 20px Kalam',
+  ]
   loading ??= Promise.all([
+    startRenderer(),
     image('/walnut.webp'),
     image('/leather.webp'),
-    ...[
-      '500 20px Literata',
-      '600 20px Literata',
-      '600 20px "Source Sans 3"',
-      '400 20px Kalam',
-      '700 20px Kalam',
-    ].map((font) => document.fonts.load(font)),
+    Promise.all(fonts.map((font) => document.fonts.load(font))),
   ])
-    .then(([wood, grain]) => {
-      library = new Library(
-        look!,
-        wood as HTMLImageElement,
-        grain as HTMLImageElement,
-      )
-      return library
+    .then(async ([renderer, wood, grain]) => {
+      // Asked any sooner, Safari would hold the page until every shader is
+      // built, and the pictures above could not arrive in the meantime.
+      await renderer.canCarve()
+      const made = new Library(look!, renderer, wood, grain)
+      await renderer.ready()
+      // Someone may have renamed a book in the meantime.
+      made.dress(look!)
+      return (library = made)
     })
     .catch((error) => {
       console.warn('Book artwork is unavailable', error)
@@ -98,7 +116,10 @@ export function readyLibrary() {
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n))
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
-const smooth = (t: number) => t * t * t * (t * (6 * t - 15) + 10)
+// Rounding can end this a hair above 1. The root of `1 - zoom` is then no
+// number, and the whole picture went black just as the last leaf lifted.
+export const smooth = (t: number) =>
+  Math.min(1, t * t * t * (t * (6 * t - 15) + 10))
 const out = (t: number) => 1 - Math.pow(1 - t, 3)
 
 class Library {
@@ -124,17 +145,20 @@ class Library {
   private still = false
   private look: Look
 
-  constructor(look: Look, wood: HTMLImageElement, grain: HTMLImageElement) {
+  constructor(
+    look: Look,
+    renderer: Renderer,
+    wood: HTMLImageElement,
+    grain: HTMLImageElement,
+  ) {
     this.look = look
-    this.renderer = new Renderer(
-      matchMedia('(pointer: coarse), (max-width: 680px)').matches,
-    )
-    this.wood = this.renderer.picture(wood)
-    this.grain = this.renderer.picture(grain)
+    this.renderer = renderer
+    this.wood = this.renderer.picture(wood, 'wood')
+    this.grain = this.renderer.picture(grain, 'grain')
     this.card = this.renderer.picture(cardArt())
     this.spines = look.covers.map(({ name }, i) => ({
       name,
-      art: this.renderer.picture(spineArt(i, name)),
+      art: this.renderer.picture(spineArt(i, name), 'foil'),
     }))
   }
 
@@ -143,7 +167,10 @@ class Library {
     look.covers.forEach(({ name }, i) => {
       if (this.spines[i].name === name) return
       this.renderer.drop(this.spines[i].art)
-      this.spines[i] = { name, art: this.renderer.picture(spineArt(i, name)) }
+      this.spines[i] = {
+        name,
+        art: this.renderer.picture(spineArt(i, name), 'foil'),
+      }
     })
   }
 
@@ -211,7 +238,6 @@ class Library {
         grain,
         side * 0.23,
       )
-    this.renderer.solid('frame', frame)
 
     const wall = new Mesh()
     const plank = 118 * k
@@ -222,9 +248,8 @@ class Library {
         [(i + 1) * plank - 0.8 * k, top, back],
         2.4 * k,
         grain * 0.8,
-        i * 0.37,
+        i * 0.538,
       )
-    this.renderer.solid('wall', wall)
 
     const brass = new Mesh()
     for (const side of [-1, 1]) {
@@ -244,7 +269,6 @@ class Library {
           grain,
         )
     }
-    this.renderer.solid('brass', brass)
 
     const pot = new Mesh()
     if (width > 700)
@@ -292,7 +316,9 @@ class Library {
         -110 * k,
         72,
       )
-    this.renderer.solid('pot', pot)
+    nestle({ frame, wall, brass, pot }, this.room, [width * 0.6, height * 0.64])
+    for (const [name, mesh] of Object.entries({ frame, wall, brass, pot }))
+      this.renderer.solid(name, mesh)
 
     this.renderer.solid(
       'card',
@@ -306,10 +332,7 @@ class Library {
       this.renderer.solid('pages' + i, pagesMesh(volume))
     })
     const far = Math.max(width, height) * 3
-    this.renderer.solid(
-      'desk',
-      new Mesh().sheet(-far, -far, far, far, 0, Math.max(720, height)),
-    )
+    this.renderer.solid('desk', deskMesh(far, Math.max(720, height)))
   }
 
   private shelved(thick: number, tall: number): Volume {
@@ -322,6 +345,7 @@ class Library {
       board,
       lip,
       open: 0,
+      near: 1,
     }
   }
 
@@ -340,12 +364,21 @@ class Library {
     }
   }
 
-  private shelfItems(model: Matrix, skip = -1): Item[] {
-    const { k, top } = this.room!
+  private shelfItems(model: Matrix, skip = -1, pull = 0): Item[] {
+    const { deck, k, top } = this.room!
     const get = (name: string) => this.renderer.saved(name)
     const shift: Point = [model[12], model[13], model[14]]
     const items: Item[] = [
-      { solid: get('frame'), model, kind: WOOD, art: this.wood },
+      {
+        solid: get('frame'),
+        model,
+        kind: WOOD,
+        art: this.wood,
+        varnish: [
+          [0, deck, 0],
+          [0, 1, 0],
+        ],
+      },
       {
         solid: get('wall'),
         model,
@@ -354,7 +387,13 @@ class Library {
         colour: '#e6cdbb',
       },
       { solid: get('brass'), model, kind: BRASS, colour: '#a8927a' },
-      { solid: get('pot'), model, kind: PLAIN, colour: '#b9b19d' },
+      {
+        solid: get('pot'),
+        model,
+        kind: PLAIN,
+        colour: '#b9b19d',
+        grainScale: 0,
+      },
       {
         solid: get('card'),
         model: place(
@@ -380,6 +419,7 @@ class Library {
         90,
         turnX,
       )
+      const crowd = beside(this.room!, this.raised, i, shift, skip, pull)
       items.push(
         {
           solid: get('spine' + i),
@@ -387,13 +427,15 @@ class Library {
           kind: LEATHER,
           colour: cloth,
           art: this.spines[i].art,
-          grainScale: 1.1,
+          warmth: this.raised[i],
+          crowd,
         },
         ...['cover', 'back'].map((part) => ({
           solid: get(part + i),
           model: at,
           kind: PLAIN,
           colour: cloth,
+          crowd,
         })),
         { solid: get('pages' + i), model: at, kind: EDGES, colour: EDGE },
       )
@@ -535,7 +577,7 @@ class Library {
       if (this.cover) this.renderer.drop(this.cover.art)
       this.cover = {
         key,
-        art: this.renderer.picture(coverArt(index, cover, aspect)),
+        art: this.renderer.picture(coverArt(index, cover, aspect), 'foil'),
       }
     }
     // Draw it again if the handwriting had not arrived the first time.
@@ -630,6 +672,7 @@ class Library {
         open,
         board: BOARD,
         lip: LIP,
+        near: Math.sqrt(1 - zoom),
       }
       const depth = away * (1 - zoom)
       const drift = Math.min(width * 0.24, 230) * open * (1 - zoom)
@@ -662,35 +705,59 @@ class Library {
       }
 
       const items: Item[] = []
-      if (fromShelf && t < land + 60) {
+      let crowd: number[] | undefined
+      // The shelf is long out of sight before the desk starts to take shadows.
+      // Drawn any later, it would throw one across the desk and then vanish.
+      if (fromShelf && t < land - 120) {
         // The camera drops from the shelf to the desk below it.
         const drop = smooth(clamp((t - start - 330) / 500))
-        items.push(
-          ...this.shelfItems(
-            place([0, drop * vh * 2.6, 260 * k * behind]),
-            index,
-          ),
-        )
+        const shift: Point = [0, drop * vh * 2.6, 260 * k * behind]
+        items.push(...this.shelfItems(place(shift), index, pull))
+        crowd = beside(this.room!, this.raised, index, shift)
       }
+      const above = Math.hypot(...rest.map((n, axis) => model[12 + axis] - n))
+      const table = place(
+        apply(desk, [0, 0, -THICK - BOARD]),
+        1,
+        0,
+        tiltX,
+        tiltZ,
+      )
       items.push({
         solid: renderer.saved('desk'),
-        model: place(apply(desk, [0, 0, -THICK - BOARD]), 1, 0, tiltX, tiltZ),
+        model: table,
         kind: WOOD,
         art: this.wood,
         colour: '#dccabf',
         casts: false,
+        crowd: resting(volume, above, table),
+        // Nothing shows in the desk until the book is most of the way down.
+        varnish:
+          above < eye * 0.3
+            ? [
+                [0, 0, 0],
+                [0, 0, 1],
+              ]
+            : undefined,
       })
       const shelfParts = items.length
+      // Foil warms as the book comes out, and cools once it is on the desk.
+      const warmth = fromShelf
+        ? Math.max(this.raised[index], pull) *
+          (1 - smooth(clamp((t - land + 200) / 350)))
+        : 0
       const part = (name: string, mesh: Mesh) =>
         renderer.solid('open-' + name, mesh)
       items.push(
         {
           solid: part('spine', spineMesh(volume)),
           model,
-          kind: LEATHER,
+          // Once the cover is nearly upright it hides all but a sliver of this,
+          // beside the first page, where the gold lines looked like stray specks.
+          kind: open > 0.45 ? PLAIN : LEATHER,
           colour: cloth,
           art: this.spines[index].art,
-          grainScale: 1.1,
+          warmth,
         },
         {
           solid: part('back', backMesh(volume)),
@@ -704,7 +771,7 @@ class Library {
           kind: LEATHER,
           colour: cloth,
           art: art.cover,
-          grainScale: 5.5,
+          warmth,
         },
         {
           solid: part('pages', pagesMesh(volume)),
@@ -713,21 +780,30 @@ class Library {
           colour: EDGE,
         },
       )
+      const turns = lifts.map((at) => {
+        const raw = clamp((t - at) / turning)
+        return mix(raw, smooth(raw), 0.75)
+      })
       if (open > 0)
         items.push({
-          solid: part('lining', liningMesh(volume)),
+          solid: part('lining', liningMesh(volume, turns[0])),
           model,
           kind: PLAIN,
           colour: this.endpaper(cloth),
         })
       if (swing === 1)
-        lifts.forEach((at, i) => {
-          const raw = clamp((t - at) / turning)
-          const turn = mix(raw, smooth(raw), 0.75)
+        turns.forEach((turn, i) => {
           items.push({
             solid: part(
               'leaf' + i,
-              leafMesh(volume, turn, (LEAVES - i) * 0.5, (i + 1) * 0.5),
+              leafMesh(
+                volume,
+                turn,
+                (LEAVES - i) * 0.5,
+                (i + 1) * 0.5,
+                turns[i - 1] ?? open,
+                turns[i + 1] ?? 0,
+              ),
             ),
             model,
             kind: PAPER,
@@ -749,6 +825,7 @@ class Library {
           ),
           model,
           kind: WINDOW,
+          art: art.ruled,
         })
       if (fromShelf && t < land + 60) {
         // Leave the shelf's own depth and shadow behind once out of the row.
@@ -757,6 +834,7 @@ class Library {
         for (const item of items.slice(shelfParts)) {
           item.held = free > 0
           item.shelter = free * (1 - landed)
+          if (free < 1) item.crowd = crowd
         }
         // The book's own shadow arrives on the desk as it lands.
         items[shelfParts - 1].shelter = 1 - landed
