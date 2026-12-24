@@ -1,4 +1,4 @@
-import type { EditorState } from 'prosemirror-state'
+import { TextSelection, type EditorState } from 'prosemirror-state'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { News } from '../../../../lib/notes/note'
 import { newPage } from '../../../../lib/notes/saving/draft'
@@ -82,6 +82,22 @@ test('crosses out what was known, and not what was left of it on the way', () =>
     marked: ['Dune'],
     gone: ['Aftersun'],
   })
+})
+
+test('leaves what is crossed out where it stands', () => {
+  const { page, sam } = openWithSam('Films', '☐ Aftersun', '☐ |')
+  const placeOf = () => {
+    const [{ pos }] = news.getState(page.state)!.gone
+    return page.state.doc.nodeAt(pos)!.textContent
+  }
+  sam('Films', '☐ one', '☐ two', '☐ three')
+  expect(placeOf()).toBe('one')
+  const { doc, tr } = page.state
+  const endOfOne = TextSelection.create(doc, doc.child(0).nodeSize + 4)
+  page.dispatch(tr.setSelection(endOfOne))
+  enter(page.state, page.dispatch)
+  sam('Films', '☐ one', '☐ ', '☐ two', '☐ three', '☐ four')
+  expect(placeOf()).toBe('one')
 })
 
 test('crosses nothing out that they have put back', () => {

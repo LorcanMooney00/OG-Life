@@ -56,7 +56,11 @@ export function markNews(
       marked: [
         ...new Set([...kept.marked, ...marked.map((place) => starts[place])]),
       ],
-      gone: gone.map(({ line, before }) => ({ line, pos: starts[before] })),
+      // One that is crossed out already stays where it stands.
+      gone: gone.map(({ line, before }) => {
+        const was = kept.gone.find((one) => one.line.text === line.text)
+        return was ?? { line, pos: starts[before] }
+      }),
     }
   })
 }
