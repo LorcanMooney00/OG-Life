@@ -77,7 +77,6 @@ export function WritingLine<R extends string>({
         e.preventDefault()
         const words = text.trim()
         if (!words || onWrite(words, choice) === false) return
-        ignoreSecondTap()
         place.current = field.current!.getBoundingClientRect().top
         keep({})
         field.current?.focus()
@@ -103,6 +102,8 @@ export function WritingLine<R extends string>({
         <button
           aria-label={`Add ${noun} ${at ?? ''}`.trim()}
           disabled={!text.trim()}
+          // On a short page, what is new comes to stand under the finger.
+          onClick={(e) => e.detail && ignoreSecondTap()}
         >
           Add {at}
         </button>
