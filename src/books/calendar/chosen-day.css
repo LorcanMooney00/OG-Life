@@ -1,0 +1,53 @@
+/* The day that is chosen in the month: its heading, its plans and a line to write
+   on. The week it is in and what comes after it each keep some space above them. */
+.app-frame .cal .cal-detail-head {
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+}
+.app-frame .cal .cal-chosen {
+  scroll-margin-top: 8px;
+}
+.app-frame .cal .cal-chosen + .cal-week-left {
+  margin-top: 16px;
+}
+/* A swipe sideways turns to the next day. */
+.app-frame .cal .cal-detail {
+  touch-action: pan-y pinch-zoom;
+}
+/* Beside the month it stays there while the last weeks are looked at. */
+@media (min-width: 871px) {
+  .app-frame .cal .cal-detail {
+    position: sticky;
+    top: 0;
+  }
+}
+
+/* On lined paper the words to be written sit on a printed line like the others,
+   and the space is a blank line. */
+:root[data-paper='lined']
+  .app-frame
+  .cal
+  :is(.cal-chosen .goal-draft > div, .cal-chosen + .cal-week-left) {
+  padding-bottom: 0;
+  border-image: repeating-linear-gradient(
+      0deg,
+      transparent 0 var(--below),
+      var(--rule-ink) var(--below) calc(var(--below) + 1px),
+      transparent calc(var(--below) + 1px) 44px
+    )
+    fill 0 / 0 / 0 var(--bleed);
+}
+:root[data-paper='lined']
+  .app-frame
+  .cal
+  .cal-chosen
+  .goal-draft
+  > div:not(:has(input:focus-visible))::after {
+  content: none;
+}
+:root[data-paper='lined'] .app-frame .cal .cal-chosen + .cal-week-left {
+  min-height: 88px;
+  margin-top: 0;
+  padding-top: 44px;
+}
