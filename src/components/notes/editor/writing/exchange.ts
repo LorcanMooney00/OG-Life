@@ -1,6 +1,7 @@
 import { TextSelection, type Transaction } from 'prosemirror-state'
-import { Transform, type Step } from 'prosemirror-transform'
+import { Mapping, Transform, type Step } from 'prosemirror-transform'
 import type { EditorView } from 'prosemirror-view'
+import { merge } from '../../../../lib/notes/merge'
 import { marksBetween } from '../rows'
 import { markNews } from './news'
 import { bodyIn } from './schema'
@@ -8,6 +9,13 @@ import { stepsTo } from './steps'
 
 /** How long to leave it until the next look whether a word is finished. */
 const WORD = 200
+
+/** How much of the page a step takes away. */
+function taken(step: Step) {
+  let size = 0
+  step.getMap().forEach((from, to) => void (size += to - from))
+  return size
+}
 
 /**
  * Keeps the open page and the book the same, both ways. What comes in while a word is
@@ -31,6 +39,20 @@ export function exchangeWith(
     return bodyIn(page.doc)
   }
   let known = body()
+  let here = bodyIn(view.state.doc)
+
+  /** What is waiting, now that the page was changed. */
+  function follow(changes: readonly Transaction[]) {
+    const change = new Mapping()
+    for (const { mapping } of changes) change.appendMapping(mapping)
+    const steps = waiting.map((step) => step.map(change))
+    const fits = (step: Step | null, i: number): step is Step =>
+      step !== null && taken(step) === taken(waiting[i])
+    if (steps.every(fits)) return steps
+    // The place for it is gone, or was written on. Then the words decide.
+    const { doc } = view.state
+    return stepsTo(doc, merge(here, bodyIn(doc), known))
+  }
 
   function letIn() {
     clearTimeout(later)
@@ -52,8 +74,8 @@ export function exchangeWith(
 
   return {
     changed(changes: readonly Transaction[]) {
-      for (const { mapping } of changes)
-        waiting = waiting.flatMap((step) => step.map(mapping) ?? [])
+      waiting = follow(changes)
+      here = bodyIn(view.state.doc)
       const now = body()
       if (now === known) return
       known = now
