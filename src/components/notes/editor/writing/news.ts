@@ -18,14 +18,17 @@ export function startsOf(doc: Node) {
   return starts
 }
 
-function follow({ marked, gone, by }: News, { mapping, doc }: Transaction) {
+function follow({ marked, gone, by }: News, tr: Transaction) {
+  const { mapping, doc } = tr
+  // What they write takes the place of what they crossed out, and comes after it.
+  const side = tr.getMeta('addToHistory') === false ? -1 : 1
   return {
     by,
     marked: marked.flatMap((was) => {
       const { pos, deletedAfter } = mapping.mapResult(was)
       return deletedAfter || !doc.nodeAt(pos)!.content.size ? [] : [pos]
     }),
-    gone: gone.map(({ line, pos }) => ({ line, pos: mapping.map(pos, -1) })),
+    gone: gone.map(({ line, pos }) => ({ line, pos: mapping.map(pos, side) })),
   }
 }
 

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { News } from '../../../../lib/notes/note'
 import { newPage } from '../../../../lib/notes/saving/draft'
 import { newsAfter, stillNews } from '../../../../lib/notes/saving/news'
-import { after, open, pageWith, typing } from './forTests'
+import { after, open, pageWith, seen, typing } from './forTests'
 import { enter } from './keys'
 import { news } from './news'
 import { bodyIn } from './schema'
@@ -103,6 +103,14 @@ test('leaves what is crossed out where it stands', () => {
   enter(page.state, page.dispatch)
   sam('Films', '☐ one', '☐ ', '☐ two', '☐ three', '☐ four')
   expect(below(page.state)).toEqual(['one'])
+})
+
+test('puts a new line right under the one it was begun from', () => {
+  const { page, sam } = openWithSam('Films|', '☐ Aftersun', '☐ Dune', '☐ ')
+  sam('Films', '☐ Dune')
+  page.state = after(page.state, enter, typing('to watch'))
+  expect(seen(page.state)).toEqual(['Films', 'to watch|', '☐ Dune', '☐ '])
+  expect(below(page.state)).toEqual(['Dune'])
 })
 
 test('leaves the marks of what has been read since', () => {
