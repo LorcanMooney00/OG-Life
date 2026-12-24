@@ -150,6 +150,23 @@ describe('a line that has had a name put before it', () => {
     expect(merge(both, page(was, 'Sam: Leave by 8'), both, writers)).toBe(
       page(was, 'Sam: Leave by 8'),
     ))
+  it.each([
+    ['keep their own', 'Leave by 9', 'Leave by 8'],
+    ['give in', 'Leave by 8', 'Leave by 9'],
+    ['keep their own, with the name', 'Alex: Leave by 9', 'Sam: Leave by 8'],
+  ])('stays beside the other if both tidy up at once and %s', (_, a, b) => {
+    const trip = (...lines: string[]) => page('Trip', ...lines, 'Bring wine')
+    expect(merge(trip(both), trip(a), trip(b), writers)).toBe(trip(both))
+    expect(merge(trip(both), trip(a), trip('Buy oil', b), writers)).toBe(
+      a.endsWith('9')
+        ? trip('Alex: Leave by 9', 'Buy oil', 'Sam: Leave by 8')
+        : trip('Buy oil', both),
+    )
+  })
+  it('goes if it has nothing to do with the other one that goes', () => {
+    const tasks = page('Alex: tickets', 'Sam: hotel')
+    expect(merge(tasks, 'Alex: tickets', 'Sam: hotel', writers)).toBe('')
+  })
   it('is gone when one rubs it out and the other has only named it', () =>
     expect(merge('Leave by 9', '', 'Alex: Leave by 9', writers)).toBe(''))
 })

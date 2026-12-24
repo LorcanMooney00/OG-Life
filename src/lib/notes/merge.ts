@@ -1,5 +1,5 @@
 import { pair } from './changes'
-import { holds } from './likeness'
+import { holds, shareAWord } from './likeness'
 import { bodyOf, hasWords, linesOf, type Line } from './lines'
 
 /** A line as it was, and what became of it on either side. */
@@ -74,16 +74,29 @@ function read({ kind, text }: Line, writers?: Writers) {
     : { kind, name: name + ': ', words: text.slice(name.length + 2) }
 }
 
+/**
+ * Two lines that a merge had made of one, and each person has rubbed out another one
+ * of them to put that right. Nobody meant both to go.
+ */
+function areTwins(a: Row, b: Row, writers?: Writers): boolean {
+  if (!a.was || !b.was || !a.mine === !a.theirs) return false
+  if (!a.mine === !b.mine || !a.theirs === !b.theirs) return false
+  const [one, other] = [read(a.was, writers).name, read(b.was, writers).name]
+  return !!one && !!other && one !== other && shareAWord(a.was, b.was)
+}
+
 /** What stays of a line, which is two of them if both gave it other words. */
-function settle({ was, mine, theirs }: Row, writers?: Writers): Line[] {
+function settle(row: Row, isTwin: boolean, writers?: Writers): Line[] {
+  const { was, mine, theirs } = row
   if (!was) return [theirs?.kind === 'ticked' ? theirs : (mine ?? theirs!)]
   const before = read(was, writers)
   if (!mine || !theirs) {
     // Rubbed out by one of them. It stays if the other gave it new words.
     const left = mine ?? theirs
-    const isNew =
-      left && read(left, writers).words.trim() !== before.words.trim()
-    return isNew && hasWords(left) ? [left] : []
+    if (!left || !hasWords(left)) return []
+    const { kind, name, words } = read(left, writers)
+    if (isTwin) return [{ kind, text: (name || before.name) + words }]
+    return words.trim() !== before.words.trim() ? [left] : []
   }
 
   const [m, t] = [read(mine, writers), read(theirs, writers)]
@@ -112,5 +125,12 @@ export function merge(
   if (mine === was || mine === theirs) return theirs
   if (theirs === was) return mine
   const rows = sideBySide(linesOf(was), linesOf(mine), linesOf(theirs))
-  return bodyOf(rows.flatMap((row) => settle(row, writers)))
+  const twins = new Set<Row>()
+  rows
+    .filter((row) => row.was)
+    .forEach((row, i, lines) => {
+      const next = lines[i + 1]
+      if (next && areTwins(row, next, writers)) twins.add(row).add(next)
+    })
+  return bodyOf(rows.flatMap((row) => settle(row, twins.has(row), writers)))
 }
