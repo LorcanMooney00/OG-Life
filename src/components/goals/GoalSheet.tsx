@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   changeGoal,
   eraseFrom,
@@ -56,6 +56,12 @@ export function GoalSheet({
   const often = stops ? 'once' : next.repeat
   const gone = !goal && !isNew
 
+  const form = useRef<HTMLFormElement>(null)
+  const setKind = (kind: Goal['kind']) => {
+    // The slip keeps its height, so the choices stay under the finger.
+    form.current!.style.minHeight = form.current!.offsetHeight + 'px'
+    answer({ kind })
+  }
   const title = isNew ? 'New goal' : 'Edit goal'
   const finish = (goal: Goal | null, undo?: string) => {
     onChange(goal, undo)
@@ -66,6 +72,7 @@ export function GoalSheet({
   return (
     <Sheet title={title} onClose={onClose} unsaved={unsaved}>
       <form
+        ref={form}
         className="form-stack event-form goal-form"
         onSubmit={(e) => {
           e.preventDefault()
@@ -97,7 +104,7 @@ export function GoalSheet({
             onChange={(e) => answer({ title: e.target.value })}
           />
         </label>
-        <GoalKind kind={next.kind} onChange={(kind) => answer({ kind })} />
+        <GoalKind kind={next.kind} onChange={setKind} />
         <GoalDates
           often={often}
           goal={next}
@@ -148,8 +155,7 @@ export function GoalSheet({
               </button>
               {ended && (
                 <p className="series-note" id="goal-erase">
-                  Erasing leaves it on the {now.kind}s before{' '}
-                  {pageName(now.kind, date, today)}.
+                  Erasing leaves it on earlier {now.kind}s.
                 </p>
               )}
             </div>
