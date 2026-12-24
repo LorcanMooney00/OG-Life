@@ -384,6 +384,54 @@ describe('when a reply is lost', () => {
     expect(app.page('a')!.body).toBe('Shop')
   })
 
+  it('knows its own words again when they only got a box since', async () => {
+    const app = open({
+      fate: once('add', 'unanswered'),
+      before: meanwhile('read', () => server.change(sam, 'a', '☐ milk')),
+    })
+    app.write('a', 'milk')
+    await wait(2.1)
+    app.write('a', 'milk and eggs')
+    await wait(20)
+    expect(server.page('a')!.body).toBe('☐ milk and eggs')
+  })
+
+  it('sends a tick again, whatever they wrote in the meantime', async () => {
+    server.add(sam, 'a', '☐ milk')
+    const app = open({
+      fate: once('change', 'lost'),
+      before: meanwhile('read', () =>
+        server.change(sam, 'a', '☐ milk\n☐ bread'),
+      ),
+    })
+    app.write('a', '☑ milk')
+    await wait(20)
+    expect(server.page('a')!.body).toBe('☑ milk\n☐ bread')
+  })
+
+  it('does not take one that arrives late for one that is lost', async () => {
+    server.add(sam, 'a', 'milk')
+    const fates: Fate[] = ['lost', 'unanswered']
+    let changes = 0
+    const app = open({
+      fate: (request) =>
+        request === 'change' ? (fates.shift() ?? 'ok') : 'ok',
+      before(request) {
+        if (request !== 'change' || ++changes !== 1) return
+        // This is the first one, which was nowhere to be found a moment ago.
+        server.change(alex, 'a', 'milk\neggs')
+        server.change(sam, 'a', 'milk\neggs\nbread')
+      },
+    })
+    app.write('a', 'milk\neggs')
+    await wait(3)
+    app.write('a', 'milk\neggs\ntea')
+    await wait(20)
+    expect(server.page('a')!.body.split('\n').sort()).toEqual(
+      ['milk', 'eggs', 'bread', 'tea'].sort(),
+    )
+  })
+
   it('does the rest again, which does no harm', async () => {
     for (const id of ['a', 'b', 'c']) server.add(sam, id, id)
     server.tearOut(sam, 'c')

@@ -18,6 +18,8 @@ export type Draft = {
   tornAt?: string | null
   /** What was sent last and when, for as long as nobody knows if it got there. */
   tried?: { body: string; at: string }
+  /** Something sent before had not arrived when the server was asked. It still can. */
+  late?: boolean
   /** What the server would not have, until something else is done here. */
   refused?: Step[]
   /** Counts what was done by hand, so that two tabs can tell whose is newer. */

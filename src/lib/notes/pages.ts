@@ -223,7 +223,7 @@ export function createPages(me: string, store: Store) {
       tell()
     },
     /** What the sending has to remember. */
-    remember(id: string, changes: Pick<Draft, 'tried' | 'refused'>) {
+    remember(id: string, changes: Pick<Draft, 'tried' | 'late' | 'refused'>) {
       const draft = draftOn(id)
       if (!draft) return
       set(id, tidy({ ...draft, ...changes }))

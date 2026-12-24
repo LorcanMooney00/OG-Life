@@ -6,19 +6,27 @@ import { isTorn, writtenAt, type Page } from './note'
 import { isLater, writerSince } from './signatures'
 import { writerName } from './writers'
 
-/** A request gives up after 15 seconds, and no two clocks are quite the same. */
-const NEAR = 20_000
+/** No two clocks are quite the same, and a request gives up after 15 seconds. */
+const [BEFORE, AFTER] = [-5_000, 20_000]
 
 /** Whether what was tried last has reached the page that the server has now. */
-export function gotThere({ base, tried }: Draft, found: Page, me: string) {
+export function gotThere(draft: Draft, found: Page, me: string) {
+  const { base, tried, late } = draft
   if (!tried) return false
-  if (merge(base.body, tried.body, found.body) === found.body) return true
+  const both = merge(base.body, tried.body, found.body)
+  if (both === found.body) return true
+  // The words tell, if there were any. They can have been ticked since.
+  if (hasOtherWords(tried.body, base.body) && sameWords(both, found.body))
+    return true
   // Someone can have changed it again since. Then the time of the signature tells,
-  // if it is not the one from before. A page nobody has seen yet has none.
+  // if it can't be an older one. A page that nobody has seen yet has none.
+  if (late) return false
   const at = found.signed[me]
+  const passed = Date.parse(at) - Date.parse(tried.at)
   return (
     (!base.body || isLater(at, base.signed[me])) &&
-    Math.abs(Date.parse(at) - Date.parse(tried.at)) < NEAR &&
+    passed > BEFORE &&
+    passed < AFTER &&
     Object.values(found.signed).some((other) => isLater(other, at))
   )
 }
@@ -55,6 +63,7 @@ export function rebase(
     body: isBare ? found.body : both,
     tornAt,
     tried: undefined,
+    late: found.version === base.version ? draft.late || !!tried : undefined,
   })
 }
 
@@ -74,7 +83,7 @@ export function follow(draft: Draft, page: Page, me: string) {
 
 /** For a page that is nowhere any more, neither in the book nor torn out. */
 function withoutPage(draft: Draft): Draft | undefined {
-  const { base, body, tornAt } = draft
+  const { base, body, tornAt, tried } = draft
   if (base.version && tornAt !== null && !hasOtherWords(body, base.body))
     return undefined
   const { id, creator, createdAt, signed, front } = base
@@ -89,5 +98,6 @@ function withoutPage(draft: Draft): Draft | undefined {
     base: again,
     front: draft.front ?? front,
     tried: undefined,
+    late: draft.late || !!tried,
   })
 }

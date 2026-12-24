@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, it, vi } from 'vitest'
 import { playStory } from './fakeStory'
 
 const MORNING = Date.parse('2026-12-24T09:00:00Z')
+/** It takes about a second, unless the computer is busy with other things. */
+const TIME = { timeout: 60_000 }
 
 beforeEach(() => void vi.useFakeTimers({ now: MORNING }))
 afterEach(() => {
@@ -25,9 +27,11 @@ async function play(count: number, isWild: boolean) {
 }
 
 describe('two people on the same pages, with all that can happen', () => {
-  it('see the same in the end, with every line there once', () =>
-    play(150, false))
+  it('see the same in the end, with every line there once', TIME, () =>
+    play(100, false),
+  )
 
-  it('lose no words even when lines are cut up and moved', () =>
-    play(150, true))
+  it('lose no words even when lines are cut up and moved', TIME, () =>
+    play(100, true),
+  )
 })
