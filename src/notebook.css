@@ -3,11 +3,11 @@
 @import './notebook/fonts-and-colours.css';
 @import './notebook/buttons-fields-and-sheets.css';
 @import './notebook/calendar-days-ticks-and-entries.css';
-@import './notebook/calendar-and-notes-on-a-phone.css';
+@import './notebook/calendar-on-a-phone.css';
 @import './notebook/book-and-page.css';
 @import './notebook/overview-page.css';
 @import './notebook/week-strip-and-written-lines.css';
-@import './notebook/calendar-and-notes-pages.css';
+@import './notebook/calendar-pages.css';
 @import './notebook/turning-pages-and-screen-sizes.css';
 @import './notebook/calendar-labels-and-event-ticks.css';
 @import './notebook/notices-row-spacing-and-quiet-buttons.css';

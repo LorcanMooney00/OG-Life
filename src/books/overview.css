@@ -105,8 +105,7 @@
   position: relative;
   font-size: inherit;
 }
-.app-frame .overview .underlined::after,
-.app-frame .overview .board .chapter::before {
+.app-frame .overview .underlined::after {
   content: '';
   position: absolute;
   inset: auto -5px -5px -2px;
@@ -115,8 +114,7 @@
   -webkit-mask: var(--under-1) 0 0 / 100% 100%;
   mask: var(--under-1) 0 0 / 100% 100%;
 }
-.app-frame .overview .week-ahead .underlined::after,
-.app-frame .overview .board .chapter::before {
+.app-frame .overview .week-ahead .underlined::after {
   -webkit-mask-image: var(--under-2);
   mask-image: var(--under-2);
 }
@@ -129,25 +127,6 @@
   align-items: center;
   min-height: 44px;
 }
-/* The Notes heading arrives as bare text in one link. As a grid, the stroke
-   can take the width of that first column: exactly the words. */
-.app-frame .overview .board .chapter {
-  position: relative;
-  display: grid;
-  grid-template-columns: fit-content(100%) 1fr 16px;
-}
-.app-frame .overview .board .chapter::before {
-  grid-column: 1 / 2;
-  bottom: 2px;
-}
-.app-frame .overview .board .chapter small {
-  max-width: none;
-  white-space: nowrap;
-}
-.app-frame .overview .board .chapter svg {
-  grid-column: 3;
-}
-
 .app-frame .overview > .chapter {
   margin-top: 8px;
   color: var(--muted);
@@ -329,21 +308,13 @@
   padding-block: 8px;
   gap: 12px;
 }
-.app-frame .overview section > :is(a, button).writing-line::before,
-.app-frame .overview .board .entry-row:not(:has(.check-item))::before {
+.app-frame .overview section > :is(a, button).writing-line::before {
   content: '';
   flex: 0 0 20px;
   height: 8px;
   background: var(--muted);
   -webkit-mask: var(--dash) center / 18px 8px no-repeat;
   mask: var(--dash) center / 18px 8px no-repeat;
-}
-.app-frame .overview .board .entry-row:not(:has(.check-item))::before {
-  align-self: start;
-  margin-top: 11px;
-}
-.app-frame .overview .board .entry-row {
-  align-items: start;
 }
 .app-frame .overview .check-item span {
   position: relative;
@@ -481,7 +452,6 @@
     .ink-link,
     .event-line,
     .writing-line:not(.plan-line),
-    .entry-row,
     .activity-row
   ),
 :root[data-paper='lined'] .app-frame .overview > .chapter {
@@ -498,7 +468,6 @@
     .daily-lines > .ink-link,
     .event-line,
     .writing-line:not(.plan-line),
-    .entry-row,
     .activity-row
   ),
 :root[data-paper='lined'] .app-frame .overview > .chapter {
@@ -517,32 +486,9 @@
 :root[data-paper='lined']
   .app-frame
   .overview
-  :is(
-    .event-line .plan-line,
-    .writing-line,
-    .list-ink,
-    .entry-row,
-    .entry-row b,
-    .activity-row
-  ) {
+  :is(.event-line .plan-line, .writing-line, .list-ink, .activity-row) {
   padding-block: 0;
   line-height: 44px;
-}
-:root[data-paper='lined'] .app-frame .overview .board .entry-row small {
-  line-height: 44px;
-}
-:root[data-paper='lined'] .app-frame .overview .board .entry-row button {
-  gap: 0;
-}
-:root[data-paper='lined'] .app-frame .overview .board .check-item {
-  margin-block: 0;
-}
-:root[data-paper='lined']
-  .app-frame
-  .overview
-  .board
-  .entry-row:not(:has(.check-item))::before {
-  margin-top: 18px;
 }
 :root[data-paper='lined'] .app-frame .overview .daily-lines {
   margin-top: 0;
@@ -553,9 +499,6 @@
 }
 :root[data-paper='lined'] .app-frame .overview .underlined::after {
   bottom: -8px;
-}
-:root[data-paper='lined'] .app-frame .overview .board .chapter::before {
-  bottom: -1px;
 }
 :root[data-paper='lined']
   .app-frame

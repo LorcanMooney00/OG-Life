@@ -1,5 +1,4 @@
-/* The calendar's toolbar and days, the tabs, and the lines to write on in
-   Notes. */
+/* The calendar's toolbar and days. */
 
 .app-frame .cal-toolbar {
   display: grid;
@@ -16,7 +15,7 @@
   justify-self: end;
   min-height: 44px;
 }
-.app-frame :is(.cal-add, .new-note) {
+.app-frame .cal-add {
   background: none;
   color: var(--ink);
   font: 600 var(--text-body)/24px var(--print);
@@ -28,16 +27,12 @@
 .app-frame
   :is(
     .cal-nav button,
-    .segmented button,
     .cal-weekday,
     .cal-time,
     .cal-stamp small,
     .cal-description small,
     .cal-later button,
-    .entry-row small,
     .cal-status,
-    .notebook .empty-line,
-    .notebook .card-action,
     .settings-card p
   ) {
   font-family: var(--print);
@@ -71,20 +66,6 @@
 .cal .cal-list {
   padding: 0;
 }
-.app-frame .segmented button,
 .app-frame .cal-nav button {
   font-size: var(--text-body);
-}
-.app-frame .notebook .input-wrap {
-  border: 0;
-  border-bottom: 1px solid var(--track);
-  background: transparent;
-  padding-inline: 2px;
-  border-radius: 0;
-}
-.notebook .input-wrap input {
-  font: 400 var(--text-body)/24px var(--print);
-}
-.app-frame .notebook .panel-heading {
-  margin-bottom: 10px;
 }

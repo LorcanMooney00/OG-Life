@@ -1,26 +1,5 @@
-/* The buttons that switch a view or a filter, and the message that offers Undo.
-   Then how that message and the panels fit phones. */
-.segmented {
-  display: flex;
-  padding: 4px;
-  background: var(--control);
-  border-radius: 25px;
-}
-.segmented button {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--muted);
-  padding: 9px 16px;
-  font-weight: 600;
-  font-size: var(--text-caption);
-  border-radius: 22px;
-}
-.segmented [aria-pressed='true'] {
-  background: var(--surface);
-  color: var(--pine);
-  box-shadow: 0 2px 6px #18362420;
-}
+/* The message that offers Undo, and how it and the panels fit phones. */
+
 .undo-toast {
   z-index: 40;
   position: fixed;
