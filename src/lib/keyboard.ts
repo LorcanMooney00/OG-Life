@@ -32,6 +32,8 @@ export function closeKeyboard() {
 
 /** The bars of a browser come and go as well, but are never this high. */
 const KEYBOARD = 120
+/** All there is above it when a phone lies on its side is less than this. */
+const LOW = 250
 /** A height that lasts less than this only passes by, as when the phone is turned. */
 const STANDS = 400
 
@@ -69,6 +71,7 @@ export function stayAboveKeyboard(frame: HTMLElement, onResize: () => void) {
       frame.style.translate = `0 ${seen!.offsetTop}px`
     isCovered = page.clientHeight - height > KEYBOARD
     frame.toggleAttribute('data-keyboard', isCovered)
+    frame.toggleAttribute('data-low', height < LOW)
     // The first time, the pen may be too new for the page to know where it is.
     if (was ? height !== was : isCovered) onResize()
     clearTimeout(standing)
@@ -85,5 +88,6 @@ export function stayAboveKeyboard(frame: HTMLElement, onResize: () => void) {
     window.removeEventListener('focus', fit)
     frame.style.maxHeight = frame.style.translate = ''
     frame.removeAttribute('data-keyboard')
+    frame.removeAttribute('data-low')
   }
 }

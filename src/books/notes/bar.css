@@ -24,6 +24,11 @@
 .bound-volume:has(.note-bar) {
   background: var(--leaf);
 }
+/* A phone on its side has hardly room for a line, and none for the head. The way out is
+   in the bar. */
+.app-frame[data-low] .running-head {
+  display: none;
+}
 /* The keyboard is on that part of the screen now. */
 .app-frame[data-keyboard] .note-bar {
   padding-bottom: 4px;
