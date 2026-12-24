@@ -147,8 +147,9 @@ function nextPage(goal: Goal, from: Date) {
   const last = goal.repeat === 'once' ? goal.start : goal.until
   if (last && page > last) return null
   const first = parseYmd(page > goal.start ? page : goal.start)
-  // Far enough for one that comes every month and was left out twice.
-  for (let days = 0; days < 100; days += goal.kind === 'week' ? 7 : 1) {
+  // Far enough for one that comes every month, however often it is left out.
+  const enough = 35 * (goal.skipped.length + 1)
+  for (let days = 0; days < enough; days += goal.kind === 'week' ? 7 : 1) {
     const date = addDays(first, days)
     if (isOn(goal, date)) return date
   }
@@ -167,16 +168,10 @@ export function comingUp(goals: Goal[], date: Date) {
 }
 
 /** What last week ended without. Repeats come round by themselves. */
-export function leftOver(goals: Goal[], today: Date) {
-  const lastWeek = pageOf('week', addDays(today, -7))
-  return goals.filter(
-    ({ kind, repeat, start, done }) =>
-      kind === 'week' &&
-      repeat === 'once' &&
-      start === lastWeek &&
-      !done.length,
+export const leftOver = (goals: Goal[], today: Date) =>
+  goalsOn(goals, 'week', addDays(today, -7)).filter(
+    ({ repeat, done }) => repeat === 'once' && !done.length,
   )
-}
 
 /** The same goal, left out of one page. */
 export const without = (goal: Goal, page: string): Goal => ({
@@ -187,8 +182,8 @@ export const without = (goal: Goal, page: string): Goal => ({
 
 /** The same goal, over before that page. Null if it was on none before it. */
 export function endBefore(goal: Goal, page: string): Goal | null {
-  if (goal.repeat === 'once' || page <= goal.start) return null
-  return { ...goal, until: toYmd(addDays(parseYmd(page), -1)) }
+  const ended = { ...goal, until: toYmd(addDays(parseYmd(page), -1)) }
+  return nextPage(ended, parseYmd(goal.start)) && ended
 }
 
 /** The position to give a goal that is put down between two others. */
