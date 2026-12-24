@@ -1,5 +1,6 @@
 import { useEffectEvent, useLayoutEffect, useRef } from 'react'
 import { stayAboveKeyboard } from '../../../lib/keyboard'
+import { ignoreSecondTap } from '../../../lib/onePress'
 import { Icon } from '../../Design'
 import type { Mark } from './writing/kinds'
 import type { Said } from './writing/openPage'
@@ -46,7 +47,13 @@ export function LineBar({
         {said.isFull && 'That doesn’t fit. A page holds 20,000 letters.'}
       </p>
       {onContents && (
-        <button type="button" onClick={onContents}>
+        <button
+          type="button"
+          onClick={(e) => {
+            ignoreSecondTap(e)
+            onContents()
+          }}
+        >
           <Icon name="prev" size={17} />
           <span>Contents</span>
         </button>
