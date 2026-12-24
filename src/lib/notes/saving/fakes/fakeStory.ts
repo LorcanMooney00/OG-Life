@@ -3,7 +3,6 @@ import { createActs } from './fakeActs'
 import { FakeDevice, openApp, type App } from './fakeApp'
 import type { Fate } from './fakeClient'
 import { fakeServer } from './fakeServer'
-import { keepFullest } from '../../fullest'
 import { bodyOf, linesOf, wordsIn, type Line } from '../../lines'
 import { rememberWriters } from '../writers'
 
@@ -33,20 +32,14 @@ async function pass(ms: number) {
   }
 }
 
-/** A page that is open, with what it is torn out with if it is left bare. */
-type Visit = {
-  app: App
-  id: string
-  full: ReturnType<typeof keepFullest>
-  end: () => void
-}
 type Someone = {
   /** Whose device it is, and a name for the device, which its words begin with. */
   id: string
   name: string
   device: FakeDevice
   apps: App[]
-  visits: Visit[]
+  /** The page that is open in each app, if any is. */
+  open: Map<App, string>
   /** When something was asked last about each page, which can still be on its way. */
   asked: Map<string, number>
   /** The pages that were rubbed out bare and not left yet. */
@@ -79,7 +72,7 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
     ...device,
     device: new FakeDevice(),
     apps: [],
-    visits: [],
+    open: new Map(),
     asked: new Map(),
     bare: new Set(),
     isOnline: true,
@@ -117,34 +110,22 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
         acts.leaveOut(id)
         isUnheard(who.apps[0], id)
       }
-    who.visits.splice(0).forEach((visit) => visit.end())
+    who.open.clear()
     who.apps.splice(0).forEach((app) => app.close())
   }
 
-  /** As NotePage does it. */
-  function visit(who: Someone, app: App, id: string): Visit {
-    const open = who.visits.find((visit) => visit.app === app)
-    if (open?.id === id) return open
-    if (open) leave(who, open)
-    const body = () => app.page(id)?.body ?? ''
-    const full = keepFullest(body())
-    const end = app.subscribe(() => full.show(body()))
-    const visit = { app, id, full, end }
-    who.visits.push(visit)
-    return visit
+  function visit(who: Someone, app: App, id: string) {
+    const open = who.open.get(app)
+    if (open && open !== id) leave(who, app, open)
+    who.open.set(app, id)
   }
-  function leave(who: Someone, visit: Visit) {
-    const { app, id, full, end } = visit
-    end()
-    who.visits.splice(who.visits.indexOf(visit), 1)
-    app.flush()
-    app.read([id])
+  function leave(who: Someone, app: App, id: string) {
+    who.open.delete(app)
     who.bare.delete(id)
-    const note = app.snapshot().notes.find((note) => note.id === id)
-    if (!note || wordsIn(note.body)) return
-    say(who.name, 'leaves bare', id, JSON.stringify(full.get()))
+    const words = app.leave(id)
+    if (words === undefined) return
+    say(who.name, 'leaves bare', id, JSON.stringify(words))
     acts.add(id, { by: who.name, what: 'tears out' })
-    app.tearOut(id, full.get())
   }
   let count = 0
   const written = new Set<string>()
@@ -255,7 +236,7 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
       const before = isNew ? '' : note.body
       const now = edit(who, before ? linesOf(before) : [])
       const body = bodyOf(now)
-      const { full } = visit(who, app, id)
+      visit(who, app, id)
       say(
         who.name,
         'writes on',
@@ -264,7 +245,6 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
         JSON.stringify(body),
       )
       acts.add(id, { by: who.name, what: 'writes' })
-      full.write(body)
       app.write(id, body)
       if (wordsIn(body)) who.bare.delete(id)
       else who.bare.add(id)
@@ -272,23 +252,12 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
     } else if (n < 0.53) {
       if (note) {
         // All of it goes by accident, and is wanted again.
-        const page = visit(who, app, note.id)
+        visit(who, app, note.id)
         say(who.name, 'empties', note.id)
-        // What was only written just now can't always be had again.
-        const saved = server.page(note.id)?.body ?? ''
-        wordsOf(note.body)
-          .filter((word) => !saved.includes(word))
-          .forEach(rubOut)
-        page.full.write('')
         app.write(note.id, '')
-        // Nor can a few new words of one's own on a page that got much shorter.
-        const kept = wordsOf(page.full.get())
-        wordsOf(note.body)
-          .filter((word) => word[0] === who.name[0] && !kept.includes(word))
-          .forEach(rubOut)
         who.bare.add(note.id)
         await pass(upTo(3000))
-        if (who.visits.includes(page)) leave(who, page)
+        if (who.open.get(app) === note.id) leave(who, app, note.id)
         await pass(upTo(random() < 0.5 ? 100 : 3000))
         if (random() < 0.7) move(who, app, note.id, 'puts back')
       }
@@ -300,8 +269,8 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
     } else if (n < 0.66) {
       if (note) await moveAndPerhapsBack(who, app, note.id, 'front')
     } else if (n < 0.69) {
-      const open = pick(who.visits)
-      if (open) leave(who, open)
+      const open = who.open.get(app)
+      if (open) leave(who, app, open)
     } else if (n < 0.86) {
       say(who.name, 'loads')
       void app.load()

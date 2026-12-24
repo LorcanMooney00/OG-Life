@@ -136,6 +136,27 @@ describe('outbox', () => {
     expect(box.snapshot()).toMatchObject({ pending: 0, waiting: false })
   })
 
+  it('tries again soon after a person has done something', async () => {
+    let online = false
+    const sent: string[] = []
+    const box = createOutbox({
+      prefix: 'q:',
+      store,
+      async send(change) {
+        if (!online) throw network()
+        sent.push(idOf(change))
+      },
+    })
+    box.push(add('a'))
+    // Long enough for the attempts to be minutes apart.
+    await vi.advanceTimersByTimeAsync(10 * 60_000)
+    box.push(add('b'))
+    await vi.advanceTimersByTimeAsync(0)
+    online = true
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(sent).toEqual(['a', 'b'])
+  })
+
   it('pauses when a page that is being left gets no lock', async () => {
     let isLeft = true
     let asked = 0

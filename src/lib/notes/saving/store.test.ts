@@ -62,10 +62,11 @@ describe('writing', () => {
       await wait(3)
     }
     expect(app.outbox.snapshot()).toMatchObject({ pending: 2, waiting: true })
+    // The next words take all of it with them once there is one.
     app.network.fate = () => 'ok'
-    void app.outbox.flush(true)
-    await wait(10)
-    expect(server.page('a')!.body).toBe('x'.repeat(29))
+    app.write('a', 'x'.repeat(30))
+    await wait(6)
+    expect(server.page('a')!.body).toBe('x'.repeat(30))
     expect(server.page('b')!.body).toBe('y'.repeat(29))
     expect(app.outbox.snapshot()).toMatchObject({ pending: 0, waiting: false })
   })
@@ -178,14 +179,26 @@ describe('tearing out, putting back and the front', () => {
   it('keeps the earlier words of one that was rubbed out bare', async () => {
     server.add(sam, 'a', 'milk')
     const app = open()
+    app.write('a', 'Thursday')
     app.write('a', '')
-    app.tearOut('a', 'milk')
-    app.write('b', 'eggs')
+    expect(app.leave('a')).toBe('milk\nThursday')
     app.write('b', '☐ ')
-    app.tearOut('b', '')
+    expect(app.leave('b')).toBeUndefined()
     await wait(3)
-    expect(server.torn()).toMatchObject([{ id: 'a', body: 'milk' }])
+    expect(server.torn()).toMatchObject([{ id: 'a', body: 'milk\nThursday' }])
     expect(app.snapshot()).toMatchObject({ notes: [], torn: [{ id: 'a' }] })
+  })
+
+  it('keeps them as well when the app is closed before the page is', async () => {
+    server.add(sam, 'a', 'milk')
+    const app = open()
+    app.write('a', 'Thursday')
+    await wait(3)
+    app.write('a', '')
+    app.close()
+    openApp(server, alex, { device: app.device })
+    await wait(1)
+    expect(server.torn()).toMatchObject([{ id: 'a', body: 'milk\nThursday' }])
   })
 
   it('finds something to put back of one that was only here for a moment', async () => {
@@ -193,7 +206,7 @@ describe('tearing out, putting back and the front', () => {
     app.write('a', 'eggs')
     await wait(3)
     app.write('a', '')
-    app.tearOut('a', '')
+    app.leave('a')
     await wait(1)
     expect(server.torn()).toMatchObject([{ id: 'a', body: 'eggs' }])
   })

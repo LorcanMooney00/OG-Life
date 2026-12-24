@@ -31,8 +31,8 @@ export type OutboxState = {
   rejected: string | null
   /** What the database said, when it was written for the person to read. */
   reason?: string
-  /** What was written is still here, and is sent when more is written. */
-  kept?: boolean
+  /** The page this was written on. It is still here, and sent when more is written. */
+  kept?: string
 }
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key'> & {
@@ -173,6 +173,7 @@ export function createOutbox({
     for (const listener of listeners) listener()
   }
 
+  const dismiss = () => update({ rejected: null, reason: undefined })
   function retryIn(wait: number) {
     retryAt = Date.now() + wait
     clearTimeout(timer)
@@ -190,6 +191,7 @@ export function createOutbox({
         try {
           await send(change)
           attempts = strikes = 0
+          if (change.kind === 'note' && change.page.id === state.kept) dismiss()
         } catch (error) {
           attempts++
           if (!isTemporary(error) && !strikes++) firstStrike = Date.now()
@@ -212,7 +214,7 @@ export function createOutbox({
           update({
             rejected: describeChange(change),
             reason: reasonFor(error),
-            kept: change.kind === 'note',
+            kept: change.kind === 'note' ? change.page.id : undefined,
           })
           continue
         }
@@ -226,6 +228,8 @@ export function createOutbox({
   /** Polling waits its turn. `urgent` is for a person or a new connection. */
   function flush(urgent = false): Promise<void> {
     if (running) return running
+    // What a person does starts the pauses anew.
+    if (urgent) attempts = 0
     const now = Date.now()
     if (state.waiting && now < retryAt) {
       if (!urgent) return Promise.resolve()
@@ -286,7 +290,7 @@ export function createOutbox({
       revision++
       update()
     },
-    dismiss: () => update({ rejected: null, reason: undefined }),
+    dismiss,
     clear() {
       clearTimeout(timer)
       for (const key of keys()) drop(key)
