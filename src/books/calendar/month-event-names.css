@@ -1,17 +1,14 @@
 /* How the names of events are written out in the month. */
 
-/* A name takes another line rather than being cut short, and only a long word is
-   ever split. */
-.app-frame .cal .cal-chip:not(:nth-child(n + 3)) {
+/* A name takes another line rather than being cut short. A word is only split
+   if it is too long for the day, where `carryOver` says it can be. */
+.app-frame .cal .cal-chip {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  white-space: normal;
+  overflow: hidden;
+  white-space: pre-line;
   overflow-wrap: break-word;
-  hyphens: auto;
-  hyphenate-limit-chars: 10 5 4;
-  -webkit-hyphenate-limit-before: 5;
-  -webkit-hyphenate-limit-after: 4;
 }
 /* Room for the tail of a g or a y, without moving what is below it. */
 @media (min-width: 681px) {
@@ -21,7 +18,8 @@
   }
 }
 .app-frame .cal .cal-more {
-  padding-left: 9px;
+  padding-left: 10px;
+  font-size: var(--text-small);
 }
 /* Beside the month, the day starts level with it. */
 @media (min-width: 871px) {

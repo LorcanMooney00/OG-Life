@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest'
 import { collectOccurrencesInRange } from './calendarOccurrences'
 import { parseYmd } from './date'
-import { specialFirst } from './everyWeek'
+import { everyDay, everyWeek, specialFirst } from './everyWeek'
 import { newEvent } from './newEvent'
 
-it('puts what is only on a day before what is there every week', () => {
+it('puts what is only on a day first, and what is there every day last', () => {
   const plan = (
     title: string,
     eventTime: string,
@@ -25,8 +25,25 @@ it('puts what is only on a day before what is there every week', () => {
   expect(titles(specialFirst(plans))).toEqual([
     'Rent',
     'Concert',
-    'Walk',
     'Bins',
+    'Walk',
   ])
   expect(titles(plans)).toEqual(['Walk', 'Bins', 'Rent', 'Concert'])
+})
+
+it('counts a run of days that ends as something special', () => {
+  const [plan] = collectOccurrencesInRange(
+    [
+      newEvent({
+        title: 'Away in Cork',
+        eventDate: '2026-12-26',
+        recurrence: 'daily',
+        recurrenceEndDate: '2026-12-30',
+      }),
+    ],
+    parseYmd('2026-12-27'),
+    parseYmd('2026-12-27'),
+  )
+  expect(everyDay(plan)).toBe(false)
+  expect(everyWeek(plan)).toBe(false)
 })

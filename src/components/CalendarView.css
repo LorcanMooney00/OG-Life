@@ -126,14 +126,6 @@
   line-height: 1.35;
   min-width: 0;
 }
-.cal-chip {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.cal-chip:nth-child(n + 3) {
-  display: none;
-}
 .cal-more {
   font-size: var(--text-caption);
   color: var(--muted);
@@ -359,17 +351,6 @@
   }
   .cal-month {
     padding: 4px 6px 0;
-  }
-  .cal-day {
-    min-height: clamp(44px, 5.9dvh, 55px);
-    align-items: center;
-  }
-  .cal-marks {
-    display: flex;
-    justify-content: center;
-  }
-  .cal-more {
-    display: none;
   }
   .cal-key {
     gap: 16px;
