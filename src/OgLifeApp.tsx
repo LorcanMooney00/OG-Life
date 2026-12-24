@@ -10,6 +10,7 @@ import { AppHeader } from './components/AppHeader'
 import { CalendarBook } from './components/calendar/CalendarBook'
 import { isPlanBook, type PlanPage } from './components/calendar/pages'
 import { UpcomingBook } from './components/calendar/UpcomingBook'
+import { useIntoView } from './components/calendar/useIntoView'
 import { Icon } from './components/Design'
 import { GoalsBook } from './components/goals/GoalsBook'
 import { HomeView } from './components/HomeView'
@@ -245,6 +246,7 @@ export default function OgLifeApp() {
   useLayoutEffect(() => {
     mainRef.current?.scrollTo(0, 0)
   }, [screen, arrival, mainRef])
+  const bring = useIntoView(mainRef)
 
   const drafts = useState<Drafts>({})
   const page: PlanPage = {
@@ -290,8 +292,10 @@ export default function OgLifeApp() {
           }}
           addGoal={(goal) => {
             handleGoalsChange([...data.goals, goal])
-            if (screen === 'home' && onOverview(goal, now)) setAdded(goal.id)
-            else openBook('goals', isOn(goal, now) ? now : parseYmd(goal.start))
+            setAdded(goal.id)
+            bring(`[data-plan='${goal.id}']`)
+            if (screen !== 'home' || !onOverview(goal, now))
+              openBook('goals', isOn(goal, now) ? now : parseYmd(goal.start))
           }}
         />
       )}

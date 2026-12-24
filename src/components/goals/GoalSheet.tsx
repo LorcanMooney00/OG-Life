@@ -148,8 +148,7 @@ export function GoalSheet({
               </button>
               {ended && (
                 <p className="series-note" id="goal-erase">
-                  Erasing leaves it on the {now.kind}s before{' '}
-                  {pageName(now.kind, date, today)}.
+                  Erasing leaves it on earlier {now.kind}s.
                 </p>
               )}
             </div>
