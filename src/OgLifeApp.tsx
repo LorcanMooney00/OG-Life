@@ -6,8 +6,15 @@ import {
   useState,
 } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { AppHeader, type Screen } from './components/AppHeader'
-import { CalendarView } from './components/CalendarView'
+import { AppHeader } from './components/AppHeader'
+import { CalendarBook } from './components/calendar/CalendarBook'
+import {
+  isPlanBook,
+  type OpenBook,
+  type PlanPage,
+} from './components/calendar/pages'
+import { UpcomingBook } from './components/calendar/UpcomingBook'
+import { WeekBook } from './components/calendar/WeekBook'
 import { Icon } from './components/Design'
 import { HomeView } from './components/HomeView'
 import { PersonalBook } from './components/PersonalBook'
@@ -16,15 +23,19 @@ import { EntryBoard, QuickAdd, type Action } from './components/QuickAdd'
 import { ShoppingListView } from './components/ShoppingListView'
 import { ShoppingSkeleton } from './components/shopping/ShoppingSkeleton'
 import { SyncNotice } from './components/SyncNotice'
+import type { Drafts } from './components/WritingLine'
 import { useInstallPrompt } from './contexts/InstallPromptContext'
+import { useArrival } from './hooks/useArrival'
 import { useShoppingMotion } from './hooks/useMotion'
 import { usePlannerData } from './hooks/usePlannerData'
 import { usePullToRefresh } from './hooks/usePullToRefresh'
+import { bookAt } from './lib/addresses'
 import { parseYmd, toYmd } from './lib/date'
 import { readCache, writeCache } from './lib/deviceCache'
 import type { PlannerChange } from './lib/outbox'
 import { invertChange } from './lib/planner'
 import { useSpace } from './lib/space'
+import { isAhead } from './lib/upcoming'
 import { leftOver, moveToWeek } from './lib/weekPlans'
 import type { CalendarEvent, ShoppingItem } from './types'
 
@@ -50,22 +61,21 @@ export default function OgLifeApp() {
   const [action, setAction] = useState<Action | null>(() =>
     searchParams.has('add') ? 'menu' : null,
   )
-  const tab = searchParams.get('screen')
-  const screen: Screen =
-    tab === 'calendar' ||
-    tab === 'shopping' ||
-    tab === 'notes' ||
-    tab === 'personal'
-      ? tab
-      : 'home'
+  const screen = bookAt(searchParams)
   const requestedDay = searchParams.get('date')
   const pageDate =
     requestedDay && /^\d{4}-\d{2}-\d{2}$/.test(requestedDay)
       ? parseYmd(requestedDay)
       : new Date()
-  const calendarDate = screen === 'personal' ? new Date() : pageDate
-  const openCalendar = (date: Date, view = 'Day') =>
-    setSearchParams({ screen: 'calendar', date: toYmd(date), view })
+  // Upcoming is one list from today on, wherever in it the page is open.
+  const calendarDate =
+    screen === 'personal' || screen === 'upcoming' ? new Date() : pageDate
+  const openBook: OpenBook = (book, date) =>
+    setSearchParams(
+      { screen: book, date: toYmd(date) },
+      // Back goes to the book before this one, not through all of its pages.
+      { replace: book === screen },
+    )
   const year = calendarDate.getFullYear()
   const month = calendarDate.getMonth()
   const data = usePlannerData(space.me.id, year, month)
@@ -241,16 +251,30 @@ export default function OgLifeApp() {
     scrollRef: mainRef,
     onRefresh: refreshAll,
   })
+  // A book starts at the top, also when it is picked while it is open.
+  const arrival = useArrival()
   useLayoutEffect(() => {
     mainRef.current?.scrollTo(0, 0)
-  }, [screen, mainRef])
+  }, [screen, arrival, mainRef])
+
+  const drafts = useState<Drafts>({})
+  const page: PlanPage = {
+    date: pageDate,
+    today: now,
+    events,
+    ready: data.eventsReady,
+    loadFailed: !!data.failed.month,
+    drafts,
+    open: openBook,
+    onChange: handleEventsChange,
+  }
 
   return (
     <div className="app-frame">
       <AppHeader
         key={screen}
         screen={screen}
-        date={pageDate}
+        date={screen === 'upcoming' ? now : pageDate}
         events={data.agenda}
         items={shopping}
         onAdd={() => setAction(screen === 'notes' ? 'entry' : 'menu')}
@@ -270,16 +294,15 @@ export default function OgLifeApp() {
           shoppingChange={handleShoppingChange}
           addEvent={(event) => {
             handleEventsChange([...events, event])
-            if (screen === 'calendar')
-              setSearchParams(
-                {
-                  screen: 'calendar',
-                  date: event.eventDate,
-                  view: event.forWeek
-                    ? 'Week'
-                    : (searchParams.get('view') ?? 'Month'),
-                },
-                { replace: true },
+            if (isPlanBook(screen))
+              openBook(
+                event.forWeek
+                  ? 'week'
+                  : screen === 'upcoming' &&
+                      !isAhead(event.eventDate, toYmd(now))
+                    ? 'calendar'
+                    : screen,
+                parseYmd(event.eventDate),
               )
           }}
         />
@@ -356,46 +379,32 @@ export default function OgLifeApp() {
               onMoveLeftovers={moveLeftovers}
               onAddEvent={(event) => handleEventsChange([...events, event])}
               onShoppingChange={handleShoppingChange}
-              openCalendar={openCalendar}
+              openBook={openBook}
               openShopping={() => setSearchParams({ screen: 'shopping' })}
             />
+          ) : screen === 'week' ? (
+            <WeekBook
+              {...page}
+              leftovers={leftovers}
+              onMoveLeftovers={moveLeftovers}
+            />
+          ) : screen === 'calendar' ? (
+            <CalendarBook {...page} />
+          ) : screen === 'upcoming' ? (
+            <UpcomingBook key={arrival} {...page} />
+          ) : !data.shoppingReady ? (
+            <ShoppingSkeleton />
           ) : (
-            <>
-              {screen === 'calendar' ? (
-                <CalendarView
-                  selected={calendarDate}
-                  requestedView={searchParams.get('view')}
-                  onSelect={(
-                    date,
-                    view = searchParams.get('view') ?? 'Month',
-                  ) =>
-                    setSearchParams(
-                      { screen: 'calendar', date: toYmd(date), view },
-                      { replace: true },
-                    )
-                  }
-                  ready={data.eventsReady}
-                  loadFailed={!!data.failed.month}
-                  events={events}
-                  leftovers={leftovers}
-                  onMoveLeftovers={moveLeftovers}
-                  onChange={handleEventsChange}
-                />
-              ) : !data.shoppingReady ? (
-                <ShoppingSkeleton />
-              ) : (
-                <ShoppingListView
-                  onCloseIndexed={() =>
-                    setSearchParams({ screen: 'shopping' }, { replace: true })
-                  }
-                  focusItem={searchParams.get('item')}
-                  items={shopping}
-                  beforeTrip={beforeTrip}
-                  onTripChange={setBeforeTrip}
-                  onChange={handleShoppingChange}
-                />
-              )}
-            </>
+            <ShoppingListView
+              onCloseIndexed={() =>
+                setSearchParams({ screen: 'shopping' }, { replace: true })
+              }
+              focusItem={searchParams.get('item')}
+              items={shopping}
+              beforeTrip={beforeTrip}
+              onTripChange={setBeforeTrip}
+              onChange={handleShoppingChange}
+            />
           )}
         </div>
       </main>

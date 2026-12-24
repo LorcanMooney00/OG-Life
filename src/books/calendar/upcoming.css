@@ -14,25 +14,34 @@
   gap: 14px;
   border: 0;
 }
+/* Its heading opens the book of that name. */
+.app-frame .cal .cal-later h3 button {
+  gap: 6px;
+  padding-block: 0;
+  border-image-source: none;
+  font: inherit;
+}
 .app-frame .cal .cal-next-day {
   flex: none;
   width: 107px;
   color: var(--muted);
   font: 400 var(--text-body) / 28px var(--print);
 }
-.app-frame .cal .cal-next-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 12px;
+/* How many more there are follows the last word, on whichever line that is. */
+.app-frame .cal .cal-next-name b {
+  margin-right: 9px;
 }
 .app-frame .cal .cal-next-name small {
-  margin: 0;
+  display: inline-block;
   font-size: var(--text-body);
 }
 /* Beside the month there is only room for the names. */
 @media (min-width: 871px) {
-  .app-frame .cal[data-view='Month'] .cal-next-day {
+  .app-frame .cal[data-book='calendar'] .cal-next-day {
     width: 48px;
+  }
+  /* "Mon 4 Jan" */
+  .app-frame .cal .cal-later[data-far] .cal-next-day {
+    width: 74px;
   }
 }

@@ -24,6 +24,10 @@ type Props<R extends string> = {
   choices?: Record<R, string>
   /** Something to know about the choice that is picked. */
   note?: (choice: R) => ReactNode
+  /** Takes the place of the placeholder while the pen is on the line. */
+  example?: string
+  /** "at 15:30", if the words say so. The button repeats what it understood. */
+  when?: (words: string) => string
   /** Return false when it could not be saved, and the words are kept. */
   onWrite: (text: string, choice: R) => boolean | void
 } & Omit<ComponentProps<'input'>, 'ref' | 'value' | 'onChange'>
@@ -36,6 +40,8 @@ export function WritingLine<R extends string>({
   placeholder,
   choices,
   note,
+  example,
+  when,
   onWrite,
   ...input
 }: Props<R>) {
@@ -55,6 +61,8 @@ export function WritingLine<R extends string>({
   const change = (draft: Draft<R>) =>
     setDrafts({ ...drafts, [page]: { text, choice, ...draft } })
   const more = note?.(choice)
+  const at = when?.(text)
+  const [writing, setWriting] = useState(false)
   return (
     <form
       className="goal-draft"
@@ -78,12 +86,17 @@ export function WritingLine<R extends string>({
           maxLength={240}
           {...input}
           ref={field}
-          placeholder={placeholder}
+          placeholder={(writing && example) || placeholder}
+          onFocus={() => setWriting(true)}
+          onBlur={() => setWriting(false)}
           value={text}
           onChange={(e) => change({ text: e.target.value })}
         />
-        <button aria-label={'Add ' + noun} disabled={!text.trim()}>
-          Add
+        <button
+          aria-label={`Add ${noun} ${at ?? ''}`.trim()}
+          disabled={!text.trim()}
+        >
+          Add {at}
         </button>
       </div>
       {choices && (

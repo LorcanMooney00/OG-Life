@@ -38,9 +38,11 @@ export function NotebookStudio() {
             style={{ '--cloth': look.covers[i].cloth } as CSSProperties}
             onClick={() => setChosen(i)}
           >
-            <svg viewBox="0 0 100 100" aria-hidden="true">
-              <path d={bindings[i].emblem} />
-            </svg>
+            <i aria-hidden="true">
+              <svg viewBox="0 0 100 100">
+                <path d={bindings[i].emblem} />
+              </svg>
+            </i>
             <span>{look.covers[i].name}</span>
           </button>
         ))}

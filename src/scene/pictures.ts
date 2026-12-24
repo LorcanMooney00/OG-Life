@@ -7,6 +7,7 @@ import {
   spineArt,
   type Stock,
 } from './art'
+import { scaleOf } from './bookcase'
 import type { Picture, Renderer } from './renderer'
 
 /**
@@ -21,6 +22,7 @@ export class Pictures {
   readonly card: Picture
   readonly spines: { name: string; art: Picture }[]
   private renderer: Renderer
+  private girth: number
   private cover: { key: string; art: Picture } | null = null
   private pages: { key: string; title: Picture; ruled: Picture } | null = null
 
@@ -35,21 +37,26 @@ export class Pictures {
     this.wood = this.renderer.picture(wood, 'wood')
     this.grain = this.renderer.picture(grain, 'grain')
     this.card = this.renderer.picture(cardArt())
-    this.spines = look.covers.map(({ name }, i) => ({
-      name,
-      art: this.renderer.picture(spineArt(i, name), 'foil'),
-    }))
+    const { k, stout } = scaleOf(innerWidth, innerHeight)
+    // A window that is still opening has no size. `dress` draws them once it has.
+    this.girth = k ? stout / k : 1
+    this.spines = look.covers.map(({ name }, i) => this.spine(i, name))
   }
 
-  dress(look: Look) {
+  private spine(i: number, name: string) {
+    const drawn = spineArt(i, name, this.girth)
+    return { name, art: this.renderer.picture(drawn, 'foil') }
+  }
+
+  /** Also when the screen has changed, and the books are no longer as thick. */
+  dress(look: Look, girth = this.girth) {
     this.look = look
+    const again = Math.abs(girth / this.girth - 1) > 0.03
+    if (again) this.girth = girth
     look.covers.forEach(({ name }, i) => {
-      if (this.spines[i].name === name) return
+      if (!again && this.spines[i].name === name) return
       this.renderer.drop(this.spines[i].art)
-      this.spines[i] = {
-        name,
-        art: this.renderer.picture(spineArt(i, name), 'foil'),
-      }
+      this.spines[i] = this.spine(i, name)
     })
   }
 

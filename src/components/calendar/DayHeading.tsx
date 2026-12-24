@@ -1,10 +1,10 @@
-import { useSlide } from '../hooks/useMotion'
-import { formatLongDate, toYmd } from '../lib/date'
-import { useSpace } from '../lib/space'
-import { Icon } from './Design'
+import { useSlide } from '../../hooks/useMotion'
+import { dateFormat, formatLongDate, toYmd } from '../../lib/date'
+import { useSpace } from '../../lib/space'
+import { Icon } from '../Design'
 
-const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'long' })
-const dayAndMonth = new Intl.DateTimeFormat(undefined, {
+const weekday = dateFormat({ weekday: 'long' })
+const dayAndMonth = dateFormat({
   day: 'numeric',
   month: 'long',
 })
@@ -30,8 +30,8 @@ export function DayHeading({
       <h2 ref={words}>
         {key === today ? (
           <>
-            Today, <span className="sr-only">{weekday.format(date)}, </span>
-            {dayAndMonth.format(date)}
+            Today, <span className="sr-only">{weekday(date)}, </span>
+            {dayAndMonth(date)}
           </>
         ) : (
           formatLongDate(date)

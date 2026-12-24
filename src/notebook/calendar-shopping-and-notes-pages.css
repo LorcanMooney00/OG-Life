@@ -10,23 +10,11 @@
 .cal-toolbar .cal-nav {
   justify-self: end;
 }
-.app-frame .cal-toolbar .segmented {
-  grid-column: 1/-1;
-  grid-row: 2;
-  margin: 0 108px 0 0;
-  max-width: none;
-  gap: 3px;
-}
-.app-frame .cal-toolbar .segmented button {
-  flex: 1;
-  padding: 5px 4px;
-  min-height: 40px;
-}
 .app-frame .cal-toolbar .cal-add {
   grid-column: 2;
   grid-row: 2;
   justify-self: end;
-  min-height: 40px;
+  min-height: 44px;
 }
 .app-frame :is(.cal-add, .new-note, .shop-title .primary) {
   background: none;
@@ -72,23 +60,14 @@
 .cal .cal-grid .cal-num {
   border-radius: 10px;
 }
-.cal .cal-weekday,
-.cal .section-label {
+.cal .cal-weekday {
   font: 600 var(--text-caption)/18px var(--print);
   letter-spacing: 1px;
   text-transform: uppercase;
 }
 .cal .cal-nav,
-.cal .cal-jump svg,
-.cal .segmented [aria-pressed='true'] {
+.cal .cal-jump svg {
   color: var(--ink);
-}
-.cal[data-view='Day'] .cal-layout {
-  display: block;
-}
-.cal[data-view='Day'] .cal-detail {
-  touch-action: pan-y pinch-zoom;
-  min-height: 50dvh;
 }
 .cal .cal-list {
   padding: 0;

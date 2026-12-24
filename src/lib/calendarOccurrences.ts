@@ -10,7 +10,7 @@ export type EventOccurrence = {
 
 /**
  * Expand a single event into concrete occurrence dates falling within [rangeStart, rangeEnd]
- * (both inclusive). Mirrors the recurrence stepping used by `CalendarView`.
+ * (both inclusive).
  */
 export function expandEventInRange(
   event: CalendarEvent,

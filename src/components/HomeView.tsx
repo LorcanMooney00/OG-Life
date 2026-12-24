@@ -20,6 +20,7 @@ import {
   findUpcomingAnniversaries,
 } from '../lib/calendarOccurrences'
 import type { CalendarEvent, ShoppingItem } from '../types'
+import type { OpenBook } from './calendar/pages'
 
 type Props = {
   today: Date
@@ -35,7 +36,7 @@ type Props = {
   onMoveLeftovers: () => void
   onAddEvent: (event: CalendarEvent) => void
   onShoppingChange: (items: ShoppingItem[]) => void
-  openCalendar: (date: Date, view?: string) => void
+  openBook: OpenBook
   openShopping: () => void
 }
 
@@ -82,7 +83,7 @@ export function HomeView({
   onMoveLeftovers,
   onAddEvent,
   onShoppingChange,
-  openCalendar,
+  openBook,
   openShopping,
 }: Props) {
   const space = useSpace()
@@ -120,6 +121,7 @@ export function HomeView({
     month: 'long',
     day: 'numeric',
   })
+  const openDay = (date: Date) => openBook('calendar', date)
   return (
     <div className="overview">
       <OverviewSetup />
@@ -153,11 +155,7 @@ export function HomeView({
           />
         )}
       </div>
-      <WeekStrip
-        date={today}
-        counts={counts}
-        onSelect={(date) => openCalendar(date)}
-      />
+      <WeekStrip date={today} counts={counts} onSelect={openDay} />
       <section>
         <Chapter
           title="Today"
@@ -168,7 +166,7 @@ export function HomeView({
                 ? day.length + (day.length === 1 ? ' event' : ' events')
                 : 'No events'
           }
-          open={() => openCalendar(today)}
+          open={() => openDay(today)}
         />
         {!calendarReady ? (
           <p className="writing-line">
@@ -184,11 +182,11 @@ export function HomeView({
                 plan={o}
                 when={formatClockTime(o.event.eventTime) ?? 'All day'}
                 note={space.partners.length > 0 && attendee(o.event, space)}
-                open={() => openCalendar(o.date)}
+                open={() => openDay(o.date)}
               />
             ))}
             {day.length > 4 && (
-              <button className="ink-link" onClick={() => openCalendar(today)}>
+              <button className="ink-link" onClick={() => openDay(today)}>
                 See all {day.length} events
               </button>
             )}
@@ -203,13 +201,13 @@ export function HomeView({
             leftovers={leftovers}
             onMoveLeftovers={onMoveLeftovers}
             onAddEvent={onAddEvent}
-            openCalendar={openCalendar}
+            openBook={openBook}
           />
           <Upcoming
             today={today}
             plans={occurrences.filter((o) => o.ymd > key)}
             onFindEvenings={() => setPlanning(true)}
-            openCalendar={openCalendar}
+            openBook={openBook}
           />
         </>
       )}
@@ -222,7 +220,7 @@ export function HomeView({
             <button
               key={occurrence.event.id + occurrence.ymd}
               className="writing-line"
-              onClick={() => openCalendar(occurrence.date)}
+              onClick={() => openDay(occurrence.date)}
             >
               <PlanText
                 note={

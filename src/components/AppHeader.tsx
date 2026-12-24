@@ -15,6 +15,7 @@ import { mondayOf, weekNumber } from '../lib/calendarGrid'
 import { collectOccurrencesInRange } from '../lib/calendarOccurrences'
 import { WEEKS_KEPT, weekLabel, weekPlans, whichWeek } from '../lib/weekPlans'
 import type { CalendarEvent, ShoppingItem } from '../types'
+import { addressOf, bookAt, indexOf } from '../lib/addresses'
 import { animateBooks } from '../lib/bookAnimation'
 import { books, lookOf, type BookId } from '../lib/notebooks'
 import {
@@ -33,14 +34,19 @@ const ONE_PRESS = 400
 const SEEN = 200
 
 type Section = BookId
-export type Screen = Exclude<Section, 'settings'>
 type Contents = { events?: CalendarEvent[]; items?: ShoppingItem[] }
 
 const adds: Partial<Record<Section, string>> = {
+  week: 'Add to-do',
   calendar: 'Add event',
+  upcoming: 'Add event',
   shopping: 'Add item',
   personal: 'Add goal',
 }
+/** Their pages have a line to write on, so adding needs no slip of paper. */
+const written: Section[] = ['week', 'shopping', 'personal']
+/** These say which week it is, and the others what they are. */
+const undated: Section[] = ['shopping', 'notes', 'settings']
 
 /** Uses the page's own way of adding, or asks what to add if it has none. */
 function addHere(ask: () => void) {
@@ -81,7 +87,7 @@ function Index({
           {
             heading: 'Bookmark',
             title: formatLongDate(parseYmd(prefs.markedDay)),
-            url: books[1].url + '&date=' + prefs.markedDay,
+            url: addressOf('calendar', { date: prefs.markedDay }),
           },
         ]
       : []),
@@ -92,18 +98,18 @@ function Index({
           ? 'Completed reminder'
           : 'Reminder',
       title: entry.body,
-      url: books[3].url + '&entry=' + encodeURIComponent(entry.id),
+      url: addressOf('notes', { entry: entry.id }),
     })),
     ...items.map((item) => ({
       heading: item.purchased ? 'Bought' : 'Shopping',
       title: item.name,
-      url: books[2].url + '&item=' + encodeURIComponent(item.id),
+      url: addressOf('shopping', { item: item.id }),
     })),
     ...collectOccurrencesInRange(events, today, addDays(today, 90)).map(
       ({ event, date, ymd }) => ({
         heading: formatLongDate(date),
         title: event.title,
-        url: books[1].url + '&date=' + ymd + '&view=Day',
+        url: addressOf('calendar', { date: ymd }),
       }),
     ),
     // Three months of weeks, then the last few, most recent first.
@@ -115,7 +121,7 @@ function Index({
         heading:
           week === 'that week' ? 'In ' + weekLabel(monday) : 'Any day ' + week,
         title: event.title,
-        url: books[1].url + '&date=' + toYmd(monday) + '&view=Week',
+        url: addressOf('week', { date: toYmd(monday) }),
       }))
     }),
   ].filter((x) => (x.title + ' ' + x.heading).toLocaleLowerCase().includes(q))
@@ -332,16 +338,18 @@ export function AppHeader({
             <Link
               key={book.id}
               to={book.url}
+              // Picked while it is open, a book starts again, as from the shelf.
+              replace={false}
               aria-current={book.id === screen ? 'page' : undefined}
             >
               {covers[i].name}
             </Link>
           ))}
         </nav>
-        {screen === 'home' || screen === 'calendar' || screen === 'personal' ? (
-          <span className="folio">{'Week ' + weekNumber(date)}</span>
-        ) : (
+        {undated.includes(screen) ? (
           <span className="page-label">{name}</span>
+        ) : (
+          <span className="folio">{'Week ' + weekNumber(date)}</span>
         )}
         <FullscreenShortcut />
         {onAdd && (
@@ -379,16 +387,14 @@ export function AppHeader({
         to={screen === 'home' ? '/app/settings' : '/app'}
       >
         <Icon name={screen === 'home' ? 'sliders' : 'home'} />
-        <span>{covers[screen === 'home' ? 5 : 0].name}</span>
+        <span>
+          {covers[indexOf(screen === 'home' ? 'settings' : 'home')].name}
+        </span>
       </Link>
       {onAdd && (
         <button
           className="corner corner-add"
-          aria-haspopup={
-            screen === 'shopping' || screen === 'personal'
-              ? undefined
-              : 'dialog'
-          }
+          aria-haspopup={written.includes(screen) ? undefined : 'dialog'}
           onClick={() => addHere(onAdd)}
         >
           <Icon name="plus" />
@@ -455,7 +461,7 @@ export function AppHeader({
                             'Open bookmark ' + formatLongDate(parseYmd(marked))
                           }
                           onClick={() =>
-                            choose(book.url + '&date=' + marked + '&view=Day')
+                            choose(addressOf('calendar', { date: marked }))
                           }
                         />
                       )}
@@ -529,13 +535,8 @@ function dropClick(root: HTMLElement) {
 // purely visual: navigation and data loading never wait on an animation.
 export function BookStage({ children }: { children: ReactNode }) {
   const { pathname, search } = useLocation()
-  const section =
-    pathname === '/app/settings'
-      ? 'settings'
-      : new URLSearchParams(search).get('screen')
-  const index = Math.max(
-    0,
-    books.findIndex((book) => book.id === section),
+  const index = indexOf(
+    pathname === '/app/settings' ? 'settings' : bookAt(search),
   )
   const look = useCovers()
   const cover = look.covers[index]

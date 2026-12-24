@@ -38,25 +38,39 @@ export function formatShortDayLabel(d: Date): string {
   })
 }
 
-/** “Monday, 11 May” — used for the hero header on Home. */
-export function formatLongDate(d: Date): string {
-  return d.toLocaleDateString(undefined, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
+/**
+ * A way to write dates, to be made once: making one takes far longer than using
+ * it, and a list asks for hundreds. It works in UTC, so that it still names the
+ * right day when a phone has changed time zone.
+ */
+export function dateFormat(options: Intl.DateTimeFormatOptions) {
+  const format = new Intl.DateTimeFormat(undefined, {
+    ...options,
+    timeZone: 'UTC',
   })
+  return (d: Date) =>
+    format.format(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
 }
+
+const clock = new Intl.DateTimeFormat(undefined, {
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZone: 'UTC',
+})
+
+/** “Monday, 11 May” — used for the hero header on Home. */
+export const formatLongDate = dateFormat({
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+})
 
 /** “2:30 PM” from a `HH:MM[:SS]` string; passthrough if parsing fails. */
 export function formatClockTime(time: string | null): string | null {
   if (!time) return null
   try {
-    const d = new Date(`2000-01-01T${time}`)
-    if (Number.isNaN(d.getTime())) return time
-    return d.toLocaleTimeString(undefined, {
-      hour: 'numeric',
-      minute: '2-digit',
-    })
+    const d = new Date(`2000-01-01T${time}Z`)
+    return Number.isNaN(d.getTime()) ? time : clock.format(d)
   } catch {
     return time
   }

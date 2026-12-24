@@ -75,13 +75,6 @@
 .cal-nav button:nth-child(2) {
   padding: 0 6px;
 }
-.cal-toolbar .segmented {
-  margin-left: auto;
-}
-.cal-toolbar .segmented button {
-  justify-content: center;
-  min-height: 36px;
-}
 .cal-toolbar .cal-add {
   min-height: 44px;
   border-radius: 30px;
@@ -273,9 +266,6 @@
   .cal-toolbar {
     gap: 10px;
   }
-  .cal-toolbar .segmented button {
-    padding-inline: 12px;
-  }
   .cal-layout {
     gap: 12px;
     grid-template-columns: minmax(0, 1fr) 276px;
@@ -294,14 +284,6 @@
   .cal-nav,
   .cal-add {
     justify-self: end;
-  }
-  .cal-toolbar .segmented {
-    margin: 0;
-    max-width: 320px;
-  }
-  .cal-toolbar .segmented button {
-    flex: 1;
-    padding: 6px 8px;
   }
   .cal-layout {
     display: block;
@@ -334,12 +316,6 @@
   }
   .cal-nav button:nth-child(2) {
     padding-inline: 3px;
-  }
-  .cal-toolbar .segmented {
-    max-width: none;
-    grid-column: 1/-1;
-    grid-row: 2;
-    margin-right: 128px;
   }
   .cal-add {
     grid-column: 2;
@@ -382,16 +358,6 @@
   }
 }
 @media (max-width: 385px) {
-  .cal-toolbar .segmented {
-    margin-right: 88px;
-  }
-  .cal-toolbar .segmented button {
-    font-size: var(--text-caption);
-    padding-inline: 5px;
-  }
-  .cal-add-long {
-    display: none;
-  }
   .cal-nav button {
     min-width: 34px;
   }

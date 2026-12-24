@@ -143,11 +143,12 @@ export function coverArt(index: number, cover: Cover, aspect: number) {
   return c.canvas
 }
 
-export function spineArt(index: number, name: string) {
+/** `girth` is how many times thicker the book is than its binding says. */
+export function spineArt(index: number, name: string, girth: number) {
   const label = lettering(name) || 'Notebook'
   const { thick, tall } = bindings[index]
   const h = 1024
-  const w = (thick / tall) * h
+  const w = ((thick * girth) / tall) * h
   const c = canvas(w, h, LEATHER)
   c.strokeStyle = c.fillStyle = FOIL
   for (const at of [0.075, 0.2, 0.36, 0.8, 0.925])
@@ -168,7 +169,7 @@ export function spineArt(index: number, name: string) {
   c.rotate(Math.PI / 2)
   c.textAlign = 'center'
   c.textBaseline = 'middle'
-  fit(c, label, 600, w * 0.44, h * 0.31)
+  fit(c, label, 600, w * 0.52, h * 0.345)
   c.fillText(label, 0, w * 0.02)
   c.restore()
   for (const y of [0.137, 0.862]) {

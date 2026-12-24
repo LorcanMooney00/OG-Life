@@ -1,0 +1,145 @@
+import { useMemo, useRef, useState } from 'react'
+import { useTurnBySwipe } from '../../hooks/useTurnBySwipe'
+import { byDay } from '../../lib/byDay'
+import { calendarGrid, inMonth, mondayOf } from '../../lib/calendarGrid'
+import { addDays, dateFormat, toYmd } from '../../lib/date'
+import { nextDays } from '../../lib/nextDays'
+import { weekOf, weekPlans } from '../../lib/weekPlans'
+import { TurningPage } from '../TurningPage'
+import { ChosenDay } from './ChosenDay'
+import { MonthKey } from './DayMarks'
+import { MonthGrid } from './MonthGrid'
+import { NextDays } from './NextDays'
+import type { PlanPage } from './pages'
+import { AddEvent, Toolbar } from './Toolbar'
+import { useDayInView } from './useDayInView'
+import { useIntoView } from './useIntoView'
+import { usePlanSheet } from './usePlanSheet'
+import { WeekLeft } from './WeekLeft'
+import './calendar.css'
+
+const monthName = dateFormat({
+  month: 'long',
+  year: 'numeric',
+})
+
+/** Calendar: a month, and the day that is chosen in it. */
+export function CalendarBook({
+  date,
+  today,
+  events,
+  ready,
+  loadFailed,
+  drafts,
+  open,
+  onChange,
+}: PlanPage) {
+  const root = useRef<HTMLDivElement>(null)
+  const year = date.getFullYear()
+  const month = date.getMonth()
+  const chosen = toYmd(date)
+  const now = toYmd(today)
+  const days = useMemo(() => {
+    const { start, end } = calendarGrid(year, month)
+    return byDay(events, start, end)
+  }, [events, year, month])
+  const next = useMemo(
+    () => nextDays(events, chosen, now),
+    [events, chosen, now],
+  )
+  const { day, bring } = useDayInView(chosen, ready)
+  const bringTodo = useIntoView(root)
+  const [showTodos, setShowTodos] = useState(false)
+  const monday = mondayOf(date)
+  const choose = (to: Date) => open('calendar', to)
+  const pick = (to: Date) => {
+    bring(toYmd(to))
+    choose(to)
+  }
+  const pickNext = (step: number) => {
+    const to = addDays(date, step)
+    bring(toYmd(to), true)
+    choose(to)
+  }
+  const openMonth = (to: Date) => {
+    choose(to)
+    root.current?.scrollIntoView({ block: 'start' })
+  }
+  const turn = (step: number) => openMonth(inMonth(date, year, month + step))
+  const show = (to: Date, forWeek: boolean, id: string) => {
+    if (!forWeek) return pick(to)
+    setShowTodos(true)
+    bringTodo(`.cal-todos [data-plan="${id}"]`)
+    if (weekOf(toYmd(to)) !== weekOf(chosen)) choose(to)
+  }
+  const plans = usePlanSheet({ events, onChange, show })
+  return (
+    <div className="cal" ref={root} data-book="calendar">
+      <Toolbar
+        date={date}
+        turns="month"
+        onTurn={turn}
+        onOpen={(to) => (toYmd(to) === now ? pick(to) : openMonth(to))}
+      >
+        <AddEvent ready={ready} corner onAdd={() => plans.write(date)} />
+      </Toolbar>
+      <TurningPage page={year * 12 + month}>
+        <div className="cal-layout">
+          <section
+            className="panel cal-month"
+            aria-label={monthName(date)}
+            {...useTurnBySwipe(turn)}
+          >
+            <MonthGrid
+              date={date}
+              today={today}
+              days={days}
+              ready={ready}
+              onPick={pick}
+              onMove={choose}
+            />
+            <MonthKey days={days} />
+          </section>
+          <section
+            className="panel cal-detail"
+            aria-label="Selected day"
+            {...useTurnBySwipe(pickNext)}
+          >
+            <ChosenDay
+              ref={day}
+              date={date}
+              today={today}
+              plans={days.get(chosen) ?? []}
+              ready={ready}
+              loadFailed={loadFailed}
+              drafts={drafts}
+              onAdd={plans.add}
+              onEdit={(event) => plans.edit(event, date)}
+            />
+            <WeekLeft
+              monday={monday}
+              today={today}
+              todos={weekPlans(events, monday)}
+              ready={ready}
+              drafts={drafts}
+              shown={showTodos}
+              onToggle={() => {
+                setShowTodos(!showTodos)
+                if (!showTodos) bringTodo('.cal-week-left')
+              }}
+              onEdit={(event) => plans.edit(event, monday)}
+              onAdd={plans.add}
+            />
+            <NextDays
+              after={date}
+              days={next}
+              onOpen={pick}
+              onOpenAll={() => open('upcoming', today)}
+            />
+          </section>
+        </div>
+      </TurningPage>
+      {plans.sheet}
+    </div>
+  )
+}

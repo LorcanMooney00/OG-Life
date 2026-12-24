@@ -121,7 +121,6 @@
     var(--pencil) 0 100% / 100% 4px no-repeat;
 }
 .app-frame .segmented,
-.app-frame .cal .cal-toolbar .segmented,
 .app-frame .shop-tools .segmented,
 .app-frame .note-tools .segmented {
   border-color: transparent;
@@ -377,6 +376,7 @@
   padding-inline: 8px 2px;
   color: var(--pine);
   font: 600 var(--text-small)/20px var(--print);
+  white-space: nowrap;
 }
 
 /* How often, written out in a row with the choice ringed. */

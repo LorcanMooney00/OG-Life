@@ -1,5 +1,5 @@
 import type { CalendarEvent } from '../types'
-import { formatClockTime, parseYmd } from './date'
+import { dateFormat, formatClockTime, parseYmd } from './date'
 
 export const repeats: Record<CalendarEvent['recurrence'], string> = {
   none: 'Never',
@@ -18,7 +18,7 @@ export const weekRepeats = {
   biweekly: repeats.biweekly,
 }
 
-const shortDate = new Intl.DateTimeFormat(undefined, {
+const shortDate = dateFormat({
   day: 'numeric',
   month: 'short',
 })
@@ -43,7 +43,7 @@ export function details(event: CalendarEvent, who: string | false) {
     until(event),
     event.recurrence !== 'none' && repeats[event.recurrence].toLowerCase(),
     event.recurrenceEndDate &&
-      'ends ' + shortDate.format(parseYmd(event.recurrenceEndDate)),
+      'ends ' + shortDate(parseYmd(event.recurrenceEndDate)),
     event.isAnniversary && 'anniversary',
   ])
 }
