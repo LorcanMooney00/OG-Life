@@ -4,6 +4,8 @@ A shared calendar and shopping list app for couples, kept in notebooks on a book
 
 Goals have a book of their own: for a day, for any day of a week, or something to aim for. Only their writer can see them, unless they are shared with the partner.
 
+The Notes book has a contents page that writes itself, and a page for each note that both people can write on at the same time. A note that is torn out can be put back for 30 days.
+
 ## Quick Start (Web)
 
 ```bash
@@ -33,6 +35,8 @@ npm run build
 The Shopping book sorts what is written by aisle (`src/lib/shopping/aisleOf.ts`, from the words in `aisleWords.ts`), in the order each person walks their shop. A thing keeps its row for good: crossing it out or circling it only says whether it is on the list, so its amount and aisle are there the next time.
 
 Calendar changes, ticked-off events, reminders, goals and shopping changes appear at once and go into a queue on the device (`src/lib/outbox.ts`). The queue is sent in order, retried after a dropped connection, and survives a reload. If the server refuses a change, it is undone on screen and named in a message. The last loaded lists are kept in `localStorage`, so the app opens without a connection. Signing out clears both.
+
+A note is kept on the device with every letter (`src/lib/notes`) and sent a moment later, with the version it was written on. If the other person saved first, both versions are put together line by line (`merge.ts`). Where both changed the same line, both lines stay, each with a name. `stories.test.ts` plays two people writing at random, with lost replies and no signal.
 
 Partner settings can be read offline but need a connection to save.
 
