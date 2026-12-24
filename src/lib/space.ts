@@ -21,6 +21,8 @@ export type Preferences = {
   showShopping: boolean
   /** Ticks made before they could be shared. Uploaded, then removed. */
   checkedEvents?: Record<string, boolean>
+  /** A note pinned here before both could have it at the front. Moved, then removed. */
+  pinnedNote?: string
   /** It has been said where the reminders are now. */
   remindersMoved?: boolean
   markedDay: string

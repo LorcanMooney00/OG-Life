@@ -32,7 +32,10 @@ export function SyncNotice({
       {sync.rejected && (
         <div className="notice error install" role="alert">
           <span>
-            {sync.rejected} couldn’t be saved, so it was undone.
+            {sync.rejected}{' '}
+            {sync.kept
+              ? 'couldn’t be sent. It’s still here, on this device.'
+              : 'couldn’t be saved, so it was undone.'}
             {sync.reason && ' ' + sync.reason}
           </span>
           <button onClick={dismiss}>Dismiss</button>
