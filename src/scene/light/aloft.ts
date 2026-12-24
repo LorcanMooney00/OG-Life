@@ -145,8 +145,9 @@ uniform vec4 aloft[10];
 bool isDesk(){ return aloft[6].z > 0.; }
 
 // How deep in the shade of the bookcase a spot is: wide and soft, and darkest
-// right at its edge.
+// right at its edge. Most of the time the case is gone, and this is skipped.
 float under(vec4 here){
+  if (aloft[9].x <= 0.) return 0.;
   vec2 near = exp(min(dot(aloft[8], here), 0.) * vec2(1., 7.));
   return aloft[9].x * dot(near, vec2(.65, .35));
 }
