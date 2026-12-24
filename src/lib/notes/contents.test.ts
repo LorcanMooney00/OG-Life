@@ -3,6 +3,7 @@ import {
   contentsPage,
   isShownWhole,
   lastWritten,
+  pageForOverview,
   tornBy,
   type Shown,
 } from './contents'
@@ -184,5 +185,24 @@ describe('isShownWhole', () => {
     expect(isShownWhole(tree)).toBe(true)
     expect(isShownWhole(boiler)).toBe(false)
     expect(isShownWhole({ ...tree, body: 'Long words '.repeat(9) })).toBe(false)
+  })
+})
+
+describe('the page on the Overview', () => {
+  const shown = (news: Shown['news'], pages = notes) =>
+    pageForOverview({ notes: pages, torn: [party], news }, who, now)?.id
+  it('is the first one with news', () => {
+    expect(shown({ sofa: { by: 'sam' }, films: { by: 'sam' } })).toBe('films')
+  })
+  it('is the one at the front when there is no news', () => {
+    expect(shown({})).toBe('boiler')
+  })
+  it('is not one that only had its boxes ticked', () => {
+    const was = cork.replace('☐ Boots', '☑ Boots')
+    expect(shown({ cork: { by: 'sam', was } })).toBe('boiler')
+  })
+  it('is none without either', () => {
+    const others = notes.filter(({ front }) => !front)
+    expect(shown({ party: { by: 'sam' } }, others)).toBeUndefined()
   })
 })

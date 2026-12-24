@@ -1,1 +1,17 @@
-/* What the Overview shows from this book. */
+/* What the Overview shows from this book: a name, and a line of what follows it. */
+
+.app-frame .overview a.writing-line .plan-text {
+  flex-direction: column;
+  align-items: start;
+}
+.app-frame .overview a.writing-line .plan-text > * {
+  max-width: 100%;
+}
+.app-frame .overview a.writing-line small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-frame .overview a.writing-line[data-news] small {
+  color: var(--pine);
+}

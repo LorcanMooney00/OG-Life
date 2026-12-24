@@ -170,6 +170,16 @@ export function contentsPage(
   return [front, ...months, tornOut].filter(({ rows }) => rows.length)
 }
 
+/** The page that the Overview shows: the first with news, or the first at the front. */
+export function pageForOverview(shown: Shown, who: Who, now: Date) {
+  const groups = contentsPage(shown, who, now)
+  const rows = groups.flatMap((group) => group.rows)
+  return (
+    rows.find(({ look }) => look === 'news') ??
+    groups.find(({ atFront }) => atFront)?.rows[0]
+  )
+}
+
 /** "Sam tore it out on 20 Dec". */
 export const tornBy = (
   { tornBy, tornAt }: { tornBy: string; tornAt: string },
