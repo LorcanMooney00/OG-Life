@@ -35,8 +35,12 @@ type Someone = {
   id: string
   device: FakeDevice
   apps: App[]
+  /** When something was asked last about each page, which can still be on its way. */
+  asked: Map<string, number>
   isOnline: boolean
 }
+/** By then every request has got there, or never will. */
+const ARRIVED = 8000
 
 /**
  * For tests: a story of two people who write on the same few pages, tear them out,
@@ -58,10 +62,12 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
     id,
     device: new FakeDevice(),
     apps: [],
+    asked: new Map(),
     isOnline: true,
   }))
   function open(who: Someone) {
     const fate = (request: string, page: string): Fate => {
+      if (!request.startsWith('read')) who.asked.set(page, Date.now())
       if (isCalm) return 'ok'
       const n = who.isOnline ? random() : 0
       const fate =
@@ -73,18 +79,27 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
               ? { code: 'P0001' }
               : 'ok'
       say(who.id, 'asks:', request, page, JSON.stringify(fate))
+      if (fate === 'unanswered') isUnheard(app, page)
       return fate
     }
     const delay = () => (isCalm || random() < 0.8 ? 40 : upTo(4000))
-    who.apps.push(openApp(server, who.id, { device: who.device, fate, delay }))
+    const app = openApp(server, who.id, { device: who.device, fate, delay })
+    who.apps.push(app)
   }
-  const close = (who: Someone) =>
+  function close(who: Someone) {
+    for (const [id, at] of who.asked)
+      if (Date.now() - at < ARRIVED) isUnheard(who.apps[0], id)
     who.apps.splice(0).forEach((app) => app.close())
+  }
   let count = 0
   const written = new Set<string>()
   const removed = new Set<string>()
   const wordsOf = (text: string) =>
     (text.match(/\w+/g) ?? []).filter((word) => written.has(word))
+  /** Words of which someone never heard whether they got there. */
+  const unheard = new Set<string>()
+  const isUnheard = (app: App | undefined, page: string) =>
+    wordsOf(app?.page(page)?.body ?? '').forEach((word) => unheard.add(word))
   const rubOut = (text: string) => wordsOf(text).forEach((w) => removed.add(w))
   function newWord(who: Someone): string {
     const letters = Array.from({ length: 5 }, () =>
@@ -235,7 +250,11 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
     expect(lines.length, word + ' is there').toBeGreaterThan(0)
     // Lines that both changed have a name before them, and can share words.
     const isShared = lines.some((line) => /Alex: |Sam: /.test(line))
-    if (!isWild && !isShared)
+    // Neither is it told whether a line got there on which the other wrote since.
+    const isInDoubt =
+      unheard.has(word) &&
+      lines.some((line) => new Set(wordsOf(line).map(([by]) => by)).size > 1)
+    if (!isWild && !isShared && !isInDoubt)
       expect(lines, word + ' is there once').toHaveLength(1)
   }
 }

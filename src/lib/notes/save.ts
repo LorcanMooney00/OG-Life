@@ -55,10 +55,8 @@ async function take(
   const { id, version } = draft.base
   const isWriting = step === 'add' || step === 'change'
   // So that nothing done until the answer comes is taken for how it was before.
-  if (step !== 'look') {
-    const body = isWriting ? draft.body : undefined
-    pages.remember(id, { tried: { body, at: now() } })
-  }
+  if (step !== 'look')
+    pages.remember(id, { tried: isWriting ? { body: draft.body } : {} })
   try {
     const page = await ask(step, draft, client, pages.me)
     // Someone was first, so this one certainly did not get there.
