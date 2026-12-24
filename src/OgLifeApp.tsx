@@ -281,7 +281,7 @@ export default function OgLifeApp() {
             setAction(next)
             if (searchParams.has('add')) setSearchParams({}, { replace: true })
           }}
-          date={calendarDate}
+          date={screen === 'upcoming' ? now : pageDate}
           calendarReady={data.eventsReady}
           shoppingReady={data.shoppingReady}
           items={shopping}
