@@ -1,8 +1,9 @@
 import { expect, it } from 'vitest'
-import { place, type Point } from '../geometry'
+import { place } from '../geometry'
 import { thrown } from './aloft'
+import { EVENING, lampWay } from './lamp'
 
-const lamp: Point = [-0.4264, 0.5287, 0.7334]
+const lamp = lampWay(EVENING)
 const volume = {
   ...{ width: 300, height: 600, thick: 26, open: 0 },
   ...{ board: 6, lip: 9, near: 1 },
