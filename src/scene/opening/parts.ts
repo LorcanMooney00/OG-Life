@@ -86,6 +86,11 @@ export function inside(
       model,
       kind: PLAIN,
       colour: endpaper(cloth),
+      // The lamp reaches it before it faces the way the shadow map looks. Left to
+      // the map, it would stay dark until then and light up all at once.
+      shelter:
+        smooth(clamp((open - 0.5) / 0.1)) *
+        (1 - smooth(clamp((open - 0.74) / 0.12))),
     })
   if (swing === 1)
     turns.forEach((turn, i) => {
