@@ -5,7 +5,6 @@ import { linesOf, wordsIn } from './lines'
 import { nameOf } from './names'
 import type { NoteRow, NotesState, TornRow } from './note'
 import { pagesFor, type Pages } from './pages'
-import { nextStep } from './steps'
 
 /** The pages of one account, with what was written here already on them. */
 export type Notes = {
@@ -46,8 +45,6 @@ export function createNotes(
   pages: Pages,
   outbox: Pick<Outbox, 'push' | 'holds' | 'subscribe'>,
 ): Notes {
-  /** Changed, and the server may not have it yet. */
-  const due = new Set(pages.drafts())
   let timer: ReturnType<typeof setTimeout> | undefined
   let since = 0
   let isUrgent = false
@@ -56,13 +53,10 @@ export function createNotes(
     clearTimeout(timer)
     timer = undefined
     since = 0
-    for (const id of due) {
-      const draft = pages.draft(id)
-      if (!draft || !nextStep(draft)) due.delete(id)
-      else if (!outbox.holds(id)) {
-        const name = nameOf(linesOf(draft.body)).slice(0, NAME)
-        outbox.push({ kind: 'note', prev: [], next: [{ id, name }] })
-      }
+    for (const id of pages.toSend()) {
+      if (outbox.holds(id)) continue
+      const name = nameOf(linesOf(pages.shown(id)!.body)).slice(0, NAME)
+      outbox.push({ kind: 'note', prev: [], next: [{ id, name }] })
     }
   }
   function sendSoon() {
@@ -75,32 +69,35 @@ export function createNotes(
     isUrgent = true
     send()
   }
-  // A page can have been written on while it was being sent.
-  outbox.subscribe(() => {
-    if (!due.size || timer) return
+  /** Something can be left after a save, or because of what a list brought. */
+  function goOn() {
+    if (timer || !pages.toSend().length) return
     if (isUrgent) send()
     else sendSoon()
-  })
+  }
+  outbox.subscribe(goOn)
 
-  function tearOut(id: string, words = '') {
+  const tearOut = (id: string, words = '') =>
     pages.change(id, (draft) => {
       const known = [draft.tried?.body ?? '', draft.base.body]
       const body = [draft.body, words, ...known].find(wordsIn)
       return body ? { ...draft, body, tornAt: now() } : undefined
     })
-    due.add(id)
-  }
 
   // One that was rubbed out bare when the app was closed has been torn out as well.
-  for (const id of due) if (!wordsIn(pages.shown(id)!.body)) tearOut(id)
-  if (due.size) timer = setTimeout(send)
+  for (const id of pages.drafts())
+    if (!wordsIn(pages.shown(id)!.body)) tearOut(id)
+  if (pages.toSend().length) timer = setTimeout(send)
 
   return {
     subscribe: pages.subscribe,
     snapshot: pages.snapshot,
-    receive: pages.receive,
     version: pages.version,
     read: pages.read,
+    receive(rows, torn, version) {
+      pages.receive(rows, torn, version)
+      goOn()
+    },
     write(id, body) {
       if (body === (pages.shown(id)?.body ?? '')) return
       pages.change(id, (draft) => ({
@@ -110,14 +107,12 @@ export function createNotes(
         // The last letters can come in just after it was torn out.
         tornAt: isOut(draft) ? (draft.tornAt ?? now()) : draft.tornAt,
       }))
-      due.add(id)
       isUrgent = false
       sendSoon()
     },
     keepAtFront(id, front) {
       if (!pages.shown(id)) return
       pages.change(id, (draft) => ({ ...draft, front }))
-      due.add(id)
       flush()
     },
     tearOut(id, words) {
@@ -128,7 +123,6 @@ export function createNotes(
     putBack(id) {
       if (!pages.shown(id)) return
       pages.change(id, (draft) => ({ ...draft, tornAt: null }))
-      due.add(id)
       flush()
     },
     flush,

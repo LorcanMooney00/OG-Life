@@ -14,7 +14,8 @@ export function nextStep(draft: Draft): Step | undefined {
 
   const write = base.version ? 'change' : 'add'
   // A page without words is not sent.
-  const toWrite = body !== base.body && wordsIn(body) !== '' && can(write)
+  const isNew = !base.version || body !== base.body
+  const toWrite = isNew && wordsIn(body) !== '' && can(write)
   if (isTorn(base)) {
     const isWanted =
       !isOut(draft) || (toWrite && hasOtherWords(body, base.body))

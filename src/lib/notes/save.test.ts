@@ -17,14 +17,16 @@ let asked: string[]
 function open(network: Partial<Network> = {}) {
   const app = openApp(server, alex, {
     ...network,
-    fate(request) {
+    fate(request, id) {
       asked.push(request)
-      return network.fate?.(request) ?? 'ok'
+      return network.fate?.(request, id) ?? 'ok'
     },
   })
   app.refresh()
   return app
 }
+/** Longer than a torn-out page is kept. */
+const aMonthPasses = () => vi.setSystemTime(Date.now() + 31 * 24 * 60 * 60_000)
 /** The first request of this name goes this way, and the others arrive. */
 function once(name: string, fate: Fate) {
   let isDone = false
@@ -61,6 +63,17 @@ describe('when the other person was first', () => {
     expect(asked).toEqual(['change', 'read', 'change'])
     expect(server.page('a')!.body).toBe('eggs\nmilk\nbread')
     expect(app.page('a')!.body).toBe('eggs\nmilk\nbread')
+    expect(app.snapshot().unsent).toEqual([])
+  })
+
+  it('keeps the page if each rubbed out what the other had left', async () => {
+    server.add(sam, 'a', 'milk\neggs')
+    const app = open()
+    server.change(sam, 'a', 'milk')
+    app.write('a', 'eggs')
+    await wait(3)
+    expect(server.page('a')!.body).toBe('milk')
+    expect(app.page('a')!.body).toBe('milk')
     expect(app.snapshot().unsent).toEqual([])
   })
 
@@ -114,6 +127,20 @@ describe('when the other person was first', () => {
     expect(server.page('a')!.body).toBe('milk\neggs\nbread')
   })
 
+  it('sends what a list has left to send of a page rubbed out bare', async () => {
+    server.add(sam, 'a', 'milk')
+    const app = open()
+    app.write('a', '')
+    await wait(3)
+    expect(asked).toEqual([])
+    server.change(sam, 'a', 'milk\nbread')
+    app.refresh()
+    await wait(3)
+    // The empty line that the pen is on stays.
+    expect(server.page('a')!.body).toBe('\nbread')
+    expect(app.snapshot().unsent).toEqual([])
+  })
+
   it('does not mind that they moved it to the front', async () => {
     server.add(sam, 'a', 'milk')
     const app = open()
@@ -163,6 +190,19 @@ describe('when the other person tore it out', () => {
     expect(app.page('a')).toMatchObject({ body: 'milk', tornBy: sam })
   })
 
+  it('forgets a tick from between putting it back and tearing it out', async () => {
+    server.tearOut(sam, 'a')
+    const app = open({ fate: () => 'lost' })
+    app.putBack('a')
+    app.write('a', '☑ milk')
+    app.tearOut('a')
+    app.network.fate = () => 'ok'
+    await wait(60)
+    expect(app.page('a')).toMatchObject({ body: 'milk', tornBy: sam })
+    expect(app.snapshot()).toMatchObject({ notes: [], unsent: [] })
+    expect(server.torn()).toMatchObject([{ body: 'milk', torn_by: sam }])
+  })
+
   it('is content when both tore it out', async () => {
     const app = open()
     server.tearOut(sam, 'a')
@@ -180,13 +220,90 @@ describe('when the other person tore it out', () => {
     app.network.fate = () => 'lost'
     app.write('a', 'milk\neggs')
     await wait(3)
-    vi.setSystemTime(Date.now() + 31 * 24 * 60 * 60_000)
+    aMonthPasses()
     expect(server.torn()).toEqual([])
     app.network.fate = () => 'ok'
     void app.outbox.flush(true)
     await wait(10)
     expect(server.page('a')).toMatchObject({ body: 'milk\neggs', front: true })
     expect(app.snapshot().unsent).toEqual([])
+  })
+
+  it('finds it when they put it back between two looks for it', async () => {
+    const app = open({
+      before: meanwhile('read torn', () => server.putBack('a')),
+    })
+    server.tearOut(sam, 'a')
+    app.write('a', 'milk\neggs')
+    await wait(3)
+    expect(asked).toEqual(['change', 'read', 'read torn', 'read', 'change'])
+    expect(server.page('a')!.body).toBe('milk\neggs')
+  })
+
+  it('puts both together when both add a page again', async () => {
+    const add = () => server.add(sam, 'a', 'milk\nbread')
+    const app = open({ before: meanwhile('add', add) })
+    server.tearOut(sam, 'a')
+    aMonthPasses()
+    app.write('a', 'oat milk')
+    await wait(10)
+    expect(server.page('a')!.body).toBe('oat milk\nbread')
+    expect(app.page('a')!.body).toBe('oat milk\nbread')
+  })
+
+  it('keeps words of a page that is nowhere and torn out here too', async () => {
+    const app = open({ fate: () => 'lost' })
+    server.tearOut(sam, 'a')
+    app.write('a', 'milk\neggs')
+    app.tearOut('a')
+    aMonthPasses()
+    app.network.fate = () => 'ok'
+    void app.outbox.flush(true)
+    await wait(10)
+    expect(server.torn()).toMatchObject([{ body: 'milk\neggs', torn_by: alex }])
+    expect(app.snapshot()).toMatchObject({ notes: [], unsent: [] })
+  })
+
+  describe('and changes their mind between any two looks for it', () => {
+    /** From the third request on, up to this one. */
+    const openUpTo = (last: number) =>
+      open({
+        before() {
+          if (asked.length < 3 || asked.length > last) return
+          if (server.page('a')) server.tearOut(sam, 'a')
+          else server.putBack('a')
+        },
+      })
+
+    it('does not take the signature from before for a new one', async () => {
+      const app = openUpTo(5)
+      app.write('a', 'milk\neggs')
+      app.flush()
+      await wait(1)
+      server.change(sam, 'a', 'milk\neggs\nbread')
+      server.tearOut(sam, 'a')
+      asked = []
+      app.write('a', 'milk\neggs\ntea')
+      await wait(10)
+      expect(asked.slice(2, 6)).toEqual(['read torn', 'read', 'add', 'read'])
+      expect(server.page('a')!.body.split('\n').sort()).toEqual(
+        ['milk', 'eggs', 'bread', 'tea'].sort(),
+      )
+    })
+
+    it('adds it beside the copy that is torn out', async () => {
+      const app = openUpTo(4)
+      server.tearOut(sam, 'a')
+      app.write('a', 'milk\neggs')
+      await wait(10)
+      const words = 'milk\neggs'
+      expect(server.page('a')).toMatchObject({ body: words, version: 2 })
+      expect(server.torn()).toMatchObject([{ body: 'milk', torn_by: sam }])
+      app.write('a', words + '\ntea')
+      await wait(3)
+      expect(server.page('a')).toMatchObject({ created_by: alex, version: 3 })
+      expect(app.snapshot().unsent).toEqual([])
+    })
   })
 
   it('leaves a page in the book that they wrote on in the meantime', async () => {
@@ -222,7 +339,7 @@ describe('when a reply is lost', () => {
     const app = open({ fate: once('add', 'lost') })
     app.write('a', 'milk')
     await wait(10)
-    expect(asked).toEqual(['add', 'read', 'read torn', 'add'])
+    expect(asked).toEqual(['add', 'read', 'read torn', 'read', 'add'])
     expect(server.rows()).toMatchObject([{ body: 'milk' }])
   })
 

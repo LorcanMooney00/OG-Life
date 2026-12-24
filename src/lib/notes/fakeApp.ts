@@ -94,9 +94,25 @@ export function openApp(
     network,
     pages,
     outbox,
-    /** Reads the lists again, as the app does every now and then. */
+    /** Has the lists at once, as if they had been asked for just now. */
     refresh: () =>
       notes.receive(server.rows(), server.torn(), server.version()),
+    /** Asks for them as usePlannerData does, which takes a moment. */
+    async load() {
+      await outbox.flush()
+      if (outbox.snapshot().pending || network.fate('list', '') !== 'ok') return
+      const revision = outbox.revision()
+      const version = server.version()
+      const wait = () =>
+        new Promise((done) => setTimeout(done, network.delay()))
+      await wait()
+      const rows = server.rows()
+      await wait()
+      const torn = server.torn()
+      await wait()
+      if (!tab.isOpen || revision !== outbox.revision()) return
+      if (version !== notes.version()) notes.receive(rows, torn, version)
+    },
     page: (id: string) => pages.shown(id),
     news: (id: string) => notes.snapshot().news[id],
     isUnsent: (id: string) => notes.snapshot().unsent.includes(id),

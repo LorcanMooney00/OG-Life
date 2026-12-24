@@ -6,7 +6,8 @@ import type { NoteRow } from './note'
 export type Fate = 'ok' | 'lost' | 'unanswered' | { code: string }
 
 export type Network = {
-  fate: (request: string) => Fate
+  /** For a request about the page with this id. */
+  fate: (request: string, id: string) => Fate
   /** How long a request is on its way, and the reply again. */
   delay: () => number
   /** Lets something else happen on the server just before a request gets there. */
@@ -29,8 +30,8 @@ export function fakeClient(
     await onItsWay()
     if (network.hears?.() === false) await new Promise(() => {})
   }
-  async function send(request: string, run: () => unknown) {
-    const fate = network.fate(request)
+  async function send(request: string, id: string, run: () => unknown) {
+    const fate = network.fate(request, id)
     const nothing = { data: null, error: { code: '', message: 'Failed' } }
     await onItsWay()
     if (fate === 'lost') {
@@ -51,6 +52,7 @@ export function fakeClient(
 
   function from(table: string) {
     const wanted: [string, unknown][] = []
+    let id = ''
     const found = () =>
       (table === 'torn_pages' ? server.torn() : server.rows()).filter((row) =>
         wanted.every(([name, value]) => row[name as 'id'] === value),
@@ -69,15 +71,18 @@ export function fakeClient(
     const query = {
       select: () => query,
       eq(column: string, value: unknown) {
+        if (column === 'id') id = String(value)
         wanted.push([column, value])
         return query
       },
-      insert: (row: { id: string; body: string }) =>
-        ask('add', () => {
+      insert(row: { id: string; body: string }) {
+        id = row.id
+        return ask('add', () => {
           only(row, 'id', 'body')
-          server.add(me, row.id, row.body)
-          return [server.page(row.id)!]
-        }),
+          server.add(me, id, row.body)
+          return [server.page(id)!]
+        })
+      },
       update: (fields: { body?: string; front?: boolean }) =>
         ask(fields.body === undefined ? 'front' : 'change', () => {
           only(fields, 'body', 'front')
@@ -94,11 +99,11 @@ export function fakeClient(
           return rows
         }),
       then: <T>(done: (reply: unknown) => T) =>
-        send(request, () => run()).then(done),
+        send(request, id, () => run()).then(done),
     }
     return query
   }
   const rpc = (_: 'put_back', { page }: { page: string }) =>
-    send('put back', () => server.putBack(page))
+    send('put back', page, () => server.putBack(page))
   return { from, rpc } as unknown as SupabaseClient
 }

@@ -3,8 +3,8 @@ import { draftOf, newPage, pageOf, tidy, type Draft } from './draft'
 import { newsAfter, newsOf, stillNews } from './news'
 import { isTorn, rowToNote, rowToTorn } from './note'
 import type { News, NoteRow, NotesState, Page, TornRow } from './note'
-import { follow, gotThere, rebase } from './rebase'
-import { isUnsent } from './steps'
+import { follow, gotThere, isBefore, rebase } from './rebase'
+import { isUnsent, nextStep } from './steps'
 
 const isSame = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b)
@@ -142,11 +142,13 @@ export function createPages(me: string, store: Store) {
     if (!draft) {
       drafts.delete(id)
       device.forget(id)
-    } else if (page) {
-      // The app can have been closed after keeping the list and before the draft.
-      set(id, follow(draft, page, me))
-      keepDraft(id)
+      continue
     }
+    // What was refused gets another chance. And the app can have been closed after
+    // keeping the list and before the draft.
+    const again = { ...draft, refused: undefined }
+    set(id, page ? follow(again, page, me) : again)
+    keepDraft(id)
   }
   let state = look()
 
@@ -160,6 +162,12 @@ export function createPages(me: string, store: Store) {
     version: () => version,
     shown,
     drafts: () => [...drafts.keys()].filter(draftOn),
+    /** The ids of pages for which the server has something to do. */
+    toSend: () =>
+      [...drafts.keys()].filter((id) => {
+        const draft = draftOn(id)
+        return draft && nextStep(draft)
+      }),
     /** The newest one, even if another tab wrote it just now. */
     draft(id: string) {
       takeDraft(id)
@@ -175,6 +183,8 @@ export function createPages(me: string, store: Store) {
       for (const row of rows) found.set(row.id, rowToNote(row))
       for (const id of known.keys()) if (!found.has(id)) known.delete(id)
       for (const [id, row] of found) {
+        const had = known.get(id)
+        if (had && isBefore(row, had)) continue
         const draft = draftOn(id)
         const page = reuse(row)
         meet(id, page, draft && follow(draft, page, me))

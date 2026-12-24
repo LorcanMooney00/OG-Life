@@ -21,12 +21,15 @@ export async function findPage(
   client: SupabaseClient,
   id: string,
 ): Promise<Page | null> {
-  const note = await noteFrom(pagesIn(client).select('*').eq('id', id))
+  const inBook = () => noteFrom(pagesIn(client).select('*').eq('id', id))
+  const note = await inBook()
   if (note) return note
   const torn = await firstOf<TornRow>(
     client.from('torn_pages').select('*').eq('id', id),
   )
-  return torn ? rowToTorn(torn) : null
+  if (torn) return rowToTorn(torn)
+  // Someone can have put it back between the two looks.
+  return (await inBook()) ?? null
 }
 
 export const addPage = (client: SupabaseClient, id: string, body: string) =>

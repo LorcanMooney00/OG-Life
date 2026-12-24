@@ -21,17 +21,38 @@ function newRows(mine: Line[], theirs: Line[]): Row[] {
   return rows
 }
 
+/** Where the new lines from here on end that the other one wrote as well. */
+function sharedEnd(
+  lines: Line[],
+  from: number,
+  places: Set<number>,
+  others: Line[],
+): number {
+  let end = from
+  if (others.length)
+    for (let i = from; i < lines.length && !places.has(i); i++)
+      if (others.some(({ text }) => text === lines[i].text)) end = i + 1
+  return end
+}
+
 /** A page as it was, and the two that came of it, with each line beside itself. */
 export function sideBySide(was: Line[], mine: Line[], theirs: Line[]): Row[] {
-  const inMine = pair(was, mine)
-  const inTheirs = pair(was, theirs)
+  const [inMine, inTheirs] = [pair(was, mine), pair(was, theirs)]
+  const [myPlaces, theirPlaces] = [new Set(inMine), new Set(inTheirs)]
   const rows: Row[] = []
   let [m, t] = [0, 0]
-  const upTo = (mEnd: number, tEnd: number) =>
+  function upTo(mEnd: number, tEnd: number) {
     rows.push(...newRows(mine.slice(m, mEnd), theirs.slice(t, tEnd)))
+    ;[m, t] = [mEnd, tEnd]
+  }
   was.forEach((line, i) => {
     const [inM, inT] = [inMine[i], inTheirs[i]]
-    upTo(inM < 0 ? m : inM, inT < 0 ? t : inT)
+    if (inM >= 0 && inT >= 0) upTo(inM, inT)
+    // Where one has rubbed the line out, only what both wrote surely comes before it.
+    else if (inM >= 0)
+      upTo(inM, sharedEnd(theirs, t, theirPlaces, mine.slice(m, inM)))
+    else if (inT >= 0)
+      upTo(sharedEnd(mine, m, myPlaces, theirs.slice(t, inT)), inT)
     rows.push({ was: line, mine: mine[inM], theirs: theirs[inT] })
     if (inM >= 0) m = inM + 1
     if (inT >= 0) t = inT + 1

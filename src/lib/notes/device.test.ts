@@ -123,6 +123,17 @@ describe('two tabs of the same person', () => {
     expect(two.snapshot().unsent).toEqual([])
   })
 
+  it('do not go back to a list from before the other one saved', async () => {
+    const [one, two] = [open(), open()]
+    one.refresh()
+    const [rows, torn] = [server.rows(), server.torn()]
+    one.write('a', 'milk\neggs')
+    await wait(3)
+    two.receive(rows, torn, 'before')
+    expect(one.page('a')!.body).toBe('milk\neggs')
+    expect(two.page('a')!.body).toBe('milk\neggs')
+  })
+
   it('stand by what was written last, when the other did not know of it', async () => {
     const [one, two] = [open(), open()]
     one.refresh()

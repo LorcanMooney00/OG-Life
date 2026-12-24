@@ -7,7 +7,7 @@ import type { Step } from './steps'
  * not say what was done, so one that was torn out and put back is as it was.
  */
 export type Draft = {
-  /** The page as both sides last had it. Version 0 is one the server never had. */
+  /** The page as both sides last had it. Version 0 is one the server doesn't have. */
   base: Page
   body: string
   /** When its words last changed here. */
@@ -75,11 +75,13 @@ export function tidy(draft: Draft): Draft | undefined {
   const { base, body, tried } = draft
   // Until it is known what got there, everything has to be said.
   if (tried) return draft
-  const isSaved = base.version > 0 && body === base.body
+  const isGone = isOut(draft)
+  // Only new words are worth taking a torn-out page through the book again.
+  if (isGone && isTorn(base) && !hasOtherWords(body, base.body))
+    return undefined
+  const tornAt = isGone || isTorn(base) ? draft.tornAt : undefined
   const front = draft.front === base.front ? undefined : draft.front
-  // New words on a torn-out page have to go by way of the book, and out again.
-  const isDone = isOut(draft) === isTorn(base) && (isSaved || !draft.tornAt)
-  const tornAt = isDone ? undefined : draft.tornAt
+  const isSaved = base.version > 0 && body === base.body
   return isSaved && front === undefined && tornAt === undefined
     ? undefined
     : { ...draft, front, tornAt }

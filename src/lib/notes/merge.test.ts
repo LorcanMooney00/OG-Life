@@ -29,6 +29,25 @@ describe('two people writing on one page', () => {
       list + page('', '☐ tape', '☐ chargers', '☑ scissors'),
     ],
     [
+      'has it once as well where the next line is gone on one side',
+      page('Packing', '☐ boots', '☐ tape', '☐ passports', '☐ cards'),
+      page('Packing', '☐ boots', '☐ tape', '☐ cards'),
+      page('Packing', '☐ boots', '☐ tape', '☐ cards'),
+    ],
+    [
+      'and where that one got other words on the other side',
+      page('Packing', '☐ boots', '☐ jam', '☐ tape', '☐ cards'),
+      page('Packing', '☐ boots', '☐ tape', '☐ passports and money', '☐ cards'),
+      page(
+        'Packing',
+        '☐ boots',
+        '☐ jam',
+        '☐ tape',
+        '☐ passports and money',
+        '☐ cards',
+      ),
+    ],
+    [
       'puts words from one and a tick from the other together',
       list.replace('boots', 'walking boots'),
       list.replace('☐ boots', '☑ boots'),
