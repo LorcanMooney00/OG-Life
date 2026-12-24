@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   contentsPage,
-  isShownWhole,
+  isAllTold,
   lastWritten,
   pageForOverview,
   tornBy,
@@ -120,6 +120,11 @@ describe('contentsPage', () => {
       'news',
     )
   })
+  it('tells what was there when nothing is left of it', () => {
+    expect(withNews('key', cork)).toBe(
+      'Sam crossed out: Packing for Cork, Chargers, Boots, For Mam, Mince pies',
+    )
+  })
   it('does not tell of ticks', () => {
     const was = cork.replace('☑ Chargers', '☐ Chargers')
     expect(withNews('cork', was)).toBe('2 left: Boots, Mince pies')
@@ -179,12 +184,22 @@ describe('tornBy', () => {
   })
 })
 
-describe('isShownWhole', () => {
-  it('is one line that fits in three rows', () => {
-    const [tree, boiler] = notes
-    expect(isShownWhole(tree)).toBe(true)
-    expect(isShownWhole(boiler)).toBe(false)
-    expect(isShownWhole({ ...tree, body: 'Long words '.repeat(9) })).toBe(false)
+describe('isAllTold', () => {
+  const [tree, boiler] = notes
+  const long = 'Long words '.repeat(9)
+
+  it('is so of one line that fits in three rows', () => {
+    expect(isAllTold(tree, { by: 'sam', was: null })).toBe(true)
+    expect(isAllTold(boiler, { by: 'sam', was: null })).toBe(false)
+    expect(isAllTold({ ...tree, body: long }, { by: 'sam', was: null })).toBe(
+      false,
+    )
+  })
+
+  it('is not so of what is left of a longer page', () => {
+    expect(isAllTold(tree, { by: 'sam', was: 'The tree' })).toBe(true)
+    expect(isAllTold(tree, { by: 'sam', was: boiler.body })).toBe(false)
+    expect(isAllTold(tree, { by: 'sam', was: long })).toBe(false)
   })
 })
 

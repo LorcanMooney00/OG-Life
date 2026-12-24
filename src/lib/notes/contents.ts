@@ -31,12 +31,16 @@ export type Group = { name: string; atFront?: boolean; rows: Row[] }
 const ROOM_IN_NAME = 56
 const ROOM_UNDER = 34
 
-/** A page shown whole here is one line, in three rows on the smallest phone. */
+/** This much of one line is in view, in three rows on the smallest phone. */
 const SHOWN = 60
-export function isShownWhole({ body }: Note) {
+function isShownWhole(body: string) {
   const words = wordsIn(body)
   return !words.includes('\n') && words.length <= SHOWN
 }
+
+/** Whether news can be read in full here: how the page is now, and how it was. */
+export const isAllTold = ({ body }: Note, { was }: News) =>
+  isShownWhole(body) && isShownWhole(was ?? '')
 
 /** Lines in one: a list, with sentences left as they are. */
 const inOne = (lines: Line[]) =>
@@ -63,10 +67,14 @@ function told({ was }: News, body: string, by: string) {
   }
   const { added, changed, gone } = changesBetween(was, body)
   const words = (places: number[]) => inOne(places.map((i) => lines[i]))
+  const crossedOut =
+    gone.length && by + ' crossed out: ' + inOne(gone.map(({ line }) => line))
+  // That nothing is left of it says more than what stands there now.
+  if (crossedOut && gone.length === linesOf(was).filter(hasWords).length)
+    return crossedOut
   if (added.length) return by + ' added: ' + words(added)
   if (changed.length) return by + ' changed: ' + words(changed)
-  if (gone.length)
-    return by + ' crossed out: ' + inOne(gone.map(({ line }) => line))
+  return crossedOut
 }
 
 /** What is left to tick, or how the page goes on. */

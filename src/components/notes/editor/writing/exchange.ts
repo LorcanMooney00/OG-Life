@@ -1,6 +1,7 @@
 import { TextSelection, type Transaction } from 'prosemirror-state'
 import { Mapping, Transform, type Step } from 'prosemirror-transform'
 import type { EditorView } from 'prosemirror-view'
+import { linesOf } from '../../../../lib/notes/lines'
 import { merge } from '../../../../lib/notes/saving/merge'
 import { marksBetween } from '../rows'
 import { dropEmptied, emptiedLine } from './emptiedLine'
@@ -91,7 +92,7 @@ export function exchangeWith(
     const now = bodyIn(tr.doc)
     const { marked } = marksBetween(was === undefined ? now : bodyIn(doc), now)
     const { gone } = marksBetween(was ?? now, now)
-    markNews(tr, { marked, gone }, by, true)
+    markNews(tr, { marked, gone }, by, linesOf((was ?? '') + '\n' + now))
     view.dispatch(tr.setMeta('addToHistory', false))
   }
 

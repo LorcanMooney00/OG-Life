@@ -1,7 +1,7 @@
 import { hasOtherWords, newPage, sameWords, tidy } from './draft'
 import type { Draft } from './draft'
-import { wordsIn } from '../lines'
-import { merge } from './merge'
+import { bodyOf, linesOf, wordsIn } from '../lines'
+import { merge, sideBySide } from './merge'
 import { isTorn, writtenAt, type Page } from '../note'
 import { writerSince } from './signatures'
 import { writerName } from './writers'
@@ -31,6 +31,23 @@ export function arrived(draft: Draft, found: Page): string | undefined {
   })
 }
 
+/**
+ * What both had before. When it can't be told whether the last words got there, a line
+ * that they had taken away is not one that the other person rubbed out.
+ */
+function commonOf(draft: Draft, found: Page): string {
+  const { body } = draft.base
+  const [last] = sent(draft)
+  const known = arrived(draft, found)
+  if (known !== undefined || last === undefined) return known ?? body
+  const rows = sideBySide(linesOf(body), linesOf(last), linesOf(found.body))
+  return bodyOf(
+    rows.flatMap(({ was, mine, theirs }) =>
+      was && (mine || theirs) ? was : [],
+    ),
+  )
+}
+
 /** How the page should be, now that the server turns out to have this. */
 export function rebase(
   draft: Draft,
@@ -39,7 +56,7 @@ export function rebase(
 ): Draft | undefined {
   if (!found) return withoutPage(draft)
   const { base, body } = draft
-  const common = arrived(draft, found) ?? base.body
+  const common = commonOf(draft, found)
   const { full = common } = draft
   const isWritten = hasOtherWords(body, common)
   let { tornAt } = draft

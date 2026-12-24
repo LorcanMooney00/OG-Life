@@ -111,9 +111,12 @@ export function createNotes(
     write(id, body) {
       const was = pages.shown(id)?.body ?? ''
       if (body === was) return
-      const page = written.get(id) ?? keepFullest(was)
+      // With what is crossed out on it.
+      const known = pages.snapshot().news[id]?.was ?? was
+      const page = written.get(id) ?? keepFullest(known)
       written.set(id, page)
-      page.write(was, body)
+      page.see(was)
+      page.see(body)
       pages.change(id, (draft) => ({
         ...draft,
         body,

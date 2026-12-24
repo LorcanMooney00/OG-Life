@@ -5,25 +5,27 @@ import { merge } from './merge'
 /** Fewer letters than this are a slip of the finger. */
 const SLIP = 3
 
-/** Whether this is the page with a piece taken out of it, and nothing put in. */
+/** Whether nothing was put into the page. A piece can have been taken out of it. */
 function isCut(now: string, was: string): boolean {
   let start = 0
   while (start < now.length && now[start] === was[start]) start++
-  return now.length < was.length && was.endsWith(now.slice(start))
+  return now.length <= was.length && was.endsWith(now.slice(start))
 }
 
 /** The page as it is now, with the lines that have gone from it in their places. */
 function withGone(was: string, now: string): string {
   const lines = linesOf(now)
   for (const { line, before } of changesBetween(was, now).gone.reverse())
-    lines.splice(before, 0, line)
+    // One that was only begun has become this, as when a phone offers the whole word.
+    if (!lines[before]?.text.startsWith(line.text))
+      lines.splice(before, 0, line)
   return bodyOf(lines)
 }
 
 /**
  * Follows a page while it is open, to know what to tear it out with if it ends up bare:
- * with every line that stood on it in that time. Nobody can tell which of them went by
- * mistake. One too many is seen, and one that is missing is not.
+ * with the lines that went from it in that time, whoever took them away. Nobody can tell
+ * which of them went by mistake. One too many is seen, and one that is missing is not.
  */
 export function keepFullest(body: string) {
   let full = body
@@ -31,15 +33,11 @@ export function keepFullest(body: string) {
   let [last, before] = [body, body]
   return {
     get: () => full.slice(0, LONGEST),
-    /** Someone wrote here, or rubbed something out. */
-    write(was: string, now: string) {
-      // What the other one did to it in the meantime is done here as well.
-      if (was !== last) {
-        full = merge(last, full, was)
-        before = was
-      }
+    /** The page is like this now. */
+    see(now: string) {
+      const isLess = isCut(now, last)
       last = now
-      if (isCut(now, was) || wordsIn(now).length < SLIP) return
+      if (isLess || wordsIn(now).length < SLIP) return
       // What went before and is there again after an undo is not to be there twice.
       const all = new Set(full.split('\n'))
       const isBack =

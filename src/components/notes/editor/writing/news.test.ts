@@ -32,7 +32,9 @@ function openWithSam(...lines: string[]) {
     told = stillNews(told ?? { by: 'Sam', was: body }, note)
     book.received(note.body)
   }
-  return { page, sam }
+  /** As when the phone is put away and taken out again. */
+  const read = () => void (told = undefined)
+  return { page, sam, read }
 }
 
 /** The lines with a mark, and those that are crossed out. */
@@ -101,6 +103,22 @@ test('leaves what is crossed out where it stands', () => {
   enter(page.state, page.dispatch)
   sam('Films', '☐ one', '☐ ', '☐ two', '☐ three', '☐ four')
   expect(below(page.state)).toEqual(['one'])
+})
+
+test('leaves the marks of what has been read since', () => {
+  const { page, sam, read } = openWithSam(
+    'Films|',
+    '☐ Aftersun',
+    '☐ Dune',
+    '☐ ',
+  )
+  sam('Films', '☐ Dune', '☐ Jaws')
+  read()
+  sam('Films', '☐ Dune', '☐ Jaws', '☐ Up')
+  expect(marksOn(page.state)).toMatchObject({
+    marked: ['Jaws', 'Up'],
+    gone: ['Aftersun'],
+  })
 })
 
 test('crosses nothing out that they have put back', () => {

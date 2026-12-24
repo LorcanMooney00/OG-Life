@@ -4,7 +4,7 @@ import { keepFullest } from './fullest'
 /** The page is like this, one after the other. What is it torn out with? */
 function after(...pages: string[]) {
   const full = keepFullest(pages[0])
-  pages.slice(1).forEach((now, i) => full.write(pages[i], now))
+  pages.slice(1).forEach(full.see)
   return full.get()
 }
 /** This is typed over all that is there, letter by letter, and erased again. */
@@ -54,10 +54,6 @@ it('has a line only once when it was moved or came back', () => {
   )
 })
 
-it('has what someone else did to the page in the meantime', () => {
-  const full = keepFullest('milk\neggs\nbread')
-  full.write('milk\neggs\nbread', 'milk')
-  // They rub out the milk and write two others.
-  full.write('ham\ntea', '')
-  expect(full.get()).toBe('eggs\nbread\nham\ntea')
+it('has nothing that was only begun when the phone offered the whole word', () => {
+  expect(after('milk', 'milk\nTo', 'milk\nTomatoes', '')).toBe('milk\nTomatoes')
 })
