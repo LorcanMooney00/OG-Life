@@ -1,5 +1,5 @@
-/* The top of every page: the name of the month or of the book, the way back and
-   on, and in This week the strip of weeks. */
+/* The top of every page: the name of the month or of the book, and the way back
+   and on. */
 .app-frame .cal .cal-toolbar {
   display: flex;
   gap: 0 18px;
@@ -12,32 +12,4 @@
 .app-frame .cal .cal-toolbar .cal-nav button {
   min-height: 44px;
   font-size: var(--text-body);
-}
-
-/* Lettered like the month, so a day looks the same on both. */
-.app-frame .cal .page-strip {
-  padding: 0;
-  border: 0;
-  background: none;
-}
-.app-frame .cal .page-strip button {
-  gap: 0;
-  padding: 5px 0;
-}
-.app-frame .cal .page-strip button > small {
-  font: 400 var(--text-body) / 20px var(--print);
-  letter-spacing: 0;
-  text-transform: none;
-}
-.app-frame .cal .page-strip button > span:first-of-type {
-  color: var(--pen-ink);
-  font: 400 var(--text-heading) / 28px var(--print);
-}
-.app-frame .cal .page-strip [data-past] > span:first-of-type {
-  color: var(--muted);
-}
-.app-frame .cal .page-strip [aria-pressed='true']::before {
-  bottom: auto;
-  height: 64px;
-  top: -4px;
 }

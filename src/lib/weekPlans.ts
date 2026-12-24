@@ -78,24 +78,18 @@ export function weekLabel(date: Date) {
   return 'the week of ' + day.format(mondayOf(date))
 }
 
-/** "21 – 27 December" */
-export function weekDates(date: Date, month: 'long' | 'short' = 'long') {
+/** "21 – 27 Dec" */
+export function weekDates(date: Date) {
   const start = mondayOf(date)
   const end = addDays(start, 6)
-  const day = new Intl.DateTimeFormat(undefined, { day: 'numeric', month })
+  const day = new Intl.DateTimeFormat(undefined, {
+    day: 'numeric',
+    month: 'short',
+  })
   // Over New Year a range would spell out both years as well.
   return start.getFullYear() === end.getFullYear()
     ? day.formatRange(start, end)
     : day.format(start) + ' – ' + day.format(end)
-}
-
-/** Six Mondays, from last week on, or around `date` when it is further away. */
-export function weeksAround(date: Date, today: Date) {
-  const open = mondayOf(date)
-  const last = addDays(mondayOf(today), -7)
-  const away = Math.round((+open - +last) / 604_800_000)
-  const first = away < 0 || away > 5 ? addDays(open, -7) : last
-  return Array.from({ length: 6 }, (_, i) => addDays(first, 7 * i))
 }
 
 /** The Monday of the week a date is in. Half-typed dates are left alone. */

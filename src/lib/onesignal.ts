@@ -1,5 +1,6 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import OneSignal from 'react-onesignal'
+import { addressNow, bookAt } from './addresses'
 import { isAndroidNative } from './widgetBridge'
 
 type Subscription = {
@@ -45,8 +46,13 @@ function openNotification({ path, view }: { path?: string; view?: string }) {
     )
   )
     return
-  const url = path + (view === 'Week' ? '&view=Week' : '')
-  if (location.pathname + location.search !== url) location.assign(url)
+  const asked = path + (view === 'Week' ? '&view=Week' : '')
+  const url = addressNow(asked.slice('/app'.length))
+  if (location.pathname + location.search === url) return
+  // As anywhere in the app, Back goes to the book before the one that is open.
+  const open = location.pathname === '/app' && bookAt(location.search)
+  if (open === bookAt(url.slice('/app'.length))) location.replace(url)
+  else location.assign(url)
 }
 
 async function setup() {

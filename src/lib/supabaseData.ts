@@ -157,12 +157,12 @@ async function fetchCalendarRowsForRange(
 }
 
 /**
- * The days shown for a month, and the weeks around them that This week offers
- * when one of those days is open. See `weeksAround`.
+ * The days shown for a month, and the five weeks after them, where `nextDays`
+ * looks for what comes next.
  */
 export function monthRange(year: number, month: number) {
   const { start, end } = calendarGrid(year, month)
-  return { start: toYmd(addDays(start, -7)), end: toYmd(addDays(end, 35)) }
+  return { start: toYmd(start), end: toYmd(addDays(end, 35)) }
 }
 
 export async function fetchCalendarEventsForMonth(
@@ -175,7 +175,7 @@ export async function fetchCalendarEventsForMonth(
 }
 
 /**
- * From the weeks around this month to seven months ahead, so the next few
+ * From the first day shown for this month to seven months ahead, so the next few
  * months open at once. Always at least the four weeks before this one, so that
  * what was in them can be found.
  */

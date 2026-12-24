@@ -1,19 +1,25 @@
 import type { CalendarEvent } from '../../types'
 import type { Kept } from '../WritingLine'
 
-/** The three books that hold the plans. */
-type PlanBook = 'week' | 'calendar' | 'upcoming'
-const planBooks: string[] = ['week', 'calendar', 'upcoming']
+/** The two books that hold the plans. */
+type PlanBook = 'calendar' | 'upcoming'
 export const isPlanBook = (book: string): book is PlanBook =>
-  planBooks.includes(book)
+  book === 'calendar' || book === 'upcoming'
 
-/** Turns to a day, in the book that is open or in another of the three. */
+/** Turns to a day, in the book that is open or in the other one. */
 export type OpenBook = (book: PlanBook, date: Date) => void
+/**
+ * Opens what can be done on any day of the week that a day is in, with one of
+ * those to-dos in view if it is named.
+ */
+export type OpenTodos = (date: Date, todo?: string) => void
 
-/** What each of the three is given to work with. */
+/** What both of them are given to work with. */
 export type PlanPage = {
   /** The day it is open on. */
   date: Date
+  /** It was opened for the to-dos of that week. */
+  forTodos: boolean
   today: Date
   events: CalendarEvent[]
   ready: boolean
@@ -21,5 +27,6 @@ export type PlanPage = {
   /** Half-written words, which wait while another page or book is looked at. */
   drafts: Kept
   open: OpenBook
+  openTodos: OpenTodos
   onChange: (events: CalendarEvent[]) => void
 }

@@ -1,5 +1,5 @@
-/* This week and Upcoming: a list of days, each with its plans beside its date.
-   Space sets one day apart from the next. */
+/* Upcoming is a list of days, each with its plans beside its date. Space sets one
+   day apart from the next. */
 .app-frame .cal .cal-group {
   grid-template-columns: 124px minmax(0, 1fr) 44px;
   gap: 0 22px;

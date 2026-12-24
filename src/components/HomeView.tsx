@@ -21,7 +21,7 @@ import {
   findUpcomingAnniversaries,
 } from '../lib/calendarOccurrences'
 import type { CalendarEvent, ShoppingItem } from '../types'
-import type { OpenBook } from './calendar/pages'
+import type { OpenBook, OpenTodos } from './calendar/pages'
 
 type Props = {
   today: Date
@@ -38,6 +38,7 @@ type Props = {
   /** The words are for the slip that offers Undo. */
   onShoppingChange: (items: ShoppingItem[], undo?: string) => void
   openBook: OpenBook
+  openTodos: OpenTodos
   openShopping: () => void
 }
 
@@ -64,6 +65,7 @@ export function HomeView({
   onAddEvent,
   onShoppingChange,
   openBook,
+  openTodos,
   openShopping,
 }: Props) {
   const space = useSpace()
@@ -178,7 +180,7 @@ export function HomeView({
             leftovers={leftovers}
             onMoveLeftovers={onMoveLeftovers}
             onAddEvent={onAddEvent}
-            openBook={openBook}
+            openTodos={openTodos}
           />
           <Upcoming
             today={today}

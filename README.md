@@ -1,6 +1,6 @@
 # OG Life
 
-A shared calendar and shopping list app for couples, kept in notebooks on a bookshelf. Plans are events, which have a day, or to-dos, which can be done on any day of their week. Three of the books hold them: This week (the to-dos, then the days), Calendar (a month and the day chosen in it) and Upcoming (everything with a date from today on). Built with React + TypeScript + Vite, deployed as a PWA on Vercel, with optional Android native app for home screen widgets.
+A shared calendar and shopping list app for couples, kept in notebooks on a bookshelf. Plans are events, which have a day, or to-dos, which can be done on any day of their week. Two of the books hold them: Calendar (a month and the day chosen in it) and Upcoming (the to-dos of this week, then everything with a date from today on). Built with React + TypeScript + Vite, deployed as a PWA on Vercel, with optional Android native app for home screen widgets.
 
 ## Quick Start (Web)
 

@@ -161,7 +161,7 @@
     grid-column: 1 / -1;
   }
   .settings-card .studio-books {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
   .settings-card .studio .swatches {
     grid-template-columns: repeat(10, 44px);
