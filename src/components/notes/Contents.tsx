@@ -2,7 +2,7 @@ import { useRef, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { useNow } from '../../hooks/useNow'
-import { contentsPage, isShownWhole } from '../../lib/notes/contents'
+import { contentsPage, isAllTold } from '../../lib/notes/contents'
 import { linesOf } from '../../lib/notes/lines'
 import { nameOf } from '../../lib/notes/names'
 import { useNotes } from '../../lib/notes/useNotes'
@@ -59,7 +59,9 @@ export function Contents({
   /** These have been read in full by now, without being opened. */
   function endNews() {
     const { notes, news } = book.snapshot()
-    const isRead = notes.filter((note) => news[note.id] && isShownWhole(note))
+    const isRead = notes.filter(
+      (note) => news[note.id] && isAllTold(note, news[note.id]),
+    )
     book.read(isRead.map(({ id }) => id))
   }
   useLeaving(endNews)

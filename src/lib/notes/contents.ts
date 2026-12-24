@@ -31,12 +31,16 @@ export type Group = { name: string; atFront?: boolean; rows: Row[] }
 const ROOM_IN_NAME = 56
 const ROOM_UNDER = 34
 
-/** A page shown whole here is one line, in three rows on the smallest phone. */
+/** This much of one line is in view, in three rows on the smallest phone. */
 const SHOWN = 60
-export function isShownWhole({ body }: Note) {
+function isShownWhole(body: string) {
   const words = wordsIn(body)
   return !words.includes('\n') && words.length <= SHOWN
 }
+
+/** Whether news can be read in full here: how the page is now, and how it was. */
+export const isAllTold = ({ body }: Note, { was }: News) =>
+  isShownWhole(body) && isShownWhole(was ?? '')
 
 /** Lines in one: a list, with sentences left as they are. */
 const inOne = (lines: Line[]) =>
