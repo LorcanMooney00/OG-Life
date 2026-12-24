@@ -189,6 +189,20 @@ describe('tearing out, putting back and the front', () => {
     expect(app.snapshot()).toMatchObject({ notes: [], torn: [{ id: 'a' }] })
   })
 
+  it.each(['at once', 'after the phone was put away'])(
+    'keeps what the other person had crossed out on it, %s',
+    (when) => {
+      server.add(sam, 'a', 'milk\nbread')
+      const app = open()
+      app.leave('a')
+      server.change(sam, 'a', 'Thursday')
+      app.refresh()
+      if (when !== 'at once') app.read(['a'])
+      app.write('a', '')
+      expect(app.leave('a')).toBe('milk\nbread\nThursday')
+    },
+  )
+
   it('keeps them as well when the app is closed before the page is', async () => {
     server.add(sam, 'a', 'milk')
     const app = open()

@@ -14,11 +14,14 @@ function isCut(now: string, was: string): boolean {
 
 /** The page as it is now, with the lines that have gone from it in their places. */
 function withGone(was: string, now: string): string {
+  const { added, gone } = changesBetween(was, now)
   const lines = linesOf(now)
-  for (const { line, before } of changesBetween(was, now).gone.reverse())
-    // One that was only begun has become this, as when a phone offers the whole word.
-    if (!lines[before]?.text.startsWith(line.text))
-      lines.splice(before, 0, line)
+  /** One that was only begun has become this, as when a phone offers the whole word. */
+  const isBegun = (words: string, place: number) =>
+    added.includes(place) && lines[place].text.startsWith(words)
+  const missing = gone.filter(({ line, before }) => !isBegun(line.text, before))
+  for (const { line, before } of missing.reverse())
+    lines.splice(before, 0, line)
   return bodyOf(lines)
 }
 

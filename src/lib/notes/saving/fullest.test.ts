@@ -54,6 +54,12 @@ it('has a line only once when it was moved or came back', () => {
   )
 })
 
+it('has a line that the next one begins with', () => {
+  expect(typedOver('Milk\nMilk chocolate\nBread', 'Thursday')).toBe(
+    'Milk\nMilk chocolate\nBread\nThursday',
+  )
+})
+
 it('has nothing that was only begun when the phone offered the whole word', () => {
   expect(after('milk', 'milk\nTo', 'milk\nTomatoes', '')).toBe('milk\nTomatoes')
 })
