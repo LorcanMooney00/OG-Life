@@ -28,7 +28,10 @@ export function LineBar({
   const bar = useRef<HTMLElement>(null)
   const resized = useEffectEvent(onResize)
   useLayoutEffect(
-    () => stayAboveKeyboard(bar.current!.parentElement!, () => resized()),
+    () =>
+      stayAboveKeyboard(bar.current!.closest<HTMLElement>('.app-frame')!, () =>
+        resized(),
+      ),
     [],
   )
   return (
