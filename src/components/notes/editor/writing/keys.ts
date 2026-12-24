@@ -1,7 +1,7 @@
 import { deleteSelection } from 'prosemirror-commands'
 import { redo, undo } from 'prosemirror-history'
 import { keymap } from 'prosemirror-keymap'
-import { TextSelection, type Command } from 'prosemirror-state'
+import { Plugin, TextSelection, type Command } from 'prosemirror-state'
 import { isTick } from '../../../../lib/notes/lines'
 import { become, setWaiting } from './kinds'
 import { lineOf, nodeOf, schema } from './schema'
@@ -81,4 +81,17 @@ export const keys = keymap({
   'Mod-z': undo,
   'Shift-Mod-z': redo,
   'Mod-y': redo,
+})
+
+/** An Android keyboard sends no key for Backspace. Inside a line the browser does it. */
+export const backspaceWithoutKey = new Plugin({
+  props: {
+    handleDOMEvents: {
+      beforeinput(view, e) {
+        if (!/^delete.*Backward$/.test(e.inputType) || view.composing) return
+        if (backspace(view.state, view.dispatch)) e.preventDefault()
+        return true
+      },
+    },
+  },
 })

@@ -90,7 +90,10 @@ export function openPage(
     },
     undo: () => run(view.hasFocus() ? undo : undoNoScroll),
     untickAll: () => run(untickAll),
-    toggle: (kind: Mark) => run(toggle(kind)),
+    toggle(kind: Mark) {
+      run(toggle(kind))
+      view.focus()
+    },
     showPen,
     close() {
       book.stop()
