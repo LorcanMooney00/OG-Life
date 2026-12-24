@@ -50,8 +50,20 @@
   :is(.plan-line, .plan-text small, .plan-line > small) {
   line-height: 44px;
 }
+/* A row can't grow, so the note is set level with the words by hand. */
 :root[data-paper='lined'] .app-frame .goals-book .plan-text small {
+  position: relative;
+  top: var(--level, -1px);
   vertical-align: top;
+}
+:root[data-hand='printed'] .goals-book {
+  --level: 1px;
+}
+:root[data-hand='flowing'] .goals-book {
+  --level: 2px;
+}
+:root[data-hand='typed'] .goals-book {
+  --level: 4px;
 }
 /* The date stands a hair higher, which must not make the row any deeper. */
 :root[data-paper='lined'] .app-frame .goals-book .plan-line > small {
