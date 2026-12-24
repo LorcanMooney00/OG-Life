@@ -3,12 +3,12 @@ import { useDraftLine } from '../../hooks/useDraftLine'
 import { dateFormat, parseYmd, toYmd } from '../../lib/date'
 import {
   goalFromDraft,
-  hasWeekday,
   nextWeekday,
   readLine,
   withOther,
 } from '../../lib/draftGoal'
 import {
+  hasWeekday,
   pageOf,
   rhythms,
   weekRhythms,
@@ -79,6 +79,8 @@ export function GoalDraft({
   return (
     <WritingLine<Rhythm>
       {...input}
+      // With a second line under it, a phone would go there instead of adding.
+      enterKeyHint="go"
       page={line}
       kept={kept}
       noun={nouns[kind]}
@@ -93,7 +95,9 @@ export function GoalDraft({
       {words && hasWeekday(goal) && (
         <WhichWeekday
           start={goal.start}
-          onPick={(day) => keep({ start: toYmd(nextWeekday(date, day)) })}
+          onPick={(weekday) =>
+            keep({ weekday, start: toYmd(nextWeekday(date, weekday)) })
+          }
         />
       )}
       {words && (otherStart || goal.start !== page) && (

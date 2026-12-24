@@ -1,6 +1,8 @@
+import { mondayOf } from './calendarGrid'
 import { addDays, parseYmd, toYmd } from './date'
 import {
   firstDay,
+  hasWeekday,
   newGoal,
   pageOf,
   weekRhythms,
@@ -13,25 +15,21 @@ import { readRepeat, type Written } from './writtenRepeat'
 type Draft = {
   text?: string
   choice?: Rhythm
-  /** The first day that was picked, for what comes on a day of the week. */
+  /** The day of the week that was picked. Monday is 0. */
+  weekday?: number
+  /** A day in the week that was picked to start in. */
   start?: string
   /** What is for the weeks between, if it comes every other week. */
   other?: string
 }
 
-/** Whether it has a day of the week to come on. */
-export const hasWeekday = ({ kind, repeat }: Pick<Goal, 'kind' | 'repeat'>) =>
-  kind === 'day' && (repeat === 'weekly' || repeat === 'biweekly')
-
 /** The first such day from that date on. Monday is 0. */
 export const nextWeekday = (from: Date, weekday: number) =>
   addDays(from, (weekday - from.getDay() + 8) % 7)
 
-/** Monday is 0. */
-export const weekdayOf = (ymd: string) => (parseYmd(ymd).getDay() + 6) % 7
-
-const daysBetween = (a: string, b: string) =>
-  Math.round((+parseYmd(b) - +parseYmd(a)) / 86_400_000)
+const mondayBefore = (ymd: string) => +mondayOf(parseYmd(ymd))
+const weeksBetween = (a: string, b: string) =>
+  Math.round((mondayBefore(b) - mondayBefore(a)) / (7 * 86_400_000))
 
 /** How often the words on a line say it comes. None for an aim. */
 export const readLine = (
@@ -45,7 +43,7 @@ export const readLine = (
  * start in two weeks, and `otherStart` is the one it doesn't start in.
  */
 export function goalFromDraft(
-  { text = '', choice, start: picked }: Draft,
+  { text = '', choice, weekday, start: picked }: Draft,
   {
     kind,
     date,
@@ -70,13 +68,12 @@ export function goalFromDraft(
   })
   if (!hasWeekday(goal)) return { goal }
 
-  const soonest = picked
-    ? toYmd(nextWeekday(date, weekdayOf(picked)))
-    : goal.start
+  const soonest =
+    weekday === undefined ? goal.start : toYmd(nextWeekday(date, weekday))
   if (repeat === 'weekly') return { goal: { ...goal, start: soonest } }
   const weekAfter = toYmd(addDays(parseYmd(soonest), 7))
-  // Counted from the day that was picked, as that may be over by now.
-  return picked && daysBetween(picked, soonest) % 14
+  // Counted from the week that was picked, as that may be over by now.
+  return picked && weeksBetween(picked, soonest) % 2
     ? { goal: { ...goal, start: weekAfter }, otherStart: soonest }
     : { goal: { ...goal, start: soonest }, otherStart: weekAfter }
 }

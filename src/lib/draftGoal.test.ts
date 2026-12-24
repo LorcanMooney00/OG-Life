@@ -24,7 +24,7 @@ describe('the first day of a goal on its line', () => {
     expect(starts({ text })).toEqual(['day', '2026-12-24', undefined])
     const weekly = { text, choice: 'weekly' } as const
     expect(starts(weekly)).toEqual(['day', '2026-12-24', undefined])
-    expect(starts({ ...weekly, start: tuesday })).toEqual([
+    expect(starts({ ...weekly, weekday: 1 })).toEqual([
       'day',
       tuesday,
       undefined,
@@ -34,13 +34,41 @@ describe('the first day of a goal on its line', () => {
   it('is in one week or the other when it comes every other week', () => {
     const bins = { text, choice: 'biweekly' } as const
     expect(starts(bins)).toEqual(['day', '2026-12-24', '2026-12-31'])
-    expect(starts({ ...bins, start: tuesday })).toEqual(['day', tuesday, next])
-    expect(starts({ ...bins, start: next })).toEqual(['day', next, tuesday])
+    const picked = { ...bins, weekday: 1 }
+    expect(starts({ ...picked, start: tuesday })).toEqual([
+      'day',
+      tuesday,
+      next,
+    ])
+    expect(starts({ ...picked, start: next })).toEqual(['day', next, tuesday])
+  })
+
+  it('is the other day that was offered, whatever the page or the words', () => {
+    for (let day = 1; day < 15; day++)
+      for (const text of [
+        'Rent',
+        'Rent every other Sunday',
+        'Rent on the 15th',
+      ])
+        for (const weekday of [undefined, 0, 3, 6]) {
+          const rent = { text, choice: 'biweekly', weekday } as const
+          const date = new Date(2026, 11, day)
+          const { goal, otherStart } = make(rent, 'day', date)
+          expect(starts({ ...rent, start: otherStart }, 'day', date)).toEqual([
+            'day',
+            otherStart,
+            goal.start,
+          ])
+        }
   })
 
   it('keeps to its own weeks when the line is finished days later', () => {
     const finish = (start: string, date: string) =>
-      starts({ text, choice: 'biweekly', start }, 'day', parseYmd(date))
+      starts(
+        { text, choice: 'biweekly', weekday: 1, start },
+        'day',
+        parseYmd(date),
+      )
     expect(finish(tuesday, '2026-12-30')).toEqual(['day', '2027-01-12', next])
     expect(finish(next, '2026-12-30')).toEqual(['day', next, '2027-01-12'])
     // The clocks go forward in between.
@@ -55,7 +83,10 @@ describe('the first day of a goal on its line', () => {
     const said = { text: 'Bins every other Tuesday' }
     expect(starts(said)).toEqual(['day', tuesday, next])
     expect(starts({ ...said, start: next })).toEqual(['day', next, tuesday])
-    const friday = { ...said, start: '2026-12-25' }
+    // In the week of 5 January, also when the day is written differently.
+    const thursday = { text: 'Bins every other Thursday', start: next }
+    expect(starts(thursday)).toEqual(['day', '2026-12-24', '2026-12-31'])
+    const friday = { ...said, weekday: 4 }
     expect(make(friday).goal).toMatchObject({
       title: 'Bins',
       start: '2026-12-25',
@@ -65,10 +96,10 @@ describe('the first day of a goal on its line', () => {
   })
 
   it('forgets a day that was picked for another rhythm', () => {
-    const start = tuesday
-    expect(starts({ text, start })[1]).toBe('2026-12-24')
-    expect(starts({ text, start, choice: 'monthly' })[1]).toBe('2026-12-24')
-    expect(starts({ text, start, choice: 'biweekly' }, 'week')).toEqual([
+    const picked = { text, weekday: 1, start: tuesday }
+    expect(starts(picked)[1]).toBe('2026-12-24')
+    expect(starts({ ...picked, choice: 'monthly' })[1]).toBe('2026-12-24')
+    expect(starts({ ...picked, choice: 'biweekly' }, 'week')).toEqual([
       'week',
       '2026-12-21',
       undefined,
@@ -77,7 +108,11 @@ describe('the first day of a goal on its line', () => {
 })
 
 describe('two that take turns', () => {
-  const bins = { text: 'General waste', choice: 'biweekly' } as const
+  const bins = {
+    text: 'General waste',
+    choice: 'biweekly',
+    weekday: 1,
+  } as const
   const both = (start: string) => {
     const { goal, otherStart } = make({ ...bins, start })
     return withOther(goal, ' Compost and recycling ', otherStart)

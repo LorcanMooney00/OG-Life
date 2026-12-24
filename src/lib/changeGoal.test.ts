@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  changeGoal,
-  moveToWeekday,
-  readAnswers,
-  type Answers,
-} from './changeGoal'
+import { changeGoal, readAnswers, type Answers } from './changeGoal'
 import { parseYmd } from './date'
 import { newGoal, type Goal } from './goals'
 
@@ -99,19 +94,37 @@ describe('changing a goal on its slip', () => {
       repeat: 'biweekly',
       done: ['2026-12-03', '2026-12-17'],
     })
-    const start = moveToWeekday(thursdays.start, 1, today)
-    expect(change(thursdays, { start })).toMatchObject({
+    expect(change(thursdays, { weekday: 1 })).toMatchObject({
       start: '2026-12-01',
       done: ['2026-12-01', '2026-12-15'],
     })
   })
 
+  it('is as it was when a wrong day is put right', () => {
+    const starts = ['2026-09-03', '2026-12-22', '2026-12-24', '2027-01-06']
+    for (const start of starts) {
+      const bins = goal({ start, repeat: 'biweekly', done: [start] })
+      const weekday = (parseYmd(start).getDay() + 6) % 7
+      expect(change(bins, { weekday })).toEqual(bins)
+    }
+  })
+
   it('does not move what is still to come to a day that is over', () => {
-    expect(moveToWeekday('2026-12-24', 1, today)).toBe('2026-12-29')
-    expect(moveToWeekday('2026-12-24', 6, today)).toBe('2026-12-27')
-    expect(moveToWeekday('2026-12-31', 1, today)).toBe('2026-12-29')
+    const from = (start: string, weekday: number) =>
+      change(goal({ repeat: 'weekly' }), { start, weekday }).start
+    expect(from('2026-12-24', 1)).toBe('2026-12-29')
+    expect(from('2026-12-24', 6)).toBe('2026-12-27')
+    expect(from('2026-12-31', 1)).toBe('2026-12-29')
     // A date that is only half typed.
-    expect(moveToWeekday('', 1, today)).toBe('2026-12-29')
+    expect(from('', 1)).toBe('2026-12-29')
+  })
+
+  it('ends with the open page when it is to come once, whatever day was tapped', () => {
+    const done = ['2026-12-10', '2026-12-17', '2026-12-24']
+    const thursdays = goal({ start: '2026-09-03', repeat: 'weekly', done })
+    const once = change(thursdays, { repeat: 'once' })
+    expect(once).toMatchObject({ repeat: 'weekly', until: '2026-12-24', done })
+    expect(change(thursdays, { weekday: 4, repeat: 'once' })).toEqual(once)
   })
 
   it('never ticks another day of something that comes more than once', () => {

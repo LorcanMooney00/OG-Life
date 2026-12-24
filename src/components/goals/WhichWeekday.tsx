@@ -1,4 +1,4 @@
-import { weekdayOf } from '../../lib/draftGoal'
+import { weekdayOf } from '../../lib/goals'
 import { PenChoices } from '../PenChoices'
 import { weekdays } from './slipWords'
 

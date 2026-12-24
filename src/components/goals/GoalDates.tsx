@@ -1,7 +1,12 @@
 import { useState, type ReactNode } from 'react'
-import { moveToWeekday, type Answers } from '../../lib/changeGoal'
-import { hasWeekday } from '../../lib/draftGoal'
-import { rhythms, weekRhythms, type Goal, type Rhythm } from '../../lib/goals'
+import type { Answers } from '../../lib/changeGoal'
+import {
+  hasWeekday,
+  rhythms,
+  weekRhythms,
+  type Goal,
+  type Rhythm,
+} from '../../lib/goals'
 import { weekChoices } from './slipWords'
 import { WhichWeekday } from './WhichWeekday'
 
@@ -66,10 +71,7 @@ export function GoalDates({
         </label>
       </div>
       {often !== 'once' && hasWeekday(goal) && (
-        <WhichWeekday
-          start={start}
-          onPick={(day) => answer({ start: moveToWeekday(start, day, today) })}
-        />
+        <WhichWeekday start={start} onPick={(weekday) => answer({ weekday })} />
       )}
       <div className="event-schedule">
         <label>
@@ -92,7 +94,9 @@ export function GoalDates({
               value={typing ? (picked ?? start) : start}
               onKeyDown={() => setTyping(true)}
               onBlur={() => setTyping(false)}
-              onChange={(e) => answer({ start: e.target.value })}
+              onChange={(e) =>
+                answer({ start: e.target.value, weekday: undefined })
+              }
             />
           )}
         </label>

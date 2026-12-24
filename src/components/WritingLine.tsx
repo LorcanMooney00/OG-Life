@@ -13,6 +13,7 @@ type Draft<R> = {
   text?: string
   choice?: R
   /** What else a goal has on its line. See `draftGoal.ts`. */
+  weekday?: number
   start?: string
   other?: string
 }
@@ -70,8 +71,12 @@ export function WritingLine<R extends string>({
   const { text = '' } = draft
   const choice = draft.choice ?? reads?.(text) ?? options[0]
   // What was picked goes with the words, whether written or rubbed out.
+  // Other words that are on it wait until the pen leaves an empty line.
   const keep = (draft: Draft<R>) =>
-    setDrafts({ ...drafts, [page]: draft.text ? draft : undefined })
+    setDrafts({
+      ...drafts,
+      [page]: draft.text || draft.other ? draft : undefined,
+    })
   const at = when?.(text)
   const [writing, setWriting] = useState(false)
   return (
@@ -99,7 +104,10 @@ export function WritingLine<R extends string>({
           ref={field}
           placeholder={(writing && example) || placeholder}
           onFocus={() => setWriting(true)}
-          onBlur={() => setWriting(false)}
+          onBlur={() => {
+            setWriting(false)
+            if (!text.trim() && draft.other) keep({})
+          }}
           value={text}
           onChange={(e) => keep({ ...draft, text: e.target.value })}
         />

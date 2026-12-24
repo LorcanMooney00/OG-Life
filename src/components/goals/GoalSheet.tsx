@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
 import { changeGoal, readAnswers, type Answers } from '../../lib/changeGoal'
 import { addDays, parseYmd, toYmd } from '../../lib/date'
-import { hasWeekday, withOther } from '../../lib/draftGoal'
+import { withOther } from '../../lib/draftGoal'
 import {
   endBefore,
+  hasWeekday,
   isOn,
   newGoal,
   pageOf,
@@ -48,9 +49,6 @@ export function GoalSheet({
   // Only these are changed, or it would undo what a partner does meanwhile.
   const [answers, setAnswers] = useState<Answers>({})
   const answer = (more: Answers) => setAnswers({ ...answers, ...more })
-  const unsaved = (Object.keys(answers) as (keyof Answers)[]).some(
-    (key) => answers[key] !== now[key],
-  )
   const words = answers.title ?? now.title
   const next = changeGoal(
     now,
@@ -58,6 +56,11 @@ export function GoalSheet({
     date,
     today,
   )
+  const unsaved =
+    next.start !== now.start ||
+    (Object.keys(answers) as (keyof Answers)[]).some(
+      (key) => key !== 'weekday' && answers[key] !== now[key],
+    )
   const stops = answers.repeat === 'once' && next.repeat !== 'once'
   const often = stops ? 'once' : next.repeat
   const gone = !goal && !isNew
@@ -70,7 +73,13 @@ export function GoalSheet({
   }
   const title = isNew ? 'New goal' : 'Edit goal'
   const [other, setOther] = useState('')
-  const takesTurns = isNew && hasWeekday(next) && next.repeat === 'biweekly'
+  const otherStart = next.start && toYmd(addDays(parseYmd(next.start), 7))
+  const takesTurns =
+    isNew &&
+    hasWeekday(next) &&
+    next.repeat === 'biweekly' &&
+    // Or it would be over before it has begun.
+    !(next.until && next.until < otherStart)
   const finish = (goals: Goal[], undo?: string) => {
     onChange(goals, undo)
     onClose()
@@ -90,11 +99,7 @@ export function GoalSheet({
         className="form-stack event-form goal-form"
         onSubmit={(e) => {
           e.preventDefault()
-          finish(
-            takesTurns
-              ? withOther(next, other, toYmd(addDays(parseYmd(next.start), 7)))
-              : [next],
-          )
+          finish(takesTurns ? withOther(next, other, otherStart) : [next])
         }}
       >
         <div className="event-header">
