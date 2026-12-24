@@ -24,8 +24,7 @@
   gap: 0.28em;
 }
 .app-frame .cal .cal-add,
-.app-frame .notebook .new-note,
-.app-frame .shop-title .primary {
+.app-frame .notebook .new-note {
   color: var(--pine);
   text-decoration: none;
   gap: 3px;

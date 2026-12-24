@@ -85,8 +85,6 @@ i[data-paper='lined'] {
     .cal-detail-head,
     .cal-later > button,
     .cal-group,
-    .shop-rows li,
-    .trip-list li,
     .notebook .entry-row,
     .overview .board .entry-row,
     .activity-row,
@@ -117,29 +115,21 @@ i[data-paper='lined'] {
   background: none;
   margin-top: -2px;
 }
-:root[data-paper='lined'] .trip {
-  padding-bottom: 0;
-}
 :root[data-paper='lined'] .workspace {
   position: relative;
   overflow: clip;
 }
 :root[data-paper='lined']
   .workspace
-  > :is(.overview, .cal, .groceries, .notebook, .personal-book, .trip) {
+  > :is(.overview, .cal, .notebook, .personal-book) {
   position: relative;
 }
-:root[data-paper='lined']
-  .workspace
-  > :is(.overview, .cal, .groceries, .notebook, .trip)::after {
+:root[data-paper='lined'] .workspace > :is(.overview, .cal, .notebook)::after {
   top: 100%;
 }
 /* A goal page is taller than its writing, so these begin under the last word. */
 :root[data-paper='lined']
-  :is(
-    .workspace > :is(.overview, .cal, .groceries, .notebook, .trip),
-    .personal-page
-  )::after {
+  :is(.workspace > :is(.overview, .cal, .notebook), .personal-page)::after {
   content: '';
   position: absolute;
   /* Exactly as wide as the page, which must never be wider than the screen. */
@@ -151,8 +141,7 @@ i[data-paper='lined'] {
 }
 /* Side by side, each column keeps to its own lines. */
 @media (min-width: 681px) {
-  :root[data-paper='lined']
-    :is(.cal[data-book='calendar'] .cal-layout, .shopping-layout) {
+  :root[data-paper='lined'] .cal[data-book='calendar'] .cal-layout {
     --bleed: 0px;
   }
 }

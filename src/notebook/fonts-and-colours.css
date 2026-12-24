@@ -13,8 +13,6 @@
   --field: #efe8dc;
   --control: color-mix(in srgb, var(--ink) 6%, transparent);
   --soft: color-mix(in srgb, var(--pine) 9%, var(--surface));
-  --glass-selected: var(--field);
-  --shine: #fff4;
   --frost: var(--surface);
   --warm: #8f3929;
   --ribbon: linear-gradient(90deg, #582118, #a04935 15%, #8d382b 78%, #62271a);
@@ -42,20 +40,18 @@
   --field-line: #eadcc672;
   --field: #39342c;
   --warm: #f6ad8d;
-  --shine: #fff1;
   --soft: color-mix(in srgb, var(--pine) 12%, var(--surface));
 }
 h1,
 h2,
 .app-frame .page-title h1,
-.app-frame .shop-title h1,
 .app-frame .cal-toolbar h1 {
   font-family: var(--serif);
   font-weight: 550;
   letter-spacing: -0.025em;
   line-height: 1.24;
 }
-.app-frame :is(.page-title, .shop-title, .cal-toolbar) h1 {
+.app-frame :is(.page-title, .cal-toolbar) h1 {
   font-size: var(--text-title);
 }
 h2 {
@@ -75,14 +71,13 @@ h2 {
   box-shadow: none;
   background: none;
 }
-.app-frame :is(.home-card, .shopping-items, .shopping-entry, .settings-card) {
+.app-frame :is(.home-card, .settings-card) {
   padding: 0;
 }
 .app-frame .settings-card {
   padding: 20px 0;
   border-top: 1px solid var(--line);
 }
-.settings-grid,
-.groceries .shopping-layout {
+.settings-grid {
   column-gap: clamp(25px, 6vw, 82px);
 }
