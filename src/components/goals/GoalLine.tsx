@@ -9,6 +9,7 @@ export function GoalLine({
   goal,
   page,
   note,
+  early,
   fresh,
   onChange,
   open,
@@ -17,6 +18,8 @@ export function GoalLine({
   /** The day or the Monday it is ticked for. For an aim, today. */
   page: string
   note: ReactNode
+  /** Its day is still to come, so it can't be ticked yet. */
+  early?: boolean
   /** Only just written. */
   fresh?: boolean
   onChange: (goal: Goal) => void
@@ -31,6 +34,7 @@ export function GoalLine({
         role="checkbox"
         aria-checked={checked}
         aria-label={goal.title}
+        disabled={early}
         onClick={() => {
           onChange(tick(goal, page))
           haptic(checked ? 'light' : 'success')

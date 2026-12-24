@@ -1,54 +1,74 @@
-import type { ReactNode } from 'react'
-import { isDone, rhythms, type Goal } from '../../lib/goals'
+import { Fragment, type ReactNode } from 'react'
+import { toYmd } from '../../lib/date'
+import { isDone, pageOf, type Goal } from '../../lib/goals'
 import { Count, Tally } from '../Tally'
 import { GoalLine } from './GoalLine'
-import { JustMe } from './JustMe'
+import { GoalOrder } from './GoalOrder'
+import { MovableGoal } from './MovableGoal'
 
 /** A heading, the goals under it, and room for more. */
 export function GoalList({
+  kind,
   heading,
-  page,
+  date,
+  today,
   goals,
+  fresh,
+  note,
   onChange,
+  onOpen,
   children,
 }: {
+  kind: Goal['kind']
   heading: string
-  page: string
+  /** Any day of the page that is open or, for aims, today. */
+  date: Date
+  today: Date
   goals: Goal[]
+  /** The ids of those that were only just written. */
+  fresh: string[]
+  note: (goal: Goal) => ReactNode
   onChange: (goal: Goal) => void
+  onOpen: (goal: Goal) => void
   children: ReactNode
 }) {
+  const page = pageOf(kind, date)
+  const early = page > toYmd(today)
   const done = goals.filter((goal) => isDone(goal, page)).length
   return (
-    <section className="goal-list">
-      <div className="chapter" key={page}>
+    <section className="goal-list" data-kind={kind}>
+      <div className="chapter">
         <h2>{heading}</h2>
-        {goals.length > 0 && (
-          <>
+        {kind !== 'aim' && !early && goals.length > 0 && (
+          <Fragment key={page}>
             <Tally
               done={done}
               total={goals.length}
               label={heading + ', done'}
             />
             <Count done={done} total={goals.length} />
-          </>
+          </Fragment>
         )}
       </div>
-      {goals.map((goal) => (
-        <GoalLine
-          key={goal.id}
-          goal={goal}
-          page={page}
-          note={
-            <>
-              {goal.repeat !== 'once' && rhythms[goal.repeat]}{' '}
-              <JustMe goal={goal} />
-            </>
-          }
-          onChange={onChange}
-          open={() => {}}
-        />
-      ))}
+      <GoalOrder goals={goals} onChange={onChange}>
+        {goals.map((goal) => (
+          <MovableGoal
+            key={page + goal.id}
+            goal={goal}
+            alone={goals.length === 1}
+          >
+            <GoalLine
+              goal={goal}
+              page={page}
+              note={note(goal)}
+              early={early}
+              fresh={fresh.includes(goal.id)}
+              onChange={onChange}
+              open={() => onOpen(goal)}
+            />
+          </MovableGoal>
+        ))}
+      </GoalOrder>
       {children}
     </section>
   )

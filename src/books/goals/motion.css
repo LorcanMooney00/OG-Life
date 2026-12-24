@@ -1,0 +1,22 @@
+/* Nothing hurries: a stroke takes as long as it would by hand. */
+@media (prefers-reduced-motion: no-preference) {
+  .app-frame .goals-book .plan-name {
+    transition: background-size 560ms cubic-bezier(0.3, 0.1, 0.3, 1) 120ms;
+  }
+  .app-frame .goals-book .event-check path:last-child {
+    transition:
+      stroke-dashoffset 320ms ease-out,
+      opacity 100ms;
+  }
+  .app-frame .goals-book .plan-line[data-fresh] .plan-text {
+    animation: goal-written 900ms cubic-bezier(0.3, 0.1, 0.4, 1) backwards;
+  }
+}
+@keyframes goal-written {
+  from {
+    clip-path: inset(-4px 100% -4px -4px);
+  }
+  to {
+    clip-path: inset(-4px);
+  }
+}

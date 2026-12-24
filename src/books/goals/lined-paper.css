@@ -1,0 +1,60 @@
+/* On lined paper every row is one line deep, or two when the words run on, and a
+   blank line sets one list apart from the next. */
+:root[data-paper='lined'] .app-frame .goals-book {
+  --below: 5px;
+}
+:root[data-paper='lined']
+  .app-frame
+  .goals-book
+  .goal-list
+  :is(.chapter, .event-line, .goal-fold),
+:root[data-paper='lined'] .app-frame .goals-book .coming-up .plan-line {
+  min-height: 44px;
+  margin: 0;
+  border-image: repeating-linear-gradient(
+      0deg,
+      transparent 0 var(--below),
+      var(--rule-ink) var(--below) calc(var(--below) + 1px),
+      transparent calc(var(--below) + 1px) 44px
+    )
+    fill 0 / 0 / 0 var(--bleed);
+}
+:root[data-paper='lined'] .app-frame .goals-book .goal-list {
+  margin-top: 0;
+}
+:root[data-paper='lined'] .app-frame .goals-book .page-strip {
+  margin-bottom: 10px;
+}
+:root[data-paper='lined']
+  .app-frame
+  .goals-book
+  .goal-list
+  + .goal-list
+  .chapter {
+  min-height: 88px;
+  padding-top: 44px;
+}
+:root[data-paper='lined'] .app-frame .goals-book .chapter h2::after {
+  bottom: 2px;
+}
+:root[data-paper='lined'] .app-frame .goals-book .plan-line {
+  padding-block: 0;
+}
+:root[data-paper='lined']
+  .app-frame
+  .goals-book
+  :is(.plan-line, .plan-text small, .plan-line > small) {
+  line-height: 44px;
+}
+:root[data-paper='lined'] .app-frame .goals-book .plan-text small {
+  vertical-align: top;
+}
+/* What is still blank is ruled as well, on from the last line written on. */
+:root[data-paper='lined'] .app-frame .goals-book .goals-page::after {
+  background: linear-gradient(
+      transparent calc(43px - var(--below)),
+      var(--rule-ink) calc(43px - var(--below)) calc(44px - var(--below)),
+      transparent calc(44px - var(--below))
+    )
+    0 0 / 100% 44px;
+}
