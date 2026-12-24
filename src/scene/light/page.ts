@@ -1,7 +1,7 @@
 /** Light the open pages throw back into their own shadows. */
 const BOUNCE = [0.36, 0.29, 0.215]
-/** What light that came through a leaf adds to its shadow: warmth. */
-const THROUGH = [0.07, -0.01, -0.1]
+/** The warmth of light that came through a leaf, once the lamp itself is pale. */
+const THROUGH = [0.05, -0.005, -0.07]
 
 const glsl = (colour: number[]) =>
   `vec3(${colour.map((n) => n.toFixed(3)).join()})`
@@ -14,7 +14,7 @@ bool isPage(){ return kind == PAPER || kind == WINDOW || kind == EDGES; }
 vec3 bounce(float toLamp, float lit, float falloff){
   if (!isPage()) return vec3(0);
   vec3 back = ${glsl(BOUNCE)} * mix(.5, (1. - lit) * max(toLamp, .5), smoothstep(0., SCATTER_SOFT, toLamp));
-  return (back + ${glsl(THROUGH)} * seeped * max(toLamp, 0.)) * falloff;
+  return (back + ${glsl(THROUGH)} * seeped * settle * settle * max(toLamp, 0.)) * falloff;
 }
 
 // Only the shadow, to go over the real page.

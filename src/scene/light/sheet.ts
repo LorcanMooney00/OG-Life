@@ -172,19 +172,20 @@ vec2 stopped(int row, vec3 q){
   up += max(mix(foot.y, top.y, clamp(up, 0., 1.)) - q.y, 0.) * sheetRays.w / (2. * size.x);
   up = clamp(up, 0., 1.);
   vec2 edge = mix(foot.xy, top.xy, up) * vec2(side, 1);
-  float place = side * q.x, soft = softness(edge.y - q.y), inside = (edge.x - place + sheetRays.z) / soft;
-  if (inside <= -1.) return vec2(0);
+  float place = side * q.x, soft = softness(edge.y - q.y), inside = (edge.x - place) / soft;
+  // Once it lies on the other side of the gutter it has no shadow left on this.
+  if (edge.x <= 0. || inside <= -1.) return vec2(0);
 
   // Where the ray itself meets the curl, which is part of a circle. Near the
   // edge only some rays do, so this goes by the middle one of those.
   vec3 arc = mix(sheets[row + 2], sheets[row + 3], up).xyz;
-  float across = side * clamp(min(place, .5 * (place + edge.x - soft)), 0., max(edge.x, 0.));
+  float across = side * clamp(min(place, .5 * (place + edge.x - soft)), 0., edge.x);
   float c = arc.x - arc.z * across, s = side * sqrt(max(1. - c * c, 0.));
   float along = arc.y * side < 0. ? (s - arc.y) / arc.z : across * (arc.x + c) / (arc.y + s + side * 1e-4);
   float far = max(along - q.y, 0.);
   float ends = (size.x - abs(q.z + far * sheetRays.w)) * .75 / softness(far);
   float stops = mix(size.y, size.z, ${HALFWAY.toFixed(3)} / (${HALFWAY.toFixed(3)} + far));
-  return vec2(smoothstep(-1., 1., inside) * smoothstep(-1., 1., ends), stops);
+  return vec2(smoothstep(-1., 1., inside) * smoothstep(-1., 1., ends) * min(edge.x / (4. * sheetRays.z), 1.), stops);
 }
 
 // How much of the lamp gets past every sheet over this spot.
@@ -201,7 +202,10 @@ float leaves(vec3 p){
   vec3 q = vec3(dot(sheetAxes[0], spot), dot(sheetAxes[1], spot), dot(sheetAxes[2], spot));
   // Two leaves over each other let through less than one.
   float light = 1.;
-  for (int i = from; i < to; i++) {
+  // The ends are fixed so the compiler can lay the loop out ahead of time. If
+  // not, every pixel is several times slower, even with no sheets at all.
+  for (int i = 0; i < ${MOST}; i++) {
+    if (i < from || i >= to) continue;
     vec2 s = stopped(i * ${ROWS}, q);
     light *= 1. - s.x * s.y;
     seeped += 4. * s.x * s.y * (1. - s.y);
