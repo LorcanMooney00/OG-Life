@@ -7,6 +7,7 @@ import { countOf, type Marks } from '../rows'
 import { clipboard, paste } from './clipboard'
 import { exchangeWith } from './exchange'
 import { marksHere, toggle, untickAll, type Mark } from './kinds'
+import { isTooMuch } from './limit'
 import { lineView } from './lineView'
 import { markNews } from './news'
 import { asLeft, newPage } from './pageState'
@@ -60,7 +61,7 @@ export function openPage(
         view.updateState(state)
         leftPages.set(id, state)
         book.changed(transactions)
-        say(tr.docChanged && !transactions.length)
+        say(!transactions.length && isTooMuch(tr, state))
       },
     },
   )
