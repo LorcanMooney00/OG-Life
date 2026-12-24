@@ -1,0 +1,51 @@
+/* Looking for a word: a line to write it on in place of the heading, and the word
+   underlined wherever it was found. */
+.app-frame .contents-head[data-looking] > svg {
+  position: absolute;
+  top: 23px;
+  left: calc(var(--left) + 3px);
+  color: var(--muted);
+}
+.app-frame .contents-head input {
+  flex: 1;
+  min-width: 0;
+  color: var(--pen-ink);
+  caret-color: var(--warm);
+  font: 400 var(--text-entry) / 36px var(--writing);
+  outline: 0;
+}
+.app-frame .contents-head input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.app-frame .contents-head[data-looking] button {
+  padding-left: 14px;
+}
+.app-frame .contents-head[data-looking]::after {
+  content: '';
+  position: absolute;
+  inset: auto var(--right) -4px var(--words);
+  height: 4px;
+  background: var(--pencil) 0 0 / 100% 4px no-repeat;
+}
+.app-frame .contents-head:has(input:focus-visible)::after {
+  bottom: -5px;
+  height: 7px;
+  background: var(--pine);
+  -webkit-mask: var(--pen-under) 0 0 / 100% 100%;
+  mask: var(--pen-under) 0 0 / 100% 100%;
+}
+
+.app-frame .contents-row b {
+  color: var(--pine);
+  font-weight: inherit;
+  text-decoration: underline 2px;
+  text-underline-offset: 3px;
+}
+.app-frame .contents-nothing {
+  padding: 4px var(--right) 0 var(--words);
+}
+.app-frame .contents-nothing p {
+  color: var(--muted);
+  font: 400 var(--text-body) / 30px var(--print);
+}

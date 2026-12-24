@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { addDays, toYmd } from './date'
 import type { Goal } from './goals'
-import { changedFields, everyRow, MAX_INSERT, removeRows } from './supabaseData'
+import { addRows, changedFields, everyRow, removeRows } from './supabaseData'
 
 type Check = { occurrence: string; skipped: boolean }
 type Row = {
@@ -73,24 +73,6 @@ function changedRow(was: Goal, goal: Goal) {
   }
 }
 
-/** Rows that are there already were saved by an attempt that lost its reply. */
-async function addRows(
-  client: SupabaseClient,
-  table: 'goals' | 'goal_checks',
-  rows: object[],
-  onConflict: string,
-) {
-  for (let i = 0; i < rows.length; i += MAX_INSERT) {
-    const { error } = await client
-      .from(table)
-      .upsert(rows.slice(i, i + MAX_INSERT), {
-        onConflict,
-        ignoreDuplicates: true,
-      })
-    if (error) throw error
-  }
-}
-
 /**
  * Sends only what this person changed, tick by tick, so that what a partner did
  * to the same goal in the meantime is kept.
@@ -127,13 +109,14 @@ export async function persistGoals(
         .eq('id', goal.id)
       if (error) throw error
     }
-    // It starts afresh, also without the ticks that are too old to be loaded.
+    // It starts afresh, also without the ticks that are too old to be loaded. A
+    // partner may just have ticked the one day that is left.
     const wasSeries = was && was.repeat !== 'once'
     if (wasSeries && goal.repeat === 'once' && !goal.done.length) {
-      const { error } = await client
-        .from('goal_checks')
-        .delete()
-        .eq('goal_id', goal.id)
+      const all = client.from('goal_checks').delete().eq('goal_id', goal.id)
+      const { error } = await (goal.kind === 'aim'
+        ? all
+        : all.or(`occurrence.neq.${goal.start},skipped.is.true`))
       if (error) throw error
     }
     for (const list of ['done', 'skipped'] as const) {

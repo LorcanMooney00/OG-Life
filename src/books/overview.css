@@ -1,6 +1,6 @@
 /* Overview: a daily journal page. Strokes and inks come from pen.css.
    The date is the title and today is bracketed in the accent pen. What can be
-   done on any day is a list to tick, and the days to come are a diary. */
+   done on any day is a list, and the days to come are a diary to tick too. */
 .app-frame .overview {
   --under-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M0.57 4Q1.79 4 2.81 4Q3.82 4.01 5.91 4.05Q7.99 4.09 11.61 4.2Q15.23 4.31 19.95 4.49Q24.66 4.68 29.83 4.71Q35 4.73 40.65 4.58Q46.3 4.43 52.38 4.16Q58.47 3.89 64.25 3.74Q70.03 3.59 75.69 3.34Q81.36 3.09 86.71 2.81Q92.07 2.52 95.79 2.31L99.51 2.09L99.49 1.51Q92.04 1.55 86.68 1.6Q81.31 1.65 75.64 1.73Q69.97 1.81 64.2 1.98Q58.42 2.15 52.34 2.2Q46.26 2.24 40.63 2.26Q35 2.27 29.85 2.19Q24.71 2.11 20 2.05Q15.29 1.99 11.65 1.95Q8.01 1.91 5.87 2.03Q3.74 2.15 2.69 2.34Q1.65 2.53 1.04 2.67L0.43 2.8Z'/%3E%3C/svg%3E");
   --under-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M0.47 2.64Q2.65 2.95 4.38 3.15Q6.12 3.35 9.06 3.49Q11.99 3.63 16.7 3.67Q21.41 3.7 27.31 3.68Q33.21 3.66 39.1 3.72Q44.99 3.77 50.69 3.94Q56.39 4.11 62.1 4.28Q67.82 4.44 72.9 4.46Q77.98 4.47 82.4 4.43Q86.81 4.38 90.58 4.28Q94.35 4.18 96.93 4.11L99.5 4.04L99.5 3.16Q94.35 3.03 90.59 2.92Q86.82 2.81 82.42 2.67Q78.02 2.53 72.95 2.26Q67.89 2 62.17 1.8Q56.46 1.6 50.74 1.51Q45.01 1.43 39.11 1.46Q33.2 1.5 27.3 1.57Q21.4 1.65 16.7 1.71Q12.01 1.77 9.09 1.77Q6.18 1.77 4.45 1.76Q2.72 1.76 1.63 1.76L0.53 1.76Z'/%3E%3C/svg%3E");
@@ -192,11 +192,19 @@
   padding: 0;
   border: 0;
 }
+/* Every name starts at the same edge, clear of "Tomorrow". Today's times stand
+   14px further in, beside the bracket. */
+.app-frame .overview {
+  --when: 4.125em;
+}
+:root[data-hand='typed'] .app-frame .overview {
+  --when: 4.75em;
+}
 .app-frame .overview .event-line .plan-line > small:first-child {
-  flex: 0 0 4.125em;
+  flex: 0 0 var(--when);
 }
 .app-frame .overview .daily-lines .event-line .plan-line > small:first-child {
-  flex-basis: 3.25em;
+  flex-basis: calc(var(--when) - 14px);
   min-width: 0;
 }
 
@@ -285,14 +293,7 @@
   padding-left: 32px;
 }
 
-/* The days to come: the date where a box would be, and a ditto for the same
-   day again. */
-.app-frame .overview .upcoming .event-line {
-  grid-template-columns: minmax(0, 1fr);
-}
-.app-frame .overview .upcoming .event-line .plan-line > small:first-child {
-  flex-basis: 98px;
-}
+/* The days to come, with a ditto for the same day again. */
 .app-frame .overview .upcoming small i {
   position: relative;
   top: 4px;
@@ -318,17 +319,17 @@
 }
 
 /* A note is marked with a dash, something to do with a box. */
-.app-frame .overview section > button.writing-line,
+.app-frame .overview section > :is(a, button).writing-line,
 .app-frame .overview .writing-line {
   border: 0;
   margin: 0;
 }
-.app-frame .overview section > button.writing-line {
+.app-frame .overview section > :is(a, button).writing-line {
   align-items: baseline;
   padding-block: 8px;
   gap: 12px;
 }
-.app-frame .overview section > button.writing-line::before,
+.app-frame .overview section > :is(a, button).writing-line::before,
 .app-frame .overview .board .entry-row:not(:has(.check-item))::before {
   content: '';
   flex: 0 0 20px;

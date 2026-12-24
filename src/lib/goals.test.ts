@@ -3,6 +3,7 @@ import { addDays, parseYmd, toYmd } from './date'
 import {
   aimsOn,
   comingUp,
+  dayToShow,
   endBefore,
   firstDay,
   goalsOn,
@@ -55,6 +56,34 @@ function pages(goal: Goal, from: string, count: number) {
   }
   return [...found].join(' ')
 }
+
+describe('the day to turn to for a goal', () => {
+  const turn = (goal: Goal, open = '2026-12-26') =>
+    toYmd(dayToShow(goal, parseYmd(open), today))
+
+  it('is the open one if it is there', () => {
+    const daily = day('Read', '2026-12-01', { repeat: 'daily' })
+    const aim = day('Run', '2026-10-01', { kind: 'aim' })
+    for (const goal of [daily, aim])
+      expect(turn(goal, '2026-12-28')).toBe('2026-12-28')
+  })
+
+  it('is its first day if that is not over', () => {
+    expect(turn(day('Swim', '2026-12-24', { repeat: 'weekly' }))).toBe(
+      '2026-12-24',
+    )
+    expect(turn(day('Dentist', '2027-03-04'))).toBe('2027-03-04')
+    const thisWeek = day('Hoover', '2026-12-21', { kind: 'week' })
+    expect(turn(thisWeek, '2027-01-05')).toBe('2026-12-24')
+  })
+
+  it('is the next one, and never weeks back while there is one', () => {
+    const start = '2026-12-01'
+    expect(turn(day('Bins', start, { repeat: 'biweekly' }))).toBe('2026-12-29')
+    expect(turn(day('Rent', start, { repeat: 'monthly' }))).toBe('2027-01-01')
+    expect(turn(day('Parcel', '2026-12-22'))).toBe('2026-12-22')
+  })
+})
 
 describe('goals for a day', () => {
   const days = [

@@ -1,9 +1,8 @@
 import { useEffect, useEffectEvent, useState } from 'react'
+import { useReopened } from './useReopened'
 
 /** The newest ticks can arrive a moment after the page has opened. */
 const OPENING_MS = 3_000
-/** Coming back after this long is opening it again. */
-const AWAY_MS = 300_000
 /** Room for all there usually is, with what is done still there to see. */
 const ROOM = 8
 
@@ -34,22 +33,17 @@ export function useLeftFirst<T>(
   useEffect(() => {
     if (!opening) return
     const timer = window.setTimeout(settle, OPENING_MS)
-    // However soon something is pressed, it must not move away.
-    document.addEventListener('click', settle, true)
+    // However soon something is pressed, it must not move away. This is just
+    // before the click, which gets lost if the page is drawn again during it.
+    const pressed = ['pointerup', 'keydown']
+    for (const type of pressed) document.addEventListener(type, settle, true)
     return () => {
       window.clearTimeout(timer)
-      document.removeEventListener('click', settle, true)
+      for (const type of pressed)
+        document.removeEventListener(type, settle, true)
     }
   }, [opening])
-  useEffect(() => {
-    let hiddenAt = 0
-    const look = () => {
-      if (document.hidden) hiddenAt = Date.now()
-      else if (Date.now() - hiddenAt > AWAY_MS) setOpened(null)
-    }
-    document.addEventListener('visibilitychange', look)
-    return () => document.removeEventListener('visibilitychange', look)
-  }, [])
+  useReopened(() => setOpened(null))
 
   const isNew = (item: T) => !!settled && !settled.has(idOf(item))
   const place = (item: T) =>

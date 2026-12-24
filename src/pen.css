@@ -336,7 +336,8 @@
   overflow: visible;
   font-size: clamp(13px, (100cqi - 78px) / var(--hint), var(--text-entry));
 }
-.app-frame .goal-draft button {
+/* "Add". The lock has a look of its own. */
+.app-frame .goal-draft button:where(:not(.goal-lock)) {
   display: grid;
   place-items: center;
   min-width: 44px;
@@ -506,15 +507,15 @@
   color: var(--muted);
   font: 500 var(--text-small)/20px var(--print);
 }
-.app-frame :is(.week-left .ink-link, .goal-start button) {
+.app-frame :is(.week-left .ink-link, .goal-start button, .notes-link) {
   position: relative;
   color: var(--pine);
   text-decoration: none;
 }
-.app-frame :is(.week-left .ink-link, .goal-start button)::after {
+.app-frame :is(.week-left .ink-link, .goal-start button, .notes-link)::after {
   content: '';
   position: absolute;
-  inset: calc(50% + 9px) 0 auto;
+  inset: calc(50% + 0.54em) 0 auto;
   height: 5px;
   background: currentColor;
   -webkit-mask: var(--pen-under) 0 0 / 100% 100%;

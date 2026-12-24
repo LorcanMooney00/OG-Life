@@ -25,6 +25,7 @@ export function SyncNotice({
     (failed.agenda || failed.month) && 'your calendar',
     failed.shopping && 'your shopping list',
     failed.goals && 'your goals',
+    failed.notes && 'your notes and reminders',
   ].filter(Boolean)
   return (
     <>
@@ -43,16 +44,16 @@ export function SyncNotice({
             <b>You’re offline.</b>{' '}
             {sync.pending
               ? changes(sync.pending) +
-                ' saved on this device. We’ll sync when you’re back online.'
-              : 'Calendar, shopping and goal changes will sync when you’re back online.'}
+                ' kept on this device, and sent when you’re back online.'
+              : 'What you change is kept here, and sent when you’re back online.'}
           </span>
         </div>
       ) : sync.waiting ? (
         <div className="notice quiet install" role="status">
           <span>
-            {changes(sync.pending)} saved on this device, waiting to sync.
+            {changes(sync.pending)} kept on this device, waiting to be sent.
           </span>
-          <button onClick={retry}>Sync now</button>
+          <button onClick={retry}>Send now</button>
         </div>
       ) : (
         (broken.length > 0 || spaceError) && (
@@ -60,7 +61,7 @@ export function SyncNotice({
             <span>
               {broken.length > 0
                 ? 'Couldn’t refresh ' +
-                  broken.join(' or ') +
+                  (broken.length > 2 ? 'your books' : broken.join(' or ')) +
                   '.' +
                   (hasSaved ? ' You’re seeing the last saved version.' : '')
                 : spaceError}

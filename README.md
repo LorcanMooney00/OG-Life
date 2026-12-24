@@ -1,6 +1,6 @@
 # OG Life
 
-A shared calendar and shopping list app for couples, kept in notebooks on a bookshelf. Plans are events, which have a day, or to-dos, which can be done on any day of their week. Two of the books hold them: Calendar (a month and the day chosen in it) and Upcoming (the to-dos of this week, then everything with a date from today on). Built with React + TypeScript + Vite, deployed as a PWA on Vercel, with optional Android native app for home screen widgets.
+A shared calendar and shopping list app for couples, kept in notebooks on a bookshelf. Plans are events, which have a day, or to-dos, which can be done on any day of their week. Two of the books hold them: Calendar (a month and the day chosen in it) and Upcoming (the to-dos of this week, then everything with a date from today on). A reminder has a day and a time, when both people get an alert, and stands among the plans of its day. Built with React + TypeScript + Vite, deployed as a PWA on Vercel, with optional Android native app for home screen widgets.
 
 Goals have a book of their own: for a day, for any day of a week, or something to aim for. Only their writer can see them, unless they are shared with the partner.
 
@@ -32,9 +32,9 @@ npm run build
 
 The Shopping book sorts what is written by aisle (`src/lib/shopping/aisleOf.ts`, from the words in `aisleWords.ts`), in the order each person walks their shop. A thing keeps its row for good: crossing it out or circling it only says whether it is on the list, so its amount and aisle are there the next time.
 
-Calendar changes, ticked-off events, goals and shopping changes appear at once and go into a queue on the device (`src/lib/outbox.ts`). The queue is sent in order, retried after a dropped connection, and survives a reload. If the server refuses a change, it is undone on screen and named in a message. The last loaded lists are kept in `localStorage`, so the app opens without a connection. Signing out clears both.
+Calendar changes, ticked-off events, reminders, goals and shopping changes appear at once and go into a queue on the device (`src/lib/outbox.ts`). The queue is sent in order, retried after a dropped connection, and survives a reload. If the server refuses a change, it is undone on screen and named in a message. The last loaded lists are kept in `localStorage`, so the app opens without a connection. Signing out clears both.
 
-Notes, reminders and partner settings can be read offline but need a connection to save.
+Partner settings can be read offline but need a connection to save.
 
 ## Android App with Widgets
 
@@ -120,12 +120,15 @@ Run these in order in the Supabase SQL Editor:
 12. `supabase/shopping_aisles.sql` — the aisle someone moved a thing to, and the day it was last bought. It stands on its own, so it can be run at any time after 1. Until then the app sorts by name only and leaves out the choice of aisle
 13. `supabase/shopping_alerts.sql` — tells the other person when something that was bought before goes back on the list. Run it after 11, which only does so for things that are new
 14. `supabase/goals.sql` — goals and their ticks, private to the person who wrote them unless shared
+15. `supabase/notes_book.sql` — the pages of the Notes book: who wrote on them last, 20,000 letters each, and torn-out pages for 30 days. Either person can take away a note or a reminder
 
-To run any of 3 to 14 again, start at 3 and carry on through 14. The later scripts replace parts of the earlier ones.
+To run any of 3 to 15 again, start at 3 and carry on through 15. The later scripts replace parts of the earlier ones.
 
 To add to-dos to a project that already has the rest, deploy `send-push-notification` again, run 10 and then 11, and only then publish the app. The app that is already out works with all three. The new one cannot save a to-do, or change when anything is, until 10 has been run.
 
 To add goals to a project that already has the rest, run only 14, before the new app is published. Without it, goals can be neither loaded nor saved.
+
+To add the pages of the Notes book to a project that already has the rest, run only 15, before the new app is published. Without it, notes can be read but not written. Copies of the app from before work with it.
 
 The shared space migration keeps existing links and events and removes instant linking by email. In-app invitations require a confirmed OG Life account and expire after seven days. Linked partners can see all plans regardless of assignment, but a goal only while it is shared.
 

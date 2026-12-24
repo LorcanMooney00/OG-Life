@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useDominantHorizontalSwipe } from '../../hooks/useDominantHorizontalSwipe'
 import { mondayOf } from '../../lib/calendarGrid'
-import { addDays, parseYmd, toYmd } from '../../lib/date'
+import { addDays, toYmd } from '../../lib/date'
 import {
-  comingUp,
+  aimsOn,
+  dayToShow,
   goalsOn,
-  isOn,
   leftOver,
   pageOf,
   type Goal,
@@ -62,14 +62,15 @@ export function GoalsBook({
     ),
   )
   const [fresh, setFresh] = useState<string[]>([])
-  const change = (...changed: Goal[]) =>
+  const change = (changed: Goal[], undo?: string) =>
     onChange(
       goals.map((goal) => changed.find(({ id }) => id === goal.id) ?? goal),
+      undo,
     )
   /** Turns to where it is now, or it would seem to be gone. */
   const follow = (goal: Goal) => {
-    if (goal.kind !== 'aim' && !isOn(goal, date))
-      select(comingUp([goal], date)[0]?.date ?? parseYmd(goal.start))
+    const there = dayToShow(goal, date, today)
+    if (there !== date) select(there)
   }
   const add = (goal: Goal) => {
     onChange([...goals, goal])
@@ -92,12 +93,21 @@ export function GoalsBook({
     onChange,
     onMoved(goal) {
       follow(goal)
-      bring(`[data-plan='${goal.id}']`)
+      // An aim that was reached before today is folded away.
+      if (goal.kind !== 'aim' || aimsOn([goal], today).open.length)
+        bring(`[data-plan='${goal.id}']`)
     },
   })
 
-  const list = { today, fresh, onChange: change, onOpen: open }
-  const note = (goal: Goal) => <GoalNote goal={goal} today={today} />
+  const list = {
+    today,
+    fresh,
+    onChange: (...changed: Goal[]) => change(changed),
+    onLock: (goal: Goal, undo: string) => change([goal], undo),
+    onOpen: open,
+  }
+  const note = (goal: Goal) =>
+    goal.repeat !== 'once' && <GoalNote goal={goal} today={today} />
   return (
     <div className="goals-book">
       <TurningPage page={Date.parse(day) / 86400000}>
@@ -144,6 +154,7 @@ export function GoalsBook({
                 <GoalDraft
                   data-add-here=""
                   kind="day"
+                  today={today}
                   date={date}
                   placeholder={
                     'Add something for ' +
@@ -170,6 +181,7 @@ export function GoalsBook({
                 />
                 <GoalDraft
                   kind="week"
+                  today={today}
                   date={date}
                   placeholder={'Add something for ' + week}
                   kept={drafts}
@@ -185,7 +197,7 @@ export function GoalsBook({
               <Aims {...list} goals={goals}>
                 <GoalDraft
                   kind="aim"
-                  date={today}
+                  today={today}
                   placeholder="Add something to aim for"
                   kept={drafts}
                   onWrite={add}

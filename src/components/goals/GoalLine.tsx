@@ -8,22 +8,25 @@ import { PlanText } from '../PlanLine'
 export function GoalLine({
   goal,
   page,
+  when,
   note,
-  early,
   fresh,
   onChange,
   open,
+  children,
 }: {
   goal: Goal
   /** The day or the Monday it is ticked for. For an aim, today. */
   page: string
+  /** In a list of days, which one it is on. */
+  when?: ReactNode
   note: ReactNode
-  /** Its day is still to come, so it can't be ticked yet. */
-  early?: boolean
   /** Only just written. */
   fresh?: boolean
   onChange: (goal: Goal) => void
   open: () => void
+  /** At the end of the line. */
+  children?: ReactNode
 }) {
   const checked = isDone(goal, page)
   return (
@@ -38,7 +41,6 @@ export function GoalLine({
         role="checkbox"
         aria-checked={checked}
         aria-label={goal.title}
-        disabled={early}
         onClick={() => {
           onChange(tick(goal, page))
           haptic(checked ? 'light' : 'success')
@@ -51,8 +53,10 @@ export function GoalLine({
         data-fresh={fresh || undefined}
         onClick={open}
       >
+        {when && <small>{when}</small>}
         <PlanText note={note}>{goal.title}</PlanText>
       </button>
+      {children}
     </div>
   )
 }

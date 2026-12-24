@@ -2,6 +2,7 @@ import { memo, useMemo } from 'react'
 import { addDays, dateFormat, parseYmd, toYmd } from '../../lib/date'
 import { findPlans, type Day } from '../../lib/upcoming'
 import { weekDates, weekLabel } from '../../lib/weekPlans'
+import type { DatedReminder } from '../../lib/reminders'
 import type { CalendarEvent } from '../../types'
 import { DayGroup } from './DayGroup'
 import { EventRow } from './EventRow'
@@ -13,10 +14,11 @@ const dayAndMonth = dateFormat({
 })
 const always = () => true
 
-/** What a search has found: each plan once, and what is next first. */
+/** What a search has found: each of them once, and what is next first. */
 export const FoundPlans = memo(function FoundPlans({
   words,
   events,
+  dated,
   start,
   end,
   today,
@@ -25,6 +27,7 @@ export const FoundPlans = memo(function FoundPlans({
 }: DayActions & {
   words: string
   events: CalendarEvent[]
+  dated: DatedReminder[]
   /** The first and last day of what is loaded. */
   start: string
   end: string
@@ -33,8 +36,8 @@ export const FoundPlans = memo(function FoundPlans({
 }) {
   const now = toYmd(today)
   const { coming, anyDay, gone } = useMemo(
-    () => findPlans(events, words, { start, end }, now),
-    [events, words, start, end, now],
+    () => findPlans(events, dated, words, { start, end }, now),
+    [events, dated, words, start, end, now],
   )
   const count = [...coming, ...anyDay, ...gone].flatMap((o) => o.plans).length
   const list = (days: Day[]) =>

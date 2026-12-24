@@ -40,8 +40,13 @@
   border-radius: 5px 9px 5px 8px;
   box-shadow: 0 3px 9px #2415042e;
 }
-.undo-toast span {
+.undo-toast p {
+  display: flex;
+  gap: 0.3em;
+  min-width: 0;
   white-space: nowrap;
+}
+.undo-toast span {
   overflow: hidden;
   text-overflow: ellipsis;
 }

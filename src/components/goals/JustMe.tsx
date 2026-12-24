@@ -1,6 +1,6 @@
 import type { Goal } from '../../lib/goals'
 import { useSpace } from '../../lib/space'
-import { Icon } from '../Design'
+import { Lock } from './Lock'
 
 /** Marks what a partner can't see. Without one that goes without saying. */
 export function JustMe({ goal }: { goal: Goal }) {
@@ -8,7 +8,7 @@ export function JustMe({ goal }: { goal: Goal }) {
   if (goal.shared || !partners.length) return null
   return (
     <span className="just-me">
-      <Icon name="lock" size={14} /> Just me
+      <Lock open={false} size={14} /> Just me
     </span>
   )
 }

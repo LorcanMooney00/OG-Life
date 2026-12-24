@@ -40,12 +40,16 @@ export function addressNow(search: string, today = new Date()) {
   const screen = asked.get('screen')
   const view = screen === 'calendar' && asked.get('view')
   const date = asked.get('date') ?? ''
+  const filter = asked.get('filter') ?? ''
   const known = /^\d{4}-\d{2}-\d{2}$/.test(date)
   if (screen === 'week' || view === 'Week') {
     const day = known ? parseYmd(date) : today
     return addressOf(todosIn(day, today), todosOn(day))
   }
   if (view === 'Agenda') return addressOf('upcoming', known ? { date } : {})
+  // Reminders were in the Notes book once, on pages of their own.
+  if (screen === 'notes' && ['Reminders', 'Done'].includes(filter))
+    return addressOf('upcoming')
   // The Goals book was the Personal one before.
   if (screen === 'personal') return addressOf('goals', known ? { date } : {})
   return '/app' + search

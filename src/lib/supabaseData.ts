@@ -231,10 +231,28 @@ function changedEvent(p: CalendarEvent, e: CalendarEvent): Fields {
 /** Matches og_cap_rows in supabase/usage_limits.sql. */
 export const MAX_INSERT = 500
 
+/** Rows that are there already were saved by an attempt that lost its reply. */
+export async function addRows(
+  client: SupabaseClient,
+  table: 'goals' | 'goal_checks' | 'shared_entries',
+  rows: object[],
+  onConflict = 'id',
+) {
+  for (let i = 0; i < rows.length; i += MAX_INSERT) {
+    const { error } = await client
+      .from(table)
+      .upsert(rows.slice(i, i + MAX_INSERT), {
+        onConflict,
+        ignoreDuplicates: true,
+      })
+    if (error) throw error
+  }
+}
+
 /** One request for up to a hundred rows, rather than one for each. */
 export async function removeRows(
   client: SupabaseClient,
-  table: 'calendar_events' | 'shopping_items' | 'goals',
+  table: 'calendar_events' | 'shopping_items' | 'goals' | 'shared_entries',
   ids: string[],
   /** Leaves out any that are no longer like this. */
   still: Fields = {},

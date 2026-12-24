@@ -1,14 +1,17 @@
-import { useState } from 'react'
-import type { EventOccurrence } from '../lib/calendarOccurrences'
+import { Fragment, useState, type ReactNode } from 'react'
+import { thingOn, type Dated } from '../lib/byDay'
 import { comingSoon } from '../lib/comingSoon'
 import { addDays, dateFormat, formatClockTime, toYmd } from '../lib/date'
-import { tickId } from '../lib/eventChecks'
 import type { Goal } from '../lib/goals'
+import type { Reminders } from '../lib/reminderList'
+import type { Reminder } from '../lib/reminders'
 import { attendee, useSpace } from '../lib/space'
 import type { OpenBook } from './calendar/pages'
 import { Icon } from './Design'
+import { GoalLine } from './goals/GoalLine'
 import { JustMe } from './goals/JustMe'
-import { PlanText } from './PlanLine'
+import { PlanLine } from './PlanLine'
+import { ReminderLine } from './reminders/ReminderLine'
 
 const ROOM = 5
 const shortDay = dateFormat({
@@ -16,21 +19,27 @@ const shortDay = dateFormat({
   day: 'numeric',
 })
 
-/** What there is on the days to come. It gets its box on the day itself. */
+/** What there is on the days to come. All of it can be ticked before its day. */
 export function Upcoming({
   today,
   plans,
   goals,
+  reminders,
   written,
+  onGoalsChange,
+  onOpenReminder,
   onFindEvenings,
   openBook,
 }: {
   today: Date
   /** Soonest first. */
-  plans: EventOccurrence[]
+  plans: Dated[]
   goals: Goal[]
+  reminders: Reminders
   /** Those written just now, which there is always room for. */
   written: string[]
+  onGoalsChange: (goals: Goal[]) => void
+  onOpenReminder: (reminder: Reminder) => void
   onFindEvenings: () => void
   openBook: OpenBook
 }) {
@@ -39,29 +48,56 @@ export function Upcoming({
   const tomorrow = addDays(today, 1)
   // Only the next time of something that repeats, or it could fill the list.
   const next = plans.filter(
-    ({ event }, i) => plans.findIndex((o) => o.event.id === event.id) === i,
+    (on, i) => plans.findIndex((o) => thingOn(o).id === thingOn(on).id) === i,
   )
   const rows = [
-    ...next.map(({ event, ymd, date }) => ({
-      id: event.id,
-      name: event.title,
-      date,
-      note: [
-        formatClockTime(event.eventTime),
-        space.partners.length > 0 && event.assignedTo && attendee(event, space),
-      ]
-        .filter(Boolean)
-        .join(' · '),
-      done: space.ticks.has(tickId(event, ymd)),
-      open: () => openBook('calendar', date),
+    ...next.map((on) => ({
+      id: thingOn(on).id,
+      date: on.date,
+      line: (when: ReactNode, fresh: boolean) =>
+        'event' in on ? (
+          <PlanLine
+            plan={on}
+            when={when}
+            note={[
+              formatClockTime(on.event.eventTime),
+              space.partners.length > 0 &&
+                on.event.assignedTo &&
+                attendee(on.event, space),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            fresh={fresh}
+            open={() => openBook('calendar', on.date)}
+          />
+        ) : (
+          <ReminderLine
+            on={on}
+            when={when}
+            fresh={fresh}
+            reminders={reminders}
+            onOpen={onOpenReminder}
+          />
+        ),
     })),
     ...comingSoon(goals, today).map(({ goal, date }) => ({
       id: goal.id,
-      name: goal.title,
       date,
-      note: <JustMe goal={goal} />,
-      done: false,
-      open: () => openBook('goals', date),
+      line: (when: ReactNode, fresh: boolean) => (
+        <GoalLine
+          goal={goal}
+          page={toYmd(date)}
+          when={when}
+          note={<JustMe goal={goal} />}
+          fresh={fresh}
+          onChange={(goal) =>
+            onGoalsChange(
+              goals.map((other) => (other.id === goal.id ? goal : other)),
+            )
+          }
+          open={() => openBook('goals', date)}
+        />
+      ),
     })),
   ].sort((a, b) => +a.date - +b.date)
   const shown = rows.filter(
@@ -83,32 +119,22 @@ export function Upcoming({
           Find free evenings
         </button>
       </div>
-      {shown.map(({ id, name, date, note, done, open }, i) => {
+      {shown.map(({ id, date, line }, i) => {
         const again = +(shown[i - 1]?.date ?? 0) === +date
         return (
-          <div
-            key={id}
-            className="event-line"
-            data-plan={id}
-            data-checked={done || undefined}
-          >
-            <button
-              className="writing-line plan-line"
-              data-fresh={written.includes(id) || undefined}
-              onClick={open}
-            >
-              <small>
+          <Fragment key={id}>
+            {line(
+              <>
                 {again && <i aria-hidden="true">”</i>}
                 <span className={again ? 'sr-only' : ''}>
                   {toYmd(date) === toYmd(tomorrow)
                     ? 'Tomorrow'
                     : shortDay(date)}
                 </span>
-              </small>
-              <PlanText note={note}>{name}</PlanText>
-              {done && <span className="sr-only">Done</span>}
-            </button>
-          </div>
+              </>,
+              written.includes(id),
+            )}
+          </Fragment>
         )
       })}
       {!rows.length && (

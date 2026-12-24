@@ -167,6 +167,17 @@ export function comingUp(goals: Goal[], date: Date) {
     .sort((a, b) => +a.date - +b.date)
 }
 
+/**
+ * The day to turn to for a goal: the open one if it is there, its first one if
+ * that is not over, or else the next time it comes.
+ */
+export function dayToShow(goal: Goal, open: Date, today: Date) {
+  if (goal.kind === 'aim' || isOn(goal, open)) return open
+  if (goal.start >= pageOf(goal.kind, today))
+    return isOn(goal, today) ? today : parseYmd(goal.start)
+  return comingUp([goal], open)[0]?.date ?? parseYmd(goal.start)
+}
+
 /** What last week ended without. Repeats come round by themselves. */
 export const leftOver = (goals: Goal[], today: Date) =>
   goalsOn(goals, 'week', addDays(today, -7)).filter(
