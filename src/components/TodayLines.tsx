@@ -8,7 +8,7 @@ import { Chapter } from './Chapter'
 import { PlanLine } from './PlanLine'
 import { ReminderLine } from './reminders/ReminderLine'
 
-/** What there is today on the Overview, after what is still to be done. */
+/** What there is today, if anything, after what is still to be done. */
 export function TodayLines({
   today,
   things,
@@ -30,6 +30,7 @@ export function TodayLines({
   openBook: OpenBook
 }) {
   const space = useSpace()
+  if (ready && !things.length) return null
   const shown = shortDay(things, written)
   // The calendar has every reminder on its own day, so not all of these.
   const isMixed = things.some(

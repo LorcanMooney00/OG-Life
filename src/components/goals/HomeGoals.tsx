@@ -1,4 +1,6 @@
 import { Fragment } from 'react'
+import { useBegun } from '../../hooks/useBegun'
+import { useDraftLine } from '../../hooks/useDraftLine'
 import { useLeftFirst } from '../../hooks/useLeftFirst'
 import { onOverview } from '../../lib/comingSoon'
 import { toYmd } from '../../lib/date'
@@ -18,7 +20,7 @@ import { GoalDraft } from './GoalDraft'
 import { GoalLine } from './GoalLine'
 import { JustMe } from './JustMe'
 
-/** Today's goals, this week's, and what there is to aim for. */
+/** Today's goals, this week's, and what there is to aim for, if anything. */
 export function HomeGoals({
   goals,
   today,
@@ -48,6 +50,8 @@ export function HomeGoals({
     ({ id }) => id,
     ticked,
   )
+  const begun = useBegun(drafts, useDraftLine(drafts, 'goals day', day, day))
+  if (!shown.length && !begun) return null
   const done = counted.filter(ticked).length
   const openToday = () => open(today)
   const write = (added: Goal[]) => {

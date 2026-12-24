@@ -19,7 +19,7 @@ const shortDay = dateFormat({
   day: 'numeric',
 })
 
-/** What there is on the days to come. All of it can be ticked before its day. */
+/** What there is on the days to come, if anything. All of it can be ticked now. */
 export function Upcoming({
   today,
   plans,
@@ -100,6 +100,7 @@ export function Upcoming({
       ),
     })),
   ].sort((a, b) => +a.date - +b.date)
+  if (!rows.length) return null
   const shown = rows.filter(
     ({ id }, i) => all || i < ROOM || written.includes(id),
   )
@@ -134,11 +135,6 @@ export function Upcoming({
           </Fragment>
         )
       })}
-      {!rows.length && (
-        <p className="writing-line quiet-line">
-          Nothing planned for the next two weeks.
-        </p>
-      )}
       {(all || shown.length < rows.length) && (
         <button
           className="ink-link"

@@ -1,4 +1,5 @@
 import { Fragment } from 'react'
+import { useBegun } from '../hooks/useBegun'
 import { useDraftLine } from '../hooks/useDraftLine'
 import { useLeftFirst } from '../hooks/useLeftFirst'
 import { mondayOf } from '../lib/calendarGrid'
@@ -16,7 +17,7 @@ import { PlanLine } from './PlanLine'
 import { Count, Tally } from './Tally'
 import { WritingLine, type Kept } from './WritingLine'
 
-/** What there is to do on any day of the week. */
+/** What there is to do on any day of the week, if anything. */
 export function ThisWeek({
   today,
   events,
@@ -46,6 +47,8 @@ export function ThisWeek({
   )
   // It is the same line as in the month.
   const line = useDraftLine(drafts, 'week', monday, monday)
+  const begun = useBegun(drafts, line)
+  if (!todos.length && !leftovers.length && !begun) return null
   const done = countDone(todos, space.ticks)
   const openWeek = () => openTodos(today)
 
