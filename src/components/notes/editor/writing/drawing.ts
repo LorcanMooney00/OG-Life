@@ -14,7 +14,10 @@ function decorate(state: EditorState) {
     {
       by,
       marked: marked.map((pos) => starts.indexOf(pos)),
-      gone: gone.map(({ line, pos }) => ({ line, before: starts.indexOf(pos) })),
+      gone: gone.map(({ line, pos }) => ({
+        line,
+        before: starts.indexOf(pos),
+      })),
     },
     selection.$head.index(0) === doc.childCount - 1,
   )
@@ -34,7 +37,6 @@ function decorate(state: EditorState) {
   })
 }
 
-/** What is drawn around the words of a page. */
 export const drawing = new Plugin({
   props: {
     decorations: (state) => DecorationSet.create(state.doc, decorate(state)),

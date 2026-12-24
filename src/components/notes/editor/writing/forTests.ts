@@ -1,9 +1,12 @@
-import { TextSelection, type Command, type EditorState } from 'prosemirror-state'
+import {
+  TextSelection,
+  type Command,
+  type EditorState,
+} from 'prosemirror-state'
 import { linesOf } from '../../../../lib/notes/lines'
 import { newPage } from './pageState'
 import { docOf, linesIn } from './schema'
 
-/** What each kind of line starts with here, also when it is empty. */
 const marks = { plain: '', heading: '# ', open: '☐ ', ticked: '☑ ' }
 
 /**
@@ -30,7 +33,6 @@ export function pageWith(...lines: string[]): EditorState {
   return blank.apply(tr.setMeta('addToHistory', false))
 }
 
-/** The same the other way round. */
 export function seen({ doc, selection: { $from, $to, empty } }: EditorState) {
   return linesIn(doc).map(({ kind, text }, place) => {
     let shown = text

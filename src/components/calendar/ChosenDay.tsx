@@ -1,6 +1,8 @@
 import type { RefObject } from 'react'
+import { useHeld } from '../../hooks/useHeld'
 import { thingOn, type Dated } from '../../lib/byDay'
 import { addDays, formatClockTime, toYmd } from '../../lib/date'
+import { isBegun } from '../../lib/draftLine'
 import { newEvent } from '../../lib/newEvent'
 import { readTime, timeIn } from '../../lib/writtenTime'
 import type { CalendarEvent } from '../../types'
@@ -39,9 +41,15 @@ export function ChosenDay({
   onAdd: (event: CalendarEvent) => void
 }) {
   const ymd = toYmd(date)
+  const now = toYmd(today)
+  // A day that is over has no line, unless something was left on it.
+  const hasLine = useHeld(
+    ymd + now,
+    () => ymd >= now || isBegun(drafts[0], ymd),
+  )
   return (
     <div className="cal-chosen" ref={ref}>
-      <DayHeading date={date} today={toYmd(today)} slides />
+      <DayHeading date={date} today={now} slides />
       {!ready ? (
         <Loading failed={loadFailed} />
       ) : plans.length ? (
@@ -51,7 +59,7 @@ export function ChosenDay({
       ) : (
         <p className="cal-status">No events scheduled.</p>
       )}
-      <div hidden={!ready || ymd < toYmd(today)}>
+      <div hidden={!ready || !hasLine}>
         <WritingLine
           page={ymd}
           kept={drafts}

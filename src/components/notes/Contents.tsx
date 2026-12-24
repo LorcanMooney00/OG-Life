@@ -94,7 +94,13 @@ export function Contents({
       )}
       <div className="contents-list">
         {find === null && (
-          <button className="contents-write" onClick={onWrite}>
+          <button
+            className="contents-write"
+            onClick={(e) => {
+              ignoreSecondTap(e)
+              onWrite()
+            }}
+          >
             <Icon name="plus" />
             Write a new note
           </button>

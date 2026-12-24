@@ -27,7 +27,6 @@ export const lineOf = (node: Node): Line => ({
   text: node.textContent,
 })
 export const linesIn = (doc: Node) => doc.children.map(lineOf)
-/** What is kept of a page. */
 export const bodyIn = (doc: Node) => bodyOf(linesIn(doc))
 
 export const nodeOf = ({ kind, text }: Line) =>

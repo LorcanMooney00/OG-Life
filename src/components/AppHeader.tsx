@@ -26,7 +26,7 @@ import { linesOf, wordsIn } from '../lib/notes/lines'
 import { nameOf } from '../lib/notes/names'
 import { asked, plain } from '../lib/notes/search'
 import { useNotes } from '../lib/notes/useNotes'
-import { ignoreSecondTap, ONE_PRESS } from '../lib/onePress'
+import { ignoreSecondTap, ONE_PRESS, type Tap } from '../lib/onePress'
 import { reminderIndex } from '../lib/reminderIndex'
 import type { Reminder } from '../lib/reminders'
 import {
@@ -62,14 +62,18 @@ const written: Section[] = ['shopping', 'goals', 'notes']
 const undated: Section[] = ['shopping', 'settings']
 
 /** Uses the page's own way of adding, or asks what to add if it has none. */
-function addHere(ask: () => void) {
+function addHere(tap: Tap, ask: () => void) {
   const here = document.querySelector<HTMLElement>('main [data-add-here]')
   if (!here) return ask()
   if (here instanceof HTMLInputElement) {
     // Focus first: phones only open the keyboard during the tap itself.
     here.focus({ preventScroll: true })
     here.scrollIntoView({ block: 'center' })
-  } else here.click()
+  } else {
+    // What it opens comes to stand under the finger.
+    ignoreSecondTap(tap)
+    here.click()
+  }
 }
 
 function useCovers() {
@@ -409,7 +413,7 @@ export function AppHeader({
           <button
             className="header-add"
             aria-haspopup={inNotes ? undefined : 'dialog'}
-            onClick={inNotes ? () => addHere(onAdd) : onAdd}
+            onClick={(e) => (inNotes ? addHere(e, onAdd) : onAdd())}
           >
             <Icon name="plus" size={18} />
             <span>{inNotes ? feet.add : 'Add'}</span>
@@ -442,8 +446,8 @@ export function AppHeader({
       {inNotes && feet.toContents ? (
         <button
           className="corner corner-home"
-          onClick={() => {
-            ignoreSecondTap()
+          onClick={(e) => {
+            ignoreSecondTap(e)
             feet.toContents!()
           }}
         >
@@ -465,7 +469,7 @@ export function AppHeader({
         <button
           className="corner corner-add"
           aria-haspopup={written.includes(screen) ? undefined : 'dialog'}
-          onClick={() => addHere(onAdd)}
+          onClick={(e) => addHere(e, onAdd)}
         >
           <Icon name="plus" />
           <span>{inNotes ? feet.add : (adds[screen] ?? 'Add')}</span>

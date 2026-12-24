@@ -14,7 +14,10 @@ function rewrite(tr: Transform, pos: number, was: Line, now: Line) {
   let start = 0
   while (start < shorter && was.text[start] === now.text[start]) start++
   let end = 0
-  while (end < shorter - start && was.text.at(-1 - end) === now.text.at(-1 - end))
+  while (
+    end < shorter - start &&
+    was.text.at(-1 - end) === now.text.at(-1 - end)
+  )
     end++
   const words = now.text.slice(start, now.text.length - end)
   const from = pos + 1 + start

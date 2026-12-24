@@ -6,7 +6,6 @@ import { isTick } from '../../../../lib/notes/lines'
 import { become, setWaiting } from './kinds'
 import { lineOf, nodeOf, schema } from './schema'
 
-/** After a box comes the next box, and after a heading plain words. */
 export const enter: Command = (state, dispatch) => {
   const { doc, selection, tr } = state
   const { $from, $to, empty } = selection
@@ -35,7 +34,6 @@ export const enter: Command = (state, dispatch) => {
   return true
 }
 
-/** At the start of a line, the box or the heading goes before the line does. */
 export const backspace: Command = (state, dispatch) => {
   const { doc, selection, tr } = state
   const { $from, empty } = selection
@@ -54,7 +52,6 @@ export const backspace: Command = (state, dispatch) => {
   return true
 }
 
-/** At the end of a line, the next one comes up to it. */
 export const forwardDelete: Command = (state, dispatch) => {
   const { doc, selection, tr } = state
   const { $from, empty } = selection

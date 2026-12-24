@@ -22,13 +22,11 @@ const isTop = (node: Node, pos: number) =>
 const isName = ({ doc }: EditorState) =>
   isTop(doc.firstChild!, 0) && isNamed(linesIn(doc).slice(0, -1))
 
-/** What the line with the pen is, for the bar to show. */
 export function marksHere(state: EditorState) {
   const { $from } = state.selection
   return {
     tick: has($from.parent, 'open'),
-    heading:
-      has($from.parent, 'heading') || (!$from.index(0) && isName(state)),
+    heading: has($from.parent, 'heading') || (!$from.index(0) && isName(state)),
   }
 }
 
@@ -43,7 +41,6 @@ export function setWaiting(tr: Transaction, kind: Kind) {
   return tr.setNodeAttribute(pos, 'kind', kind).setMeta('addToHistory', false)
 }
 
-/** Makes the line with the pen something else. */
 export const become =
   (kind: Kind): Command =>
   ({ doc, selection: { $from }, tr }, dispatch) => {
@@ -55,7 +52,6 @@ export const become =
     return true
   }
 
-/** The first words stay as they are, and the box goes on a new line under them. */
 const boxUnderTop: Command = ({ doc, tr }, dispatch) => {
   const under = doc.firstChild!.nodeSize
   if (doc.childCount > 2) tr.insert(under, nodeOf({ kind: 'open', text: '' }))
@@ -65,7 +61,6 @@ const boxUnderTop: Command = ({ doc, tr }, dispatch) => {
   return true
 }
 
-/** Tick box or Heading in the bar, and off again. */
 export const toggle =
   (mark: Mark): Command =>
   (state, dispatch) => {
@@ -95,7 +90,6 @@ export const toggle =
     return true
   }
 
-/** Ticks the box of the line at this place, or takes the tick out. */
 export const tick =
   (pos: number): Command =>
   ({ doc, tr }, dispatch) => {
