@@ -36,7 +36,7 @@ The Shopping book sorts what is written by aisle (`src/lib/shopping/aisleOf.ts`,
 
 Calendar changes, ticked-off events, reminders, goals and shopping changes appear at once and go into a queue on the device (`src/lib/outbox.ts`). The queue is sent in order, retried after a dropped connection, and survives a reload. If the server refuses a change, it is undone on screen and named in a message. The last loaded lists are kept in `localStorage`, so the app opens without a connection. Signing out clears both.
 
-A note is kept on the device with every letter (`src/lib/notes`) and sent a moment later, with the version it was written on. If the other person saved first, both versions are put together line by line (`merge.ts`). Where both changed the same line, both lines stay, each with a name. `stories.test.ts` plays two people writing at random, with lost replies and no signal.
+A note is kept on the device with every letter (`src/lib/notes/saving`) and sent a moment later, with the version it was written on. If the other person saved first, both versions are put together line by line (`merge.ts`). Where both changed the same line, both lines stay, each with a name. `stories.test.ts` plays two people writing at random, with lost replies and no signal.
 
 Partner settings can be read offline but need a connection to save.
 

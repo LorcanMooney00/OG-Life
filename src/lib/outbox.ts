@@ -13,8 +13,9 @@ export type PlannerChange =
   | { kind: 'goals'; prev: Goal[]; next: Goal[] }
   | { kind: 'reminders'; prev: Reminder[]; next: Reminder[] }
 /**
- * Only says that this page has something to send. See notes/save.ts. It must not have
- * rows like the others, as older copies of the app would take them for shopping.
+ * Only says that this page has something to send. See notes/saving/save.ts. It must
+ * not have rows like the others, as older copies of the app would take them for
+ * shopping.
  */
 type PageToSend = { kind: 'note'; page: { id: string; name: string } }
 export type Change =
