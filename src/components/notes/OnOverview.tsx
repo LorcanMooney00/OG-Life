@@ -12,25 +12,24 @@ import { useWho } from './useWho'
 export function OnOverview() {
   const { notes, torn, news } = useNotes()
   const page = pageForOverview({ notes, torn, news }, useWho(), useNow())
+  if (!page) return null
   return (
     <section>
       <h2>
         <Link className="chapter" to={addressOf('notes')}>
           <span className="underlined">Notes</span>
-          <small>{notes.length > (page ? 1 : 0) && 'View all'}</small>
+          <small>{notes.length > 1 && 'View all'}</small>
           <Icon name="next" size={16} />
         </Link>
       </h2>
-      {page && (
-        <Link
-          className="writing-line"
-          data-news={page.look === 'news' || undefined}
-          to={addressOf('notes', { entry: page.id })}
-          onClick={ignoreSecondTap}
-        >
-          <PlanText note={page.under?.join('')}>{page.name.join('')}</PlanText>
-        </Link>
-      )}
+      <Link
+        className="writing-line"
+        data-news={page.look === 'news' || undefined}
+        to={addressOf('notes', { entry: page.id })}
+        onClick={ignoreSecondTap}
+      >
+        <PlanText note={page.under?.join('')}>{page.name.join('')}</PlanText>
+      </Link>
     </section>
   )
 }

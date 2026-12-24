@@ -16,7 +16,10 @@ type Props = {
   open: () => void
 }
 
-/** Shopping on Overview: how much there is to get, and the list once unfolded. */
+/**
+ * Shopping on Overview: how much there is to get, and the list once unfolded. It
+ * is there while there is something to get, and on a day that things were bought.
+ */
 export function OnOverview({ items, ready, onChange, open }: Props) {
   const { aisleOrder } = useSpace().prefs
   const [unfolded, setUnfolded] = useState(false)
@@ -25,20 +28,13 @@ export function OnOverview({ items, ready, onChange, open }: Props) {
   const left = toGet(items)
   const bought = boughtToday(items).length
   const all = bought + left.length
+  if (!ready || !all) return null
   return (
     <section>
       <div className="shop-summary">
         <Chapter
           title="Shopping"
-          meta={
-            !ready
-              ? ''
-              : left.length
-                ? left.length + ' to get'
-                : bought
-                  ? 'All bought'
-                  : 'Nothing to get'
-          }
+          meta={left.length ? left.length + ' to get' : 'All bought'}
           open={open}
         />
         {left.length > 0 && (
@@ -52,17 +48,15 @@ export function OnOverview({ items, ready, onChange, open }: Props) {
           </button>
         )}
       </div>
-      {ready && all > 0 && (
-        <div
-          className="measure"
-          role="progressbar"
-          aria-label="Bought today"
-          aria-valuenow={bought}
-          aria-valuemax={all}
-        >
-          <span style={{ width: (100 * bought) / all + '%' }} />
-        </div>
-      )}
+      <div
+        className="measure"
+        role="progressbar"
+        aria-label="Bought today"
+        aria-valuenow={bought}
+        aria-valuemax={all}
+      >
+        <span style={{ width: (100 * bought) / all + '%' }} />
+      </div>
       {unfolded &&
         byAisle(left, aisleOrder)
           .flatMap(({ things }) => things)

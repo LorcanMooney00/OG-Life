@@ -282,10 +282,6 @@
   font-style: normal;
   line-height: 1;
 }
-.app-frame .overview .quiet-line {
-  color: var(--muted);
-  font: 500 var(--text-small)/20px var(--print);
-}
 .app-frame .overview .event-line[data-checked] .plan-line > span {
   text-decoration: none;
 }

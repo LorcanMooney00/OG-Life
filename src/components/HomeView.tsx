@@ -121,6 +121,11 @@ export function HomeView({
     day: 'numeric',
   })
   const openDay = (date: Date) => openBook('calendar', date)
+  const { books, hand, paper } = space.prefs
+  // Settings is in the corner, so it is only here with something to offer.
+  const offer = !space.partners.length
+    ? { at: '#partner', words: 'Invite a partner' }
+    : !(books || hand || paper) && { at: '#notebooks', words: 'Make it yours' }
   return (
     <div className="overview">
       <OverviewSetup />
@@ -254,27 +259,13 @@ export function HomeView({
       )}
       <NotesOnOverview />
       {space.prefs.showActivity && <ActivityFeed today={today} />}
-      <Link
-        className="chapter"
-        to={
-          '/app/settings' +
-          (!space.partners.length
-            ? '#partner'
-            : space.prefs.books || space.prefs.hand || space.prefs.paper
-              ? ''
-              : '#notebooks')
-        }
-      >
-        Settings
-        <small>
-          {!space.partners.length
-            ? 'Invite a partner'
-            : space.prefs.books || space.prefs.hand || space.prefs.paper
-              ? 'Manage your space'
-              : 'Make it yours'}
-        </small>
-        <Icon name="next" size={16} />
-      </Link>
+      {offer && (
+        <Link className="chapter" to={'/app/settings' + offer.at}>
+          Settings
+          <small>{offer.words}</small>
+          <Icon name="next" size={16} />
+        </Link>
+      )}
     </div>
   )
 }
