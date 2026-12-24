@@ -1,14 +1,17 @@
 import { Fragment, useState, type ReactNode } from 'react'
-import type { EventOccurrence } from '../lib/calendarOccurrences'
+import { thingOn, type Dated } from '../lib/byDay'
 import { comingSoon } from '../lib/comingSoon'
 import { addDays, dateFormat, formatClockTime, toYmd } from '../lib/date'
 import type { Goal } from '../lib/goals'
+import type { Reminders } from '../lib/reminderList'
+import type { Reminder } from '../lib/reminders'
 import { attendee, useSpace } from '../lib/space'
 import type { OpenBook } from './calendar/pages'
 import { Icon } from './Design'
 import { GoalLine } from './goals/GoalLine'
 import { JustMe } from './goals/JustMe'
 import { PlanLine } from './PlanLine'
+import { ReminderLine } from './reminders/ReminderLine'
 
 const ROOM = 5
 const shortDay = dateFormat({
@@ -21,18 +24,22 @@ export function Upcoming({
   today,
   plans,
   goals,
+  reminders,
   written,
   onGoalsChange,
+  onOpenReminder,
   onFindEvenings,
   openBook,
 }: {
   today: Date
   /** Soonest first. */
-  plans: EventOccurrence[]
+  plans: Dated[]
   goals: Goal[]
+  reminders: Reminders
   /** Those written just now, which there is always room for. */
   written: string[]
   onGoalsChange: (goals: Goal[]) => void
+  onOpenReminder: (reminder: Reminder) => void
   onFindEvenings: () => void
   openBook: OpenBook
 }) {
@@ -41,28 +48,37 @@ export function Upcoming({
   const tomorrow = addDays(today, 1)
   // Only the next time of something that repeats, or it could fill the list.
   const next = plans.filter(
-    ({ event }, i) => plans.findIndex((o) => o.event.id === event.id) === i,
+    (on, i) => plans.findIndex((o) => thingOn(o).id === thingOn(on).id) === i,
   )
   const rows = [
-    ...next.map((plan) => ({
-      id: plan.event.id,
-      date: plan.date,
-      line: (when: ReactNode, fresh: boolean) => (
-        <PlanLine
-          plan={plan}
-          when={when}
-          note={[
-            formatClockTime(plan.event.eventTime),
-            space.partners.length > 0 &&
-              plan.event.assignedTo &&
-              attendee(plan.event, space),
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-          fresh={fresh}
-          open={() => openBook('calendar', plan.date)}
-        />
-      ),
+    ...next.map((on) => ({
+      id: thingOn(on).id,
+      date: on.date,
+      line: (when: ReactNode, fresh: boolean) =>
+        'event' in on ? (
+          <PlanLine
+            plan={on}
+            when={when}
+            note={[
+              formatClockTime(on.event.eventTime),
+              space.partners.length > 0 &&
+                on.event.assignedTo &&
+                attendee(on.event, space),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            fresh={fresh}
+            open={() => openBook('calendar', on.date)}
+          />
+        ) : (
+          <ReminderLine
+            on={on}
+            when={when}
+            fresh={fresh}
+            reminders={reminders}
+            onOpen={onOpenReminder}
+          />
+        ),
     })),
     ...comingSoon(goals, today).map(({ goal, date }) => ({
       id: goal.id,

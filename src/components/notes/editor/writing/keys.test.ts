@@ -1,13 +1,23 @@
 import { undo } from 'prosemirror-history'
-import type { Command } from 'prosemirror-state'
+import type { Command, Transaction } from 'prosemirror-state'
 import { expect, test } from 'vitest'
 import { after, pageWith, seen, typing } from './forTests'
-import { backspace, enter, forwardDelete } from './keys'
+import { backspace, enter, forwardDelete, type } from './keys'
 
 test('goes to the line that waits on Return, and adds none', () => {
   const page = after(pageWith('☐ milk|', '☐ '), enter)
   expect(seen(page)).toEqual(['☐ milk', '☐ |'])
   expect(seen(after(page, typing('eggs')))).toEqual(['☐ milk', '☐ eggs|', '☐ '])
+})
+
+test('writes what was typed before as if it was typed here', () => {
+  const page = {
+    state: pageWith('☐ milk', '☐ |'),
+    dispatch: (tr: Transaction) => void (page.state = page.state.apply(tr)),
+  }
+  type(page, 'eggs\nte')
+  type(page, 'a\n')
+  expect(seen(page.state)).toEqual(['☐ milk', '☐ eggs', '☐ tea', '☐ |'])
 })
 
 test('draws the next box, also after one that is ticked', () => {

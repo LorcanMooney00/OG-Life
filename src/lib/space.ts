@@ -4,14 +4,6 @@ import type { BookId, Cover, Hand, Paper } from './notebooks'
 import type { AisleId } from './shopping/aisles'
 
 export type Person = { id: string; name: string; avatar?: string | null }
-export type Entry = {
-  id: string
-  created_by: string
-  body: string
-  due_at: string | null
-  done: boolean
-  created_at: string
-}
 export type Activity = {
   id: string
   actor: string
@@ -29,7 +21,10 @@ export type Preferences = {
   showShopping: boolean
   /** Ticks made before they could be shared. Uploaded, then removed. */
   checkedEvents?: Record<string, boolean>
+  /** A note pinned here before both could have it at the front. Moved, then removed. */
   pinnedNote?: string
+  /** It has been said where the reminders are now. */
+  remindersMoved?: boolean
   markedDay: string
   /** The aisles in the order this person walks their shop. */
   aisleOrder?: AisleId[]
@@ -60,7 +55,6 @@ export type Space = {
   me: Person
   partners: Person[]
   invites: Invitation[]
-  entries: Entry[]
   activity: Activity[]
   ready: boolean
   online: boolean
@@ -75,8 +69,6 @@ export type Space = {
   ticks: ReadonlySet<string>
   ticksShared: boolean
   setTicked: (ids: string[], title: string, ticked: boolean) => void
-  saveEntry: (draft: Partial<Entry>) => Promise<void>
-  removeEntry: (id: string) => Promise<void>
 }
 export const SpaceContext = createContext<Space | null>(null)
 export function useSpace() {

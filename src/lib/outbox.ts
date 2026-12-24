@@ -1,6 +1,7 @@
 import type { CalendarEvent, ShoppingItem } from '../types'
 import type { EventTick } from './eventChecks'
 import type { Goal } from './goals'
+import type { Reminder } from './reminders'
 
 /**
  * A change that has been applied on screen but may not have reached the server.
@@ -10,8 +11,17 @@ export type PlannerChange =
   | { kind: 'calendar'; prev: CalendarEvent[]; next: CalendarEvent[] }
   | { kind: 'shopping'; prev: ShoppingItem[]; next: ShoppingItem[] }
   | { kind: 'goals'; prev: Goal[]; next: Goal[] }
+  | { kind: 'reminders'; prev: Reminder[]; next: Reminder[] }
+/**
+ * Only says that this page has something to send. See notes/saving/save.ts. It must
+ * not have rows like the others, as older copies of the app would take them for
+ * shopping.
+ */
+type PageToSend = { kind: 'note'; page: { id: string; name: string } }
 export type Change =
-  PlannerChange | { kind: 'tick'; prev: EventTick[]; next: EventTick[] }
+  | PlannerChange
+  | { kind: 'tick'; prev: EventTick[]; next: EventTick[] }
+  | PageToSend
 
 export type OutboxState = {
   pending: number
@@ -21,6 +31,8 @@ export type OutboxState = {
   rejected: string | null
   /** What the database said, when it was written for the person to read. */
   reason?: string
+  /** The page this was written on. It is still here, and sent when more is written. */
+  kept?: string
 }
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key'> & {
@@ -85,9 +97,10 @@ function reasonFor(error: unknown) {
 }
 
 export function describeChange(change: Change): string {
-  const row = change.next[0] ?? change.prev[0]
-  const name = 'title' in row ? row.title : row.name
-  const count = new Set([...change.prev, ...change.next].map((r) => r.id)).size
+  const rows =
+    change.kind === 'note' ? [change.page] : [...change.next, ...change.prev]
+  const name = 'title' in rows[0] ? rows[0].title : rows[0].name
+  const count = new Set(rows.map((row) => row.id)).size
   const short = name.length > 40 ? name.slice(0, 39).trimEnd() + '…' : name
   return count > 1 ? `“${short}” and ${count - 1} more` : `“${short}”`
 }
@@ -131,9 +144,8 @@ export function createOutbox({
     if (held) return held
     try {
       const change = JSON.parse(store.getItem(key) ?? 'null')
-      return Array.isArray(change?.prev) && Array.isArray(change?.next)
-        ? change
-        : null
+      const hasRows = Array.isArray(change?.prev) && Array.isArray(change.next)
+      return hasRows || change?.page ? change : null
     } catch {
       return null
     }
@@ -153,13 +165,15 @@ export function createOutbox({
       next.pending === state.pending &&
       next.waiting === state.waiting &&
       next.rejected === state.rejected &&
-      next.reason === state.reason
+      next.reason === state.reason &&
+      next.kept === state.kept
     )
       return
     state = next
     for (const listener of listeners) listener()
   }
 
+  const dismiss = () => update({ rejected: null, reason: undefined })
   function retryIn(wait: number) {
     retryAt = Date.now() + wait
     clearTimeout(timer)
@@ -177,6 +191,7 @@ export function createOutbox({
         try {
           await send(change)
           attempts = strikes = 0
+          if (change.kind === 'note' && change.page.id === state.kept) dismiss()
         } catch (error) {
           attempts++
           if (!isTemporary(error) && !strikes++) firstStrike = Date.now()
@@ -196,7 +211,11 @@ export function createOutbox({
           attempts = strikes = 0
           drop(key)
           revision++
-          update({ rejected: describeChange(change), reason: reasonFor(error) })
+          update({
+            rejected: describeChange(change),
+            reason: reasonFor(error),
+            kept: change.kind === 'note' ? change.page.id : undefined,
+          })
           continue
         }
       }
@@ -209,6 +228,8 @@ export function createOutbox({
   /** Polling waits its turn. `urgent` is for a person or a new connection. */
   function flush(urgent = false): Promise<void> {
     if (running) return running
+    // What a person does starts the pauses anew.
+    if (urgent) attempts = 0
     const now = Date.now()
     if (state.waiting && now < retryAt) {
       if (!urgent) return Promise.resolve()
@@ -220,11 +241,18 @@ export function createOutbox({
       }
     }
     clearTimeout(timer)
-    running = exclusive(drain).finally(() => {
-      running = undefined
-      // A change can arrive between the last check and this callback.
-      if (!state.waiting && keys().length) void flush()
-    })
+    running = exclusive(drain)
+      // Safari has no lock for a page that is being left. Asking for it again at
+      // once would never end, and would keep the next page from starting.
+      .catch(() => {
+        retryIn(RETRY_MS[0])
+        update({ waiting: true })
+      })
+      .finally(() => {
+        running = undefined
+        // A change can arrive between the last check and this callback.
+        if (!state.waiting && keys().length) void flush()
+      })
     return running
   }
 
@@ -251,9 +279,18 @@ export function createOutbox({
     flush,
     /** Changes whenever a fetched list could be out of date. */
     revision: () => revision,
+    /** Whether this page is waiting or on its way. */
+    holds: (id: string) =>
+      keys().some((key) => {
+        const change = read(key)
+        return change?.kind === 'note' && change.page.id === id
+      }),
     /** Notice changes queued or sent by another tab. */
-    sync: () => update(),
-    dismiss: () => update({ rejected: null, reason: undefined }),
+    sync() {
+      revision++
+      update()
+    },
+    dismiss,
     clear() {
       clearTimeout(timer)
       for (const key of keys()) drop(key)

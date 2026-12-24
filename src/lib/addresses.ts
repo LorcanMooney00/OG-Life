@@ -46,6 +46,10 @@ export function addressNow(search: string, today = new Date()) {
     return addressOf(todosIn(day, today), todosOn(day))
   }
   if (view === 'Agenda') return addressOf('upcoming', known ? { date } : {})
+  // Reminders were in the Notes book once, on pages of their own.
+  const list = asked.get('filter') ?? asked.get('view') ?? ''
+  if (screen === 'notes' && ['Reminders', 'Done'].includes(list))
+    return addressOf('upcoming')
   // The Goals book was the Personal one before.
   if (screen === 'personal') return addressOf('goals', known ? { date } : {})
   return '/app' + search

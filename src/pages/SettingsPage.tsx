@@ -12,6 +12,7 @@ import { AppearancePicker } from '../components/AppearancePicker'
 import { AppHeader } from '../components/AppHeader'
 import { useInstallPrompt } from '../contexts/InstallPromptContext'
 import { signOut, updateUsername, useAuth } from '../lib/auth'
+import { notesFor } from '../lib/notes/saving/store'
 import { outboxFor } from '../lib/sync'
 import { Sheet, SheetClose } from '../components/Design'
 import { ProfilePhoto, Partners, Customize } from '../components/Personalize'
@@ -166,14 +167,18 @@ export default function SettingsPage() {
     try {
       if (user && !force) {
         const outbox = outboxFor(user.id)
+        const notes = notesFor(user.id)
+        notes.flush()
         // Give anything still on its way a moment to arrive.
         await Promise.race([
           outbox.flush(true),
           new Promise((resolve) => setTimeout(resolve, 3000)),
         ])
-        const { pending } = outbox.snapshot()
-        if (pending) {
-          setUnsent(pending)
+        // A page that was refused is only here, and nothing is on its way.
+        const only = notes.snapshot().unsent.filter((id) => !outbox.holds(id))
+        const left = outbox.snapshot().pending + only.length
+        if (left) {
+          setUnsent(left)
           return
         }
       }
@@ -309,11 +314,11 @@ export default function SettingsPage() {
               <h2>Sign out anyway?</h2>
               <p className="empty-line">
                 {unsent === 1
-                  ? '1 change hasn’t synced yet and will be lost.'
+                  ? '1 change is only on this device and will be lost.'
                   : unsent +
-                    ' changes haven’t synced yet and will be lost.'}{' '}
-                Connect to the internet first to keep{' '}
-                {unsent === 1 ? 'it' : 'them'}.
+                    ' changes are only on this device and will be lost.'}{' '}
+                Connect to the internet or copy {unsent === 1 ? 'it' : 'them'}{' '}
+                first.
               </p>
               <div className="field-pair">
                 <SheetClose className="secondary">Stay signed in</SheetClose>

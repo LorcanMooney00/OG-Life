@@ -1,0 +1,80 @@
+/* On a wide screen the book lies open: the contents on the left page, a note on
+   the right. Each page scrolls by itself, and the sewing is in the middle. */
+.bound-volume:has(.notes-book[data-open]) {
+  max-width: 1176px;
+}
+.app-frame:has(.notes-book[data-open]) {
+  --left: 30px;
+  --right: 30px;
+  background:
+    linear-gradient(270deg, #3a28162e, #3a281612 24px, transparent 64px) 0 0 /
+      50% 100% no-repeat,
+    linear-gradient(90deg, #3a28162e, #3a281612 24px, transparent 64px) 100% 0 /
+      50% 100% no-repeat,
+    linear-gradient(90deg, #3a28161f, transparent 22px),
+    linear-gradient(270deg, #3a28161f, transparent 22px),
+    var(--grain),
+    var(--leaf);
+}
+.app-frame:has(.notes-book[data-open]) .page-stock {
+  background: none;
+}
+.app-frame:has(.notes-book[data-open]) .page-stock::before {
+  left: calc(50% - 1.5px);
+}
+.app-frame:has(.notes-book[data-open]) .running-head {
+  background:
+    var(--pencil) 0 100% / calc(50% - 34px) 4px no-repeat,
+    var(--pencil) 100% 100% / calc(50% - 30px) 4px no-repeat;
+}
+/* The names of the books keep to the left page. */
+.app-frame:has(.notes-book[data-open]) .running-head > a {
+  display: none;
+}
+.app-frame:has(.notes-book[data-open]) .running-head .book-tabs {
+  flex: none;
+  width: calc(50% - 34px);
+  margin-right: auto;
+  justify-content: space-between;
+}
+/* Typed letters are wider. */
+@media (max-width: 1080px) {
+  :root[data-hand='typed']
+    .app-frame:has(.notes-book[data-open])
+    .running-head
+    .book-tabs {
+    font-size: 14px;
+  }
+}
+.app-frame .workspace:has(> .notes-book[data-open]) {
+  max-width: none;
+  height: 100%;
+}
+/* So do the slips above the contents. */
+.app-frame .workspace:has(> .notes-book[data-open]) > .notice {
+  width: calc(50% - var(--left) - 34px);
+}
+.app-frame .notes-book[data-open] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: 0;
+}
+.app-frame .notes-book[data-open] > [data-scrolls] {
+  display: grid;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.app-frame .notes-book[data-open] > :first-child {
+  --right: 34px;
+}
+.app-frame .contents-row[aria-current] .contents-name {
+  margin-bottom: -5px;
+  padding-bottom: 5px;
+}
+.app-frame .contents-row[aria-current] .contents-name > span {
+  padding-bottom: 3px;
+  background: var(--underline) 0 100% / 100% 7px no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}

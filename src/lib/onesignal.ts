@@ -46,7 +46,8 @@ function openNotification({ path, view }: { path?: string; view?: string }) {
     )
   )
     return
-  const asked = path + (view === 'Week' ? '&view=Week' : '')
+  const isKnown = view === 'Week' || view === 'Reminders'
+  const asked = path + (isKnown ? '&view=' + view : '')
   const url = addressNow(asked.slice('/app'.length))
   if (location.pathname + location.search === url) return
   // As anywhere in the app, Back goes to the book before the one that is open.

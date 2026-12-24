@@ -1,4 +1,4 @@
-import type { EventOccurrence } from '../../lib/calendarOccurrences'
+import { nameOn, type Dated } from '../../lib/byDay'
 import { dateFormat } from '../../lib/date'
 import { specialFirst } from '../../lib/everyWeek'
 import { Icon } from '../Design'
@@ -22,7 +22,7 @@ export function NextDays({
 }: {
   /** The day that is open. */
   after: Date
-  days: EventOccurrence[][]
+  days: Dated[][]
   onOpen: (date: Date) => void
   onOpenAll: () => void
 }) {
@@ -36,7 +36,8 @@ export function NextDays({
         </button>
       </h3>
       {days.map((plans) => {
-        const [{ date, ymd, event }, ...others] = specialFirst(plans)
+        const [first, ...others] = specialFirst(plans)
+        const { date, ymd } = first
         const same = date.getMonth() === after.getMonth()
         return (
           <button key={ymd} onClick={() => onOpen(date)}>
@@ -44,7 +45,7 @@ export function NextDays({
               {(same ? shortDay : inAnotherMonth)(date)}
             </span>{' '}
             <span className="cal-next-name">
-              <b>{event.title}</b>{' '}
+              <b>{nameOn(first)}</b>{' '}
               {others.length > 0 && <small>+{others.length} more</small>}
             </span>
           </button>

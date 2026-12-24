@@ -1,11 +1,15 @@
 import { useMemo, useRef, useState } from 'react'
+import {
+  useOverdueFirst,
+  useRemindersInDays,
+} from '../../hooks/useRemindersInDays'
 import { parseYmd, toYmd } from '../../lib/date'
 import { dashboardRange } from '../../lib/supabaseData'
 import { isAhead, listDays } from '../../lib/upcoming'
 import { Earlier } from './DayGroup'
 import { FoundPlans } from './FoundPlans'
 import type { PlanPage } from './pages'
-import { AddEvent, Loading } from './Toolbar'
+import { AddHere, Loading } from './Toolbar'
 import { UpcomingDays } from './UpcomingDays'
 import { UpcomingSearch } from './UpcomingSearch'
 import { UpcomingTodos, type LeftoverTodos } from './UpcomingTodos'
@@ -23,6 +27,7 @@ export function UpcomingBook({
   forTodos,
   today,
   events,
+  reminders,
   ready,
   loadFailed,
   drafts,
@@ -40,14 +45,17 @@ export function UpcomingBook({
   const { start, end } = dashboardRange()
   const week = useUpcomingWeek({ date, forTodos, today })
   const [showEarlier, setShowEarlier] = useState(!!asked && asked < now)
+  const first = useOverdueFirst(reminders.all, today)
+  const dated = useRemindersInDays(reminders.all, today, first)
   const all = useMemo(
-    () => listDays(events, { start, end }, now),
-    [events, start, end, now],
+    () => listDays(events, dated, { start, end }, now),
+    [events, dated, start, end, now],
   )
   const coming = useMemo(() => all.filter(({ ymd }) => ymd >= now), [all, now])
   const gone = all.length - coming.length
   const plans = usePlanSheet({
     events,
+    reminders,
     onChange,
     show: (day, forWeek, id) => {
       if (forWeek) openTodos(day, id)
@@ -62,12 +70,14 @@ export function UpcomingBook({
     },
     onAdd: plans.write,
     onEdit: plans.edit,
+    onOpenReminder: plans.openReminder,
+    reminders,
   }
   return (
     <div className="cal" ref={root} data-book="upcoming">
       <div className="cal-toolbar">
         <h1>Upcoming</h1>
-        <AddEvent ready={ready} corner onAdd={() => plans.write(today)} />
+        <AddHere ready={ready} onAdd={() => plans.write(today)} />
       </div>
       <UpcomingSearch
         beside={
@@ -86,6 +96,7 @@ export function UpcomingBook({
           <FoundPlans
             words={words}
             events={events}
+            dated={dated}
             start={start}
             end={end}
             today={day}

@@ -26,7 +26,7 @@ Deno.test(
         }),
       )
     const payloads: {
-      data: { url: string }
+      data: { url: string; view: string }
       web_url: string
       include_aliases: { external_id: string[] }
       idempotency_key: string
@@ -74,6 +74,11 @@ Deno.test(
       check(
         !JSON.stringify(payloads[2]).includes('private'),
         'no reminder text',
+      )
+      const { url, view } = payloads[2].data
+      check(
+        url === '/app?screen=notes' && view === 'Reminders',
+        'every version of the app finds the reminders',
       )
       check(
         payloads.every(
@@ -374,8 +379,16 @@ Deno.test('Grouped alerts, wording and retries', async () => {
       'Reminder due / Open OG Life to check your reminders.',
     )
     await says(
-      { type: 'reminder', names: ['Call the vet'], count: 1 },
-      'Reminder due / Call the vet',
+      { type: 'reminder', names: ['Call the vet\nAsk for Pat'], count: 1 },
+      'Reminder due / Call the vet\nAsk for Pat',
+    )
+    await says(
+      {
+        type: 'reminder',
+        names: ['Call the vet\nAsk for Pat', 'Buy milk\nand eggs'],
+        count: 2,
+      },
+      '2 reminders due / Call the vet and Buy milk',
     )
     check(
       sent!.include_aliases.external_id.join() === 'a,b' &&

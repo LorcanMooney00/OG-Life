@@ -18,7 +18,7 @@ const bullet = /^[-*•] /
 /** Words from anywhere, one line each. What stands for a box becomes one. */
 export function readPasted(text: string): Line[] {
   const lines = linesOf(text.replace(/\r\n?/g, '\n')).map((line, i): Line => {
-    const words = line.text.replace(/\s+/g, ' ')
+    const words = line.text.replace(/[\s\ufffc]+/g, ' ')
     const [, mark, drawn, rest] =
       (line.kind === 'plain' && box.exec(words.trim())) || []
     // The first may go on after other words, and needs the space it came with.

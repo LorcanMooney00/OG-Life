@@ -1,5 +1,6 @@
 import { changesBetween } from '../../../lib/notes/changes'
 import {
+  bodyOf,
   hasWords,
   isTick,
   linesOf,
@@ -22,6 +23,16 @@ export function waitingAfter(lines: Line[]): Line {
 export function pageOf(body: string): Line[] {
   const lines = written(linesOf(body))
   return [...lines, waitingAfter(lines)]
+}
+
+/** A page with this written on the line that waits, and on new ones after it. */
+export function writtenOn(body: string, typed: string) {
+  const lines = pageOf(body)
+  const { kind } = lines.pop()!
+  return bodyOf([
+    ...lines,
+    ...typed.split('\n').map((text) => ({ kind, text })),
+  ])
 }
 
 /** What someone else did to a page. */

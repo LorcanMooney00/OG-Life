@@ -13,8 +13,19 @@
 .workspace > .notice.install button {
   flex-shrink: 0;
   min-height: 44px;
+}
+.workspace > .notice.install :is(button, a) {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+/* A link among the words is as high as a thumb, without more room between lines. */
+.workspace > .notice.install a {
+  position: relative;
+}
+.workspace > .notice.install a::after {
+  content: '';
+  position: absolute;
+  inset: -11px -6px;
 }
 .quiet-line {
   border-bottom: 0;
@@ -35,7 +46,7 @@
 .overview > .chapter {
   padding-block: 10px;
 }
-.overview section > button.writing-line {
+.overview section > :is(a, button).writing-line {
   font-size: var(--text-entry);
   line-height: 28px;
 }
@@ -43,9 +54,6 @@
 .overview section > .writing-line:last-child,
 .partner-tools > .partner-row:first-child {
   border: 0;
-}
-.note-tools ~ .entry-row:not(.entry-row ~ .entry-row) {
-  border-top: 0;
 }
 /* Leave room for event dots only where a week has some. */
 .page-strip:not(:has(.ink-marks i)) .ink-marks {
@@ -91,9 +99,5 @@
 @media (max-width: 370px) {
   :root {
     --text-title: 21px;
-  }
-  .app-frame .notebook .new-note {
-    min-width: 44px;
-    justify-content: flex-end;
   }
 }

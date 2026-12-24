@@ -8,12 +8,14 @@ import {
   type Ref,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { openKeyboard } from '../../../lib/keyboard'
+import { closeKeyboard, openKeyboard } from '../../../lib/keyboard'
 import type { News } from '../../../lib/notes/note'
 import { TickMark } from '../../EventCheck'
+import { useLeaving } from '../useLeaving'
+import { usePutAway } from '../usePutAway'
 import { useWriting } from './fetchWriting'
 import { LineBar } from './LineBar'
-import { marksBetween, pageOf, rowsOf } from './rows'
+import { marksBetween, pageOf, rowsOf, writtenOn } from './rows'
 import { StillLines } from './StillLines'
 import type { OpenPage, Said } from './writing/openPage'
 
@@ -68,7 +70,24 @@ function Page({
   const isAsked = useRef(fresh)
   const [said, setSaid] = useState<Said>()
   const [isWriting, setWriting] = useState(false)
-  const [foot] = useState(() => document.createElement('div'))
+  const [foot] = useState(() => {
+    const foot = document.createElement('div')
+    foot.style.display = 'contents'
+    return foot
+  })
+
+  /** What was typed before there is anything to write on. */
+  function keepTyped() {
+    const typed = closeKeyboard()
+    if (typed.trim()) onChange(writtenOn(body, typed))
+  }
+  useLeaving(keepTyped)
+  usePutAway(keepTyped)
+  const canOnlyRead = writing === null
+  const stopTyping = useEffectEvent(keepTyped)
+  useEffect(() => {
+    if (canOnlyRead) stopTyping()
+  }, [canOnlyRead])
 
   /** A page that is all new has their name under it, and needs no marks. */
   const marks = () =>
@@ -78,6 +97,10 @@ function Page({
 
   const change = useEffectEvent(onChange)
   const start = useEffectEvent(() => ({ id, body, by, marks: marks() }))
+  const told = useEffectEvent(() => ({
+    was: news?.was === null ? '' : news?.was,
+    by,
+  }))
   useLayoutEffect(() => {
     if (!writing) return
     const open = writing.openPage(paper.current!, {
@@ -85,6 +108,7 @@ function Page({
       mark: mark.current!.firstElementChild!,
       onChange: (now) => change(now),
       onSay: (now) => setSaid((was) => (isSame(was, now) ? was : now)),
+      told: () => told(),
     })
     page.current = open
     if (isAsked.current) open.addLine()
@@ -94,24 +118,22 @@ function Page({
     }
   }, [writing])
 
-  const receive = useEffectEvent(() => {
-    const isTold = news && news.was !== undefined
-    page.current?.received(body, isTold ? (by ?? '') : undefined)
-  })
-  useLayoutEffect(() => receive(), [body])
+  useLayoutEffect(() => page.current?.received(body), [body])
 
   useImperativeHandle(
     ref,
     () => ({
       addLine() {
         if (page.current) return page.current.addLine()
-        openKeyboard()
+        if (canOnlyRead) return
+        const typed = closeKeyboard()
+        openKeyboard(typed && typed + '\n')
         isAsked.current = true
       },
       undo: () => page.current?.undo(),
       untickAll: () => page.current?.untickAll(),
     }),
-    [],
+    [canOnlyRead],
   )
 
   const tellUndo = useEffectEvent(onCanUndo)
@@ -135,7 +157,7 @@ function Page({
 
   // The bar is drawn at the foot, but the Tab key finds it just before the page.
   useLayoutEffect(() => {
-    paper.current!.closest('.app-scroll')!.before(foot)
+    paper.current!.closest('[data-scrolls], .app-scroll')!.before(foot)
     return () => foot.remove()
   }, [foot])
 
@@ -151,6 +173,7 @@ function Page({
           <StillLines
             ref={paper}
             rows={rowsOf(pageOf(body), { ...marks(), by }, false)}
+            canOnlyRead={canOnlyRead}
           />
         )}
       </div>

@@ -10,6 +10,10 @@
 .app-frame .sheet .event-header {
   border: 0;
 }
+.app-frame .sheet .event-form .goal-options {
+  margin-left: 10px;
+  padding: 0;
+}
 .app-frame .sheet .event-header::after,
 .app-frame .sheet .event-form .event-title::after,
 .app-frame .sheet .event-form .event-schedule label::after {
@@ -64,7 +68,7 @@
   .sheet
   .event-form
   label:focus-within:has(
-    :is(input:not([type='checkbox']), select):focus-visible
+    :is(input:not([type='checkbox']), select, textarea):focus-visible
   )::after {
   height: 7px;
   background: var(--pine);
@@ -81,4 +85,16 @@
   color: var(--pen-ink);
   background: linear-gradient(transparent 27px, var(--graphite) 27px) 0 0 / 100%
     28px local;
+}
+/* What a reminder says is written like the title of an event, but it grows. The
+   last line has the rule that is under the field, those above it their own. */
+.app-frame .sheet .event-form .event-title > textarea {
+  min-height: 52px;
+  padding-block: 6px;
+  font: 400 24px/40px var(--writing);
+  background: repeating-linear-gradient(
+      transparent 0 39px,
+      var(--graphite) 39px 40px
+    )
+    0 12px / 100% calc(100% - 13px) no-repeat local;
 }

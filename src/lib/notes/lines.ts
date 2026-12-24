@@ -6,7 +6,14 @@
 export type Kind = 'plain' | 'heading' | 'open' | 'ticked'
 export type Line = { kind: Kind; text: string }
 
-const kinds: Record<string, Kind> = { '#': 'heading', '☐': 'open', '☑': 'ticked' }
+/** The book keeps this many letters of a page. */
+export const LONGEST = 20_000
+
+const kinds: Record<string, Kind> = {
+  '#': 'heading',
+  '☐': 'open',
+  '☑': 'ticked',
+}
 const marks: Record<Kind, string> = {
   plain: '',
   heading: '# ',

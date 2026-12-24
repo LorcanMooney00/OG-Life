@@ -1,15 +1,19 @@
-import type { EventOccurrence } from '../../lib/calendarOccurrences'
-import { dateFormat, formatLongDate, toYmd } from '../../lib/date'
+import { thingOn, type Dated } from '../../lib/byDay'
+import {
+  dateFormat,
+  farDateFormat,
+  formatLongDate,
+  toYmd,
+} from '../../lib/date'
 import { everyWeek } from '../../lib/everyWeek'
-import type { CalendarEvent } from '../../types'
 import { Icon } from '../Design'
-import { EventRow } from './EventRow'
+import { DayRow, type RowActions } from './DayRow'
 import { PenRing } from './PenRing'
 
 const weekday = dateFormat({ weekday: 'short' })
-const month = dateFormat({ month: 'long' })
+const month = farDateFormat({ month: 'long' })
 
-/** One day in a list: its date, which opens it, and its plans. */
+/** One day in a list: its date, which opens it, and what is on it. */
 export function DayGroup({
   date,
   today,
@@ -18,18 +22,17 @@ export function DayGroup({
   often,
   onOpen,
   onAdd,
-  onEdit,
-}: {
+  ...actions
+}: RowActions & {
   date: Date
   today: Date
-  plans?: EventOccurrence[]
+  plans?: Dated[]
   /** With its month, for a day that is not among the others of it. */
   named?: boolean
   /** The plans that say how often they come. */
-  often?: (plan: EventOccurrence) => boolean
+  often?: (plan: Dated) => boolean
   onOpen: (date: Date) => void
   onAdd: (date: Date) => void
-  onEdit: (event: CalendarEvent, date: Date) => void
 }) {
   const ymd = toYmd(date)
   const now = toYmd(today)
@@ -51,18 +54,21 @@ export function DayGroup({
           <small>{weekday(date)}</small>
           {date.getDate()}
         </span>
-        {ymd === now ? <span>Today</span> : named && <span>{month(date)}</span>}
+        {ymd === now ? (
+          <span>Today</span>
+        ) : (
+          named && <span>{month(date, today)}</span>
+        )}
       </button>
       {plans.length ? (
         <div>
           {plans.map((plan) => (
-            <EventRow
-              key={plan.event.id}
-              event={plan.event}
-              ymd={ymd}
+            <DayRow
+              key={thingOn(plan).id}
+              on={plan}
               pencil={everyWeek(plan)}
               often={often?.(plan)}
-              onEdit={() => onEdit(plan.event, date)}
+              {...actions}
             />
           ))}
         </div>
@@ -72,7 +78,7 @@ export function DayGroup({
       <button
         className="cal-group-add"
         onClick={() => onAdd(date)}
-        aria-label={'Add event on ' + formatLongDate(date)}
+        aria-label={'Add something on ' + formatLongDate(date)}
       >
         <Icon name="plus" size={18} />
       </button>

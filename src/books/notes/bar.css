@@ -1,7 +1,4 @@
 /* The bar of words for the line that is being written, in place of the foot. */
-.app-frame > :has(> .note-bar) {
-  display: contents;
-}
 .app-frame .note-bar {
   position: relative;
   order: 1;
@@ -18,6 +15,16 @@
   font: 400 var(--text-body) / 24px var(--print);
   user-select: none;
   -webkit-user-select: none;
+}
+/* The page ends above the keyboard before that is there, and what is seen under it for
+   that moment is paper, and not the desk. */
+.bound-volume:has(.note-bar) {
+  background: var(--leaf);
+}
+/* A phone on its side has hardly room for a line, and none for the head. The way out is
+   in the bar. */
+.app-frame[data-low] .running-head {
+  display: none;
 }
 /* The keyboard is on that part of the screen now. */
 .app-frame[data-keyboard] .note-bar {
@@ -80,5 +87,9 @@
     position: absolute;
     inset: auto var(--right) 0 calc(50% + 96px);
     margin: 0;
+  }
+  /* It stands between the two pages, and these would keep it off the foot. */
+  .app-frame :is(.app-scroll, .workspace):has(.note-bar) {
+    position: static;
   }
 }

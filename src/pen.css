@@ -69,7 +69,6 @@
     h1,
     h2,
     .writing-line,
-    .entry-row b,
     .cal-description b,
     .cal-next-name b,
     .cal-note,
@@ -113,11 +112,6 @@
     var(--pencil) 0 0 / 100% 4px no-repeat,
     var(--pencil) 0 100% / 100% 4px no-repeat;
 }
-.app-frame .segmented,
-.app-frame .note-tools .segmented {
-  border-color: transparent;
-  background: var(--pencil) 0 100% / 100% 4px no-repeat;
-}
 
 /* The open day is circled. */
 .app-frame .page-strip button {
@@ -142,13 +136,13 @@
 }
 
 /* Buttons: the main one is filled in with ink, the others are boxed in pen. */
-.app-frame :is(.primary, .secondary, .danger):not(.cal-add, .new-note) {
+.app-frame :is(.primary, .secondary, .danger):not(.cal-add) {
   position: relative;
   isolation: isolate;
   background: none;
   box-shadow: none;
 }
-.app-frame :is(.primary, .secondary, .danger):not(.cal-add, .new-note)::before {
+.app-frame :is(.primary, .secondary, .danger):not(.cal-add)::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -157,7 +151,7 @@
   -webkit-mask: var(--pen-box) 0 0 / 100% 100%;
   mask: var(--pen-box) 0 0 / 100% 100%;
 }
-.app-frame .primary:not(.cal-add, .new-note)::before {
+.app-frame .primary:not(.cal-add)::before {
   background: var(--pine);
   -webkit-mask-image: var(--pen-block);
   mask-image: var(--pen-block);
@@ -505,15 +499,15 @@
   color: var(--muted);
   font: 500 var(--text-small)/20px var(--print);
 }
-.app-frame :is(.week-left .ink-link, .goal-start button) {
+.app-frame :is(.week-left .ink-link, .goal-start button, .notes-link) {
   position: relative;
   color: var(--pine);
   text-decoration: none;
 }
-.app-frame :is(.week-left .ink-link, .goal-start button)::after {
+.app-frame :is(.week-left .ink-link, .goal-start button, .notes-link)::after {
   content: '';
   position: absolute;
-  inset: calc(50% + 9px) 0 auto;
+  inset: calc(50% + 0.54em) 0 auto;
   height: 5px;
   background: currentColor;
   -webkit-mask: var(--pen-under) 0 0 / 100% 100%;

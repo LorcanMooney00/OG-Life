@@ -43,7 +43,6 @@
   border-radius: 50%;
 }
 .pair,
-.entry-row,
 .activity-row,
 .partner-row,
 .profile-photo,
@@ -97,7 +96,6 @@
   font-size: var(--text-small);
   font-weight: 600;
 }
-.entry-row,
 .activity-row,
 .partner-row,
 .evenings button,
@@ -106,33 +104,8 @@
   min-height: 56px;
   padding-block: 12px;
 }
-.entry-row > .check-item {
-  margin: -7px -11px -7px -12px;
-}
-.entry-row button:last-child {
-  flex: 1;
-  min-width: 0;
-  text-align: left;
-  font-size: var(--text-small);
-}
-.entry-row b {
-  white-space: pre-line;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.entry-row[data-done] b {
-  text-decoration: line-through;
-  color: var(--muted);
-}
-.entry-row small,
 .activity-row small {
   color: var(--muted);
-}
-.entry-row [data-overdue] {
-  color: var(--warm);
-  font-weight: 600;
 }
 .activity > h2 + .activity-row {
   border-top: 0;

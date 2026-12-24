@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { addDays, toYmd } from './date'
 import { alertOn } from './goalAlert'
 import type { Goal } from './goals'
-import { changedFields, everyRow, MAX_INSERT, removeRows } from './supabaseData'
+import { addRows, changedFields, everyRow, removeRows } from './supabaseData'
 
 type Check = { occurrence: string; skipped: boolean }
 type Row = {
@@ -76,24 +76,6 @@ function changedRow(was: Goal, goal: Goal) {
     ...(moved && when(goal)),
     // The server may still have one for a day that this kind doesn't have.
     ...(was.kind !== goal.kind && { alert_minutes: goal.alert }),
-  }
-}
-
-/** Rows that are there already were saved by an attempt that lost its reply. */
-async function addRows(
-  client: SupabaseClient,
-  table: 'goals' | 'goal_checks',
-  rows: object[],
-  onConflict: string,
-) {
-  for (let i = 0; i < rows.length; i += MAX_INSERT) {
-    const { error } = await client
-      .from(table)
-      .upsert(rows.slice(i, i + MAX_INSERT), {
-        onConflict,
-        ignoreDuplicates: true,
-      })
-    if (error) throw error
   }
 }
 

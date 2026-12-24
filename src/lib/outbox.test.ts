@@ -22,7 +22,8 @@ const add = (id: string): Change => ({
   prev: [],
   next: [item(id)],
 })
-const idOf = (change: Change) => change.next[0].id
+const idOf = (change: Change) =>
+  change.kind === 'note' ? change.page.id : change.next[0].id
 
 class MemoryStorage {
   rows = new Map<string, string>()
@@ -52,9 +53,14 @@ describe('outbox', () => {
   let store: MemoryStorage
   beforeEach(() => {
     vi.useFakeTimers()
+    // The tries are spread out by chance, and one could fall into what a test times.
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
     store = new MemoryStorage()
   })
-  afterEach(() => vi.useRealTimers())
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
 
   it('sends changes one at a time, in the order they were made', async () => {
     const sent: string[] = []
@@ -130,6 +136,50 @@ describe('outbox', () => {
     expect(box.snapshot()).toMatchObject({ pending: 0, waiting: false })
   })
 
+  it('tries again soon after a person has done something', async () => {
+    let online = false
+    const sent: string[] = []
+    const box = createOutbox({
+      prefix: 'q:',
+      store,
+      async send(change) {
+        if (!online) throw network()
+        sent.push(idOf(change))
+      },
+    })
+    box.push(add('a'))
+    // Long enough for the attempts to be minutes apart.
+    await vi.advanceTimersByTimeAsync(10 * 60_000)
+    box.push(add('b'))
+    await vi.advanceTimersByTimeAsync(0)
+    online = true
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(sent).toEqual(['a', 'b'])
+  })
+
+  it('pauses when a page that is being left gets no lock', async () => {
+    let isLeft = true
+    let asked = 0
+    const sent: string[] = []
+    const box = createOutbox({
+      prefix: 'q:',
+      store,
+      send: async (change) => void sent.push(idOf(change)),
+      exclusive(task) {
+        // Going round without a pause would never end here either.
+        if (++asked > 50) return new Promise(() => {})
+        return isLeft ? Promise.reject(new Error('Not active')) : task()
+      },
+    })
+    box.push(add('a'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(asked).toBe(1)
+    expect(box.snapshot()).toMatchObject({ pending: 1, waiting: true })
+    isLeft = false
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(sent).toEqual(['a'])
+  })
+
   it('never gives up on a connection failure', async () => {
     const send = vi.fn().mockRejectedValue(network())
     const box = createOutbox({ prefix: 'q:', store, send })
@@ -157,6 +207,13 @@ describe('outbox', () => {
     expect(after.snapshot().pending).toBe(1)
     await after.flush()
     expect(sent).toEqual(['a'])
+  })
+
+  it('has older lists loaded again after what another tab did', () => {
+    const box = createOutbox({ prefix: 'q:', store, send: async () => {} })
+    const start = box.revision()
+    box.sync()
+    expect(box.revision()).toBeGreaterThan(start)
   })
 
   it('drops a refused change, reports it and carries on', async () => {
@@ -291,6 +348,16 @@ describe('outbox', () => {
     expect(box.snapshot().reason).toBeUndefined()
   })
 
+  it('has a page wait without rows, so older copies of the app drop it', () => {
+    const send = () => Promise.reject(network())
+    const box = createOutbox({ prefix: 'q:', store, send })
+    box.push({ kind: 'note', page: { id: 'a', name: 'Boiler man' } })
+    const [kept] = [...store.rows.values()].map((row) => JSON.parse(row))
+    expect(Array.isArray(kept.prev) || Array.isArray(kept.next)).toBe(false)
+    const other = createOutbox({ prefix: 'q:', store, send })
+    expect([other.holds('a'), other.holds('b')]).toEqual([true, false])
+  })
+
   it('ignores entries that belong to another account', async () => {
     store.setItem('q:other:1', JSON.stringify(add('theirs')))
     const send = vi.fn().mockResolvedValue(undefined)
@@ -347,6 +414,9 @@ describe('isPermanent', () => {
 
 it('describes a change in plain words', () => {
   expect(describeChange(add('Milk'))).toBe('“Milk”')
+  expect(
+    describeChange({ kind: 'note', page: { id: 'a', name: 'Boiler man' } }),
+  ).toBe('“Boiler man”')
   expect(
     describeChange({
       kind: 'shopping',

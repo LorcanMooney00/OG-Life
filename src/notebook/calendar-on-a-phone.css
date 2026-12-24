@@ -1,4 +1,4 @@
-/* Sheets, the calendar and notes on a phone, then on a small one. */
+/* The calendar on a phone, then on a small one. */
 
 @media (max-width: 680px) {
   .cal .cal-toolbar {
@@ -24,20 +24,6 @@
   .cal-toolbar .cal-add {
     font-size: var(--text-small);
     padding-inline: 10px;
-  }
-  .notebook .new-note {
-    padding: 8px 12px;
-  }
-  .notebook .panel-heading h1 {
-    font-size: var(--text-title);
-  }
-  .note-tools .segmented {
-    width: 100%;
-    gap: 0;
-  }
-  .note-tools .segmented button {
-    padding: 7px;
-    font-size: var(--text-small);
   }
 }
 @media (max-width: 380px) {

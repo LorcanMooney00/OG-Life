@@ -24,6 +24,13 @@
   flex: none;
   color: var(--muted);
 }
+/* "3 events, 4 reminders" fits beside a heading. */
+.overview .chapter small {
+  max-width: none;
+}
+.overview .chapter .underlined {
+  flex: none;
+}
 .overview .chapter small:empty {
   display: none;
 }
@@ -104,17 +111,6 @@
 .daily-lines .plan-line > small:first-child {
   font-weight: 600;
   color: var(--pine);
-}
-.overview .board .entry-row b {
-  -webkit-line-clamp: 2;
-  font-size: var(--text-entry);
-}
-.overview .board .entry-row small {
-  font: 500 var(--text-small)/20px var(--print);
-}
-.overview .board .entry-row button:last-child {
-  display: grid;
-  gap: 2px;
 }
 .date-entry[data-wallpaper] {
   background-size: cover;

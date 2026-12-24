@@ -288,10 +288,16 @@ export async function handlePush(req: Request): Promise<Response> {
       case 'reminder':
         // Says what it is only for people who chose that in Settings.
         heading = names && count > 1 ? `${count} reminders due` : 'Reminder due'
+        // One alone has room for all its lines.
         content = names?.length
-          ? listNames(names, count)
+          ? listNames(
+              count > 1 ? names.map((words) => words.split('\n')[0]) : names,
+              count,
+            )
           : 'Open OG Life to check your reminders.'
+        // They were in Notes once. The app leads on to where they are now.
         path = '/app?screen=notes'
+        view = 'Reminders'
         break
       case 'notes':
         heading = `${who || 'Your partner'} left ${count > 1 ? `${count} notes` : 'a note'}`

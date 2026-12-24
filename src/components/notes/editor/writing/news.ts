@@ -1,5 +1,4 @@
 import { Plugin, type Transaction } from 'prosemirror-state'
-import type { Mapping } from 'prosemirror-transform'
 import type { Node } from 'prosemirror-model'
 import type { Line } from '../../../../lib/notes/lines'
 import type { Marks } from '../rows'
@@ -19,14 +18,14 @@ export function startsOf(doc: Node) {
   return starts
 }
 
-function follow({ marked, gone, by }: News, mapping: Mapping): News {
+function follow({ marked, gone, by }: News, { mapping, doc }: Transaction) {
   return {
     by,
-    marked: marked.flatMap((pos) => {
-      const now = mapping.mapResult(pos)
-      return now.deletedAfter ? [] : [now.pos]
+    marked: marked.flatMap((was) => {
+      const { pos, deletedAfter } = mapping.mapResult(was)
+      return deletedAfter || !doc.nodeAt(pos)!.content.size ? [] : [pos]
     }),
-    gone: gone.map(({ line, pos }) => ({ line, pos: mapping.map(pos) })),
+    gone: gone.map(({ line, pos }) => ({ line, pos: mapping.map(pos, -1) })),
   }
 }
 
@@ -35,31 +34,41 @@ export const news: Plugin<News> = new Plugin<News>({
   state: {
     init: () => none,
     apply(tr, was) {
-      const now = tr.docChanged ? follow(was, tr.mapping) : was
+      const now = tr.docChanged ? follow(was, tr) : was
       const change = tr.getMeta(news) as ((now: News) => News) | undefined
       return change ? change(now) : now
     },
   },
 })
 
-/** Marks the page as this change leaves it. `isMore` keeps the marks it has. */
+/**
+ * Marks the page as this change leaves it. With the lines that it is `about`, the marks
+ * from before stay too: also of a line that was crossed out and is not among them, as
+ * that has been read since.
+ */
 export function markNews(
   tr: Transaction,
   { marked, gone }: Marks,
-  by: string | undefined,
-  isMore: boolean,
+  by?: string,
+  about?: Line[],
 ) {
   const starts = startsOf(tr.doc)
   return tr.setMeta(news, (now: News): News => {
-    const kept = isMore ? now : none
+    const kept = about ? now : none
+    const isIn = (lines: Line[], { line }: { line: Line }) =>
+      lines.some(({ text }) => text === line.text)
     return {
-      by,
+      by: by ?? kept.by,
       marked: [
         ...new Set([...kept.marked, ...marked.map((place) => starts[place])]),
       ],
       gone: [
-        ...kept.gone,
-        ...gone.map(({ line, before }) => ({ line, pos: starts[before] })),
+        ...kept.gone.filter((one) => !isIn(about!, one)),
+        // One that is crossed out already stays where it stands.
+        ...gone.map(({ line, before }) => {
+          const was = kept.gone.find((one) => isIn([line], one))
+          return was ?? { line, pos: starts[before] }
+        }),
       ],
     }
   })

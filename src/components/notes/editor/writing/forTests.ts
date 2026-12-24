@@ -2,8 +2,10 @@ import {
   TextSelection,
   type Command,
   type EditorState,
+  type Transaction,
 } from 'prosemirror-state'
 import { linesOf } from '../../../../lib/notes/lines'
+import { exchangeWith } from './exchange'
 import { newPage } from './pageState'
 import { docOf, linesIn } from './schema'
 
@@ -59,3 +61,30 @@ export const typing =
     dispatch?.(tr.insertText(words))
     return true
   }
+
+type Exchange = Parameters<typeof exchangeWith>
+
+/** A page and a book that hears of its changes, as in the app. */
+export function open(
+  state: EditorState,
+  hear: Exchange[1] = () => {},
+  told: Exchange[2] = () => ({}),
+) {
+  const sent: string[] = []
+  const page = {
+    state,
+    composing: false,
+    hasFocus: () => true,
+    dispatch(tr: Transaction) {
+      const next = page.state.applyTransaction(tr)
+      page.state = next.state
+      book.changed(next.transactions)
+    },
+  }
+  function send(body: string) {
+    sent.push(body)
+    hear(body)
+  }
+  const book = exchangeWith(page, send, told)
+  return { page, book, sent }
+}
