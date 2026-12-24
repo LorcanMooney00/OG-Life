@@ -35,9 +35,10 @@ export function useGoalSlip({
       goals.flatMap((goal) => (goal.id === id ? (changed ?? []) : goal)),
       undo,
     )
-    const { kind, start } = opened!
-    if (changed && (changed.kind !== kind || changed.start !== start))
-      onMoved(changed)
+    if (!changed) return
+    last.current = changed
+    const when = ({ kind, start, repeat }: Goal) => kind + start + repeat
+    if (when(changed) !== when(opened!)) onMoved(changed)
   }
 
   return {

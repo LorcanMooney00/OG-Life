@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Goal } from '../../lib/goals'
 import { ignoreSecondTap } from '../../lib/onePress'
 import { leaveOldPages, oldPages } from '../../lib/personalPages'
@@ -19,16 +19,13 @@ export function OldPages({
   // Those that are here have been brought over. Undo makes it an offer again.
   const here = new Set(goals.map(({ id }) => id))
   const brought = old.some(({ id }) => here.has(id))
-  // Still here the next time the book is opened, so there is no need to ask
-  // again, not even once they are all erased.
-  const settle = useEffectEvent(() => {
-    if (brought) leaveOldPages(me.id)
-  })
+  // Still here once Undo has gone, so there is no need to ask again, not even
+  // when they are all erased one day.
   useEffect(() => {
-    // Not while Undo can still take it back.
-    const later = window.setTimeout(() => settle(), 8000)
+    if (!brought) return
+    const later = window.setTimeout(() => leaveOldPages(me.id), 8000)
     return () => window.clearTimeout(later)
-  }, [])
+  }, [brought, me.id])
   if (!old.length || brought) return null
   // Either way the offer goes, so carry on from the first heading.
   const answering = (answer: () => void) => () => {

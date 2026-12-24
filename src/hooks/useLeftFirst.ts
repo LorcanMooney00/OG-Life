@@ -34,11 +34,14 @@ export function useLeftFirst<T>(
   useEffect(() => {
     if (!opening) return
     const timer = window.setTimeout(settle, OPENING_MS)
-    // However soon something is pressed, it must not move away.
-    document.addEventListener('click', settle, true)
+    // However soon something is pressed, it must not move away. This is just
+    // before the click, which gets lost if the page is drawn again during it.
+    const pressed = ['pointerup', 'keydown']
+    for (const type of pressed) document.addEventListener(type, settle, true)
     return () => {
       window.clearTimeout(timer)
-      document.removeEventListener('click', settle, true)
+      for (const type of pressed)
+        document.removeEventListener(type, settle, true)
     }
   }, [opening])
   useEffect(() => {

@@ -127,13 +127,14 @@ export async function persistGoals(
         .eq('id', goal.id)
       if (error) throw error
     }
-    // It starts afresh, also without the ticks that are too old to be loaded.
+    // It starts afresh, also without the ticks that are too old to be loaded. A
+    // partner may just have ticked the one day that is left.
     const wasSeries = was && was.repeat !== 'once'
     if (wasSeries && goal.repeat === 'once' && !goal.done.length) {
-      const { error } = await client
-        .from('goal_checks')
-        .delete()
-        .eq('goal_id', goal.id)
+      const all = client.from('goal_checks').delete().eq('goal_id', goal.id)
+      const { error } = await (goal.kind === 'aim'
+        ? all
+        : all.or(`occurrence.neq.${goal.start},skipped.is.true`))
       if (error) throw error
     }
     for (const list of ['done', 'skipped'] as const) {

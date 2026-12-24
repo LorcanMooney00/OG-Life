@@ -1,9 +1,16 @@
 import { Fragment } from 'react'
 import { useLeftFirst } from '../../hooks/useLeftFirst'
 import { onOverview } from '../../lib/comingSoon'
-import { parseYmd, toYmd } from '../../lib/date'
+import { toYmd } from '../../lib/date'
 import { aimedAt } from '../../lib/goalIndex'
-import { aimsOn, goalsOn, isDone, pageOf, type Goal } from '../../lib/goals'
+import {
+  aimsOn,
+  dayToShow,
+  goalsOn,
+  isDone,
+  pageOf,
+  type Goal,
+} from '../../lib/goals'
 import { Icon } from '../Design'
 import { Count, Tally } from '../Tally'
 import type { Kept } from '../WritingLine'
@@ -37,8 +44,7 @@ export function HomeGoals({
   const { shown, isNew, more } = useLeftFirst(
     // An aim takes months, and would keep "All done" from ever coming.
     [...counted, ...aimsOn(goals, today).open],
-    // The first goals a phone ever gets open it afresh, as a new day does.
-    day + !!goals.length,
+    day,
     ({ id }) => id,
     ticked,
   )
@@ -48,7 +54,7 @@ export function HomeGoals({
     onChange([...goals, goal])
     onWritten(goal.id)
     // Neither on this page nor in Upcoming, so turn to where it is.
-    if (!onOverview(goal, today)) open(parseYmd(goal.start))
+    if (!onOverview(goal, today)) open(dayToShow(goal, today, today))
   }
 
   return (
@@ -100,9 +106,7 @@ export function HomeGoals({
       )}
       <GoalDraft
         kind="day"
-        date={today}
-        // Without the date, so that they are still here in the morning.
-        line="goals today"
+        today={today}
         placeholder="Add something for today"
         kept={drafts}
         onWrite={write}
