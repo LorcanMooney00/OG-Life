@@ -1,6 +1,7 @@
 import { apply, type Point } from '../geometry'
 import type { Frame, Item, Program, Stage } from '../renderer'
 import { head, LEATHER, WINDOW, WOOD } from '../shaders'
+import { bindLamp, lamp } from './lamp'
 import { along } from './surface'
 
 /** How strongly varnish reflects, seen straight on and at a low glance. */
@@ -59,7 +60,7 @@ uniform vec4 varnish;
 uniform float settle, fades;
 uniform sampler2D art, back;
 out vec4 result;
-
+${lamp}
 vec3 linear(vec3 c){ return pow(c, vec3(2.2)); }
 
 void main(){
@@ -78,8 +79,8 @@ void main(){
     base *= .54 + .88 * print.r;
     gold = smoothstep(.25, .7, print.g);
   }
-  vec2 off = (at.xy - pool.xy) / pool.z;
-  float falloff = mix(mix(.13, 1., exp(-dot(off, off))), 1., settle);
+  vec3 way = toward(at);
+  float falloff = pooling(at);
   vec3 bulb = mix(vec3(1.2, .98, .7), vec3(1), settle) * falloff;
   vec3 sky = mix(vec3(.98, .8, .66), vec3(1), settle) * .3;
   // Hardly any light gets between a thing and the wood it rests on.
@@ -87,10 +88,10 @@ void main(){
   float gap = max(high, 0.), ao = mix(1., gap / (gap + 24.), shut);
   // On the shelf, neighbours keep the lamp off the sides of a book.
   float open = mix(smoothstep(0., .5, n.z), 1., varnish.z);
-  float direct = max(dot(n, lamp), 0.) * .72 / lamp.z * open;
+  float direct = max(dot(n, way), 0.) * .72 / lamp.z * open;
   vec3 c = base * (sky * (.72 + .28 * n.z + .1 * n.y) * ao + bulb * direct);
   // Lifted pages glow with the light behind them.
-  if (kind == PAPER) c += base * vec3(1., .8, .55) * bulb * max(-dot(n, lamp), 0.) * .4;
+  if (kind == PAPER) c += base * vec3(1., .8, .55) * bulb * max(-dot(n, way), 0.) * .4;
   vec3 leaf = vec3(1., .69, .32) * (kind == BRASS ? colour : vec3(1));
   c = mix(c, leaf * (vec3(.36) + bulb * direct * .6) * falloff * ao, gold);
   // A face slips out of sight as it comes down flat against the wood.
@@ -228,7 +229,7 @@ export class Mirror {
   draw(frame: Frame) {
     const { stage, program } = this
     const { gl } = stage
-    const { view, camera, lamp } = frame
+    const { view, camera } = frame
     // Gone a little before the page settles, when hardly any wood is left.
     this.strength = Math.max(0, 1 - view.settle / 0.85)
     const things = this.strength ? this.aim(frame) : []
@@ -243,9 +244,7 @@ export class Mirror {
     gl.uniform4fv(program.at('camera'), camera)
     gl.uniform4fv(program.at('varnish'), this.varnish)
     gl.uniform2fv(program.at('band'), this.band)
-    gl.uniform3fv(program.at('lamp'), lamp)
-    gl.uniform3fv(program.at('pool'), view.pool)
-    gl.uniform1f(program.at('settle'), view.settle)
+    bindLamp(gl, program, frame)
     gl.uniform1f(program.at('fades'), this.fades)
     stage.dressed(things, program)
     const [w, h] = [this.width, this.height]

@@ -3,16 +3,40 @@ import { spineDepth, type Volume } from './book'
 import { buildBookcase, shelved, type Room } from './bookcase'
 import { mix } from './easing'
 import { place, type Matrix, type Point } from './geometry'
+import { EVENING, type Evening } from './light/lamp'
 import { beside } from './light/occlusion'
 import type { Pictures } from './pictures'
-import type { Item, Renderer } from './renderer'
+import type { Item, Light, Renderer } from './renderer'
 import { BRASS, EDGES, LEATHER, PAPER, PLAIN, WOOD } from './shaders'
 
 type Box = { left: number; top: number; width: number; height: number }
 export type ShelfSpots = { books: Box[]; card: Box }
 
-/** The shelf sits further from the page's calibrated light. */
-export const SHELF_LIGHT = 1.6
+/**
+ * The pool of lamplight on the books: how far across and up from the middle of
+ * the shelf it is, and how wide. It comes up from a small one, low down, as the
+ * shelf arrives. Sizes are for a 390-wide shelf.
+ */
+const POOL: Point = [-15, 195, 480]
+const POOL_FIRST: Point = [-45, 130, 210]
+/** The pool is flat, so the boards above and below the books stay dark. The lamp
+ * is large, so that a book grows only a little brighter close to it, and hangs
+ * lower than over the desk, so it gets in behind the books. */
+const SHELF: Evening = {
+  ...EVENING,
+  lean: [0.09, -0.29, 0.15],
+  large: 1,
+  squat: 1,
+}
+/** How much further across it reaches for all that a wide screen shows more. */
+const REACH = 0.2
+/** How bright it is, at first and in the end. */
+const LIGHT_FIRST = 0.4
+const SHELF_LIGHT = 1.38
+/** How much of the lamp gets round a book that is all the way out of the row. */
+const ROUND = 0.5
+/** How far in front of its place the shelf sets out from. */
+export const CLOSER = 260
 /** The cut edges of the pages, between the boards of a book. */
 export const EDGE = '#e3d3b0'
 
@@ -73,6 +97,8 @@ export class Shelf {
         kind: WOOD,
         art: this.pictures.wood,
         colour: '#e6cdbb',
+        // Hardly varnished, or the lamp would shine in it beside the books.
+        grainScale: 0.3,
       },
       { solid: get('brass'), model, kind: BRASS, colour: '#a8927a' },
       {
@@ -108,6 +134,15 @@ export class Shelf {
         turnX,
       )
       const crowd = beside(this.room!, this.raised, i, shift, skip, pull)
+      // The further out a book is, the more light gets round it to the ones on
+      // its right, or its shadow would come over a title like a shutter.
+      const out = this.raised.map((n, j) =>
+        j === skip ? (n + pull) / 2 : n / 2,
+      )
+      const shelter =
+        ROUND * Math.max(0, ...out.slice(0, i)) * (1 - this.raised[i])
+      // The shade between the books stays as it is, which `shelter` would thin.
+      crowd[11] /= 1 - shelter
       items.push(
         {
           solid: get('spine' + i),
@@ -116,6 +151,7 @@ export class Shelf {
           colour: cloth,
           art: this.pictures.spines[i].art,
           warmth: this.raised[i],
+          shelter,
           crowd,
         },
         ...['cover', 'back'].map((part) => ({
@@ -123,6 +159,7 @@ export class Shelf {
           model: at,
           kind: PLAIN,
           colour: cloth,
+          shelter,
           crowd,
         })),
         { solid: get('pages' + i), model: at, kind: EDGES, colour: EDGE },
@@ -131,23 +168,33 @@ export class Shelf {
     return items
   }
 
-  /** Where the lamplight falls: across, up, and how far it spreads. */
-  pool(): Point {
+  /** The lamp over the books, which comes up as the shelf arrives. */
+  light(entrance = 1): Light {
     const { deck, k } = this.room!
-    return [-30 * k, deck + 270 * k, 385 * k]
+    // A little behind the shelf itself, as a lamp takes a moment to warm.
+    const up = entrance * entrance
+    const [x, y, wide] = POOL.map((n, i) => mix(POOL_FIRST[i], n, up) * k)
+    const across = this.renderer.width / (POOL[2] * k)
+    const reach = 1 + REACH * Math.max(0, across - 1)
+    return {
+      depth: -CLOSER * k * (1 - entrance),
+      pool: [x, deck + y, wide * reach],
+      evening: {
+        ...SHELF,
+        squat: SHELF.squat * reach,
+        outside: SHELF.outside * reach * reach,
+      },
+      settle: 0,
+      dim: mix(LIGHT_FIRST, SHELF_LIGHT, up),
+    }
   }
 
   paint(entrance: number) {
     const { k } = this.room!
     this.renderer.draw(
-      this.items(place([0, 0, 260 * k * (1 - entrance)])),
+      this.items(place([0, 0, CLOSER * k * (1 - entrance)])),
       this.pictures.grain,
-      {
-        depth: 0,
-        pool: this.pool(),
-        settle: 0,
-        dim: mix(0.4, SHELF_LIGHT, entrance),
-      },
+      this.light(entrance),
     )
   }
 

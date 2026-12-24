@@ -1,5 +1,7 @@
 import { STRIDE, type Mesh, type Point } from '../geometry'
 import type { Frame, Item, Program, Stage } from '../renderer'
+import { PAPER, WINDOW } from '../shaders'
+import { Sheets } from './sheet'
 import { along } from './surface'
 
 /** The strengths to tune. Lengths are in the scene's own units. */
@@ -14,11 +16,9 @@ const tuning = {
   SLACK: 0.2,
   /**
    * Also ignore things this much lower than whatever casts the shadow, or a
-   * round spine or a curling page would shade itself. Paper needs far less, and
-   * any more lets light creep in at the gutter, where two sheets almost touch.
+   * round spine would shade itself.
    */
   LOW: 0.1,
-  LOW_PAPER: 0.01,
   /** How far apart to read when looking straight at the lamp. */
   AHEAD: 3,
 }
@@ -121,6 +121,7 @@ export class Shadows {
   private target: WebGLFramebuffer
   private compare: WebGLSampler
   private small: { map: WebGLTexture; target: WebGLFramebuffer }[]
+  private sheets = new Sheets()
 
   constructor(stage: Stage) {
     this.stage = stage
@@ -196,12 +197,18 @@ export class Shadows {
   /** Runs before the picture is drawn. */
   draw({ items, eye, width, height, lamp }: Frame) {
     const { gl } = this.stage
+    this.sheets.lay(
+      items.flatMap(({ sheet, model }) => (sheet ? { sheet, model } : [])),
+      lamp,
+    )
     const takes = ({ shelter = 0 }: Item) => shelter < 1
     // Once the desk takes shadows, the shelf listed before it is out of sight.
     const desk = items.findIndex((item) => item.casts === false && takes(item))
+    // Pages have no use for the map, and leaves throw theirs without it.
     const near = items
       .slice(Math.max(0, desk))
-      .filter(({ solid }) => solid.count)
+      .filter(({ solid, kind }) => solid.count && kind !== PAPER)
+      .filter(({ kind }) => kind !== WINDOW)
     // The map lies flat on the desk, or stands up facing the reader. Anything
     // level with it is then the same depth all over, and cannot shade itself.
     const m = items[desk]?.model
@@ -385,6 +392,7 @@ export class Shadows {
     this.stage.texture(main, 4, 'shadows', this.map)
     this.stage.texture(main, 8, 'heights', this.small[0].map)
     gl.bindSampler(4, this.compare)
+    this.sheets.bind(main, this.stage)
   }
 
   release() {
@@ -437,11 +445,8 @@ float peek(int i, vec3 p, vec3 wide, vec3 tall){
 
 // Wide shadows far from what casts them, crisp ones where things touch. Call it
 // for every pixel of a shape: it compares each with its neighbours.
-float shade(vec3 n){
-  if (shelter >= 1.) return 1.;
+float mapped(vec3 n){
   float up = dot(n, lamp);
-  // A sheet lit from behind takes its light on the other face.
-  if (kind == PAPER && up < 0.) { n = -n; up = -up; }
   vec3 off = at + n * SHADE_LIFT, p = (ALONG(light, off) + light[3]).xyz * .5 + .5;
   // How the surface slopes away under the spots, so it does not shade itself.
   vec2 slope = vec2(dot(n, mapAxes[0]), dot(n, mapAxes[1])) / (reach * max(up, .03));
@@ -462,9 +467,10 @@ float shade(vec3 n){
   float turned = side.x * side.y;
   bool whole = abs(dFdy(dFdx(turned))) > .5;
   // With three of them, one is in the row and in the column, so it counts half
-  // in each. The one in neither is on its own: \`part\` is 2 and -2 for these.
-  float part = whole ? 0. : dot(side, vec2(dFdy(turned), dFdx(turned))) * -.5;
-  vec2 fold = -side * (whole ? .5 : part > 1. ? 1. / 6. : 1. / 3.);
+  // in each. The one in neither only shows what they find. \`part\` is 1 for being
+  // in the column and in the row, and -1 for not.
+  vec2 part = whole ? vec2(0) : side * vec2(dFdy(turned), dFdx(turned)) * -.5;
+  vec2 fold = -side * (whole ? .5 : part.x + part.y > 1. ? 1. / 6. : 1. / 3.);
   // Light skimming a surface fades out before the surface turns away from it.
   float skim = smoothstep(0., .15, up);
   // The whole block stops here or none of it does, so comparing is still safe.
@@ -477,6 +483,10 @@ float shade(vec3 n){
   float turn = float(bits.x * 2 + bits.y);
   vec2 way = normalize(vec2(16. - turn, turn)) * .70710678;
   vec2 spin = side * way.x + vec2(-side.y, side.x) * way.y;
+  // Three of them look a third of a turn apart, or one side of the lamp would be
+  // missing and the long shadow of a shelf would break up into dots.
+  float aside = (part.x - part.y) * .5 * turned;
+  spin = mix(spin, spin * .8660254 + vec2(-spin.y, spin.x) * .5 * aside, abs(aside));
   vec4 disc = mapDisc * spin.x + vec4(mapDisc.zw, -mapDisc.xy) * spin.y;
   vec2 lean = vec2(dot(slope, disc.xy), dot(slope, disc.zw));
 
@@ -486,10 +496,8 @@ float shade(vec3 n){
   vec2 ahead = pooled(gap > 0. ? vec2(gap, 1) : vec2(0), fold, whole);
   gap = ahead.x + (1. - ahead.y) * max(near.x, 0.) * reach;
   float radius = clamp(gap * SHADE_LAMP, SHADE_SHARPEST, SHADE_WIDEST);
-  // The finished page is flat, so it never does.
-  float low = kind == WINDOW ? 0. : kind == PAPER ? SHADE_LOW_PAPER : SHADE_LOW;
   vec3 wide = vec3(disc.xy, lean.x) * radius, tall = vec3(disc.zw, lean.y) * radius;
-  p.z -= slack + low * gap / reach;
+  p.z -= slack + SHADE_LOW * gap / reach;
   lit = 0.;
   for (int i = 0; i < 4; i++) lit += peek(i, p, wide, tall) / 4.;
   float first = pooled(lit, fold, whole);
@@ -498,8 +506,17 @@ float shade(vec3 n){
     for (int i = 4; i < SHADE_SPOTS; i++) lit += peek(i, p, wide, tall);
     lit /= float(SHADE_SPOTS);
   }
-  // The one on its own shows what only it has seen. Left out, that quarter of
-  // the lamp would be missing, and wide shadows would show a checkered grain.
-  return mix(pooled(lit, fold, whole), lit, part < -1. ? .75 : 0.) * skim;
+  return pooled(lit, fold, whole) * skim;
+}
+
+// How much of the lamp reaches this spot. A sheet lit from behind takes its
+// light on the other face. \`leaves\` is asked for in one place only, because each
+// one is a copy of all that code, to build and to draw.
+float shade(vec3 n){
+  if (shelter >= 1.) return 1.;
+  float lit;
+  if (kind == PAPER || kind == WINDOW) lit = smoothstep(0., .15, abs(dot(n, lamp)));
+  else lit = mapped(n);
+  return kind == LEATHER ? lit : lit * leaves(at);
 }
 `

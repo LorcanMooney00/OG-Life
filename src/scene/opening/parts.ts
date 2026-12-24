@@ -9,6 +9,7 @@ import {
 } from '../book'
 import { clamp, mix, smooth } from '../easing'
 import { Mesh, type Matrix } from '../geometry'
+import { coverSheet, leafSheet } from '../light/sheet'
 import type { Item } from '../renderer'
 import { EDGES, LEATHER, PAPER, PLAIN, WINDOW } from '../shaders'
 import { EDGE } from '../shelf'
@@ -55,6 +56,7 @@ export function outside(
       colour: cloth,
       art: art.cover,
       warmth,
+      sheet: coverSheet(volume),
     },
     {
       solid: renderer.solid('open-pages', pagesMesh(volume)),
@@ -84,6 +86,12 @@ export function inside(
       model,
       kind: PLAIN,
       colour: endpaper(cloth),
+      // The lamp reaches it before it faces the way the shadow map looks. Left to
+      // the map, it would stay dark until then and light up all at once. Any
+      // sooner than this, a corner that passes close to the lamp would flash.
+      shelter:
+        smooth(clamp((open - 0.5) / 0.22)) *
+        (1 - smooth(clamp((open - 0.74) / 0.12))),
     })
   if (swing === 1)
     turns.forEach((turn, i) => {
@@ -103,6 +111,7 @@ export function inside(
         kind: PAPER,
         art: i ? art.ruled : art.title,
         back: art.ruled,
+        sheet: leafSheet(volume, i + 1, turn, i === LEAVES - 1),
       })
     })
   if (t >= last)

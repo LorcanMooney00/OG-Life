@@ -1,6 +1,7 @@
 import type { Volume } from '../book'
 import { mix } from '../easing'
 import { apply, place, type Point } from '../geometry'
+import { CLOSER } from '../shelf'
 import { BOARD, LIP, THICK, type Shot } from './shot'
 import type { Progress } from './timeline'
 
@@ -43,7 +44,7 @@ export function path(shot: Shot, now: Progress, volume: Volume) {
   if (swing < 1) {
     const from = shelf.standing(index, volume, sized)
     from.position[2] +=
-      pull * (shelfWidth * sized * 1.06 + 40 * k) + 260 * k * behind
+      pull * (shelfWidth * sized * 1.06 + 40 * k) + CLOSER * k * behind
     from.position[1] += pull * 14 * k
     const arc = Math.sin(Math.PI * swing)
     model = place(

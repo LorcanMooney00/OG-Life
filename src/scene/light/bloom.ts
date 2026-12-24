@@ -1,5 +1,6 @@
 import type { Frame, Item, Program, Stage } from '../renderer'
 import { BRASS, head, LEATHER, PLAIN, WOOD } from '../shaders'
+import { bindLamp, lamp } from './lamp'
 import type { Shadows } from './shadow'
 import { along, surface } from './surface'
 
@@ -25,7 +26,7 @@ const glsl = (...n: number[]) =>
 // How squarely a surface throws the lamp back at the reader.
 const shine = `
 float shine(vec3 p, vec3 n){
-  float s = smoothstep(.86, 1., dot(reflect(normalize(p - vec3(0, 0, eye)), normalize(n)), lamp));
+  float s = smoothstep(.86, 1., dot(reflect(normalize(p - vec3(0, 0, eye)), normalize(n)), toward(p)));
   return s * s;
 }`
 
@@ -35,11 +36,12 @@ layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec2 uv;
 uniform vec4 model[4], camera[4];
-uniform vec3 lamp;
-uniform float eye;
+uniform vec3 lamp, pool;
+uniform float eye, settle;
 out vec3 at, facing;
 out vec2 st;
 out float corner;
+${lamp}
 ${shine}
 void main(){
   vec4 world = ALONG(model, position) + model[3];
@@ -55,6 +57,7 @@ const gold = `
 uniform highp sampler2D depths;
 in float corner;
 out vec4 result;
+${lamp}
 ${shine}
 void main(){
   result = vec4(0, 0, 0, 1);
@@ -72,8 +75,7 @@ void main(){
   // plain one makes this quicker to build.
   vec3 off = at + normalize(facing) * 4., p = (ALONG(light, off) + light[3]).xyz * .5 + .5;
   float lit = mix(step(p.z, textureLod(depths, p.xy, 0.).r), 1., shelter);
-  vec2 away = (at.xy - pool.xy) / pool.z;
-  float falloff = mix(mix(.13, 1., exp(-dot(away, away))), 1., settle);
+  float falloff = pooling(at);
   float light = (${glsl(REST)} + glint) * falloff * lit * dim * (kind == BRASS ? .4 : 1.);
   light += ${glsl(LIFTED)} * warmth * (.4 + .6 * lit);
   result.r = foil * (1. - exp(-light));
@@ -204,10 +206,8 @@ export class Bloom {
     gl.scissor(1, 1, w - 2, h - 2)
     gl.useProgram(gold.program)
     gl.uniform4fv(gold.at('camera'), frame.camera)
-    gl.uniform3fv(gold.at('lamp'), frame.lamp)
-    gl.uniform3fv(gold.at('pool'), view.pool)
+    bindLamp(gl, gold, frame)
     gl.uniform1f(gold.at('eye'), frame.eye)
-    gl.uniform1f(gold.at('settle'), view.settle)
     gl.uniform1f(gold.at('dim'), view.dim)
     this.shadows.bind(gold)
     // Wood only ever stands behind the gold. The rest can be plain shapes.

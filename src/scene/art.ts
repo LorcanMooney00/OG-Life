@@ -242,15 +242,15 @@ export function pageArt(
 }
 
 export function cardArt() {
-  const c = canvas(512, 200, '#d9c7a0')
+  const c = canvas(512, 200, '#f6e9c6')
   c.strokeStyle = '#8b6f4a'
   c.lineWidth = 3
   c.strokeRect(14, 14, 484, 172)
-  c.fillStyle = '#2a1f17'
+  c.fillStyle = '#211811'
   c.textAlign = 'center'
   c.font = '700 66px Kalam, cursive'
   c.fillText('Shelf index', 256, 98)
-  c.fillStyle = '#5c4a38'
+  c.fillStyle = '#4c3b2b'
   c.font = '400 44px Kalam, cursive'
   c.fillText('Find a page', 256, 152)
   return c.canvas
