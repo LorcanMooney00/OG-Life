@@ -24,6 +24,7 @@ import { ShoppingListView } from './components/ShoppingListView'
 import { ShoppingSkeleton } from './components/shopping/ShoppingSkeleton'
 import { SyncNotice } from './components/SyncNotice'
 import { useInstallPrompt } from './contexts/InstallPromptContext'
+import { useArrival } from './hooks/useArrival'
 import { useShoppingMotion } from './hooks/useMotion'
 import { usePlannerData } from './hooks/usePlannerData'
 import { usePullToRefresh } from './hooks/usePullToRefresh'
@@ -248,9 +249,11 @@ export default function OgLifeApp() {
     scrollRef: mainRef,
     onRefresh: refreshAll,
   })
+  // A book starts at the top, also when it is picked while it is open.
+  const arrival = useArrival()
   useLayoutEffect(() => {
     mainRef.current?.scrollTo(0, 0)
-  }, [screen, mainRef])
+  }, [screen, arrival, mainRef])
 
   const page: PlanPage = {
     date: pageDate,

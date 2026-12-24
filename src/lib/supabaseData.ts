@@ -168,8 +168,8 @@ async function fetchCalendarRowsForRange(
 }
 
 /**
- * The days shown for a month, and the weeks around them that the Week page
- * offers when one of those days is open. See `weeksAround`.
+ * The days shown for a month, and the weeks around them that This week offers
+ * when one of those days is open. See `weeksAround`.
  */
 export function monthRange(year: number, month: number) {
   const { start, end } = calendarGrid(year, month)
