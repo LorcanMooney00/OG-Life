@@ -58,6 +58,11 @@ export const phoneKeyboard = new Plugin({
         queueMicrotask(() => {
           isDone = false
           view.focus()
+          // The phone would write the next letter as the words looked that it took away,
+          // in an element of its own, and its keyboard then writes the word before it a
+          // second time. It forgets that when the pen is put somewhere, even where it is.
+          const pen = getSelection()!
+          pen.collapse(pen.focusNode, pen.focusOffset)
         })
       },
     },

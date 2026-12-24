@@ -76,6 +76,7 @@ export function open(
     composing: false,
     hasFocus: () => true,
     dom: { closest: () => ({ scrollTop: 0 }) },
+    focus() {},
     dispatch(tr: Transaction) {
       const next = page.state.applyTransaction(tr)
       page.state = next.state
