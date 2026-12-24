@@ -23,9 +23,12 @@ export function alertAt({ days, time }: AlertTime) {
   return days * DAY + hours * 60 + minutes
 }
 
-/** The same time for something that no longer has a whole week. */
-export const onTheDay = (alert: number | null) =>
-  alert && alert >= DAY ? alert % DAY : alert
+/** The same time, on a day that the slip has for this kind of goal. */
+export function alertFor(kind: Goal['kind'], alert: number | null) {
+  if (!alert) return alert
+  if (kind === 'week') return alert < 0 ? alert + DAY : alert
+  return alert >= DAY ? alert % DAY : alert
+}
 
 /** An aim without a date has no day to send an alert on. */
 export const canAlert = ({ kind, until }: Goal) => kind !== 'aim' || !!until

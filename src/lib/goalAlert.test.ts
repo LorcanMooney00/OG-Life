@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { alertAt, alertTime, nextAlert, usualAlert } from './goalAlert'
+import {
+  alertAt,
+  alertFor,
+  alertTime,
+  nextAlert,
+  usualAlert,
+} from './goalAlert'
 import { newGoal, tick, without, type Goal } from './goals'
 
 // A Thursday, just after ten.
@@ -17,6 +23,17 @@ describe('the time of an alert', () => {
       expect(alertAt(alertTime(alert))).toBe(alert)
     expect(alertTime(-1440)).toEqual({ days: -1, time: '00:00' })
     expect(alertTime(545)).toEqual({ days: 0, time: '09:05' })
+  })
+})
+
+describe('the time of an alert, once the goal is of another kind', () => {
+  const at = (days: number, time: string) => alertAt({ days, time })
+
+  it('is on a day that kind has', () => {
+    expect(alertFor('day', at(5, '10:00'))).toBe(at(0, '10:00'))
+    expect(alertFor('week', evening)).toBe(at(0, '19:00'))
+    expect(alertFor('aim', evening)).toBe(evening)
+    expect(alertFor('week', null)).toBeNull()
   })
 })
 
