@@ -18,8 +18,8 @@ export type Notes = {
   write: (id: string, body: string) => void
   keepAtFront: (id: string, front: boolean) => void
   /**
-   * With the words it had when it was opened, if it was rubbed out bare since. A page
-   * that never had any words is just gone.
+   * With the words it had before it was rubbed out bare, if it was. See fullest.ts. A
+   * page that never had any is just gone.
    */
   tearOut: (id: string, words?: string) => void
   putBack: (id: string) => void

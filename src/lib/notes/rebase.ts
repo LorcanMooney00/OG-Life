@@ -55,12 +55,13 @@ export function rebase(
   const [mine, theirs] = [writerName(me), by && writerName(by)]
   const writers = mine && theirs ? { mine, theirs } : undefined
   const both = merge(common, body, found.body, writers)
-  // If each rubbed out what the other had left, nobody meant the page to go.
-  const isBare = !wordsIn(both) && wordsIn(body)
+  // If each rubbed out what the other had left, nobody meant the page to go. And one
+  // who rubs it out bare tears it out, which does not count once they wrote on it.
+  const isWhole = !wordsIn(both) !== !wordsIn(body)
   return tidy({
     ...draft,
     base: found,
-    body: isBare ? found.body : both,
+    body: isWhole ? found.body : both,
     tornAt,
     tried: undefined,
     late: found.version === base.version ? sent(draft) : undefined,
