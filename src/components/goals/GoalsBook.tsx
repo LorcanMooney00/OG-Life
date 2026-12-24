@@ -103,69 +103,77 @@ export function GoalsBook({
             counts={counts}
             onSelect={select}
           />
-          {!ready && (
+          {!ready ? (
             <p role="status" className="goals-loading">
               Loading goals…
             </p>
+          ) : (
+            <>
+              <OldPages
+                onBring={(old) =>
+                  onChange([...goals, ...old], 'Personal pages brought over')
+                }
+              />
+              <GoalList
+                {...list}
+                kind="day"
+                heading="For the day"
+                date={date}
+                goals={goalsOn(goals, 'day', date)}
+                note={note}
+              >
+                <GoalDraft
+                  data-add-here=""
+                  kind="day"
+                  date={date}
+                  placeholder={
+                    'Add something for ' +
+                    (day === toYmd(today)
+                      ? 'today'
+                      : date.toLocaleDateString(undefined, { weekday: 'long' }))
+                  }
+                  kept={drafts}
+                  onWrite={add}
+                />
+              </GoalList>
+              <GoalList
+                {...list}
+                kind="week"
+                heading={'For ' + (week === 'this week' ? 'the week' : week)}
+                date={date}
+                goals={goalsOn(goals, 'week', date)}
+                note={note}
+              >
+                <Leftovers
+                  count={left.length}
+                  onShow={() => select(addDays(today, -7))}
+                  onMove={moveLeft}
+                />
+                <GoalDraft
+                  kind="week"
+                  date={date}
+                  placeholder={'Add something for ' + week}
+                  kept={drafts}
+                  onWrite={add}
+                />
+              </GoalList>
+              <ComingUp
+                goals={goals}
+                date={date}
+                today={today}
+                select={select}
+              />
+              <Aims {...list} goals={goals}>
+                <GoalDraft
+                  kind="aim"
+                  date={today}
+                  placeholder="Add something to aim for"
+                  kept={drafts}
+                  onWrite={add}
+                />
+              </Aims>
+            </>
           )}
-          <OldPages
-            onBring={(old) =>
-              onChange([...goals, ...old], 'Personal pages brought over')
-            }
-          />
-          <GoalList
-            {...list}
-            kind="day"
-            heading="For the day"
-            date={date}
-            goals={goalsOn(goals, 'day', date)}
-            note={note}
-          >
-            <GoalDraft
-              data-add-here=""
-              kind="day"
-              date={date}
-              placeholder={
-                'Add something for ' +
-                (day === toYmd(today)
-                  ? 'today'
-                  : date.toLocaleDateString(undefined, { weekday: 'long' }))
-              }
-              kept={drafts}
-              onWrite={add}
-            />
-          </GoalList>
-          <GoalList
-            {...list}
-            kind="week"
-            heading={'For ' + (week === 'this week' ? 'the week' : week)}
-            date={date}
-            goals={goalsOn(goals, 'week', date)}
-            note={note}
-          >
-            <Leftovers
-              count={left.length}
-              onShow={() => select(addDays(today, -7))}
-              onMove={moveLeft}
-            />
-            <GoalDraft
-              kind="week"
-              date={date}
-              placeholder={'Add something for ' + week}
-              kept={drafts}
-              onWrite={add}
-            />
-          </GoalList>
-          <ComingUp goals={goals} date={date} today={today} select={select} />
-          <Aims {...list} goals={goals}>
-            <GoalDraft
-              kind="aim"
-              date={today}
-              placeholder="Add something to aim for"
-              kept={drafts}
-              onWrite={add}
-            />
-          </Aims>
         </div>
       </TurningPage>
       {slip}

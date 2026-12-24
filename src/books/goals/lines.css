@@ -36,7 +36,7 @@
   white-space: nowrap;
 }
 .app-frame .goals-book span + .just-me {
-  margin-left: 8px;
+  margin-left: 4px;
 }
 
 /* The pen crosses out the words, one line after the other, and not the note. */

@@ -36,6 +36,10 @@
   font: 600 var(--text-small) / 20px var(--print);
 }
 
+.app-frame .goals-book .goals-loading {
+  margin-top: 16px;
+  color: var(--muted);
+}
 .app-frame .goals-book .goal-list {
   margin-top: 24px;
 }
