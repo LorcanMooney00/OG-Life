@@ -133,6 +133,7 @@ void main(){
   float lit = mix(shade(s.flat_), kind == WOOD ? past(at) : 1., shelter), ao = occlude(s);
   vec3 way = toward(at);
   float toLamp = dot(s.n, way), falloff = pooling(at);
+  if (kind == PAPER) falloff = onPaper(falloff);
   vec3 bulb = lampColour() * falloff;
   // Paper facing the reader ends at exactly the page's own colour.
   float key = .72 / lamp.z;
@@ -162,7 +163,7 @@ void main(){
   vec3 sweep = vec3(0);
   if (isCover()) {
     sweep = bulb * sweeping(dot(s.flat_, half_), toLamp) * lit;
-    vec3 wax = mix(sqrt(s.base), vec3(1), SWEEP_PALE);
+    vec3 wax = polished(s.base);
     shine = (shine + sweep * SWEEP_LEATHER) * wax;
     sheen *= wax;
   }
