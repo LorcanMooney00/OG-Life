@@ -1,6 +1,7 @@
 import { undo, undoDepth } from 'prosemirror-history'
 import type { EditorState, Transaction } from 'prosemirror-state'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { paste } from './clipboard'
 import { exchangeWith } from './exchange'
 import { after, pageWith, seen, typing } from './forTests'
 import { enter } from './keys'
@@ -88,6 +89,29 @@ test('waits for the end of a word, and loses neither side meanwhile', () => {
   vi.advanceTimersByTime(1000)
   expect(seen(page.state)).toEqual(['Shop', '☐ jam', '☐ milk|', '☐ '])
   expect(sent).toHaveLength(1)
+})
+
+test('keeps a line that waits in a stretch that is taken away', () => {
+  const { page, book, sent } = open(pageWith('Shop|', ''))
+  page.dispatch(paste(page.state, '\n☐ milk\n☐ tea'))
+  page.composing = true
+  book.received('Shop\n☐ milk\n☐ jam\n☐ tea', undefined)
+  undo(page.state, page.dispatch)
+  expect(sent.at(-1)).toBe('Shop\n☐ jam')
+  page.composing = false
+  vi.advanceTimersByTime(1000)
+  expect(seen(page.state)).toEqual(['Shop|', '☐ jam', '☐ '])
+})
+
+test('keeps a line that is being written on while someone rubs it out', () => {
+  const { page, book, sent } = open(pageWith('Shop', '☐ mi|', '☐ tea', '☐ '))
+  page.composing = true
+  book.received('Shop\n☐ tea', undefined)
+  typing('lk')(page.state, page.dispatch)
+  expect(sent.at(-1)).toBe('Shop\n☐ milk\n☐ tea')
+  page.composing = false
+  vi.advanceTimersByTime(1000)
+  expect(seen(page.state)).toEqual(['Shop', '☐ milk|', '☐ tea', '☐ '])
 })
 
 test('takes in a second change that comes before the word is finished', () => {
