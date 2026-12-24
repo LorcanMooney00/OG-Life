@@ -28,7 +28,6 @@ function decorate(state: EditorState) {
       return Decoration.widget(from, () => drawGone(row), {
         side: -1,
         key: JSON.stringify(row),
-        ignoreSelection: true,
       })
     const drawn = [Decoration.node(from, to, look as Record<string, string>)]
     if (line.kind === 'ticked')

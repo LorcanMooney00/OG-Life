@@ -43,6 +43,13 @@
 .app-frame .note-line .struck {
   color: var(--muted);
 }
+/* Nobody can write on a line that is crossed out: a tap goes to the line below it, and
+   the end of a selection passes over it. */
+.app-frame .note-line[data-gone] {
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
 
 /* A name is underlined once, under its last row. */
 .app-frame .note-line[data-name] {
