@@ -356,8 +356,8 @@ export function nestle(
 
 /**
  * What crowds a book in the row, for `occlude`: the ones on its left and right
- * (nearest side, front, top), then the shelf (height, front, scale, 1). The
- * one going `out` leaves more and more room.
+ * (nearest side, front, top), then the shelf (height, front, scale, and how
+ * much all of it counts). The one going `out` leaves more and more room.
  */
 export function beside(
   { k, deck, books }: Room,
@@ -406,8 +406,8 @@ const glsl = (n: number) => n.toFixed(3)
  * vertex shader does it there; the plain boards beside it go pixel by pixel.
  */
 export const row = `
-// What stands close to this item, from \`beside\` for a book in the row or from
-// \`resting\` for the desk. All zero when nothing does.
+// What stands close to a book in the row, from \`beside\`. All zero when nothing
+// does.
 uniform vec4 crowd[3];
 
 float row(vec3 spot, vec3 face, float away){

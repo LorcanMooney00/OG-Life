@@ -141,6 +141,7 @@ export class Shelf {
       )
       const shelter =
         ROUND * Math.max(0, ...out.slice(0, i)) * (1 - this.raised[i])
+      // The shade between the books stays as it is, which `shelter` would thin.
       crowd[11] /= 1 - shelter
       items.push(
         {
