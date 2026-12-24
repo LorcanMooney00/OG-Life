@@ -1,4 +1,5 @@
 import { isTooLate, type Reminder } from './reminders'
+import { asTitleAndNotes } from './reminderWords'
 
 /** The reminders, and how to change them, on whichever page they are. */
 export type Reminders = {
@@ -54,5 +55,5 @@ export const removeReminder = (
 ) =>
   onChange(
     all.filter((other) => other.id !== id),
-    title,
+    asTitleAndNotes(title).title,
   )

@@ -1,4 +1,4 @@
-import { thingOn, type Dated } from '../../lib/byDay'
+import { nameOn, type Dated } from '../../lib/byDay'
 import { dateFormat } from '../../lib/date'
 import { specialFirst } from '../../lib/everyWeek'
 import { Icon } from '../Design'
@@ -45,7 +45,7 @@ export function NextDays({
               {(same ? shortDay : inAnotherMonth)(date)}
             </span>{' '}
             <span className="cal-next-name">
-              <b>{thingOn(first).title}</b>{' '}
+              <b>{nameOn(first)}</b>{' '}
               {others.length > 0 && <small>+{others.length} more</small>}
             </span>
           </button>
