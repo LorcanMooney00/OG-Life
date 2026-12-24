@@ -11,9 +11,11 @@ import { createPortal } from 'react-dom'
 import { closeKeyboard, openKeyboard } from '../../../lib/keyboard'
 import type { News } from '../../../lib/notes/note'
 import { TickMark } from '../../EventCheck'
+import { useLeaving } from '../useLeaving'
+import { usePutAway } from '../usePutAway'
 import { useWriting } from './fetchWriting'
 import { LineBar } from './LineBar'
-import { marksBetween, pageOf, rowsOf } from './rows'
+import { marksBetween, pageOf, rowsOf, writtenOn } from './rows'
 import { StillLines } from './StillLines'
 import type { OpenPage, Said } from './writing/openPage'
 
@@ -69,9 +71,18 @@ function Page({
   const [said, setSaid] = useState<Said>()
   const [isWriting, setWriting] = useState(false)
   const [foot] = useState(() => document.createElement('div'))
+
+  /** What was typed before there is anything to write on. */
+  function keepTyped() {
+    const typed = closeKeyboard()
+    if (typed.trim()) onChange(writtenOn(body, typed))
+  }
+  useLeaving(keepTyped)
+  usePutAway(keepTyped)
   const canOnlyRead = writing === null
+  const stopTyping = useEffectEvent(keepTyped)
   useEffect(() => {
-    if (canOnlyRead) closeKeyboard()
+    if (canOnlyRead) stopTyping()
   }, [canOnlyRead])
 
   /** A page that is all new has their name under it, and needs no marks. */
@@ -110,7 +121,8 @@ function Page({
       addLine() {
         if (page.current) return page.current.addLine()
         if (canOnlyRead) return
-        openKeyboard()
+        const typed = closeKeyboard()
+        openKeyboard(typed && typed + '\n')
         isAsked.current = true
       },
       undo: () => page.current?.undo(),

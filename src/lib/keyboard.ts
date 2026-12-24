@@ -1,12 +1,14 @@
+/** It is off the page once it has lost the pen, but still has what was typed. */
 let field: HTMLTextAreaElement | undefined
 
 /**
  * Phones only open their keyboard during a tap, and the page that a tap opens is drawn
  * a moment later. So a field that nobody sees takes the pen first. Call it in the tap.
  */
-export function openKeyboard() {
+export function openKeyboard(typed = '') {
   closeKeyboard()
   field = document.createElement('textarea')
+  field.value = typed
   field.ariaLabel = 'New note'
   field.autocapitalize = 'sentences'
   // An iPhone zooms in on letters that are smaller than this.
@@ -17,19 +19,14 @@ export function openKeyboard() {
   field.focus({ preventScroll: true })
 }
 
+/** Gives what was typed, which is only given once. */
 export function closeKeyboard() {
-  if (!field) return
+  if (!field) return ''
+  const typed = field.value
   // Or losing the pen would take it away a second time, in the middle of this.
   field.onblur = null
   field.remove()
   field = undefined
-}
-
-/** Hands the pen over with `take`, and gives what was typed before that. */
-export function takeKeyboard(take: () => void) {
-  const typed = field?.isConnected ? field.value : ''
-  take()
-  closeKeyboard()
   return typed
 }
 

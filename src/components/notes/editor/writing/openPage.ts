@@ -1,11 +1,12 @@
 import { undo, undoDepth, undoNoScroll } from 'prosemirror-history'
 import { TextSelection, type Command } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
-import { takeKeyboard } from '../../../../lib/keyboard'
+import { closeKeyboard } from '../../../../lib/keyboard'
 import { leftPages } from '../fetchWriting'
 import { countOf, type Marks } from '../rows'
-import { clipboard, paste } from './clipboard'
+import { clipboard } from './clipboard'
 import { exchangeWith } from './exchange'
+import { type } from './keys'
 import { marksHere, toggle, untickAll, type Mark } from './kinds'
 import { isTooMuch } from './limit'
 import { lineView } from './lineView'
@@ -82,8 +83,8 @@ export function openPage(
     addLine() {
       const { tr } = view.state
       view.dispatch(tr.setSelection(TextSelection.atEnd(tr.doc)))
-      const typed = takeKeyboard(() => view.focus())
-      if (typed) view.dispatch(paste(view.state, typed))
+      view.focus()
+      type(view, closeKeyboard())
       showPen()
     },
     undo: () => run(view.hasFocus() ? undo : undoNoScroll),
