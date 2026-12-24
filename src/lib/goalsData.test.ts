@@ -279,6 +279,14 @@ describe('loading goals', () => {
       [day],
     ])
   })
+  it('keeps what a partner ticked on the only day that is left', async () => {
+    const { client } = database()
+    await persistGoals(client, [], [plain])
+    await persistGoals(client, [plain], [ticked])
+    const once: Goal = { ...plain, start: day, repeat: 'once' }
+    await persistGoals(client, [plain], [once])
+    expect((await fetchGoals(client))[0].done).toEqual([day])
+  })
   it('leaves out only what came once, over a year ago', async () => {
     const { client } = database()
     const kept = [

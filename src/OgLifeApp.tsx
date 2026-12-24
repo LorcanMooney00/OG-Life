@@ -28,8 +28,7 @@ import { usePages } from './hooks/usePages'
 import { usePlannerData } from './hooks/usePlannerData'
 import { usePullToRefresh } from './hooks/usePullToRefresh'
 import { onOverview } from './lib/comingSoon'
-import { parseYmd } from './lib/date'
-import { isOn, type Goal } from './lib/goals'
+import { dayToShow, type Goal } from './lib/goals'
 import type { PlannerChange } from './lib/outbox'
 import { invertChange } from './lib/planner'
 import { useSpace } from './lib/space'
@@ -265,9 +264,8 @@ export default function OgLifeApp() {
               screen === 'home'
                 ? onOverview(goal, now)
                 : screen === 'goals' &&
-                  (goal.kind === 'aim' || isOn(goal, pageDate))
-            if (!isHere)
-              openBook('goals', isOn(goal, now) ? now : parseYmd(goal.start))
+                  dayToShow(goal, pageDate, now) === pageDate
+            if (!isHere) openBook('goals', dayToShow(goal, now, now))
           }}
         />
       )}
