@@ -187,7 +187,7 @@ export function endBefore(goal: Goal, page: string): Goal | null {
 }
 
 /** The position to give a goal that is put down between two others. */
-export function placeBetween(above?: Goal, below?: Goal) {
+function placeBetween(above?: Goal, below?: Goal) {
   if (above && below) return (above.position + below.position) / 2
   if (above) return above.position + 1000
   return below ? below.position - 1000 : Date.now()

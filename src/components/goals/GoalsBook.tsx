@@ -50,8 +50,10 @@ export function GoalsBook({
     ),
   )
   const [fresh, setFresh] = useState<string[]>([])
-  const change = (goal: Goal) =>
-    onChange(goals.map((other) => (other.id === goal.id ? goal : other)))
+  const change = (...changed: Goal[]) =>
+    onChange(
+      goals.map((goal) => changed.find(({ id }) => id === goal.id) ?? goal),
+    )
   /** Turns to where it is now, or it would seem to be gone. */
   const follow = (goal: Goal) => {
     if (goal.kind !== 'aim' && !isOn(goal, date)) select(parseYmd(goal.start))

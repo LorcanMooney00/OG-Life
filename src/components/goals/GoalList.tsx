@@ -28,7 +28,7 @@ export function GoalList({
   /** The ids of those that were only just written. */
   fresh: string[]
   note: (goal: Goal) => ReactNode
-  onChange: (goal: Goal) => void
+  onChange: (...goals: Goal[]) => void
   onOpen: (goal: Goal) => void
   children: ReactNode
 }) {

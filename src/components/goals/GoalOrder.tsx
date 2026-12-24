@@ -14,7 +14,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import type { ReactNode } from 'react'
-import { placeBetween, type Goal } from '../../lib/goals'
+import { putDown, type Goal } from '../../lib/goals'
 
 /** Lets the lines of a list be dragged, or moved with the arrow keys. */
 export function GoalOrder({
@@ -23,8 +23,7 @@ export function GoalOrder({
   children,
 }: {
   goals: Goal[]
-  /** Given the one goal that was moved. */
-  onChange: (goal: Goal) => void
+  onChange: (...goals: Goal[]) => void
   children: ReactNode
 }) {
   const sensors = useSensors(
@@ -57,10 +56,7 @@ export function GoalOrder({
         if (!over || active.id === over.id) return
         const at = placeOf(over.id)
         const order = arrayMove(goals, placeOf(active.id), at)
-        onChange({
-          ...order[at],
-          position: placeBetween(order[at - 1], order[at + 1]),
-        })
+        onChange(...putDown(order, at))
       }}
     >
       <SortableContext items={goals} strategy={verticalListSortingStrategy}>

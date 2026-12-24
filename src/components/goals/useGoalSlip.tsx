@@ -16,12 +16,14 @@ export function useGoalSlip({
   /** It starts on another day than it did. */
   onMoved: (goal: Goal) => void
 }) {
-  const [opened, setOpened] = useState<Goal>()
+  const [id, setId] = useState<string>()
+  // As it is now, as a partner may change or tick it while the slip is open.
+  const opened = goals.find((goal) => goal.id === id)
   const last = useRef<Goal>(undefined)
   useEffect(() => {
     if (opened) last.current = opened
     // Its words have gone from the page, so carry on from the heading.
-    else if (last.current && document.activeElement === document.body) {
+    else if (!id && last.current && document.activeElement === document.body) {
       const heading = document.querySelector<HTMLElement>(
         `.goal-list[data-kind='${last.current.kind}'] h2`,
       )!
@@ -29,39 +31,24 @@ export function useGoalSlip({
       heading.focus({ preventScroll: true })
       last.current = undefined
     }
-  }, [opened])
+  }, [id, opened])
 
-  function save(was: Goal, goal: Goal, undo?: string) {
-    // The rest may have been changed by a partner while the slip was open.
-    const changes = Object.entries(goal).filter(
-      ([key, value]) => value !== was[key as keyof Goal],
-    )
+  function save(changed: Goal | null, undo?: string) {
     onChange(
-      goals.map((other) =>
-        other.id === was.id
-          ? { ...other, ...Object.fromEntries(changes) }
-          : other,
-      ),
+      goals.flatMap((goal) => (goal.id === id ? (changed ?? []) : goal)),
       undo,
     )
-    if (goal.start !== was.start) onMoved(goal)
+    if (changed && changed.start !== opened?.start) onMoved(changed)
   }
 
   return {
-    open: setOpened,
-    slip: opened && (
+    open: (goal: Goal) => setId(goal.id),
+    slip: id && (
       <GoalSheet
         goal={opened}
         date={date}
-        onChange={(goal, undo) =>
-          goal
-            ? save(opened, goal, undo)
-            : onChange(
-                goals.filter(({ id }) => id !== opened.id),
-                undo,
-              )
-        }
-        onClose={() => setOpened(undefined)}
+        onChange={save}
+        onClose={() => setId(undefined)}
       />
     ),
   }
