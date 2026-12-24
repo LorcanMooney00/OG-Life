@@ -25,9 +25,11 @@ function onPhone(state: EditorState) {
       data,
       preventDefault() {},
     } as InputEvent)
+  const tell = () =>
+    handleDOMEvents!.input!.call(phoneKeyboard, view, {} as InputEvent)
   const press = (key: string) =>
     handleKeyPress!.call(phoneKeyboard, view, { key } as KeyboardEvent)
-  return { page, ask, press }
+  return { page, ask, tell, press }
 }
 
 test('turns away what a phone does after Backspace all the same', () => {
@@ -79,6 +81,17 @@ test('nor once something else was written', async () => {
   ask('insertText', '\ntea')
   await asked
   expect(seen(page.state)).toEqual(['☐ x', '☐ tea|', '☐ '])
+})
+
+test('sets the pen anew where it is, so that the phone forgets old colours', async () => {
+  const pen = { focusNode: {}, focusOffset: 4, collapse: vi.fn() }
+  vi.stubGlobal('getSelection', () => pen)
+  const { page, ask, tell } = onPhone(pageWith('☑ milk', '|'))
+  ask('deleteContentBackward')
+  expect(seen(page.state)).toEqual(['☑ milk|', ''])
+  tell()
+  await asked
+  expect(pen.collapse).toHaveBeenCalledWith(pen.focusNode, 4)
 })
 
 test('keeps a letter that comes straight after Backspace', async () => {
