@@ -30,6 +30,9 @@ export const onTheDay = (alert: number | null) =>
 /** An aim without a date has no day to send an alert on. */
 export const canAlert = ({ kind, until }: Goal) => kind !== 'aim' || !!until
 
+/** What a phone has kept since before there were bells doesn't say so at all. */
+export const hasAlert = ({ alert }: Goal) => typeof alert === 'number'
+
 function sentAt(page: string, alert: number) {
   const { days, time } = alertTime(alert)
   const date = addDays(parseYmd(page), days)

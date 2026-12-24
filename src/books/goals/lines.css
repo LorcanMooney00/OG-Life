@@ -2,7 +2,7 @@
    last word where there is room, and goes under it where there is not. */
 .app-frame .goals-book .event-line {
   position: relative;
-  grid-template-columns: 34px minmax(0, 1fr) auto;
+  grid-template-columns: 34px minmax(0, 1fr) auto auto;
   align-items: start;
 }
 .app-frame .goals-book .plan-line {
