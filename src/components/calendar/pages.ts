@@ -1,7 +1,7 @@
 import type { CalendarEvent } from '../../types'
 
 /** The three books that hold the plans. */
-export type PlanBook = 'week' | 'calendar' | 'upcoming'
+type PlanBook = 'week' | 'calendar' | 'upcoming'
 const planBooks: string[] = ['week', 'calendar', 'upcoming']
 export const isPlanBook = (book: string): book is PlanBook =>
   planBooks.includes(book)

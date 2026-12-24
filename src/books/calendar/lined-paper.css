@@ -20,7 +20,7 @@
     .cal-next-month,
     .cal-end,
     .cal-status,
-    .cal-later :is(h3, button)
+    .cal-later > :is(h3, button)
   ) {
   border-image: repeating-linear-gradient(
       0deg,
@@ -72,7 +72,7 @@
 :root[data-paper='lined'] .app-frame .cal .cal-search + .cal-earlier {
   border-image-source: none;
 }
-:root[data-paper='lined'] .app-frame .cal :is(.cal-week, .cal-any-day) {
+:root[data-paper='lined'] .app-frame .cal .cal-week {
   margin-block: 0;
 }
 :root[data-paper='lined'] .app-frame .cal .cal-status {
@@ -84,20 +84,14 @@
 :root[data-paper='lined'] .app-frame .cal .cal-later {
   margin-top: 0;
 }
-:root[data-paper='lined']
-  .app-frame
-  .cal
-  :is(.cal-any-day .chapter, .cal-later h3) {
+:root[data-paper='lined'] .app-frame .cal .cal-later h3 {
   padding-top: 44px;
 }
 :root[data-paper='lined'] .app-frame .cal .cal-later button {
   padding-block: 0;
 }
-:root[data-paper='lined']
-  .app-frame
-  .cal
-  .cal-later
-  :is(.cal-next-day, .cal-next-name > *) {
+/* Only the name: smaller words that are as deep would make the line deeper. */
+:root[data-paper='lined'] .app-frame .cal .cal-later .cal-next-name b {
   line-height: 44px;
 }
 /* What is still blank is ruled as well, on from the last line written on. */

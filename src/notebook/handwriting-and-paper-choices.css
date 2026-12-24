@@ -83,7 +83,7 @@ i[data-paper='lined'] {
     .overview .writing-line:not(.plan-line),
     .event-line,
     .cal-detail-head,
-    .cal-later button,
+    .cal-later > button,
     .cal-group,
     .shop-rows li,
     .trip-list li,

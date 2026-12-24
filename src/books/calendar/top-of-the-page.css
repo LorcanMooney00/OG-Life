@@ -41,11 +41,3 @@
   height: 64px;
   top: -4px;
 }
-/* What is on the open day is written out under it. */
-.app-frame .cal .page-strip .ink-marks {
-  margin-top: 2px;
-  color: var(--muted);
-}
-.app-frame .cal .page-strip [aria-pressed='true'] .ink-marks {
-  visibility: hidden;
-}

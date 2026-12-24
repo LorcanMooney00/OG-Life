@@ -61,31 +61,43 @@ const pageOf = (day: HTMLElement) => day.closest<HTMLElement>('.app-scroll')!
 const placeOf = (day: HTMLElement) =>
   day.closest('.cal')!.getBoundingClientRect().top + day.offsetTop
 
+const dateOf = (day: HTMLElement) =>
+  day.closest('.cal')!.querySelector('.cal-day[aria-pressed="true"]')
+
 /** All of the day, and its date in the month too if there is room for both. */
 function show(day: HTMLElement, withDate: boolean) {
   const at = { block: 'nearest', behavior: 'instant' } as const
   const beside = matchMedia('(min-width: 871px)').matches
-  if (withDate || beside)
-    day
-      .closest('.cal')!
-      .querySelector('.cal-day[aria-pressed="true"]')
-      ?.scrollIntoView(at)
+  if (withDate || beside) dateOf(day)?.scrollIntoView(at)
   day.scrollIntoView(at)
 }
 
-/** Shows the day with as much as fits of what is above it. */
+/** By then everything that opens with the page has arrived. */
+const SETTLED = 1500
+
+/**
+ * Shows the day with as much as fits of what is above it, and again while the
+ * page is still arriving: the handwriting takes more room or less than what
+ * stands in for it, and a message may push everything down. Not once someone has
+ * moved the page or chosen another day, and not for what comes later.
+ */
 async function openAt(day: HTMLElement) {
   const page = pageOf(day)
+  const date = dateOf(day)
+  let place = 0
   const open = () => {
     page.scrollTop = 0
     show(day, true)
+    place = page.scrollTop
   }
   open()
-  // The handwriting may be on its way still, and takes more room or less than
-  // what stands in for it. Then again, unless someone has moved the page.
-  const { scrollTop } = page
+  const watch = new ResizeObserver(() => {
+    if (page.scrollTop === place && dateOf(day) === date) open()
+  })
+  watch.observe(day.closest('.workspace')!)
   page.style.overflowAnchor = 'none'
-  await document.fonts.ready
+  const settled = new Promise((done) => setTimeout(done, SETTLED))
+  await Promise.all([settled, document.fonts.ready])
+  watch.disconnect()
   page.style.overflowAnchor = ''
-  if (page.scrollTop === scrollTop) open()
 }
