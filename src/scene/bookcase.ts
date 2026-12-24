@@ -77,13 +77,14 @@ export function buildBookcase(renderer: Renderer): Room {
   const deck = -height * 0.215
   const top = deck + 498 * k
   // Short screens draw thin books, so leave room to tap between them.
-  const gap = Math.max(3.5 * k, Math.min(14, 36 - 45 * k))
-  const total =
-    bindings.reduce((sum, b) => sum + b.thick * k, 0) +
-    gap * (bindings.length - 1)
+  const thick = bindings.reduce((sum, b) => sum + b.thick * k, 0)
+  const spaces = bindings.length - 1
+  const spare = (width - 56 * k - thick) / spaces
+  const gap = Math.max(3.5 * k, Math.min(12, spare, 42 - 36 * k))
+  const total = thick + gap * spaces
   let x = -total / 2
-  const books = bindings.map(({ thick }, i) => {
-    const spot = { x: x + (thick * k) / 2, z: [0, -5, 3, -7, -1, -4][i] * k }
+  const books = bindings.map(({ thick, out }) => {
+    const spot = { x: x + (thick * k) / 2, z: out * k }
     x += thick * k + gap
     return spot
   })

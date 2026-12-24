@@ -6,7 +6,7 @@ import {
   useState,
 } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { AppHeader, type Screen } from './components/AppHeader'
+import { AppHeader } from './components/AppHeader'
 import { CalendarView } from './components/CalendarView'
 import { Icon } from './components/Design'
 import { HomeView } from './components/HomeView'
@@ -20,6 +20,7 @@ import { useInstallPrompt } from './contexts/InstallPromptContext'
 import { useShoppingMotion } from './hooks/useMotion'
 import { usePlannerData } from './hooks/usePlannerData'
 import { usePullToRefresh } from './hooks/usePullToRefresh'
+import { bookAt } from './lib/addresses'
 import { parseYmd, toYmd } from './lib/date'
 import { readCache, writeCache } from './lib/deviceCache'
 import type { PlannerChange } from './lib/outbox'
@@ -50,14 +51,7 @@ export default function OgLifeApp() {
   const [action, setAction] = useState<Action | null>(() =>
     searchParams.has('add') ? 'menu' : null,
   )
-  const tab = searchParams.get('screen')
-  const screen: Screen =
-    tab === 'calendar' ||
-    tab === 'shopping' ||
-    tab === 'notes' ||
-    tab === 'personal'
-      ? tab
-      : 'home'
+  const screen = bookAt(searchParams)
   const requestedDay = searchParams.get('date')
   const pageDate =
     requestedDay && /^\d{4}-\d{2}-\d{2}$/.test(requestedDay)
@@ -361,10 +355,16 @@ export default function OgLifeApp() {
             />
           ) : (
             <>
-              {screen === 'calendar' ? (
+              {screen === 'week' ||
+              screen === 'calendar' ||
+              screen === 'upcoming' ? (
                 <CalendarView
                   selected={calendarDate}
-                  requestedView={searchParams.get('view')}
+                  requestedView={
+                    { week: 'Week', calendar: 'Month', upcoming: 'Agenda' }[
+                      screen
+                    ]
+                  }
                   onSelect={(
                     date,
                     view = searchParams.get('view') ?? 'Month',

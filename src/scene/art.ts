@@ -168,7 +168,7 @@ export function spineArt(index: number, name: string) {
   c.rotate(Math.PI / 2)
   c.textAlign = 'center'
   c.textBaseline = 'middle'
-  fit(c, label, 600, w * 0.44, h * 0.31)
+  fit(c, label, 600, w * 0.52, h * 0.33)
   c.fillText(label, 0, w * 0.02)
   c.restore()
   for (const y of [0.137, 0.862]) {
