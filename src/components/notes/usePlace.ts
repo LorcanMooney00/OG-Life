@@ -46,6 +46,7 @@ export function usePlace() {
   return {
     at,
     id,
+    inside,
     openAt,
     fresh,
     toPage: (id: string, openAt?: number) => step(pageAt(id), { openAt }),

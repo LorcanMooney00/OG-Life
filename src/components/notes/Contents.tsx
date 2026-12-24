@@ -10,7 +10,6 @@ import { asked } from '../../lib/notes/search'
 import { ignoreSecondTap } from '../../lib/onePress'
 import { Icon } from '../Design'
 import { ContentsRow } from './ContentsRow'
-import { Ribbon } from './Ribbon'
 import { SearchLine } from './SearchLine'
 import { useKeptPlace, type Kept } from './useKeptPlace'
 import { useLeaving } from './useLeaving'
@@ -66,7 +65,7 @@ export function Contents({
   const groups = contentsPage({ notes, torn, news: told }, who, now, words)
   const newlyTorn = torn.filter(({ id }) => news[id])
   return (
-    <section ref={page} className="contents notes-sheet">
+    <section ref={page} className="contents notes-sheet" tabIndex={-1}>
       {find === null ? (
         <div className="contents-head">
           <h1>Notes</h1>
@@ -103,7 +102,7 @@ export function Contents({
         {groups.map(({ name, atFront, rows }) => (
           <section key={name}>
             <h2>
-              {atFront && <Ribbon />}
+              {atFront && <i className="notes-ribbon" />}
               {name}
             </h2>
             {rows.map((row) => (

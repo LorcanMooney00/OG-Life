@@ -5,11 +5,17 @@ import { nameOf } from '../../lib/notes/names'
 import { useNotes } from '../../lib/notes/useNotes'
 import { ignoreSecondTap } from '../../lib/onePress'
 import { useSpace } from '../../lib/space'
+import { Icon } from '../Design'
 import { useLeaving } from './useLeaving'
 import { useWho } from './useWho'
 
 /** What was torn out, to put back for as long as it is kept. */
-export function TornPages({ onContents }: { onContents?: () => void }) {
+export function TornPages({
+  onContents,
+}: {
+  /** Out to the contents, where no corner at the foot leads there. */
+  onContents?: () => void
+}) {
   const { torn, book } = useNotes()
   const { partners } = useSpace()
   const who = useWho()
@@ -19,9 +25,15 @@ export function TornPages({ onContents }: { onContents?: () => void }) {
     book.read(torn.map(({ id }) => id).filter((id) => news[id]))
   })
   return (
-    <section className="torn-pages notes-sheet">
+    <section className="torn-pages notes-sheet" tabIndex={-1}>
       <div className="contents-head">
         <h1>Torn-out pages</h1>
+        {onContents && (
+          <button onClick={onContents}>
+            <Icon name="prev" size={18} />
+            Contents
+          </button>
+        )}
       </div>
       <div className="contents-list">
         <p className="notes-quiet">
@@ -52,11 +64,6 @@ export function TornPages({ onContents }: { onContents?: () => void }) {
             </div>
           )
         })}
-        {onContents && (
-          <button className="notes-link" onClick={onContents}>
-            Contents
-          </button>
-        )}
       </div>
     </section>
   )

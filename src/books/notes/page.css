@@ -32,6 +32,10 @@
   flex-direction: column;
   min-width: 0;
 }
+/* This is only somewhere to carry on from. */
+.app-frame .notes-sheet:focus {
+  outline: none;
+}
 
 .app-frame .notes-quiet {
   margin: 0;
@@ -46,17 +50,17 @@
   white-space: nowrap;
 }
 
+/* Cut from the same cloth as the bookmark in Calendar, and stitched. */
 .app-frame .notes-ribbon {
+  --stitches: repeating-linear-gradient(#fff4 0 2.4px, transparent 2.4px 4.4px);
   position: absolute;
   top: 0;
   left: calc(var(--left) + 4px);
   width: 14px;
   height: 31px;
-  fill: var(--warm);
-}
-.app-frame .notes-ribbon path:last-child {
-  fill: none;
-  stroke: #fff4;
-  stroke-width: 0.8;
-  stroke-dasharray: 2.4 2;
+  clip-path: var(--notch);
+  background:
+    var(--stitches) 2px 0 / 1px 25px no-repeat,
+    var(--stitches) calc(100% - 2px) 0 / 1px 25px no-repeat,
+    var(--ribbon);
 }

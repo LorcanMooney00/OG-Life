@@ -5,7 +5,6 @@ import { nameOf } from '../../lib/notes/names'
 import { useNotes } from '../../lib/notes/useNotes'
 import { Lines, type LinesHandle } from './editor/Lines'
 import { NoteFoot } from './NoteFoot'
-import { Ribbon } from './Ribbon'
 import { useLeaving } from './useLeaving'
 import { usePageStart } from './usePageStart'
 import { useWho } from './useWho'
@@ -76,10 +75,10 @@ export function NotePage({
     <article
       ref={page}
       className="note-page notes-sheet"
+      tabIndex={-1}
       aria-label={nameOf(written) || 'A new note'}
-      data-writing={isWriting || undefined}
     >
-      {front && !isTick(written[0]) && <Ribbon />}
+      {front && !isTick(written[0]) && <i className="notes-ribbon" />}
       <Lines
         ref={lines}
         id={id}
