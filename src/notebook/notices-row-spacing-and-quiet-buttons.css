@@ -18,6 +18,15 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+/* A link among the words is as high as a thumb, without more room between lines. */
+.workspace > .notice.install a {
+  position: relative;
+}
+.workspace > .notice.install a::after {
+  content: '';
+  position: absolute;
+  inset: -11px -6px;
+}
 .quiet-line {
   border-bottom: 0;
   margin: 0;
