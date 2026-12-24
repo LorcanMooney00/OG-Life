@@ -64,6 +64,11 @@
   padding-top: 8px;
 }
 
+@media (max-width: 350px) {
+  .note-bar button:first-of-type:not([aria-pressed]) svg {
+    display: none;
+  }
+}
 @media (max-width: 959.98px) {
   .app-frame:has(.note-bar) > :is(.hold-notch, .corner) {
     display: none;
