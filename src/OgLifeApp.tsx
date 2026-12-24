@@ -276,7 +276,7 @@ export default function OgLifeApp() {
             }}
             dismiss={data.dismissRejected}
           />
-          {screen === 'notes' && (
+          {screen === 'notes' && !asked && (
             <RemindersMoved
               reminders={data.reminders}
               ready={data.remindersReady}

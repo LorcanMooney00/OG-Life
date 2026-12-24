@@ -6,7 +6,7 @@ import { useSpace } from '../../lib/space'
 
 /**
  * Reminders had their place in the Notes book once. This says where they are, on
- * each device the first time that Notes is opened, and never again.
+ * each device the first time that its contents are opened, and never again.
  */
 export function RemindersMoved({
   reminders,
