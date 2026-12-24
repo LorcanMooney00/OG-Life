@@ -1,9 +1,10 @@
 import type { Outbox } from '../../outbox'
 import { outboxFor } from '../../sync'
 import { isOut, sameWords } from './draft'
+import { keepFullest } from './fullest'
 import { linesOf, wordsIn } from '../lines'
 import { nameOf } from '../names'
-import type { NoteRow, NotesState, TornRow } from '../note'
+import { isTorn, type NoteRow, type NotesState, type TornRow } from '../note'
 import { pagesFor, type Pages } from './pages'
 
 /** The pages of one account, with what was written here already on them. */
@@ -17,15 +18,16 @@ export type Notes = {
   /** Called with every change, and makes a page if there is none with this id. */
   write: (id: string, body: string) => void
   keepAtFront: (id: string, front: boolean) => void
-  /**
-   * With the words it had before it was rubbed out bare, if it was. See fullest.ts. A
-   * page that never had any is just gone.
-   */
-  tearOut: (id: string, words?: string) => void
+  tearOut: (id: string) => void
   putBack: (id: string) => void
-  /** Pages that have been looked at and left, so nothing on them is news any more. */
+  /** Pages that have been looked at, so nothing on them is news any more. */
   read: (ids: string[]) => void
-  /** Sends what is waiting now, as on leaving a page. */
+  /**
+   * Called when a page is closed. One that was rubbed out bare is torn out then, and
+   * its words come back. One that never had any is just gone.
+   */
+  leave: (id: string) => string | undefined
+  /** Sends what is waiting now. */
   flush: () => void
 }
 
@@ -48,6 +50,8 @@ export function createNotes(
   let timer: ReturnType<typeof setTimeout> | undefined
   let since = 0
   let isUrgent = false
+  /** The pages that were written on since they were opened. */
+  const written = new Map<string, ReturnType<typeof keepFullest>>()
 
   function send() {
     clearTimeout(timer)
@@ -79,11 +83,14 @@ export function createNotes(
   // The pen can be in another tab, and has to rest there as well.
   pages.subscribe(() => timer && sendSoon())
 
-  const tearOut = (id: string, words = '') =>
+  const tearOut = (id: string) =>
     pages.change(id, (draft) => {
-      const known = [draft.tried?.body ?? '', draft.base.body]
-      const body = [draft.body, words, ...known].find(wordsIn)
-      return body ? { ...draft, body, tornAt: now() } : undefined
+      const { full = '', tried, base } = draft
+      const known = [draft.body, full, tried?.body ?? '', base.body]
+      const body = known.find(wordsIn)
+      return body
+        ? { ...draft, body, full: undefined, tornAt: now() }
+        : undefined
     })
 
   // One that was rubbed out bare when the app was closed has been torn out as well.
@@ -101,10 +108,15 @@ export function createNotes(
       goOn()
     },
     write(id, body) {
-      if (body === (pages.shown(id)?.body ?? '')) return
+      const was = pages.shown(id)?.body ?? ''
+      if (body === was) return
+      const page = written.get(id) ?? keepFullest(was)
+      written.set(id, page)
+      page.write(was, body)
       pages.change(id, (draft) => ({
         ...draft,
         body,
+        full: wordsIn(body) ? undefined : page.get(),
         writtenAt: sameWords(body, draft.body) ? draft.writtenAt : now(),
         // The last letters can come in just after it was torn out.
         tornAt: isOut(draft) ? (draft.tornAt ?? now()) : draft.tornAt,
@@ -117,10 +129,19 @@ export function createNotes(
       pages.change(id, (draft) => ({ ...draft, front }))
       flush()
     },
-    tearOut(id, words) {
+    tearOut(id) {
       if (!pages.shown(id)) return
-      tearOut(id, words)
+      tearOut(id)
       flush()
+    },
+    leave(id) {
+      written.delete(id)
+      pages.read([id])
+      const page = pages.shown(id)
+      const isBare = page && !isTorn(page) && !wordsIn(page.body)
+      if (isBare) tearOut(id)
+      flush()
+      return isBare ? pages.shown(id)?.body : undefined
     },
     putBack(id) {
       if (!pages.shown(id)) return

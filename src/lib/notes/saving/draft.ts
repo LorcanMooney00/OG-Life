@@ -10,6 +10,8 @@ export type Draft = {
   /** The page as both sides last had it. Version 0 is one the server doesn't have. */
   base: Page
   body: string
+  /** Only when it was rubbed out bare: what to tear it out with. */
+  full?: string
   /** When its words last changed here. */
   writtenAt: string
   /** Only when it should be other than on the server. */

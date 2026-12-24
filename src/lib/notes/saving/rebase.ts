@@ -40,6 +40,7 @@ export function rebase(
   if (!found) return withoutPage(draft)
   const { base, body } = draft
   const common = arrived(draft, found) ?? base.body
+  const { full = common } = draft
   const isWritten = hasOtherWords(body, common)
   let { tornAt } = draft
   if (isTorn(found)) {
@@ -61,7 +62,7 @@ export function rebase(
   return tidy({
     ...draft,
     base: found,
-    body: isWhole ? found.body : both,
+    body: isWhole ? merge(common, full, found.body, writers) : both,
     tornAt,
     tried: undefined,
     late: found.version === base.version ? sent(draft) : undefined,
