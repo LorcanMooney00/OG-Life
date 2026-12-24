@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { EventOccurrence } from '../lib/calendarOccurrences'
 import { comingSoon } from '../lib/comingSoon'
 import { addDays, dateFormat, formatClockTime, toYmd } from '../lib/date'
@@ -34,6 +35,7 @@ export function Upcoming({
   openBook: OpenBook
 }) {
   const space = useSpace()
+  const [all, setAll] = useState(false)
   const tomorrow = addDays(today, 1)
   // Only the next time of something that repeats, or it could fill the list.
   const next = plans.filter(
@@ -62,8 +64,9 @@ export function Upcoming({
       open: () => openBook('goals', date),
     })),
   ].sort((a, b) => +a.date - +b.date)
-  const shown = rows.filter(({ id }, i) => i < ROOM || written.includes(id))
-  const more = rows.filter((row) => !shown.includes(row))
+  const shown = rows.filter(
+    ({ id }, i) => all || i < ROOM || written.includes(id),
+  )
   return (
     <section className="upcoming">
       <div className="week-heading">
@@ -108,12 +111,13 @@ export function Upcoming({
           Nothing planned for the next two weeks.
         </p>
       )}
-      {more.length > 0 && (
+      {(all || shown.length < rows.length) && (
         <button
           className="ink-link"
-          onClick={() => openBook('upcoming', more[0].date)}
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
         >
-          See {more.length} more
+          {all ? 'See fewer' : `See ${rows.length - shown.length} more`}
         </button>
       )}
     </section>
