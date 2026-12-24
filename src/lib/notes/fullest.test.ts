@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { fullest } from './fullest'
+import { fullest, keepFullest } from './fullest'
 
 /** The page is like this, one after the other. What is it torn out with? */
 const after = (...pages: string[]) => pages.reduce(fullest)
@@ -16,8 +16,12 @@ it('has what was written since the page was opened', () => {
   expect(after(old, 'Trip\nmilk\neggs', more, '')).toBe(more)
   // Rubbed out on purpose is not there again, and a new list is.
   expect(after('milk\neggs\nbread', 'milk', 'milk\nham', '')).toBe('milk\nham')
-  expect(after('milk\neggs\nbread', '', 'jam\nham', '')).toBe('milk\neggs\nbread')
-  expect(after('milk\neggs\nbread', '', 'jam\nham\ntea', '')).toBe('jam\nham\ntea')
+  expect(after('milk\neggs\nbread', '', 'jam\nham', '')).toBe(
+    'milk\neggs\nbread',
+  )
+  expect(after('milk\neggs\nbread', '', 'jam\nham\ntea', '')).toBe(
+    'jam\nham\ntea',
+  )
   expect(after('', 'Nettle soup', '')).toBe('Nettle soup')
 })
 
@@ -31,4 +35,27 @@ it('is not taken in by a letter or a word written over the page', () => {
   expect(after(packing, 'Milk', '')).toBe(packing)
   expect(after(packing, 'M', 'Milk', 'Milk and eggs', 'Milk', '')).toBe(packing)
   expect(after('', 'M', 'Mi', '')).toBe('')
+})
+
+it('has what came from someone else in the meantime, however little it is', () => {
+  const page = keepFullest('milk\neggs\nbread\njam')
+  const write = (now: string) => {
+    page.write(now)
+    page.show(now)
+  }
+  write('milk')
+  page.show('milk\ntea')
+  write('milk')
+  write('')
+  expect(page.get()).toBe('milk\neggs\nbread\njam\ntea')
+  // All of it is there again when they write on it while it is bare.
+  page.show('milk\ntea\nham')
+  write('')
+  for (const word of ['eggs', 'bread', 'jam', 'milk', 'tea', 'ham'])
+    expect(
+      page
+        .get()
+        .split('\n')
+        .filter((line) => line === word),
+    ).toEqual([word])
 })

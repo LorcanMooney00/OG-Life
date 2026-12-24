@@ -314,9 +314,9 @@ export default function SettingsPage() {
               <h2>Sign out anyway?</h2>
               <p className="empty-line">
                 {unsent === 1
-                  ? '1 change hasn’t synced yet and will be lost.'
+                  ? '1 change is only on this device and will be lost.'
                   : unsent +
-                    ' changes haven’t synced yet and will be lost.'}{' '}
+                    ' changes are only on this device and will be lost.'}{' '}
                 Connect to the internet first to keep{' '}
                 {unsent === 1 ? 'it' : 'them'}.
               </p>

@@ -1,4 +1,5 @@
 import { wordsIn } from './lines'
+import { merge } from './saving/merge'
 
 /** Fewer letters than this are a slip of the finger on a new page. */
 const SLIP = 3
@@ -24,4 +25,20 @@ export function fullest(full: string, now: string): string {
   if (left === all) return now
   const isNew = left.length >= Math.max(SLIP, all.length / 2)
   return isNew && !isLeftOf(left, all) ? now : full
+}
+
+/** Follows a page for as long as it is open, to know what to tear it out with. */
+export function keepFullest(body: string) {
+  let [full, last, written] = [body, body, body]
+  return {
+    get: () => full,
+    /** Called before something is written here. */
+    write: (now: string) => void (written = now),
+    /** The page is like this now. */
+    show(now: string) {
+      // What comes from elsewhere may not have been seen yet, so it is never left out.
+      full = now === written ? fullest(full, now) : merge(last, full, now)
+      last = now
+    },
+  }
 }

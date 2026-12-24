@@ -3,7 +3,7 @@ import { createActs } from './fakeActs'
 import { FakeDevice, openApp, type App } from './fakeApp'
 import type { Fate } from './fakeClient'
 import { fakeServer } from './fakeServer'
-import { fullest } from '../../fullest'
+import { keepFullest } from '../../fullest'
 import { bodyOf, linesOf, wordsIn, type Line } from '../../lines'
 import { rememberWriters } from '../writers'
 
@@ -34,7 +34,12 @@ async function pass(ms: number) {
 }
 
 /** A page that is open, with what it is torn out with if it is left bare. */
-type Visit = { app: App; id: string; full: string; end: () => void }
+type Visit = {
+  app: App
+  id: string
+  full: ReturnType<typeof keepFullest>
+  end: () => void
+}
 type Someone = {
   /** Whose device it is, and a name for the device, which its words begin with. */
   id: string
@@ -122,14 +127,9 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
     if (open?.id === id) return open
     if (open) leave(who, open)
     const body = () => app.page(id)?.body ?? ''
-    const visit: Visit = {
-      app,
-      id,
-      full: body(),
-      end: app.subscribe(() => {
-        visit.full = fullest(visit.full, body())
-      }),
-    }
+    const full = keepFullest(body())
+    const end = app.subscribe(() => full.show(body()))
+    const visit = { app, id, full, end }
     who.visits.push(visit)
     return visit
   }
@@ -142,9 +142,9 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
     who.bare.delete(id)
     const note = app.snapshot().notes.find((note) => note.id === id)
     if (!note || wordsIn(note.body)) return
-    say(who.name, 'leaves bare', id, JSON.stringify(full))
+    say(who.name, 'leaves bare', id, JSON.stringify(full.get()))
     acts.add(id, { by: who.name, what: 'tears out' })
-    app.tearOut(id, full)
+    app.tearOut(id, full.get())
   }
   let count = 0
   const written = new Set<string>()
@@ -155,6 +155,8 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
   const unheard = new Set<string>()
   const isUnheard = (app: App | undefined, page: string) =>
     wordsOf(app?.page(page)?.body ?? '').forEach((word) => unheard.add(word))
+  /** Words on lines that someone else has changed or rubbed out. */
+  const shared = new Set<string>()
   const rubOut = (text: string) => wordsOf(text).forEach((w) => removed.add(w))
   function newWord(who: Someone): string {
     const letters = Array.from({ length: 5 }, () =>
@@ -186,6 +188,8 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
       const kind = pick(['plain', 'open'] as const)
       return lines.toSpliced(i, 0, { kind, text: newWord(who) })
     }
+    for (const word of wordsOf(line.text))
+      if (word[0] !== who.name[0]) shared.add(word)
     if (n < 0.5) return put({ ...line, text: line.text + ' ' + newWord(who) })
     if (n < 0.6) return put({ ...line, text: newWord(who) + ' ' + line.text })
     if (n < 0.8)
@@ -214,7 +218,10 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
 
   type Move = 'tears out' | 'puts back' | 'front'
   function move(who: Someone, app: App, id: string, what: Move) {
-    const front = what === 'front' ? !app.page(id)?.front : undefined
+    const page = app.page(id)
+    // One that never had words is just gone.
+    if (!page) return
+    const front = what === 'front' ? !page.front : undefined
     say(who.name, what, id, front ?? '')
     acts.add(id, { by: who.name, what, front })
     if (what === 'tears out') app.tearOut(id)
@@ -248,7 +255,7 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
       const before = isNew ? '' : note.body
       const now = edit(who, before ? linesOf(before) : [])
       const body = bodyOf(now)
-      visit(who, app, id)
+      const { full } = visit(who, app, id)
       say(
         who.name,
         'writes on',
@@ -257,6 +264,7 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
         JSON.stringify(body),
       )
       acts.add(id, { by: who.name, what: 'writes' })
+      full.write(body)
       app.write(id, body)
       if (wordsIn(body)) who.bare.delete(id)
       else who.bare.add(id)
@@ -271,7 +279,13 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
         wordsOf(note.body)
           .filter((word) => !saved.includes(word))
           .forEach(rubOut)
+        page.full.write('')
         app.write(note.id, '')
+        // Nor can a few new words of one's own on a page that got much shorter.
+        const kept = wordsOf(page.full.get())
+        wordsOf(note.body)
+          .filter((word) => word[0] === who.name[0] && !kept.includes(word))
+          .forEach(rubOut)
         who.bare.add(note.id)
         await pass(upTo(3000))
         if (who.visits.includes(page)) leave(who, page)
@@ -340,10 +354,15 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
   everyone.forEach(close)
   acts.check(server)
 
-  const all = pages.flatMap(({ body }) => body.split('\n'))
+  const linesWith = (word: string, among: Shown[]) =>
+    among
+      .flatMap(({ body }) => body.split('\n'))
+      .filter((line) => wordsOf(line).includes(word))
+  // When a page is added again, the server can keep a torn-out copy by itself.
+  const originals = pages.filter(({ id }) => !id.includes('-'))
   for (const word of written) {
     if (removed.has(word)) continue
-    const lines = all.filter((line) => wordsOf(line).includes(word))
+    const lines = linesWith(word, pages)
     expect(lines.length, word + ' is there').toBeGreaterThan(0)
     // Lines that both changed can share words. They have a name before them, unless
     // one person did it on two devices.
@@ -351,11 +370,13 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
     const isShared =
       (by.has('a') && by.has('l')) ||
       lines.some((line) => /Alex: |Sam: /.test(line))
-    // Neither is it told whether a line got there on which the other wrote since.
+    // Neither is it told whether a line got there that someone else changed since.
     const isInDoubt =
-      unheard.has(word) &&
-      lines.some((line) => new Set(wordsOf(line).map(([by]) => by)).size > 1)
+      unheard.has(word) && lines.flatMap(wordsOf).some((w) => shared.has(w))
     if (!isWild && !isShared && !isInDoubt)
-      expect(lines.length, word + ' is there once: ' + lines).toBe(1)
+      expect(
+        linesWith(word, originals).length,
+        word + ' is there once: ' + lines,
+      ).toBeLessThan(2)
   }
 }
