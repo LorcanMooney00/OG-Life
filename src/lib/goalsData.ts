@@ -134,7 +134,7 @@ export async function persistGoals(
       const all = client.from('goal_checks').delete().eq('goal_id', goal.id)
       const { error } = await (goal.kind === 'aim'
         ? all
-        : all.neq('occurrence', goal.start))
+        : all.or(`occurrence.neq.${goal.start},skipped.is.true`))
       if (error) throw error
     }
     for (const list of ['done', 'skipped'] as const) {

@@ -21,11 +21,15 @@ function database() {
   /** Reasons to refuse, by table, and which reply gets lost on the way. */
   const trouble = { refuse: {} as Record<string, string>, lose: 0 }
 
+  const passesAny = (row: Row, or: string) =>
+    or
+      .slice(1, -1)
+      .split(',')
+      .some((rule) => passes(row, rule))
   function read({ or, offset, limit, ...checks }: Record<string, string>) {
     const newest = checks['goal_checks.order'] === 'occurrence.desc' ? -1 : 1
-    const rules = or.slice(1, -1).split(',')
     return tables.goals
-      .filter((row) => rules.some((rule) => passes(row, rule)))
+      .filter((row) => passesAny(row, or))
       .slice(+offset, +offset + Math.min(1000, +limit))
       .map((row) => ({
         ...row,
@@ -38,7 +42,9 @@ function database() {
   function write(table: string, query: Row, body: Row[], init: RequestInit) {
     const isMeant = (row: Row) =>
       Object.entries(query).every(([name, rule]) =>
-        passes(row, name + '.' + rule),
+        name === 'or'
+          ? passesAny(row, String(rule))
+          : passes(row, name + '.' + rule),
       )
     if (init.method === 'DELETE')
       tables[table] = tables[table].filter((row) => !isMeant(row))
@@ -280,12 +286,19 @@ describe('loading goals', () => {
     ])
   })
   it('keeps what a partner ticked on the only day that is left', async () => {
-    const { client } = database()
-    await persistGoals(client, [], [plain])
-    await persistGoals(client, [plain], [ticked])
     const once: Goal = { ...plain, start: day, repeat: 'once' }
-    await persistGoals(client, [plain], [once])
-    expect((await fetchGoals(client))[0].done).toEqual([day])
+    const aim: Goal = { ...once, kind: 'aim' }
+    for (const [partners, mine, done] of [
+      [ticked, once, [day]],
+      [ticked, aim, []],
+      [leftOut, once, []],
+    ] as const) {
+      const { client } = database()
+      await persistGoals(client, [], [partners])
+      await persistGoals(client, [plain], [mine])
+      const [goal] = await fetchGoals(client)
+      expect(goal).toMatchObject({ done, skipped: [] })
+    }
   })
   it('leaves out only what came once, over a year ago', async () => {
     const { client } = database()
