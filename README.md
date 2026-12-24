@@ -120,8 +120,9 @@ Run these in order in the Supabase SQL Editor:
 12. `supabase/shopping_aisles.sql` — the aisle someone moved a thing to, and the day it was last bought. It stands on its own, so it can be run at any time after 1. Until then the app sorts by name only and leaves out the choice of aisle
 13. `supabase/shopping_alerts.sql` — tells the other person when something that was bought before goes back on the list. Run it after 11, which only does so for things that are new
 14. `supabase/goals.sql` — goals and their ticks, private to the person who wrote them unless shared
+16. `supabase/goal_alerts.sql` — an alert for a goal, at the time its bell is set to. Deploy `send-push-notification` again, then run it after 11 and 14, and before the app that has the bell is published
 
-To run any of 3 to 14 again, start at 3 and carry on through 14. The later scripts replace parts of the earlier ones.
+To run any of 3 to 16 again, start at 3 and carry on through 16. The later scripts replace parts of the earlier ones.
 
 To add to-dos to a project that already has the rest, deploy `send-push-notification` again, run 10 and then 11, and only then publish the app. The app that is already out works with all three. The new one cannot save a to-do, or change when anything is, until 10 has been run.
 
