@@ -1,4 +1,0 @@
-/* While the pen is on the page, the bar takes the place of the feet. */
-.app-frame:has(.note-page[data-writing]) > :is(.hold-notch, .corner) {
-  visibility: hidden;
-}

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigationType } from 'react-router-dom'
 import { useNewAddress } from '../../hooks/useNewAddress'
 import { openKeyboard } from '../../lib/keyboard'
@@ -9,6 +9,7 @@ import { useNotes } from '../../lib/notes/useNotes'
 import { ignoreSecondTap } from '../../lib/onePress'
 import { TurningPage } from '../TurningPage'
 import { Contents } from './Contents'
+import { fetchWriting, forgetUndo } from './editor/fetchWriting'
 import type { LinesHandle } from './editor/Lines'
 import { fallAway } from './fallAway'
 import { NotePage } from './NotePage'
@@ -49,6 +50,13 @@ export function NotesBook({
   const [find, setFind] = useState<string | null>(null)
   /** The page that is open, or was last. */
   const [open, setOpen] = useState<string>()
+
+  // What it takes to write is there before a page is opened, and what can be undone
+  // on them is kept until the book is closed.
+  useEffect(() => {
+    void fetchWriting()
+    return forgetUndo
+  }, [])
 
   // Picked again from the shelf, the book starts over.
   const how = useNavigationType()

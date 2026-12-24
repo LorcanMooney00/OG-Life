@@ -10,11 +10,13 @@ export function usePageStart(
 ) {
   useLayoutEffect(() => {
     const sheet = page.current!
-    const scroller = sheet.closest<HTMLElement>('[data-scrolls], .app-scroll')!
-    const line = sheet.querySelectorAll('.note-line')[openAt ?? -1]
+    const scroller = sheet.closest('[data-scrolls], .app-scroll')!
     scroller.scrollTop = 0
+    // One that was rubbed out is drawn too, but has no place among the lines.
+    const lines = sheet.querySelectorAll('.note-line:not([data-gone])')
+    const line = lines[openAt ?? -1]
     if (!line) return
-    const top = line.getBoundingClientRect().top
+    const { top } = line.getBoundingClientRect()
     scroller.scrollTop = top - scroller.getBoundingClientRect().top - ABOVE
   }, [page, openAt])
 }
