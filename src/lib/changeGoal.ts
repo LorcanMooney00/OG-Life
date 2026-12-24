@@ -1,5 +1,6 @@
 import { mondayOf } from './calendarGrid'
 import { addDays, parseYmd, toYmd } from './date'
+import { onTheDay } from './goalAlert'
 import { firstDay, isOn, pageOf, weekRhythms, type Goal } from './goals'
 import { readRepeat } from './writtenRepeat'
 
@@ -32,7 +33,8 @@ export function readAnswers(answers: Answers, open: Date): Answers {
 /** Without the answers that no longer apply, and with a first day that suits. */
 function settle(goal: Goal): Goal {
   const { kind, start, repeat: said, until } = goal
-  if (kind === 'aim') return { ...goal, repeat: 'once' }
+  const alert = kind === 'week' ? goal.alert : onTheDay(goal.alert)
+  if (kind === 'aim') return { ...goal, repeat: 'once', alert }
   const repeat = kind === 'day' || isWeekly(goal) ? said : 'weekly'
   return {
     ...goal,
@@ -40,6 +42,7 @@ function settle(goal: Goal): Goal {
     start: start && pageOf(kind, firstDay(parseYmd(start), repeat)),
     repeat,
     until: repeat === 'once' ? null : until,
+    alert,
   }
 }
 

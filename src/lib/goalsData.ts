@@ -13,6 +13,7 @@ type Row = {
   starts_on: string
   repeat: Goal['repeat']
   ends_on: string | null
+  alert_minutes: number | null
   position: number
   goal_checks: Check[]
 }
@@ -46,6 +47,7 @@ export async function fetchGoals(client: SupabaseClient): Promise<Goal[]> {
     start: row.starts_on,
     repeat: row.repeat,
     until: row.ends_on,
+    alert: row.alert_minutes,
     position: row.position,
     done: daysOf(row.goal_checks, false),
     skipped: daysOf(row.goal_checks, true),
@@ -55,6 +57,7 @@ export async function fetchGoals(client: SupabaseClient): Promise<Goal[]> {
 const details = (goal: Goal) => ({
   title: goal.title,
   shared: goal.shared,
+  alert_minutes: goal.alert,
   position: goal.position,
 })
 /** One decision. Half of one and half of another could be on no page at all. */
