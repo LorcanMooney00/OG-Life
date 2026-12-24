@@ -41,7 +41,7 @@ export const news: Plugin<News> = new Plugin<News>({
   },
 })
 
-/** Marks the page as this change leaves it. `isMore` keeps the marks it has. */
+/** Marks the page as this change leaves it. `isMore` keeps the lines marked before. */
 export function markNews(
   tr: Transaction,
   { marked, gone }: Marks,
@@ -52,14 +52,15 @@ export function markNews(
   return tr.setMeta(news, (now: News): News => {
     const kept = isMore ? now : none
     return {
-      by,
+      by: by ?? kept.by,
       marked: [
         ...new Set([...kept.marked, ...marked.map((place) => starts[place])]),
       ],
-      gone: [
-        ...kept.gone,
-        ...gone.map(({ line, before }) => ({ line, pos: starts[before] })),
-      ],
+      // One that is crossed out already stays where it stands.
+      gone: gone.map(({ line, before }) => {
+        const was = kept.gone.find((one) => one.line.text === line.text)
+        return was ?? { line, pos: starts[before] }
+      }),
     }
   })
 }

@@ -11,6 +11,9 @@ import { stepsTo } from './steps'
 /** How long to leave it until the next look whether a word is finished. */
 const WORD = 200
 
+/** What was known here before someone else changed it, if that can be told. */
+export type Told = { was?: string; by?: string }
+
 /** How much of the page a step takes away. */
 function taken(step: Step) {
   let size = 0
@@ -26,9 +29,9 @@ function taken(step: Step) {
 export function exchangeWith(
   view: Pick<EditorView, 'state' | 'composing' | 'dispatch' | 'hasFocus'>,
   send: (body: string) => void,
+  told: () => Told,
 ) {
   let waiting: Step[] = []
-  let from: string | undefined
   let later: ReturnType<typeof setTimeout> | undefined
   /** Sent, and not heard back yet. */
   let sent: string[] = []
@@ -83,8 +86,12 @@ export function exchangeWith(
     const isCut = tr.mapping.mapResult($anchor.before()).deletedAfter
     const pen = at(head)
     tr.setSelection(TextSelection.between(isCut ? pen : at(anchor), pen))
-    if (from !== undefined)
-      markNews(tr, marksBetween(bodyIn(doc), bodyIn(tr.doc)), from, true)
+    // They write in bits. What is gone is not told of each, but of what was known.
+    const { was, by } = told()
+    const now = bodyIn(tr.doc)
+    const { marked } = marksBetween(was === undefined ? now : bodyIn(doc), now)
+    const { gone } = marksBetween(was ?? now, now)
+    markNews(tr, { marked, gone }, by, true)
     view.dispatch(tr.setMeta('addToHistory', false))
   }
 
@@ -98,8 +105,8 @@ export function exchangeWith(
       sent = [...sent.slice(-50), now]
       send(now)
     },
-    /** The book has this now. `by` is who else changed it, if that can be told. */
-    received(now: string, by: string | undefined) {
+    /** The book has this now. */
+    received(now: string) {
       if (now === heard) return
       heard = now
       const echo = sent.lastIndexOf(now)
@@ -108,7 +115,6 @@ export function exchangeWith(
         return
       }
       sent = []
-      from = by
       waiting = stepsFrom(now)
       known = body()
       letIn()

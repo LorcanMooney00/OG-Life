@@ -5,7 +5,7 @@ import { closeKeyboard } from '../../../../lib/keyboard'
 import { leftPages } from '../fetchWriting'
 import { countOf, type Marks } from '../rows'
 import { clipboard } from './clipboard'
-import { exchangeWith } from './exchange'
+import { exchangeWith, type Told } from './exchange'
 import { holdPen } from './holdPen'
 import { type } from './keys'
 import { marksHere, toggle, untickAll, type Mark } from './kinds'
@@ -33,11 +33,12 @@ type Options = {
   mark: Element
   onChange: (body: string) => void
   onSay: (said: Said) => void
+  told: () => Told
 }
 
 export function openPage(
   paper: HTMLElement,
-  { id, body, marks, by, mark, onChange, onSay }: Options,
+  { id, body, marks, by, mark, onChange, onSay, told }: Options,
 ) {
   const left = leftPages.get(id)
   const view: EditorView = new EditorView(
@@ -69,7 +70,7 @@ export function openPage(
       },
     },
   )
-  const book = exchangeWith(view, onChange)
+  const book = exchangeWith(view, onChange, told)
   const run = (command: Command) => command(view.state, view.dispatch, view)
 
   function say(isFull = false) {
@@ -79,7 +80,7 @@ export function openPage(
 
   const showPen = () => view.dispatch(view.state.tr.scrollIntoView())
 
-  book.received(body, undefined)
+  book.received(body)
   view.dispatch(markNews(view.state.tr, marks, by, false))
 
   return {
