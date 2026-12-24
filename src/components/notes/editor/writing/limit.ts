@@ -1,9 +1,5 @@
 import { isHistoryTransaction } from 'prosemirror-history'
-import {
-  Plugin,
-  type EditorState,
-  type Transaction,
-} from 'prosemirror-state'
+import { Plugin, type EditorState, type Transaction } from 'prosemirror-state'
 import { bodyIn } from './schema'
 
 /** The book keeps this many letters of a page. */

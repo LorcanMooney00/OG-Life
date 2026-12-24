@@ -1,4 +1,8 @@
-import { TextSelection, type Command, type EditorState } from 'prosemirror-state'
+import {
+  TextSelection,
+  type Command,
+  type EditorState,
+} from 'prosemirror-state'
 import { linesOf } from '../../../../lib/notes/lines'
 import { newPage } from './pageState'
 import { docOf, linesIn } from './schema'

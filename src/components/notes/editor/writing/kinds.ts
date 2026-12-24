@@ -27,8 +27,7 @@ export function marksHere(state: EditorState) {
   const { $from } = state.selection
   return {
     tick: has($from.parent, 'open'),
-    heading:
-      has($from.parent, 'heading') || (!$from.index(0) && isName(state)),
+    heading: has($from.parent, 'heading') || (!$from.index(0) && isName(state)),
   }
 }
 

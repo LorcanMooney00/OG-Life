@@ -14,7 +14,10 @@ function decorate(state: EditorState) {
     {
       by,
       marked: marked.map((pos) => starts.indexOf(pos)),
-      gone: gone.map(({ line, pos }) => ({ line, before: starts.indexOf(pos) })),
+      gone: gone.map(({ line, pos }) => ({
+        line,
+        before: starts.indexOf(pos),
+      })),
     },
     selection.$head.index(0) === doc.childCount - 1,
   )
