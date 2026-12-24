@@ -28,6 +28,7 @@ export function GoalLock({
   const names = partners.map(({ name }) => name).join(' and ')
   return (
     <LockSwitch
+      title={goal.title}
       shared={goal.shared}
       onChange={(shared) =>
         onLock(
@@ -35,10 +36,6 @@ export function GoalLock({
           (shared ? names : 'Only you') + ' can see this now',
         )
       }
-    >
-      <span className="sr-only">
-        Share {goal.title} with {names}
-      </span>
-    </LockSwitch>
+    />
   )
 }

@@ -72,7 +72,8 @@ export function GoalDraft({
     const goal = newGoal({
       title,
       creator: me.id,
-      shared,
+      // Without a partner there is no lock to see it by.
+      shared: shared && partners.length > 0,
       kind: isForDay ? 'day' : kind,
       start: isForDay ? toYmd((later && other) || first) : pageOf(kind, first),
       repeat,
@@ -113,14 +114,17 @@ export function GoalDraft({
       onWrite={(words, repeat) => onWrite(make(words, repeat).goal)}
     >
       {partners.length > 0 && (
-        <LockSwitch shared={shared} onChange={(shared) => pick({ shared })}>
-          <span className="sr-only">Who can see it:</span>
-          {!shared
-            ? 'Just me'
-            : partners.length > 1
-              ? 'All of us'
-              : 'Both of us'}
-        </LockSwitch>
+        <LockSwitch
+          shared={shared}
+          onChange={(shared) => pick({ shared })}
+          words={
+            !shared
+              ? 'Just me'
+              : partners.length > 1
+                ? 'All of us'
+                : 'Both of us'
+          }
+        />
       )}
     </WritingLine>
   )

@@ -27,14 +27,18 @@ export function SharedWith({
     )
   }
   return (
-    <LockSwitch shared={shared} onChange={onChange}>
-      {!shared
-        ? goal?.shared && names
-          ? names + ' will no longer see this'
-          : 'Only you can see this'
-        : names
-          ? names + ' can see, change and tick this too'
-          : 'Whoever you link with will see this too'}
-    </LockSwitch>
+    <LockSwitch
+      shared={shared}
+      onChange={onChange}
+      words={
+        !shared
+          ? goal?.shared && names
+            ? names + ' will no longer see this'
+            : 'Only you can see this'
+          : names
+            ? names + ' can see, change and tick this too'
+            : 'Whoever you link with will see this too'
+      }
+    />
   )
 }
