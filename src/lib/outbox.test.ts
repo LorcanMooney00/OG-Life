@@ -22,7 +22,8 @@ const add = (id: string): Change => ({
   prev: [],
   next: [item(id)],
 })
-const idOf = (change: Change) => change.next[0].id
+const idOf = (change: Change) =>
+  change.kind === 'note' ? change.page.id : change.next[0].id
 
 class MemoryStorage {
   rows = new Map<string, string>()
@@ -298,6 +299,16 @@ describe('outbox', () => {
     expect(box.snapshot().reason).toBeUndefined()
   })
 
+  it('has a page wait without rows, so older copies of the app drop it', () => {
+    const send = () => Promise.reject(network())
+    const box = createOutbox({ prefix: 'q:', store, send })
+    box.push({ kind: 'note', page: { id: 'a', name: 'Boiler man' } })
+    const [kept] = [...store.rows.values()].map((row) => JSON.parse(row))
+    expect(Array.isArray(kept.prev) || Array.isArray(kept.next)).toBe(false)
+    const other = createOutbox({ prefix: 'q:', store, send })
+    expect([other.holds('a'), other.holds('b')]).toEqual([true, false])
+  })
+
   it('ignores entries that belong to another account', async () => {
     store.setItem('q:other:1', JSON.stringify(add('theirs')))
     const send = vi.fn().mockResolvedValue(undefined)
@@ -354,6 +365,9 @@ describe('isPermanent', () => {
 
 it('describes a change in plain words', () => {
   expect(describeChange(add('Milk'))).toBe('“Milk”')
+  expect(
+    describeChange({ kind: 'note', page: { id: 'a', name: 'Boiler man' } }),
+  ).toBe('“Boiler man”')
   expect(
     describeChange({
       kind: 'shopping',

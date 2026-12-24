@@ -208,3 +208,56 @@ it('forgets everything when someone signs out', async () => {
   expect([...device.rows.keys()]).toEqual([])
   expect(app.snapshot().notes).toEqual([])
 })
+
+describe('the first start after the pages got a book', () => {
+  const keep = (...entries: object[]) =>
+    device.rows.set('og:cache:alex:space', JSON.stringify({ entries }))
+  /** As it was kept before pages were counted and signed. */
+  function oldRow(id: string) {
+    const { created_by, created_at, body } = server
+      .rows()
+      .find((row) => row.id === id)!
+    return { id, created_by, created_at, body, due_at: null, done: false }
+  }
+
+  it('has them before any list came in, and writes over nothing', async () => {
+    server.add(sam, 'b', 'Ring the vet\nabout Biscuit')
+    // It had one line less here when the server began to count.
+    keep(oldRow('a'), { ...oldRow('b'), body: 'Ring the vet' })
+    const app = open()
+    expect(app.snapshot()).toMatchObject({ ready: true, news: {}, unsent: [] })
+    expect(app.snapshot().notes).toHaveLength(2)
+    app.write('b', 'Ring the vet\nat 10')
+    await wait(5)
+    const lines = server.page('b')!.body.split('\n').sort()
+    expect(lines).toEqual(['Ring the vet', 'about Biscuit', 'at 10'])
+    expect(app.snapshot().unsent).toEqual([])
+  })
+
+  it('still has them when what they were kept with is written anew', () => {
+    const reminder = { ...oldRow('a'), id: 'r', due_at: '2026-12-26T09:00Z' }
+    keep(oldRow('a'), reminder)
+    open().close()
+    keep()
+    expect(
+      open()
+        .snapshot()
+        .notes.map(({ id }) => id),
+    ).toEqual(['a'])
+  })
+
+  it('has no news of what is as it was, and does of the rest', async () => {
+    server.add(sam, 'b', 'tea')
+    keep(oldRow('a'), oldRow('b'))
+    await wait(60)
+    server.change(sam, 'b', 'tea\nhoney')
+    const app = open()
+    app.refresh()
+    expect(app.snapshot().news).toEqual({ b: { by: sam, was: 'tea' } })
+  })
+
+  it('does not take an empty list for all there is', () => {
+    keep()
+    expect(open().snapshot().ready).toBe(false)
+  })
+})

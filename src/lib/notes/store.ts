@@ -56,7 +56,7 @@ export function createNotes(
     for (const id of pages.toSend()) {
       if (outbox.holds(id)) continue
       const name = nameOf(linesOf(pages.shown(id)!.body)).slice(0, NAME)
-      outbox.push({ kind: 'note', prev: [], next: [{ id, name }] })
+      outbox.push({ kind: 'note', page: { id, name } })
     }
   }
   function sendSoon() {

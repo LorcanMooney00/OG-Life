@@ -75,7 +75,9 @@ export function openApp(
   const outbox = createOutbox({
     prefix,
     store,
-    send: (change) => savePage(client, pages, change.next[0].id),
+    async send(change) {
+      if (change.kind === 'note') await savePage(client, pages, change.page.id)
+    },
     exclusive: (task) => device.exclusive(tab, task),
   })
   const notes = createNotes(pages, outbox)
