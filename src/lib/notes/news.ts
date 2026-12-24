@@ -21,7 +21,7 @@ export function newsOf(
   me: string,
 ): News | undefined {
   if (isTorn(found)) {
-    if (found.tornBy === me) return undefined
+    if (!found.tornBy || found.tornBy === me) return undefined
     if (page && isTorn(page)) return news
     // One that was written and torn out again since is nobody's loss here.
     if (!page && !found.signed[me]) return undefined

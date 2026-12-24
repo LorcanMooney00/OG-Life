@@ -11,8 +11,8 @@ export function refuse(code: string, message = 'no'): never {
 const wordsOn = (body: string) =>
   body
     .replace(/^[#☐☑]( |$)/gm, '')
-    .replace(/\n\s*/g, '\n')
-    .replace(/^[ \n]+|[ \n]+$/g, '')
+    .replace(/\s*\n\s*/g, '\n')
+    .trim()
 
 function check(body: string) {
   if ([...body].length > 20_000)
@@ -20,19 +20,31 @@ function check(body: string) {
   if (!body.replaceAll(' ', '')) refuse('23514')
 }
 
-/** For tests: a database that does what supabase/notes_book.sql makes it do. */
-export function fakeServer() {
+/**
+ * For tests: a database that does what supabase/notes_book.sql makes it do. Its clock
+ * can be so many milliseconds ahead.
+ */
+export function fakeServer(ahead = 0) {
   const book = new Map<string, Row>()
   const torn = new Map<string, TornRow>()
   let changes = 0
   let last = 0
   /** It writes times with more digits than a browser, and in another way. */
   function time() {
-    last = Math.max(Date.now(), last + 1)
+    last = Math.max(Date.now() + ahead, last + 1)
     return new Date(last).toISOString().replace('Z', '789+00:00')
   }
   const isKept = (page: TornRow) =>
-    !book.has(page.id) && Date.parse(page.torn_at) > Date.now() - 30 * DAY
+    Date.parse(page.torn_at) > Date.now() - 30 * DAY
+  /** A torn copy makes room for a page with its id. The count goes on from there. */
+  function moveTorn(id: string): number {
+    const page = torn.get(id)
+    if (!page) return 0
+    torn.delete(id)
+    const other = id + '-' + ++changes
+    torn.set(other, { ...page, id: other })
+    return page.version!
+  }
 
   const server = {
     /** Rows are never changed, only replaced. */
@@ -44,9 +56,13 @@ export function fakeServer() {
     add(me: string, id: string, body: string) {
       check(body)
       if (book.has(id)) refuse('23505')
+      const page = torn.get(id)
+      const isSame = page?.body === body && page.created_by === me
+      if (isSame) torn.delete(id)
+      const version = 1 + (isSame ? page.version! : moveTorn(id))
       const at = time()
       const written = { created_by: me, created_at: at, signed: { [me]: at } }
-      book.set(id, { id, body, ...written, version: 1, front: false })
+      book.set(id, { id, body, ...written, version, front: false })
       changes++
     },
     change(me: string, id: string, body: string) {
@@ -63,6 +79,7 @@ export function fakeServer() {
       changes++
     },
     tearOut(me: string, id: string) {
+      moveTorn(id)
       torn.set(id, { ...book.get(id)!, torn_by: me, torn_at: time() })
       book.delete(id)
       changes++

@@ -143,6 +143,17 @@ describe('news on a page that is written on here', () => {
   })
 })
 
+it('is nothing to tell when who tore a page out has no account any more', () => {
+  server.tearOut(sam, 'a')
+  const [page] = server.torn()
+  app.receive([], [{ ...page, torn_by: null }], '2')
+  expect(app.snapshot()).toMatchObject({
+    notes: [],
+    torn: [{ id: 'a', body: 'milk', tornBy: '' }],
+    news: {},
+  })
+})
+
 it('is still there after closing the app', () => {
   sees(() => server.change(sam, 'a', 'milk\neggs'))
   const again = openApp(server, alex, { device: app.device })

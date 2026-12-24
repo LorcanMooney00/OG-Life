@@ -52,7 +52,8 @@ type Row = {
   version?: number
 }
 export type NoteRow = Row
-export type TornRow = Row & { torn_by: string; torn_at: string }
+/** Nobody has torn it out if their account is gone. */
+export type TornRow = Row & { torn_by: string | null; torn_at: string }
 
 export const rowToNote = (row: NoteRow): Note => ({
   id: row.id,
@@ -65,7 +66,7 @@ export const rowToNote = (row: NoteRow): Note => ({
 })
 export const rowToTorn = (row: TornRow): TornNote => ({
   ...rowToNote(row),
-  tornBy: row.torn_by,
+  tornBy: row.torn_by ?? '',
   tornAt: row.torn_at,
 })
 
