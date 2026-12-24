@@ -1,4 +1,4 @@
-import { Fragment, useMemo } from 'react'
+import { Fragment } from 'react'
 import { useLeftFirst } from '../../hooks/useLeftFirst'
 import { toYmd } from '../../lib/date'
 import { aimedAt } from '../../lib/goalIndex'
@@ -29,19 +29,13 @@ export function HomeGoals({
 }) {
   const day = toYmd(today)
   const ticked = (goal: Goal) => isDone(goal, pageOf(goal.kind, today))
-  const { counted, aims } = useMemo(
-    () => ({
-      counted: [
-        ...goalsOn(goals, 'day', today),
-        ...goalsOn(goals, 'week', today),
-      ],
-      // These take months, and would keep "All done" from ever coming.
-      aims: aimsOn(goals, today).open,
-    }),
-    [goals, today],
-  )
+  const counted = [
+    ...goalsOn(goals, 'day', today),
+    ...goalsOn(goals, 'week', today),
+  ]
   const { shown, isNew, more } = useLeftFirst(
-    [...counted, ...aims],
+    // An aim takes months, and would keep "All done" from ever coming.
+    [...counted, ...aimsOn(goals, today).open],
     // The first goals a phone ever gets open it afresh, as a new day does.
     day + !!goals.length,
     ({ id }) => id,
@@ -74,8 +68,12 @@ export function HomeGoals({
           page={pageOf(goal.kind, today)}
           note={
             <>
-              {goal.kind === 'week' && 'this week'}
-              {goal.kind === 'aim' && aimedAt(goal)} <JustMe goal={goal} />
+              {goal.kind !== 'day' && (
+                <span>
+                  {goal.kind === 'week' ? 'this week' : aimedAt(goal)}
+                </span>
+              )}{' '}
+              <JustMe goal={goal} />
             </>
           }
           fresh={isNew(goal)}

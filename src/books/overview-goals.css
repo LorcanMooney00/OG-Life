@@ -1,7 +1,9 @@
 /* Overview: the goals. Everything else on their lines is in overview.css. */
 .app-frame .overview .just-me {
-  margin-left: 4px;
   white-space: nowrap;
+}
+.app-frame .overview span + .just-me {
+  margin-left: 4px;
 }
 .app-frame .overview .just-me svg {
   display: inline;
