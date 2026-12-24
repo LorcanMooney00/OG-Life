@@ -2,8 +2,8 @@
 
    One idea runs through every view. The page is ruled in pencil against a
    ruler, so lines run a little past their corners, and whoever has a plan goes
-   over it in their own pen: a short stroke on a day of the month, or a longer
-   one along the ruled line in Day, Week and Agenda. */
+   over it in their own pen: a stroke beside its name, or the name itself where a
+   day of the month is narrow. */
 
 /* The order matters: where two rules disagree, the later one wins. */
 @import './calendar/pencil-lines.css';
@@ -22,4 +22,5 @@
 @import './calendar/month-picker.css';
 @import './calendar/event-form.css';
 @import './calendar/phones.css';
+@import './calendar/month-on-a-phone.css';
 @import './calendar/motion.css';

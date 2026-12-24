@@ -89,6 +89,12 @@
 .app-frame .cal .cal-key span::before {
   border-radius: 0;
 }
+.app-frame .cal .cal-every-day {
+  padding: 6px 0 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
 .app-frame .cal .cal-marks {
   gap: 2px;
   width: auto;
@@ -96,18 +102,18 @@
 }
 .app-frame .cal .cal-chip {
   position: relative;
-  padding: 0 0 0 9px;
+  padding: 0 0 0 10px;
   border: 0;
   border-radius: 0;
   background: none;
   color: var(--pen-ink);
-  font-size: var(--text-caption);
-  line-height: 19px;
+  font-size: var(--text-small);
+  line-height: 21px;
 }
 .app-frame .cal .cal-chip::before {
   position: absolute;
   left: 1px;
-  top: 2px;
+  top: 3px;
 }
 /* What is there every week is only pencilled in. What is over fades, and so
    does what belongs to another month. */
@@ -117,11 +123,10 @@
 }
 .app-frame .cal :is(.cal-chip, .cal-key span)[data-pencil]::before {
   width: 3px;
-  opacity: 0.75;
 }
 .app-frame .cal .cal-key [data-pencil] {
   --mark: var(--muted);
 }
 .app-frame .cal .cal-grid :is([data-past], [data-outside]) .cal-chip::before {
-  opacity: 0.45;
+  opacity: 0.8;
 }

@@ -1,0 +1,58 @@
+/* The month on a phone. A day has no room for a stroke beside each name, so the
+   name itself is written in the pen of whoever it is for. */
+@media (max-width: 680px) {
+  /* The days are as wide as the pencil lines between the weeks. */
+  .app-frame .cal .cal-grid {
+    margin-inline: -6px -8px;
+  }
+  .app-frame .cal .cal-grid .cal-ruled {
+    inset-inline: -1px 2px;
+  }
+  .app-frame .cal .cal-grid .cal-day {
+    min-height: clamp(64px, 8dvh, 76px);
+    padding: 5px 2px 7px;
+    gap: 0;
+  }
+  .app-frame .cal .cal-grid .cal-day .cal-num {
+    align-self: center;
+  }
+  .app-frame .cal .cal-grid .cal-ring {
+    left: calc(50% - 21px);
+    top: 1px;
+    height: 34px;
+  }
+
+  .app-frame .cal .cal-marks {
+    gap: 3px;
+    margin: 0;
+    line-height: 16px;
+    text-align: center;
+  }
+  /* The dots after a name cut short stand outside it, where they are let be. */
+  .app-frame .cal .cal-chip {
+    margin: 0 -4px;
+    padding: 0 4px;
+    font-size: var(--text-caption);
+    line-height: inherit;
+  }
+  .app-frame .cal .cal-chip:not(:only-child) {
+    -webkit-line-clamp: 2;
+  }
+  .app-frame .cal .cal-marks .cal-chip::before {
+    content: none;
+  }
+  .app-frame .cal .cal-more {
+    padding: 0;
+    font-size: var(--text-caption);
+    white-space: nowrap;
+  }
+
+  /* Each in their own pen, and lighter for what is over or there every week. */
+  .app-frame .cal :is(.cal-chip, .cal-key [data-kind]) {
+    color: color-mix(in srgb, var(--mark) 68%, var(--pen-ink));
+  }
+  .app-frame .cal .cal-chip[data-pencil],
+  .app-frame .cal .cal-grid :is([data-past], [data-outside]) .cal-chip {
+    color: color-mix(in srgb, var(--mark) 45%, var(--muted));
+  }
+}
