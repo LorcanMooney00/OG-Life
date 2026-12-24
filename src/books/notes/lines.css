@@ -1,40 +1,31 @@
 /* The lines of a note's page: words, a box in the margin beside them, and what the
-   pen draws around them. The page is one place to write in, so nothing in here may
-   move when the pen comes or goes.
-
-     --note-row  how far apart the lines are, which the ruling has to follow
-     --note-gap  the air around a name or a heading, where no rules are in the way
-     --note-out  how far the margin goes out, if it isn't to the edge of the frame */
-.app-frame {
-  --note-row: 36px;
-  --note-gap: 8px;
-}
-:root[data-paper='lined'] .app-frame {
-  --note-row: 44px;
-  --note-gap: 0px;
-}
+   pen draws around them. They go from edge to edge of the sheet, which says how deep
+   a row is and where words start: --row and --words. The page is one place to write
+   in, so nothing in here may move when the pen comes or goes. */
 .app-frame .note-lines {
-  --out: var(--note-out, var(--left));
-  --margin: 36px;
+  /* The air around a name or a heading, where there are no rules to stand on. */
+  --gap: 8px;
   outline: 0;
   color: var(--pen-ink);
   caret-color: var(--warm);
-  font: 400 var(--text-entry) / var(--note-row) var(--writing);
+  font: 400 var(--text-entry) / var(--row) var(--writing);
   /* Every space counts, or the pen would stand still at the end of a row. */
   white-space: break-spaces;
   font-variant-ligatures: none;
+}
+:root[data-paper='lined'] .app-frame .note-lines {
+  --gap: 0px;
 }
 .app-frame .note-line {
   --air: 0px;
   position: relative;
   display: flex;
   flex-wrap: wrap;
-  margin-left: calc(-1 * var(--out));
-  padding: var(--air) 0 var(--air) calc(var(--out) + var(--margin));
+  padding: var(--air) var(--right) var(--air) var(--words);
 }
 /* A thumb needs this much. */
 .app-frame .note-line:is([data-kind='open'], [data-kind='ticked']) {
-  --air: calc(22px - var(--note-row) / 2);
+  --air: calc(22px - var(--row) / 2);
 }
 .app-frame .note-words {
   flex: 1 1 auto;
@@ -47,7 +38,7 @@
 
 /* A name, underlined once, as wide as its last row at the most. */
 .app-frame .note-line[data-name] {
-  margin-bottom: var(--note-gap);
+  margin-bottom: var(--gap);
   font-size: 24px;
 }
 .app-frame .note-line[data-name] .note-words {
@@ -68,7 +59,7 @@
   font-weight: 700;
 }
 .app-frame .note-line + .note-line[data-kind='heading'] {
-  margin-top: var(--note-gap);
+  margin-top: var(--gap);
 }
 
 /* The box. All of the margin beside the line ticks it, and a little of the words. */
@@ -78,8 +69,8 @@
   z-index: 1;
   display: flex;
   align-items: flex-start;
-  width: calc(var(--out) + var(--margin) + 10px);
-  padding: calc(var(--air) + (1lh - 24px) / 2) 0 0 calc(var(--out) + 1px);
+  width: calc(var(--words) + 10px);
+  padding: calc(var(--air) + (1lh - 24px) / 2) 0 0 calc(var(--left) + 1px);
   font: inherit;
   touch-action: manipulation;
   user-select: none;
@@ -123,7 +114,7 @@
   margin-left: auto;
   padding-left: 12px;
   color: var(--pine);
-  font: 400 var(--text-body) / var(--note-row) var(--print);
+  font: 400 var(--text-body) / var(--row) var(--print);
   content: attr(data-by);
   content: attr(data-by) / '';
 }
@@ -137,7 +128,7 @@
 .app-frame .note-line[data-news]::before {
   content: '';
   position: absolute;
-  inset: 9px auto 0 calc(var(--out) - 7px);
+  inset: 9px auto 0 calc(var(--left) - 7px);
   width: 3px;
   border-radius: 2px;
   background: var(--pine);
@@ -146,12 +137,7 @@
   bottom: 9px;
 }
 .app-frame .note-line[data-news] + .note-line[data-news]::before {
-  top: calc(-2px - var(--note-gap));
-}
-
-/* A line that was looked for is not right under the top of the page. */
-.app-frame .note-line {
-  scroll-margin-top: 130px;
+  top: calc(-2px - var(--gap));
 }
 
 @media (prefers-reduced-motion: no-preference) {
