@@ -106,8 +106,8 @@ export default function OgLifeApp() {
     const removed = events.find((e) => !next.some((row) => row.id === e.id))
     const change = data.changeEvents(next)
     if (removed)
-      undo.offer(
-        removed.title + ' deleted',
+      undo.offerDeleted(
+        removed.title,
         change,
         [...space.ticks].filter((id) => id.startsWith(removed.id)),
       )
@@ -142,10 +142,10 @@ export default function OgLifeApp() {
 
   const reminders: Reminders = {
     all: data.reminders,
-    onChange(next, undoWords) {
+    onChange(next, deleted) {
       const change = data.changeReminders(next)
-      if (undoWords) undo.offer(undoWords, change)
-      else undo.clear()
+      // Ticking the next one doesn't take back the offer of Undo.
+      if (deleted) undo.offerDeleted(deleted, change)
     },
   }
   // Each of them was a page of Notes once, and had an address there.

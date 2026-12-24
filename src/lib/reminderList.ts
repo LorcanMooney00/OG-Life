@@ -1,16 +1,16 @@
-import type { Reminder } from './reminders'
+import { isTooLate, type Reminder } from './reminders'
 
 /** The reminders, and how to change them, on whichever page they are. */
 export type Reminders = {
   all: Reminder[]
-  /** With words for the slip that offers Undo, where a change needs one. */
-  onChange: (next: Reminder[], undo?: string) => void
+  /** With the name of one that was deleted, for the slip that offers Undo. */
+  onChange: (next: Reminder[], deleted?: string) => void
 }
 
 /**
  * A reminder as it is `now`, with only what was changed in a form that has been
- * open for a while. With a new time to come it is no longer ticked, or nobody
- * would get an alert.
+ * open for a while. With a new time that is not over it is no longer ticked, or
+ * nobody would get an alert.
  */
 export function mergeReminder(
   now: Reminder,
@@ -23,7 +23,7 @@ export function mergeReminder(
     ...now,
     title: edited.title === opened.title ? now.title : edited.title,
     due: isMoved ? edited.due : now.due,
-    done: now.done && !(isMoved && Date.parse(edited.due) > +today),
+    done: now.done && (!isMoved || isTooLate(edited.due, today)),
   }
 }
 
@@ -42,7 +42,8 @@ export function saveReminder(
   edited: Reminder,
 ) {
   const now = reminders.all.find(({ id }) => id === opened.id)
-  // Saving one that a partner has just deleted puts it back.
+  // A partner may have deleted it. If that has arrived here, saving puts it back,
+  // and if it hasn't, it goes the next time the list is loaded.
   if (now) put(reminders, mergeReminder(now, opened, edited))
   else addReminder(reminders, mergeReminder(opened, opened, edited))
 }
@@ -53,5 +54,5 @@ export const removeReminder = (
 ) =>
   onChange(
     all.filter((other) => other.id !== id),
-    title + ' deleted',
+    title,
   )

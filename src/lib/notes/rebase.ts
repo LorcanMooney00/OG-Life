@@ -8,15 +8,22 @@ import { writerName } from './writers'
 
 /** No two clocks are quite the same, and a request gives up after 15 seconds. */
 const [BEFORE, AFTER] = [-5_000, 20_000]
-/** So many of those that can still arrive are remembered. */
-const LATE = 3
+/** So many are remembered. */
+const SENT = 4
+
+/** Words that were sent and can be there or still arrive. The last ones come first. */
+const sent = ({ tried, late = [] }: Draft) =>
+  tried?.body === undefined
+    ? late
+    : [...new Set([tried.body, ...late])].slice(0, SENT)
 
 /** What was sent and has reached the page that the server has now, if anything has. */
 export function arrived(
-  { base, tried, late = [] }: Draft,
+  draft: Draft,
   found: Page,
   me: string,
 ): string | undefined {
+  const { base, tried, late } = draft
   function isIn(body: string) {
     const both = merge(base.body, body, found.body)
     // The words tell, if there were any. They can have been ticked since.
@@ -24,9 +31,9 @@ export function arrived(
       ? sameWords(both, found.body)
       : both === found.body
   }
-  const sent = tried ? [tried.body, ...late] : late
-  const known = sent.find(isIn)
-  if (known !== undefined || !tried || late.length) return known
+  const known = sent(draft).find(isIn)
+  if (known !== undefined || tried?.body === undefined || late?.length)
+    return known
   // Someone can have changed it again since. Then the time of the signature tells,
   // if it is not the one from before. A page that nobody has seen yet has none.
   const at = found.signed[me]
@@ -38,10 +45,6 @@ export function arrived(
     Object.values(found.signed).some((other) => isLater(other, at))
   return isIt ? tried.body : undefined
 }
-
-/** What can still arrive, once a look has not found it. */
-const stillLate = ({ tried, late = [] }: Draft) =>
-  tried ? [...new Set([tried.body, ...late])].slice(0, LATE) : late
 
 /** How the page should be, now that the server turns out to have this. */
 export function rebase(
@@ -75,7 +78,7 @@ export function rebase(
     body: isBare ? found.body : both,
     tornAt,
     tried: undefined,
-    late: found.version === base.version ? stillLate(draft) : undefined,
+    late: found.version === base.version ? sent(draft) : undefined,
   })
 }
 
@@ -110,6 +113,6 @@ function withoutPage(draft: Draft): Draft | undefined {
     base: again,
     front: draft.front ?? front,
     tried: undefined,
-    late: stillLate(draft),
+    late: sent(draft),
   })
 }

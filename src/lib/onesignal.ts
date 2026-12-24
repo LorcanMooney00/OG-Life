@@ -41,12 +41,13 @@ export function isOneSignalRuntimeEnabled() {
 function openNotification({ path, view }: { path?: string; view?: string }) {
   if (
     !path ||
-    !/^\/app(?:\?screen=(?:shopping|notes|upcoming|calendar(?:&date=\d{4}-\d{2}-\d{2})?))?$/.test(
+    !/^\/app(?:\?screen=(?:shopping|notes|calendar(?:&date=\d{4}-\d{2}-\d{2})?))?$/.test(
       path,
     )
   )
     return
-  const asked = path + (view === 'Week' ? '&view=Week' : '')
+  const isKnown = view === 'Week' || view === 'Reminders'
+  const asked = path + (isKnown ? '&view=' + view : '')
   const url = addressNow(asked.slice('/app'.length))
   if (location.pathname + location.search === url) return
   // As anywhere in the app, Back goes to the book before the one that is open.

@@ -4,15 +4,20 @@ import { invertChange } from '../lib/planner'
 import { useSpace } from '../lib/space'
 import { UndoSlip } from './UndoSlip'
 
-type Done = { id: number } & (
+type Done = {
+  id: number
+  /** Cut short where there is no room for all of it. */
+  words: string
+  /** What happened to it, after its name. This is always there in full. */
+  what?: string
+} & (
   | {
-      message: string
       change: PlannerChange
       /** Deleting an event also deletes its ticks. */
-      ticks: string[]
+      ticks?: string[]
     }
   /** A page of Notes that was torn out. */
-  | { name: string; putBack: () => void }
+  | { putBack: () => void }
 )
 
 /** For the keyboard, as the button is gone once it is pressed. */
@@ -41,7 +46,7 @@ export function useUndoSlip({
       const change = invertChange(done.change)
       if (change.kind === 'shopping') capture()
       commit(change)
-      if (done.ticks.length) setTicked(done.ticks, done.message, true)
+      if (done.ticks?.length) setTicked(done.ticks, done.words, true)
     }
     setDone(null)
     carryOnFrom(page.current!)
@@ -49,13 +54,24 @@ export function useUndoSlip({
 
   return {
     clear: () => setDone(null),
-    offer: (
-      message: string,
+    offer: (words: string, change: PlannerChange | null) =>
+      setDone(change && { id: Date.now(), words, change }),
+    offerDeleted: (
+      name: string,
       change: PlannerChange | null,
-      ticks: string[] = [],
-    ) => setDone(change && { id: Date.now(), message, change, ticks }),
+      ticks?: string[],
+    ) =>
+      setDone(
+        change && {
+          id: Date.now(),
+          words: name,
+          what: 'deleted',
+          change,
+          ticks,
+        },
+      ),
     offerPutBack: (name: string, putBack: () => void) =>
-      setDone({ id: Date.now(), name, putBack }),
+      setDone({ id: Date.now(), words: name, what: 'torn out', putBack }),
     slip: done && (
       <UndoSlip
         key={done.id}
@@ -63,13 +79,7 @@ export function useUndoSlip({
         onUndo={() => takeBack(done)}
         onGone={() => setDone(null)}
       >
-        {'putBack' in done ? (
-          <>
-            <span>{done.name}</span> torn out
-          </>
-        ) : (
-          <span>{done.message}</span>
-        )}
+        <span>{done.words}</span> {done.what}
       </UndoSlip>
     ),
   }

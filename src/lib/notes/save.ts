@@ -37,7 +37,7 @@ async function ask(
     }
   }
   if (step === 'change') return changePage(client, base, body)
-  if (step === 'front') return keepPageAtFront(client, base.id, front!)
+  if (step === 'front') return keepPageAtFront(client, base, front!)
   if (step === 'tear') {
     const page = await tearPageOut(client, base)
     return page && { ...page, tornBy: me, tornAt: now() }
@@ -54,7 +54,11 @@ async function take(
 ): Promise<boolean> {
   const { id, version } = draft.base
   const isWriting = step === 'add' || step === 'change'
-  if (isWriting) pages.remember(id, { tried: { body: draft.body, at: now() } })
+  // So that nothing done until the answer comes is taken for how it was before.
+  if (step !== 'look') {
+    const body = isWriting ? draft.body : undefined
+    pages.remember(id, { tried: { body, at: now() } })
+  }
   try {
     const page = await ask(step, draft, client, pages.me)
     // Someone was first, so this one certainly did not get there.
@@ -68,7 +72,8 @@ async function take(
       // It is only tried again once something else has been done to the page.
       const isSame = pages.draft(id)?.edits === draft.edits
       const refused = isSame ? [...(draft.refused ?? []), step] : undefined
-      pages.remember(id, { refused, ...(isWriting && { tried: undefined }) })
+      const known = step !== 'look' && { tried: undefined }
+      pages.remember(id, { refused, ...known })
     }
     throw error
   }

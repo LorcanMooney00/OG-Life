@@ -1,4 +1,4 @@
-import { useEver } from '../../hooks/useEver'
+import { useAtOpening } from '../../hooks/useAtOpening'
 import { tickReminder, type Reminders } from '../../lib/reminderList'
 import type { DatedReminder, Reminder } from '../../lib/reminders'
 import { whenDue } from '../../lib/reminderWords'
@@ -15,9 +15,8 @@ export function ReminderRow({
   reminders: Reminders
   onOpen: (reminder: Reminder) => void
 }) {
-  const { reminder, overdue } = on
-  // Its room is kept once it is ticked, or what is under it might move up.
-  const wasOverdue = useEver(overdue)
+  const { reminder, overdue, first } = on
+  const saysSo = useAtOpening(overdue) || first
   return (
     <TickLine
       name={reminder.title}
@@ -37,7 +36,7 @@ export function ReminderRow({
           <Icon name="bell" size={15} />
           <span className="sr-only">Reminder: </span>
           <b>{reminder.title}</b>{' '}
-          {wasOverdue && <small className="overdue">Overdue</small>}
+          {saysSo && <small className="overdue">Overdue</small>}
         </span>
       </button>
     </TickLine>

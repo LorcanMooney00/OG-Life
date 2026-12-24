@@ -96,14 +96,29 @@ describe('searching', () => {
     expect(names(coming)).toEqual([[today, 'Book the car service', 'Car wash']])
     expect(gone).toEqual([])
   })
+  it('finds a reminder whatever its day is, as every one is loaded', () => {
+    const tax = newReminder('Renew the car tax', dueAt('2027-11-19', '09:00'))
+    const old = newReminder('Clean the car', dueAt('2025-10-10', '09:00'))
+    const wash = plan('Car wash', '2026-12-28')
+    const reminders = inDays([tax, old, car], today, [car.id], [car.id])
+    const { coming, gone } = find([wash], 'car', reminders)
+    expect(names(coming)).toEqual([
+      [today, 'Book the car service'],
+      ['2026-12-28', 'Car wash'],
+      ['2027-11-19', 'Renew the car tax'],
+    ])
+    expect(names(gone)).toEqual([['2025-10-10', 'Clean the car']])
+  })
   it('looks in notes too, for all of the words in any order', () => {
     const dinner = plan('Dinner', '2026-12-31', { notes: 'Bring the pudding' })
     expect(find([dinner], 'pudding dinner').coming).toHaveLength(1)
     expect(find([dinner], 'pudding lunch').coming).toHaveLength(0)
   })
-  it('does not mind accents, capitals or the kind of apostrophe', () => {
-    const party = plan('Oisín’s party', '2026-12-31')
-    expect(find([party], "OISIN'S").coming).toHaveLength(1)
+  it('does not mind accents, capitals, apostrophes or dashes', () => {
+    const party = plan('Oisín’s Wi-Fi party', '2026-12-31')
+    for (const words of ["OISIN'S", 'oisins', 'wifi', 'wi-fi - party'])
+      expect(find([party], words).coming).toHaveLength(1)
+    expect(find([party], '-').coming).toHaveLength(0)
   })
   it('keeps to-dos for any day of a week apart', () => {
     const events = [
