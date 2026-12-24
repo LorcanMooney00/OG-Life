@@ -24,13 +24,17 @@ const POOL_FIRST: Point = [-45, 130, 210]
  * lower than over the desk, so it gets in behind the books. */
 const SHELF: Evening = {
   ...EVENING,
-  lean: [0.09, -0.34, 0.17],
+  lean: [0.09, -0.29, 0.15],
   large: 1,
   squat: 1,
 }
+/** How much further across it reaches for all that a wide screen shows more. */
+const REACH = 0.2
 /** How bright it is, at first and in the end. */
 const LIGHT_FIRST = 0.4
-const SHELF_LIGHT = 1.4
+const SHELF_LIGHT = 1.38
+/** How much of the lamp gets round a book that is all the way out of the row. */
+const ROUND = 0.5
 /** How far in front of its place the shelf sets out from. */
 export const CLOSER = 260
 /** The cut edges of the pages, between the boards of a book. */
@@ -92,7 +96,9 @@ export class Shelf {
         model,
         kind: WOOD,
         art: this.pictures.wood,
-        colour: '#dac3b2',
+        colour: '#e6cdbb',
+        // Hardly varnished, or the lamp would shine in it beside the books.
+        grainScale: 0.3,
       },
       { solid: get('brass'), model, kind: BRASS, colour: '#a8927a' },
       {
@@ -128,6 +134,14 @@ export class Shelf {
         turnX,
       )
       const crowd = beside(this.room!, this.raised, i, shift, skip, pull)
+      // The further out a book is, the more light gets round it to the ones on
+      // its right, or its shadow would come over a title like a shutter.
+      const out = this.raised.map((n, j) =>
+        j === skip ? (n + pull) / 2 : n / 2,
+      )
+      const shelter =
+        ROUND * Math.max(0, ...out.slice(0, i)) * (1 - this.raised[i])
+      crowd[11] /= 1 - shelter
       items.push(
         {
           solid: get('spine' + i),
@@ -136,6 +150,7 @@ export class Shelf {
           colour: cloth,
           art: this.pictures.spines[i].art,
           warmth: this.raised[i],
+          shelter,
           crowd,
         },
         ...['cover', 'back'].map((part) => ({
@@ -143,6 +158,7 @@ export class Shelf {
           model: at,
           kind: PLAIN,
           colour: cloth,
+          shelter,
           crowd,
         })),
         { solid: get('pages' + i), model: at, kind: EDGES, colour: EDGE },
@@ -157,10 +173,16 @@ export class Shelf {
     // A little behind the shelf itself, as a lamp takes a moment to warm.
     const up = entrance * entrance
     const [x, y, wide] = POOL.map((n, i) => mix(POOL_FIRST[i], n, up) * k)
+    const across = this.renderer.width / (POOL[2] * k)
+    const reach = 1 + REACH * Math.max(0, across - 1)
     return {
       depth: -CLOSER * k * (1 - entrance),
-      pool: [x, deck + y, wide],
-      evening: SHELF,
+      pool: [x, deck + y, wide * reach],
+      evening: {
+        ...SHELF,
+        squat: SHELF.squat * reach,
+        outside: SHELF.outside * reach * reach,
+      },
       settle: 0,
       dim: mix(LIGHT_FIRST, SHELF_LIGHT, up),
     }

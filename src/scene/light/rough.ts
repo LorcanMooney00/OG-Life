@@ -48,7 +48,7 @@ void polish(inout Surface s){
     dull = .55 * smoothstep(.34, .72, worn.r * .6 + worn.b * .4);
 #endif
     s.rough = mix(ROUGH_WOOD.x, ROUGH_WOOD.y, min(dull + 1. - shut, 1.));
-    s.gloss = .04 * mix(.35, 1.1, shut);
+    s.gloss = .04 * mix(.35, 1.1, shut) * grainScale;
   } else if (kind == BRASS) {
     // Fingers have left faint smudges.
     vec4 worn = texture(noises, st * 6.);
