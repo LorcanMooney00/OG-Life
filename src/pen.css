@@ -392,7 +392,7 @@
 .app-frame .goal-options label {
   position: relative;
   display: grid;
-  place-items: center;
+  align-items: center;
   min-width: 44px;
   min-height: 44px;
   color: var(--muted);
@@ -419,9 +419,8 @@
 .app-frame .goal-options input:checked + span {
   color: var(--ink);
 }
-/* On the shared pages it is only asked once there are words for it. */
+/* It is only asked once there are words for it. */
 .app-frame
-  :is(.cal, .overview)
   .goal-draft:has(> div input:placeholder-shown)
   .goal-options:not(:has(label ~ label :checked)) {
   display: none;
@@ -429,7 +428,15 @@
 .app-frame .goal-start {
   padding-left: 34px;
   color: var(--muted);
-  font: 500 var(--text-small)/36px var(--print);
+  font: 500 var(--text-small)/44px var(--print);
+}
+/* The other week it could start in. */
+.app-frame .goal-start button {
+  display: inline-block;
+  padding: 0;
+  margin-left: 4px;
+  vertical-align: top;
+  font: inherit;
 }
 @media (max-width: 350px) {
   .app-frame .goal-options {
@@ -531,12 +538,12 @@
   color: var(--muted);
   font: 500 var(--text-small)/20px var(--print);
 }
-.app-frame .week-left .ink-link {
+.app-frame :is(.week-left .ink-link, .goal-start button) {
   position: relative;
   color: var(--pine);
   text-decoration: none;
 }
-.app-frame .week-left .ink-link::after {
+.app-frame :is(.week-left .ink-link, .goal-start button)::after {
   content: '';
   position: absolute;
   inset: calc(50% + 9px) 0 auto;
@@ -563,9 +570,6 @@
       transparent calc(var(--below, 0px) + 1px) 44px
     )
     fill 0 / 0 / 0 var(--bleed);
-}
-:root[data-paper='lined'] .app-frame .goal-start {
-  line-height: 44px;
 }
 :root[data-paper='lined'] .app-frame .goal-draft > div::after {
   display: none;

@@ -1,0 +1,98 @@
+/* The page: the day it is open on, and under that its lists, each with its
+   heading underlined and its count kept as a tally. */
+.bound-volume:has(.goals-book) {
+  max-width: 720px;
+}
+.app-frame .goals-page {
+  min-height: 62dvh;
+  touch-action: pan-y pinch-zoom;
+}
+.app-frame .goals-heading,
+.app-frame .goals-heading > div:last-child {
+  display: flex;
+  align-items: center;
+}
+.app-frame .goals-heading {
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.app-frame .goals-heading h1 {
+  font-size: var(--text-title);
+}
+.app-frame .goals-heading p {
+  color: var(--muted);
+  font: 500 var(--text-small) / 20px var(--print);
+}
+.app-frame .goals-heading > div:last-child {
+  margin-right: -8px;
+}
+.app-frame .goals-heading button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  color: var(--pine);
+  font: 600 var(--text-small) / 20px var(--print);
+}
+
+.app-frame .goals-book .goal-list {
+  margin-top: 24px;
+}
+.app-frame .goals-book .page-strip ~ .goal-list:not(.goal-list ~ *) {
+  margin-top: 16px;
+}
+/* The tally drops to a line of its own when it gets too long. */
+.app-frame .goals-book .chapter {
+  flex-flow: row-reverse wrap-reverse;
+  gap: 0 10px;
+}
+.app-frame .goals-book .chapter > :is(h2, small) {
+  flex: none;
+  line-height: 44px;
+}
+.app-frame .goals-book .chapter h2 {
+  position: relative;
+  order: 1;
+  margin-right: auto;
+}
+.app-frame .goals-book .chapter h2::after {
+  content: '';
+  position: absolute;
+  inset: auto -5px 0 -2px;
+  height: 7px;
+  background: currentColor;
+  -webkit-mask: var(--pen-under) 0 0 / 100% 100%;
+  mask: var(--pen-under) 0 0 / 100% 100%;
+}
+.app-frame .goals-book .tally {
+  flex: 0 1 auto;
+}
+/* Room for the loop round "All done", which goes round the middle of its line. */
+.app-frame .goals-book .count {
+  order: -1;
+  margin-left: 6px;
+}
+.app-frame .goals-book .count .pen-loop {
+  top: 4px;
+}
+
+/* "Add" waits for something to add. */
+.app-frame .goals-book .goal-draft button:disabled {
+  opacity: 0;
+}
+
+/* What is long or past is folded away behind words that say what is there. */
+.app-frame .goals-book .goal-fold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  color: var(--muted);
+  font: 500 var(--text-small) / 24px var(--print);
+  text-align: left;
+}
+.app-frame .goals-book .goal-fold[aria-expanded='true'] svg {
+  rotate: 180deg;
+}

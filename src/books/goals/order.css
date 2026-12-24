@@ -1,0 +1,27 @@
+/* The grip to move a goal by is a mark in the margin, clear of its words. */
+.app-frame .goals-book .goal-row {
+  position: relative;
+}
+.app-frame .goals-book .goal-grip {
+  position: absolute;
+  inset: 0 -18px auto auto;
+  display: grid;
+  place-items: center end;
+  width: 40px;
+  height: 44px;
+  padding-right: 3px;
+  color: var(--muted);
+  touch-action: none;
+}
+.app-frame .goals-book .goal-grip svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.app-frame .goals-book .goal-row[data-dragging] {
+  z-index: 4;
+  background: var(--slip);
+  box-shadow: 0 6px 15px #1a17131c;
+}

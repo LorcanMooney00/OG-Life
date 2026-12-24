@@ -1,0 +1,81 @@
+import { useState, type ReactNode } from 'react'
+import { dateFormat, parseYmd, toYmd } from '../../lib/date'
+import { aimedAt } from '../../lib/goalIndex'
+import { aimsOn, type Goal } from '../../lib/goals'
+import { Icon } from '../Design'
+import { GoalLine } from './GoalLine'
+import { GoalList } from './GoalList'
+import { JustMe } from './JustMe'
+
+const dayAndMonth = dateFormat({ day: 'numeric', month: 'long' })
+
+/** What to reach some time, and what has been reached. */
+export function Aims({
+  goals,
+  today,
+  fresh,
+  onChange,
+  onOpen,
+  children,
+}: {
+  goals: Goal[]
+  today: Date
+  fresh: string[]
+  onChange: (goal: Goal) => void
+  onOpen: (goal: Goal) => void
+  children: ReactNode
+}) {
+  const [shown, setShown] = useState(false)
+  const day = toYmd(today)
+  const { open, reached } = aimsOn(goals, today)
+  return (
+    <GoalList
+      heading="To aim for"
+      page={day}
+      goals={open}
+      fresh={fresh}
+      note={(goal) => (
+        <>
+          {goal.until && (
+            <span data-late={goal.until < day || undefined}>
+              {aimedAt(goal)}
+              {goal.until < day && (
+                <span className="sr-only">, which has passed</span>
+              )}
+            </span>
+          )}{' '}
+          <JustMe goal={goal} />
+        </>
+      )}
+      onChange={onChange}
+      onOpen={onOpen}
+    >
+      {children}
+      {reached.length > 0 && (
+        <button
+          className="goal-fold"
+          aria-expanded={shown}
+          onClick={() => setShown(!shown)}
+        >
+          {reached.length} reached <Icon name="down" size={15} />
+        </button>
+      )}
+      {shown &&
+        reached.map((goal) => (
+          <GoalLine
+            key={goal.id}
+            goal={goal}
+            page={day}
+            note={
+              <>
+                <span>{dayAndMonth(parseYmd(goal.done[0]))}</span>{' '}
+                <JustMe goal={goal} />
+              </>
+            }
+            onChange={onChange}
+            open={() => onOpen(goal)}
+          />
+        ))}
+    </GoalList>
+  )
+}

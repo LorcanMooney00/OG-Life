@@ -1,13 +1,20 @@
+import { useState } from 'react'
+import { useDominantHorizontalSwipe } from '../../hooks/useDominantHorizontalSwipe'
 import { mondayOf } from '../../lib/calendarGrid'
 import { addDays, parseYmd, toYmd } from '../../lib/date'
-import { aimsOn, goalsOn, pageOf, type Goal } from '../../lib/goals'
+import { goalsOn, leftOver, pageOf, type Goal } from '../../lib/goals'
 import { weekName } from '../../lib/weekPlans'
-import { useDominantHorizontalSwipe } from '../../hooks/useDominantHorizontalSwipe'
-import { Icon, WeekStrip } from '../Design'
+import { WeekStrip } from '../Design'
+import { Leftovers } from '../Leftovers'
 import { TurningPage } from '../TurningPage'
 import type { Kept } from '../WritingLine'
+import { Aims } from './Aims'
+import { ComingUp } from './ComingUp'
 import { GoalDraft } from './GoalDraft'
 import { GoalList } from './GoalList'
+import { GoalNote } from './GoalNote'
+import { GoalSheet } from './GoalSheet'
+import { GoalsHeading } from './GoalsHeading'
 import { OldPages } from './OldPages'
 
 /** What to do on a day and in its week, and what to aim for. */
@@ -32,32 +39,41 @@ export function GoalsBook({
   onChange: (goals: Goal[], undo?: string) => void
 }) {
   const day = toYmd(date)
-  const shift = (n: number) => select(addDays(date, n))
-  const swipe = useDominantHorizontalSwipe({
-    onSwipeLeft: () => shift(1),
-    onSwipeRight: () => shift(-1),
-  })
-  const counts = new Map<string, number>()
-  for (let i = 0; i < 7; i++) {
-    const d = addDays(mondayOf(date), i)
-    counts.set(toYmd(d), goalsOn(goals, 'day', d).length)
-  }
-  const current = day === toYmd(today)
-  const weekday = date.toLocaleDateString(undefined, { weekday: 'long' })
-  const title = current
-    ? 'Today'
-    : day === toYmd(addDays(today, 1))
-      ? 'Tomorrow'
-      : day === toYmd(addDays(today, -1))
-        ? 'Yesterday'
-        : weekday
+  const monday = pageOf('week', date)
   const week = weekName(date, today)
+  const swipe = useDominantHorizontalSwipe({
+    onSwipeLeft: () => select(addDays(date, 1)),
+    onSwipeRight: () => select(addDays(date, -1)),
+  })
+  const counts = new Map(
+    Array.from({ length: 7 }, (_, i) => addDays(mondayOf(date), i)).map(
+      (d) => [toYmd(d), goalsOn(goals, 'day', d).length] as const,
+    ),
+  )
+  const [opened, setOpened] = useState<Goal>()
+  const [fresh, setFresh] = useState<string[]>([])
+
   const change = (goal: Goal) =>
     onChange(goals.map((other) => (other.id === goal.id ? goal : other)))
   const add = (goal: Goal) => {
     onChange([...goals, goal])
+    setFresh([goal.id])
     if (goal.kind === 'day' && goal.start !== day) select(parseYmd(goal.start))
   }
+  const left = week === 'this week' ? leftOver(goals, today) : []
+  const moveLeft = () => {
+    onChange(
+      goals.map((goal) =>
+        left.includes(goal) ? { ...goal, start: monday } : goal,
+      ),
+      (left.length === 1 ? left[0].title : left.length + ' goals') +
+        ' moved to this week',
+    )
+    setFresh(left.map(({ id }) => id))
+  }
+
+  const list = { fresh, onChange: change, onOpen: setOpened }
+  const note = (goal: Goal) => <GoalNote goal={goal} />
   return (
     <div className="goals-book">
       <TurningPage page={Date.parse(day) / 86400000}>
@@ -65,68 +81,69 @@ export function GoalsBook({
           className="goals-page"
           {...swipe}
           onTouchStart={(e) => {
-            if (!(e.target as Element).closest('input,.goal-options'))
+            if (
+              !(e.target as Element).closest('input,.goal-options,.goal-grip')
+            )
               swipe.onTouchStart(e)
           }}
+          onAnimationEnd={(e) => {
+            if (e.animationName === 'goal-written') setFresh([])
+          }}
         >
-          <div className="goals-heading">
-            <div>
-              <h1>{title}</h1>
-              <p>
-                {date.toLocaleDateString(undefined, {
-                  weekday: current ? 'long' : undefined,
-                  day: 'numeric',
-                  month: 'long',
-                  year:
-                    date.getFullYear() !== today.getFullYear()
-                      ? 'numeric'
-                      : undefined,
-                })}
-              </p>
-            </div>
-            <div>
-              <button aria-label="Previous day" onClick={() => shift(-1)}>
-                <Icon name="prev" />
-              </button>
-              {!current && <button onClick={() => select(today)}>Today</button>}
-              <button aria-label="Next day" onClick={() => shift(1)}>
-                <Icon name="next" />
-              </button>
-            </div>
-          </div>
+          <GoalsHeading date={date} today={today} select={select} />
           <WeekStrip
             unit="goal"
             date={date}
             counts={counts}
             onSelect={select}
           />
-          {!ready && <p>Loading goals…</p>}
+          {!ready && (
+            <p role="status" className="goals-loading">
+              Loading goals…
+            </p>
+          )}
           <OldPages
             onBring={(old) =>
               onChange([...goals, ...old], 'Personal pages brought over')
             }
           />
           <GoalList
+            {...list}
             heading="For the day"
             page={day}
             goals={goalsOn(goals, 'day', date)}
-            onChange={change}
+            counted
+            early={day > toYmd(today)}
+            note={note}
           >
             <GoalDraft
               data-add-here=""
               kind="day"
               date={date}
-              placeholder={'Add something for ' + (current ? 'today' : weekday)}
+              placeholder={
+                'Add something for ' +
+                (day === toYmd(today)
+                  ? 'today'
+                  : date.toLocaleDateString(undefined, { weekday: 'long' }))
+              }
               kept={drafts}
               onWrite={add}
             />
           </GoalList>
           <GoalList
+            {...list}
             heading={'For ' + (week === 'this week' ? 'the week' : week)}
-            page={pageOf('week', date)}
+            page={monday}
             goals={goalsOn(goals, 'week', date)}
-            onChange={change}
+            counted
+            early={monday > toYmd(today)}
+            note={note}
           >
+            <Leftovers
+              count={left.length}
+              onShow={() => select(addDays(today, -7))}
+              onMove={moveLeft}
+            />
             <GoalDraft
               kind="week"
               date={date}
@@ -135,12 +152,8 @@ export function GoalsBook({
               onWrite={add}
             />
           </GoalList>
-          <GoalList
-            heading="To aim for"
-            page={toYmd(today)}
-            goals={aimsOn(goals, today).open}
-            onChange={change}
-          >
+          <ComingUp goals={goals} date={date} today={today} select={select} />
+          <Aims {...list} goals={goals} today={today}>
             <GoalDraft
               kind="aim"
               date={today}
@@ -148,9 +161,24 @@ export function GoalsBook({
               kept={drafts}
               onWrite={add}
             />
-          </GoalList>
+          </Aims>
         </div>
       </TurningPage>
+      {opened && (
+        <GoalSheet
+          goal={opened}
+          date={date}
+          onChange={(goal, undo) =>
+            onChange(
+              goals.flatMap((other) =>
+                other.id === opened.id ? (goal ?? []) : other,
+              ),
+              undo,
+            )
+          }
+          onClose={() => setOpened(undefined)}
+        />
+      )}
     </div>
   )
 }

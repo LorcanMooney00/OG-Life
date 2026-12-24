@@ -25,7 +25,7 @@ type Props<R extends string> = {
   /** How often, if the words say so. It is ringed until another is picked. */
   reads?: (words: string) => R | undefined
   /** Something to know about the choice that is picked. */
-  note?: (choice: R) => ReactNode
+  note?: ReactNode
   /** Takes the place of the placeholder while the pen is on the line. */
   example?: string
   /** "at 15:30", if the words say so. The button repeats what it understood. */
@@ -67,7 +67,6 @@ export function WritingLine<R extends string>({
   const choice = picked ?? reads?.(text) ?? options[0]
   const change = (draft: Draft<R>) =>
     setDrafts({ ...drafts, [page]: { text, choice: picked, ...draft } })
-  const more = note?.(choice)
   const at = when?.(text)
   const [writing, setWriting] = useState(false)
   return (
@@ -129,12 +128,12 @@ export function WritingLine<R extends string>({
           ))}
         </fieldset>
       )}
-      {children}
-      {more && (
+      {note && (
         <p className="goal-start" role="status">
-          {more}
+          {note}
         </p>
       )}
+      {children}
     </form>
   )
 }

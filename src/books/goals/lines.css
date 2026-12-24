@@ -52,3 +52,12 @@
   color: var(--muted);
   background-size: 100% 9px;
 }
+
+/* What there was to reach by a day that has gone, in the red pen. */
+.app-frame .goals-book [data-late] {
+  color: var(--warm);
+}
+/* Its day is still to come. */
+.app-frame .goals-book .event-check:disabled {
+  opacity: 0.5;
+}

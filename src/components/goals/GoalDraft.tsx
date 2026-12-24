@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { toYmd } from '../../lib/date'
+import { addDays, dateFormat, parseYmd, toYmd } from '../../lib/date'
 import {
   firstDay,
   newGoal,
@@ -10,7 +10,7 @@ import {
   type Rhythm,
 } from '../../lib/goals'
 import { useSpace } from '../../lib/space'
-import { readRepeat } from '../../lib/writtenRepeat'
+import { readRepeat, type Written } from '../../lib/writtenRepeat'
 import { WritingLine, type Kept } from '../WritingLine'
 import { WhoSees } from './WhoSees'
 
@@ -20,6 +20,12 @@ const choices = {
   aim: undefined,
 }
 const nouns = { day: 'goal', week: 'week goal', aim: 'aim' }
+const weekdayAndDate = dateFormat({
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+})
+const dayAndMonth = dateFormat({ day: 'numeric', month: 'short' })
 
 /** The next line to write a goal on. It is private unless that is changed. */
 export function GoalDraft({
@@ -39,43 +45,71 @@ export function GoalDraft({
   'data-add-here'?: ''
 }) {
   const { me } = useSpace()
-  const [shared, setShared] = useState(false)
   const page = pageOf(kind, date)
-  const read = (words: string) =>
+  const line = kind === 'aim' ? 'goals aim' : `goals ${kind} ${page}`
+  // They stay behind when the page turns, so nothing is shared by accident.
+  const [picked, setPicked] = useState({ line, shared: false, later: false })
+  const { shared, later } =
+    picked.line === line ? picked : { shared: false, later: false }
+  const pick = (choice: { shared?: boolean; later?: boolean }) =>
+    setPicked({ line, shared, later, ...choice })
+
+  const read = (words: string): Written =>
     kind === 'aim' ? { title: words } : readRepeat(words, date)
-  /** What will be written, unless how often was picked by hand. */
-  const goalFrom = (words: string, repeat: Rhythm = 'once') => {
+  const make = (words: string, repeat: Rhythm = 'once') => {
     const said = read(words)
-    const { title, start } =
-      said.repeat === repeat ? said : { title: words, start: undefined }
-    return newGoal({
+    // Picked by hand, "Once" takes the words as they are.
+    const { title, start }: Written =
+      said.repeat && repeat === 'once' ? { title: words } : said
+    const first = firstDay(start ?? date, repeat)
+    // "Every other Tuesday" could be this one or the one after.
+    const other = start && repeat === 'biweekly' ? addDays(first, 7) : undefined
+    const isForDay = !!start || !(repeat in weekRhythms)
+    const goal = newGoal({
       title,
       creator: me.id,
       shared,
-      // A day that is named makes it something for that day.
-      kind: start ? 'day' : kind,
-      start:
-        kind === 'week' && !start
-          ? page
-          : toYmd(firstDay(start ?? date, repeat)),
+      kind: isForDay ? 'day' : kind,
+      start: isForDay ? toYmd((later && other) || first) : pageOf(kind, first),
       repeat,
     })
+    return { goal, first, other }
   }
+
+  const { text = '', choice } = kept[0][line] ?? {}
+  const words = text.trim()
+  const { goal, first, other } = make(
+    words,
+    (choice as Rhythm) ?? read(words).repeat,
+  )
   return (
     <WritingLine<Rhythm>
       {...input}
-      page={`goals ${kind} ${kind === 'aim' ? '' : page}`}
+      page={line}
       kept={kept}
       noun={nouns[kind]}
       placeholder={placeholder}
-      choices={choices[kind]}
+      choices={choices[goal.kind]}
       reads={(words) => read(words).repeat}
+      note={
+        words &&
+        (other || goal.start !== page) && (
+          <>
+            Starts {weekdayAndDate(parseYmd(goal.start))}{' '}
+            {other && (
+              <button type="button" onClick={() => pick({ later: !later })}>
+                or {dayAndMonth(later ? first : other)}
+              </button>
+            )}
+          </>
+        )
+      }
       onWrite={(words, repeat) => {
-        onWrite(goalFrom(words, repeat))
-        setShared(false)
+        onWrite(make(words, repeat).goal)
+        pick({ shared: false, later: false })
       }}
     >
-      <WhoSees shared={shared} onChange={setShared} />
+      <WhoSees shared={shared} onChange={(shared) => pick({ shared })} />
     </WritingLine>
   )
 }
