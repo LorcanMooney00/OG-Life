@@ -25,6 +25,10 @@ export const enter: Command = (state, dispatch) => {
     setWaiting(tr, kind)
     if (!empty) tr.setMeta('addToHistory', true)
     tr.setSelection(TextSelection.atEnd(tr.doc))
+  } else if (empty && isAtEnd) {
+    // Not split off, or Undo would take what someone else puts between the two.
+    tr.insert($from.after(), nodeOf({ kind, text: '' }))
+    tr.setSelection(TextSelection.create(tr.doc, $from.after() + 1))
   } else {
     if (!empty) tr.deleteSelection()
     tr.split(tr.selection.from, 1, [

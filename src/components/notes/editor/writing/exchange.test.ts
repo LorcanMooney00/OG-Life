@@ -3,6 +3,7 @@ import { TextSelection } from 'prosemirror-state'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { paste } from './clipboard'
 import { open, pageWith, seen, typing } from './forTests'
+import { enter } from './keys'
 import { bodyIn } from './schema'
 
 beforeEach(() => void vi.useFakeTimers())
@@ -33,6 +34,16 @@ test('undoes only what was written here', () => {
   undo(page.state, page.dispatch)
   expect(seen(page.state)).toEqual(['Shop', '☐ jam', '☐ |'])
   expect(sent.at(-1)).toBe('Shop\n☐ jam')
+})
+
+test('leaves what came between two lines that are undone', () => {
+  const { page, book } = open(pageWith('☐ milk|', '☐ tea', '☐ '))
+  enter(page.state, page.dispatch)
+  typing('eggs')(page.state, page.dispatch)
+  book.received('☐ milk\n☐ jam\n☐ eggs\n☐ tea')
+  undo(page.state, page.dispatch)
+  undo(page.state, page.dispatch)
+  expect(seen(page.state)).toEqual(['☐ milk|', '☐ jam', '☐ tea', '☐ '])
 })
 
 test('is not put back by a book that has nothing new to say', () => {

@@ -1,8 +1,14 @@
 import { undo } from 'prosemirror-history'
-import type { Command, Transaction } from 'prosemirror-state'
-import { expect, test } from 'vitest'
+import {
+  TextSelection,
+  type Command,
+  type Transaction,
+} from 'prosemirror-state'
+import { afterEach, expect, test, vi } from 'vitest'
 import { after, pageWith, seen, typing } from './forTests'
 import { backspace, enter, forwardDelete, type } from './keys'
+
+afterEach(() => void vi.useRealTimers())
 
 test('goes to the line that waits on Return, and adds none', () => {
   const page = after(pageWith('☐ milk|', '☐ '), enter)
@@ -146,4 +152,46 @@ test('undoes each line on its own, with the pen where it was', () => {
   expect(seen(after(page, undo))).toEqual(['Shop', 'milk', '|'])
   expect(seen(after(page, undo, undo))).toEqual(['Shop', '|'])
   expect(seen(after(page, undo, undo, undo))).toEqual(['|'])
+})
+
+/** A moment without writing, so that what follows is undone on its own. */
+const pause: Command = () => !!vi.advanceTimersByTime(1000)
+
+test.each([
+  ['at one go', []],
+  ['with pauses', [pause]],
+])('brings the last lines back as what they were, rubbed out %s', (_, rest) => {
+  vi.useFakeTimers()
+  /** Backspace, where the browser takes away the letters. */
+  const rubOut: Command = (state, dispatch) => {
+    if (backspace(state, dispatch)) return true
+    const { from } = state.selection
+    dispatch?.(state.tr.delete(from - 1, from))
+    return true
+  }
+  const page = pageWith('Cork', '# For Mam', '☐ pie', '☑ tea|', '☐ ')
+  const bare = after(
+    page,
+    ...Array(18)
+      .fill([...rest, rubOut])
+      .flat(),
+  )
+  expect(seen(bare)).toEqual(['Cork', '|'])
+  const back = after(bare, ...Array(18).fill(undo))
+  expect(seen(back)).toEqual(seen(page))
+})
+
+test('undoes to the end when a gap was closed after the last words', () => {
+  vi.useFakeTimers()
+  const up: Command = ({ doc, tr }, dispatch) => {
+    const above = doc.content.size - 3
+    dispatch?.(tr.setSelection(TextSelection.create(doc, above)))
+    return true
+  }
+  const start = pageWith('milk|', '')
+  const page = after(start, typing('y'), pause, enter, enter, pause, up)
+  expect(seen(page)).toEqual(['milky', '|', ''])
+  const closed = after(page, backspace, pause, typing(' tea'))
+  expect(seen(closed)).toEqual(['milky tea|', ''])
+  expect(seen(after(closed, ...Array(9).fill(undo)))).toEqual(seen(start))
 })

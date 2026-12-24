@@ -1,5 +1,6 @@
+import { isHistoryTransaction } from 'prosemirror-history'
 import type { Node } from 'prosemirror-model'
-import { Plugin } from 'prosemirror-state'
+import { Plugin, TextSelection } from 'prosemirror-state'
 import { waitingAfter } from '../rows'
 import { linesIn, nodeOf } from './schema'
 
@@ -18,10 +19,18 @@ export const waitingLine = new Plugin({
     if (last.content.size)
       return tr.insert(end, nodeOf(waitingAfter(linesIn(doc))))
 
-    // The line above it has been emptied, so that is the one that waits now.
+    // The line above it has been emptied, so that is the one that waits now. It goes as
+    // a whole, as Undo brings back what goes, and what waits is not undone. Undo itself
+    // leaves the page as it once was, and can't go on if that is changed.
     const penAt = selection.$head.index(0)
-    if (penAt === doc.childCount - 2 && !doc.child(penAt).content.size)
-      return tr.delete(end - last.nodeSize, end)
+    const isEmptied =
+      penAt === doc.childCount - 2 && !doc.child(penAt).content.size
+    if (isEmptied && !changes.some(isHistoryTransaction)) {
+      const above = selection.$head.before()
+      tr.setNodeAttribute(end - 2, 'kind', doc.child(penAt).attrs.kind)
+      tr.delete(above, above + 2)
+      return tr.setSelection(TextSelection.create(tr.doc, above + 1))
+    }
 
     // It is of the same list as the line above it, unless someone chose otherwise,
     // and it doesn't change under the pen because of what someone else does.
