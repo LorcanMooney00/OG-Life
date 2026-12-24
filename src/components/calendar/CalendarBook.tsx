@@ -50,7 +50,7 @@ export function CalendarBook({
     [events, chosen, now],
   )
   const { day, bring } = useDayInView(chosen, ready, forTodos)
-  const bringTodo = useIntoView(root)
+  const { bring: bringTodo } = useIntoView(root)
   const [showTodos, setShowTodos] = useState(forTodos)
   useNewAddress(() => {
     if (forTodos) setShowTodos(true)

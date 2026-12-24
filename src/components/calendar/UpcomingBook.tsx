@@ -33,7 +33,7 @@ export function UpcomingBook({
   onChange,
 }: PlanPage & LeftoverTodos) {
   const root = useRef<HTMLDivElement>(null)
-  const bring = useIntoView(root)
+  const { bring, bringNext } = useIntoView(root)
   const now = toYmd(today)
   const asked = forTodos ? '' : toYmd(date)
   const day = useMemo(() => parseYmd(now), [now])
@@ -52,7 +52,7 @@ export function UpcomingBook({
     show: (day, forWeek, id) => {
       if (forWeek) {
         openTodos(day)
-        bring(`.cal-week-left [data-plan="${id}"]`)
+        bringNext(`.cal-week-left [data-plan="${id}"]`)
       } else open(isAhead(toYmd(day), now) ? 'upcoming' : 'calendar', day)
     },
   })
