@@ -75,4 +75,6 @@ export const rowToTorn = (row: TornRow): TornNote => ({
 
 /** When the words on it last changed, which decides its place in the book. */
 export const writtenAt = ({ signed }: Note) =>
-  Object.values(signed).reduce((a, b) => (Date.parse(a) > Date.parse(b) ? a : b))
+  Object.values(signed).reduce((a, b) =>
+    Date.parse(a) > Date.parse(b) ? a : b,
+  )

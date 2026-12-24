@@ -13,7 +13,7 @@ describe('when the server refuses', () => {
       pending: 0,
       rejected: '“' + 'x'.repeat(39) + '…”',
       reason: 'That page is too long to save.',
-      kept: true,
+      kept: 'a',
     })
     expect(app.page('a')!.body).toBe(long)
     expect(app.snapshot()).toMatchObject({ unsent: ['a'], refused: ['a'] })
@@ -24,6 +24,7 @@ describe('when the server refuses', () => {
     await wait(3)
     expect(server.page('a')!.body).toBe(long.slice(1))
     expect(app.snapshot().unsent).toEqual([])
+    expect(app.outbox.snapshot().rejected).toBeNull()
   })
 
   it('still does the rest of what was done to the page', async () => {

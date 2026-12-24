@@ -62,10 +62,11 @@ describe('writing', () => {
       await wait(3)
     }
     expect(app.outbox.snapshot()).toMatchObject({ pending: 2, waiting: true })
+    // The next words take all of it with them once there is one.
     app.network.fate = () => 'ok'
-    void app.outbox.flush(true)
-    await wait(10)
-    expect(server.page('a')!.body).toBe('x'.repeat(29))
+    app.write('a', 'x'.repeat(30))
+    await wait(6)
+    expect(server.page('a')!.body).toBe('x'.repeat(30))
     expect(server.page('b')!.body).toBe('y'.repeat(29))
     expect(app.outbox.snapshot()).toMatchObject({ pending: 0, waiting: false })
   })
