@@ -103,7 +103,7 @@ export function WritingLine<R extends string>({
           aria-label={`Add ${noun} ${at ?? ''}`.trim()}
           disabled={!text.trim()}
           // On a short page, what is new comes to stand under the finger.
-          onClick={(e) => e.detail && ignoreSecondTap()}
+          onClick={ignoreSecondTap}
         >
           Add {at}
         </button>

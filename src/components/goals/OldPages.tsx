@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import type { Goal } from '../../lib/goals'
 import { ignoreSecondTap } from '../../lib/onePress'
 import { leaveOldPages, oldPages } from '../../lib/personalPages'
@@ -28,9 +28,9 @@ export function OldPages({
   }, [brought, me.id])
   if (!old.length || brought) return null
   // Either way the offer goes, so carry on from the first heading.
-  const answering = (answer: () => void) => () => {
+  const answering = (answer: () => void) => (e: MouseEvent) => {
     answer()
-    ignoreSecondTap()
+    ignoreSecondTap(e)
     focusHeading()
   }
   return (
