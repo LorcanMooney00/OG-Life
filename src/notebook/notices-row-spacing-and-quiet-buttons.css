@@ -37,7 +37,7 @@
 .overview > .chapter {
   padding-block: 10px;
 }
-.overview section > button.writing-line {
+.overview section > :is(a, button).writing-line {
   font-size: var(--text-entry);
   line-height: 28px;
 }
