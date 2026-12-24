@@ -45,7 +45,7 @@ const now = () => new Date().toISOString()
  */
 export function createNotes(
   pages: Pages,
-  outbox: Pick<Outbox, 'push' | 'holds' | 'flush' | 'subscribe'>,
+  outbox: Pick<Outbox, 'push' | 'holds' | 'flush' | 'snapshot' | 'subscribe'>,
 ): Notes {
   let timer: ReturnType<typeof setTimeout> | undefined
   let since = 0
@@ -59,9 +59,9 @@ export function createNotes(
     since = 0
     for (const id of pages.toSend()) {
       const name = nameOf(linesOf(pages.shown(id)!.body)).slice(0, NAME)
-      // One that waits since there was no signal has another try with every change.
-      if (outbox.holds(id)) void outbox.flush(true)
-      else outbox.push({ kind: 'note', page: { id, name } })
+      if (!outbox.holds(id)) outbox.push({ kind: 'note', page: { id, name } })
+      // It waits since there was no signal. Every change gives it another try.
+      else if (outbox.snapshot().waiting) void outbox.flush(true)
     }
   }
   function sendSoon() {
