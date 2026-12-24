@@ -130,9 +130,10 @@ void main(){
   relief(s);
   polish(s);
 
-  float lit = mix(shade(s.flat_), kind == WOOD ? past(at) : 1., shelter), ao = occlude(s);
+  float falloff = pooling(at);
+  float lit = mix(shade(s.flat_), kind == WOOD ? past(at) : 1., shelter), ao = occlude(s, falloff);
   vec3 way = toward(at);
-  float toLamp = dot(s.n, way), falloff = pooling(at);
+  float toLamp = dot(s.n, way);
   if (kind == PAPER) falloff = onPaper(falloff);
   vec3 bulb = lampColour() * falloff;
   // Paper facing the reader ends at exactly the page's own colour.

@@ -435,14 +435,15 @@ ${row}
 bool isDesk();
 float roomy(vec3 p);
 
-// How much of the room's soft light reaches this spot, from 0 to 1.
-float occlude(Surface s){
+// How much of the room's soft light reaches this spot, from 0 to 1. \`falloff\` is
+// how much of the lamp's does.
+float occlude(Surface s, float falloff){
   float o = open;
   if (kind == WOOD) {
     if (isDesk()) return o * roomy(at);
     // The bookcase has no light but the lamp's, so what the room throws back is
     // gone from the corners too.
-    return o * mix(${glsl(CORNER)}, 1., min(pooling(at), 1.));
+    return o * mix(${glsl(CORNER)}, 1., min(falloff, 1.));
   }
   if (kind == PLAIN) o *= row(at, s.flat_, shelter);
   if (kind == LEATHER) o *= 1. - ${glsl(GROOVE)} * (1. - smoothstep(.17, .34, s.print.r));

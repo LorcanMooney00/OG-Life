@@ -86,6 +86,7 @@ export class Sheets {
   private count = 0
   private axes = new Float32Array(12)
   private rays = new Float32Array(4)
+  private reach = new Float32Array(4)
   private rows = new Float32Array(MOST * ROWS * 4)
 
   lay(sheets: { sheet: Sheet; model: Matrix }[], lamp: Point) {
@@ -110,11 +111,13 @@ export class Sheets {
     const slope = dot(y, lamp) / flat
     this.rays.set([gain, (gain * page) / WIDEST, SHARPEST / page, slope])
     const to = Math.atan2(rz, rx)
+    this.reach.fill(0)
     for (const { sheet } of sheets) this.write(sheet, to)
   }
 
   private write({ order, page, wide, half, curls, stops }: Sheet, to: number) {
     const first = order * ROWS * 4
+    let [left, right, top] = [0, 0, 0]
     curls.forEach(({ root, bend }, end) => {
       const way = root - to
       const length = wide / page
@@ -134,8 +137,28 @@ export class Sheets {
         [Math.cos(way), Math.sin(way), bend / length, 0],
         first + (2 + end) * 4,
       )
+      left = Math.min(left, spots[0][0])
+      right = Math.max(right, spots.at(-1)![0])
+      // It stands highest at an end, or where it runs across the rays.
+      for (const u of [
+        1,
+        (Math.PI / 2 - way) / bend,
+        (-Math.PI / 2 - way) / bend,
+      ])
+        if (u > 0 && u <= 1) top = Math.max(top, spot(u)[1] + 0.02)
     })
-    this.rows.set([half / page, ...stops, 0], first + 16)
+    // One that lets all the light through throws no shadow anywhere.
+    if (!stops[1]) left = right = 0
+    this.rows[first + 11] = left
+    this.rows[first + 15] = right
+    this.rows.set([half / page, ...stops, top], first + 16)
+    // The cover throws its shadow on the desk by way of the map.
+    if (!order) return
+    const { reach } = this
+    reach[0] = Math.min(reach[0], left)
+    reach[1] = Math.max(reach[1], right)
+    reach[2] = Math.max(reach[2], top)
+    reach[3] = half / page
   }
 
   bind(main: Program, { gl }: Stage) {
@@ -143,6 +166,7 @@ export class Sheets {
     if (!this.count) return
     gl.uniform4fv(main.at('sheetAxes'), this.axes)
     gl.uniform4fv(main.at('sheetRays'), this.rays)
+    gl.uniform4fv(main.at('sheetReach'), this.reach)
     gl.uniform4fv(main.at('sheets'), this.rows)
   }
 }
@@ -151,11 +175,21 @@ export const sheet = `
 uniform int sheetCount, order;
 uniform vec4 sheetAxes[3], sheets[${MOST * ROWS}];
 uniform vec4 sheetRays; // Softness: gained, lost again, least. Then how they lean along the gutter.
+uniform vec4 sheetReach; // As far as any leaf gets: left, right, towards the lamp and up the gutter.
 
 // Half the width of a soft edge, this far from what throws it.
 float softness(float far){
   far = max(far, 0.);
   return sheetRays.z + sheetRays.x * far / (1. + sheetRays.y * far);
+}
+
+// Never less than that, and quicker.
+float softest(float far){ return sheetRays.z + sheetRays.x * max(far, 0.); }
+
+// Whether a spot is out of reach of every leaf. Nearly all of the desk is.
+bool beyond(vec3 q){
+  float far = max(sheetReach.z - q.y, 0.), soft = softest(far), lean = .5 * far * sheetRays.w;
+  return q.x < sheetReach.x - soft || q.x > sheetReach.y + soft || abs(q.z + lean) - abs(lean) > sheetReach.w + soft / .75;
 }
 
 // How much of the light here came through a leaf rather than past it, from 0 to 1.
@@ -200,12 +234,15 @@ float leaves(vec3 p){
   if (from >= to) return 1.;
   vec4 spot = vec4(p, 1);
   vec3 q = vec3(dot(sheetAxes[0], spot), dot(sheetAxes[1], spot), dot(sheetAxes[2], spot));
+  if (kind != PAPER && kind != WINDOW && beyond(q)) return 1.;
   // Two leaves over each other let through less than one.
   float light = 1.;
   // The ends are fixed so the compiler can lay the loop out ahead of time. If
   // not, every pixel is several times slower, even with no sheets at all.
   for (int i = 0; i < ${MOST}; i++) {
     if (i < from || i >= to) continue;
+    float reach = q.x > 0. ? sheets[i * ${ROWS} + 3].w : -sheets[i * ${ROWS} + 2].w;
+    if (reach <= 0. || abs(q.x) >= reach + softest(sheets[i * ${ROWS} + 4].w - q.y)) continue;
     vec2 s = stopped(i * ${ROWS}, q);
     light *= 1. - s.x * s.y;
     seeped += 4. * s.x * s.y * (1. - s.y);
