@@ -1,5 +1,6 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import OneSignal from 'react-onesignal'
+import { addressNow } from './addresses'
 import { isAndroidNative } from './widgetBridge'
 
 type Subscription = {
@@ -45,7 +46,8 @@ function openNotification({ path, view }: { path?: string; view?: string }) {
     )
   )
     return
-  const url = path + (view === 'Week' ? '&view=Week' : '')
+  const asked = path + (view === 'Week' ? '&view=Week' : '')
+  const url = addressNow(asked.slice('/app'.length))
   if (location.pathname + location.search !== url) location.assign(url)
 }
 

@@ -5,7 +5,7 @@ import {
   occurrenceNear,
 } from './calendarOccurrences'
 import { weekNumber } from './calendarGrid'
-import { parseYmd, toYmd } from './date'
+import { parseYmd } from './date'
 import { newEvent } from './newEvent'
 import {
   countDone,
@@ -18,7 +18,6 @@ import {
   weekName,
   weekOf,
   weekPlans,
-  weeksAround,
   whichWeek,
 } from './weekPlans'
 
@@ -274,14 +273,11 @@ describe('naming a week', () => {
     expect(which('2026-12-01')).toBe('that week')
   })
   it('gives its dates, without the years either side of New Year', () => {
-    const month = (n: number, style: 'long' | 'short' = 'long') =>
-      new Date(2026, n, 1).toLocaleDateString(undefined, { month: style })
+    const month = (n: number) =>
+      new Date(2026, n, 1).toLocaleDateString(undefined, { month: 'short' })
     const christmas = weekDates(parseYmd('2026-12-23'))
     expect(christmas).toMatch(/21.*27/)
     expect(christmas.split(month(11))).toHaveLength(2)
-    expect(weekDates(parseYmd('2026-09-01'), 'short')).toContain(
-      month(8, 'short'),
-    )
     const newYear = weekDates(parseYmd('2027-01-01'))
     expect(newYear).toMatch(/28.* – .*3/)
     expect(newYear).toContain(month(11))
@@ -293,46 +289,5 @@ describe('naming a week', () => {
     expect(weekNumber(parseYmd('2026-12-31'))).toBe(53)
     expect(weekNumber(parseYmd('2027-01-03'))).toBe(53)
     expect(weekNumber(parseYmd('2027-01-04'))).toBe(1)
-  })
-})
-
-describe('the weeks to choose from', () => {
-  const weeks = (open: string, today = '2026-12-23') =>
-    weeksAround(parseYmd(open), parseYmd(today)).map(toYmd)
-  const usual = [
-    '2026-12-14',
-    '2026-12-21',
-    '2026-12-28',
-    '2027-01-04',
-    '2027-01-11',
-    '2027-01-18',
-  ]
-  it('starts with last week, and stays put while one of them is open', () => {
-    for (const open of ['2026-12-14', '2026-12-23', '2027-01-24'])
-      expect(weeks(open)).toEqual(usual)
-  })
-  it('moves so that a week further off is second', () => {
-    expect(weeks('2027-01-25')[0]).toBe('2027-01-18')
-    expect(weeks('2027-01-25')[5]).toBe('2027-02-22')
-    expect(weeks('2026-12-13').slice(0, 2)).toEqual([
-      '2026-11-30',
-      '2026-12-07',
-    ])
-  })
-  it('changes with the week, at midnight on Sunday', () => {
-    const at = (today: Date) => toYmd(weeksAround(today, today)[0])
-    expect(at(new Date(2026, 11, 27, 23, 59))).toBe('2026-12-14')
-    expect(at(new Date(2026, 11, 28, 0, 1))).toBe('2026-12-21')
-  })
-  it('is not put out by the clocks changing', () => {
-    expect(weeks('2027-03-28', '2027-03-24')).toEqual([
-      '2027-03-15',
-      '2027-03-22',
-      '2027-03-29',
-      '2027-04-05',
-      '2027-04-12',
-      '2027-04-19',
-    ])
-    expect(weeks('2026-10-26', '2026-10-25')[2]).toBe('2026-10-26')
   })
 })

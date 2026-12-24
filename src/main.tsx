@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import './index.css'
+import { addressNow } from './lib/addresses'
 import { initAppearance } from './lib/appearance'
 import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -18,6 +19,12 @@ import './books/settings.css'
 import './motion.css'
 
 initAppearance()
+
+// Settled before anything is drawn, so that no other book opens first.
+const { pathname, search } = location
+const address = addressNow(search)
+if (pathname === '/app' && address !== pathname + search)
+  history.replaceState(history.state, '', address)
 
 createRoot(document.getElementById('root')!).render(
   <div className="flex min-h-0 min-w-0 flex-1 flex-col">

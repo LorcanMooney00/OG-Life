@@ -8,7 +8,7 @@ import { newEvent } from '../lib/newEvent'
 import { attendee, useSpace } from '../lib/space'
 import { countDone, weekPlans } from '../lib/weekPlans'
 import type { CalendarEvent } from '../types'
-import type { OpenBook } from './calendar/pages'
+import type { OpenTodos } from './calendar/pages'
 import { Icon } from './Design'
 import { Leftovers } from './Leftovers'
 import { PlanLine } from './PlanLine'
@@ -80,14 +80,14 @@ export function ThisWeek({
   leftovers,
   onMoveLeftovers,
   onAddEvent,
-  openBook,
+  openTodos,
 }: {
   today: Date
   events: CalendarEvent[]
   leftovers: CalendarEvent[]
   onMoveLeftovers: () => void
   onAddEvent: (event: CalendarEvent) => void
-  openBook: OpenBook
+  openTodos: OpenTodos
 }) {
   const space = useSpace()
   const monday = toYmd(mondayOf(today))
@@ -97,7 +97,7 @@ export function ThisWeek({
     (o) => !shown.includes(o) && !isDone(space.ticks, o),
   ).length
   const done = countDone(todos, space.ticks)
-  const openWeek = () => openBook('week', today)
+  const openWeek = () => openTodos(today)
 
   return (
     <section className="week-ahead">
@@ -138,7 +138,7 @@ export function ThisWeek({
       )}
       <Leftovers
         count={leftovers.length}
-        onShow={() => openBook('week', addDays(today, -7))}
+        onShow={() => openTodos(addDays(today, -7))}
         onMove={onMoveLeftovers}
       />
       <WritingLine
@@ -155,7 +155,7 @@ export function ThisWeek({
       {today.getDay() === 0 && (
         <button
           className="ink-link"
-          onClick={() => openBook('week', addDays(today, 1))}
+          onClick={() => openTodos(addDays(today, 1))}
         >
           Plan next week
         </button>

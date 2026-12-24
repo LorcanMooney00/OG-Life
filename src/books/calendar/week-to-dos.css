@@ -1,67 +1,11 @@
-/* This week: the strip of weeks, and what can be done on any day of the one that
-   is open. */
-/* "Dec 14", "21", "28", "Jan 4": all on one line, with as much room between any
-   two, so the ring never touches the one beside it. */
-.app-frame .cal .cal-weeks {
-  grid-template-columns: repeat(6, auto);
-}
-.app-frame .cal .cal-weeks button {
-  grid-auto-flow: column;
-  justify-content: center;
-  align-items: baseline;
-  gap: 4px;
-  min-height: 44px;
-  padding: 8px 0;
-  white-space: nowrap;
-}
-.app-frame .cal .cal-weeks [aria-pressed='true']::before {
-  inset: -3px max(0px, 50% - 27px) auto;
-  height: 50px;
-}
-/* Wider, to go round the name of a month as well. */
-.app-frame .cal .cal-weeks [aria-pressed='true']:has(small)::before {
-  inset-inline: calc(50% - 35px);
-}
-/* All on one line. When that gets too long the dates give way to the tally, as
-   the strip has them too. */
-.app-frame .cal .cal-week .chapter {
-  margin-top: 10px;
-}
-.app-frame .cal .cal-range {
-  flex: 1 1 min-content;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 10px 12px;
-  height: 36px;
-  padding-block: 4px;
-  overflow: clip;
-  line-height: 28px;
-  white-space: nowrap;
-}
-.app-frame .cal .cal-range small {
-  max-width: none;
-  margin: 0 8px 0 0;
-}
-.app-frame .cal .chapter :is(.cal-range small, .count) {
-  font-size: var(--text-body);
-}
-.app-frame .cal .cal-week .tally {
-  flex: 0 1 auto;
-}
-/* Room for the loop round "All done". */
-.app-frame .cal .cal-week .count {
-  margin-left: 8px;
-}
+/* What can be done on any day of a week, in Calendar and at the top of Upcoming. */
+
 /* None of it has a time, so its names start right beside the box. */
 .app-frame .cal .cal-todos .cal-event {
   grid-template-columns: minmax(0, 1fr);
 }
 .app-frame .cal .cal-todos .cal-event .cal-description {
   padding-left: 12px;
-}
-.app-frame .cal .cal-week {
-  margin-bottom: 22px;
 }
 /* One line for all of it, which the to-dos unfold from. Under them there is room
    for how often, which is asked once something is being written. */
@@ -74,18 +18,62 @@
     scroll-margin-bottom: 96px;
   }
 }
-.app-frame .cal .cal-week-left > button {
+.app-frame .cal .cal-left-line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.app-frame .cal .cal-left-line h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.app-frame .cal .cal-left-line button {
   display: flex;
   align-items: center;
   gap: 6px;
-  width: 100%;
   min-height: 44px;
   color: var(--muted);
   font: 400 var(--text-body) / 24px var(--print);
   text-align: left;
 }
-.app-frame .cal .cal-week-left > [aria-expanded='true'] svg {
+.app-frame .cal .cal-left-line h2 button {
+  width: 100%;
+}
+.app-frame .cal .cal-left-line svg {
+  flex: none;
+}
+.app-frame .cal .cal-left-line [aria-expanded='true'] svg {
   rotate: 180deg;
+}
+.app-frame .cal .cal-left-line .cal-other-week {
+  flex: none;
+  color: var(--pine);
+}
+/* All on one line. When that gets too long, "any day" gives way. */
+.app-frame .cal .cal-left-line {
+  container-type: inline-size;
+}
+@container (max-width: 300px) {
+  .app-frame .cal .cal-left-line:has(.cal-other-week) span > span {
+    display: none;
+  }
+}
+/* Typed letters are wider. */
+@container (max-width: 330px) {
+  :root[data-hand='typed']
+    .app-frame
+    .cal
+    .cal-left-line:has(.cal-other-week)
+    span
+    > span {
+    display: none;
+  }
+}
+/* Space sets the days apart from it. */
+.app-frame .cal .cal-pages > .cal-week-left {
+  margin-bottom: 22px;
 }
 /* The words being written start where the others do. */
 .app-frame .cal {

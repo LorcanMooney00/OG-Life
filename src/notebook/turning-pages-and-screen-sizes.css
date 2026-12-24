@@ -123,9 +123,6 @@
 .app-frame .cal .cal-detail h2 {
   font-size: var(--text-heading);
 }
-.app-frame .cal .cal-range {
-  font-size: var(--text-heading);
-}
 .cal [data-day][aria-current] .cal-num {
   background: transparent;
   color: var(--ink);

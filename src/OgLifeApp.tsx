@@ -11,10 +11,10 @@ import { CalendarBook } from './components/calendar/CalendarBook'
 import {
   isPlanBook,
   type OpenBook,
+  type OpenTodos,
   type PlanPage,
 } from './components/calendar/pages'
 import { UpcomingBook } from './components/calendar/UpcomingBook'
-import { WeekBook } from './components/calendar/WeekBook'
 import { Icon } from './components/Design'
 import { HomeView } from './components/HomeView'
 import { PersonalBook } from './components/PersonalBook'
@@ -29,14 +29,14 @@ import { useArrival } from './hooks/useArrival'
 import { useShoppingMotion } from './hooks/useMotion'
 import { usePlannerData } from './hooks/usePlannerData'
 import { usePullToRefresh } from './hooks/usePullToRefresh'
-import { bookAt } from './lib/addresses'
+import { asksForTodos, bookAt, todosIn, todosOn } from './lib/addresses'
 import { parseYmd, toYmd } from './lib/date'
 import { readCache, writeCache } from './lib/deviceCache'
 import type { PlannerChange } from './lib/outbox'
 import { invertChange } from './lib/planner'
 import { useSpace } from './lib/space'
 import { isAhead } from './lib/upcoming'
-import { leftOver, moveToWeek } from './lib/weekPlans'
+import { leftOver, moveToWeek, weekOf } from './lib/weekPlans'
 import type { CalendarEvent, ShoppingItem } from './types'
 
 type Undo = {
@@ -70,12 +70,11 @@ export default function OgLifeApp() {
   // Upcoming is one list from today on, wherever in it the page is open.
   const calendarDate =
     screen === 'personal' || screen === 'upcoming' ? new Date() : pageDate
+  const turnTo = (page: { screen: string; date: string }) =>
+    // Back goes to the book before this one, not through all of its pages.
+    setSearchParams(page, { replace: page.screen === screen })
   const openBook: OpenBook = (book, date) =>
-    setSearchParams(
-      { screen: book, date: toYmd(date) },
-      // Back goes to the book before this one, not through all of its pages.
-      { replace: book === screen },
-    )
+    turnTo({ screen: book, date: toYmd(date) })
   const year = calendarDate.getFullYear()
   const month = calendarDate.getMonth()
   const data = usePlannerData(space.me.id, year, month)
@@ -257,15 +256,31 @@ export default function OgLifeApp() {
     mainRef.current?.scrollTo(0, 0)
   }, [screen, arrival, mainRef])
 
+  const openTodos: OpenTodos = (date) =>
+    turnTo({ screen: todosIn(date, now), ...todosOn(date) })
+  /** Turns to what is new. Upcoming may not go that far, but Calendar does. */
+  const showAdded = ({ forWeek, eventDate }: CalendarEvent) => {
+    const day = parseYmd(eventDate)
+    const ahead = screen === 'upcoming' && isAhead(eventDate, toYmd(now))
+    if (!forWeek) openBook(ahead ? 'upcoming' : 'calendar', day)
+    else if (screen === 'upcoming') openTodos(day)
+    else {
+      const sameWeek = weekOf(toYmd(pageDate)) === eventDate
+      turnTo({ screen, ...todosOn(sameWeek ? pageDate : day) })
+    }
+  }
+
   const drafts = useState<Drafts>({})
   const page: PlanPage = {
     date: pageDate,
+    forTodos: asksForTodos(searchParams),
     today: now,
     events,
     ready: data.eventsReady,
     loadFailed: !!data.failed.month,
     drafts,
     open: openBook,
+    openTodos,
     onChange: handleEventsChange,
   }
 
@@ -294,16 +309,7 @@ export default function OgLifeApp() {
           shoppingChange={handleShoppingChange}
           addEvent={(event) => {
             handleEventsChange([...events, event])
-            if (isPlanBook(screen))
-              openBook(
-                event.forWeek
-                  ? 'week'
-                  : screen === 'upcoming' &&
-                      !isAhead(event.eventDate, toYmd(now))
-                    ? 'calendar'
-                    : screen,
-                parseYmd(event.eventDate),
-              )
+            if (isPlanBook(screen)) showAdded(event)
           }}
         />
       )}
@@ -380,18 +386,18 @@ export default function OgLifeApp() {
               onAddEvent={(event) => handleEventsChange([...events, event])}
               onShoppingChange={handleShoppingChange}
               openBook={openBook}
+              openTodos={openTodos}
               openShopping={() => setSearchParams({ screen: 'shopping' })}
-            />
-          ) : screen === 'week' ? (
-            <WeekBook
-              {...page}
-              leftovers={leftovers}
-              onMoveLeftovers={moveLeftovers}
             />
           ) : screen === 'calendar' ? (
             <CalendarBook {...page} />
           ) : screen === 'upcoming' ? (
-            <UpcomingBook key={arrival} {...page} />
+            <UpcomingBook
+              key={arrival}
+              {...page}
+              leftovers={leftovers}
+              onMoveLeftovers={moveLeftovers}
+            />
           ) : !data.shoppingReady ? (
             <ShoppingSkeleton />
           ) : (

@@ -1,0 +1,66 @@
+/* Upcoming on a wide screen is an open notebook: the days on the left, each as it
+   is on a phone, and on the right what can be done on any day. */
+@media (min-width: 871px) {
+  .app-frame .cal .cal-list {
+    --fold: clamp(36px, 5vw, 60px);
+  }
+  .app-frame .cal .cal-pages {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: var(--fold);
+  }
+  /* The earlier days are asked for over the days themselves. */
+  .app-frame .cal .cal-find {
+    width: calc(50% - var(--fold) / 2);
+  }
+  /* On a phone they come first. */
+  .app-frame .cal .cal-pages > .cal-week-left {
+    grid-area: 1 / 2;
+    margin-bottom: 0;
+  }
+  .app-frame .cal .cal-pages > .cal-ahead {
+    grid-area: 1 / 1;
+  }
+  .app-frame .cal .cal-pages .cal-group {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  .app-frame .cal .cal-pages .cal-group > div {
+    grid-area: 2 / 1 / auto / -1;
+  }
+  .app-frame .cal .cal-pages .cal-group .cal-event {
+    grid-template-columns: 62px minmax(0, 1fr);
+  }
+
+  /* Lined paper is ruled once, right across both and on to the foot. */
+  :root[data-paper='lined'] .app-frame .cal .cal-pages {
+    position: relative;
+    isolation: isolate;
+  }
+  :root[data-paper='lined'] .app-frame .cal[data-book] .cal-list .cal-pages * {
+    border-image-source: none;
+  }
+  :root[data-paper='lined'] .app-frame .cal .cal-search {
+    --bleed: 100vw;
+  }
+  :root[data-paper='lined']
+    .app-frame
+    .cal
+    .cal-pages
+    .cal-ahead
+    > section:first-child
+    > :first-child {
+    padding-top: 0;
+  }
+  :root[data-paper='lined'] .app-frame .cal .cal-pages::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 calc(-1 * var(--bleed)) 0;
+    background: repeating-linear-gradient(
+      transparent 0 38px,
+      var(--rule-ink) 38px 39px,
+      transparent 39px 44px
+    );
+  }
+}

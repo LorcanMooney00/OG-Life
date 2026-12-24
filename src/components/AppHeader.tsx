@@ -10,12 +10,12 @@ import {
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useSpace } from '../lib/space'
 import { haptic } from '../lib/haptics'
-import { addDays, formatLongDate, parseYmd, toYmd } from '../lib/date'
+import { addDays, formatLongDate, parseYmd } from '../lib/date'
 import { mondayOf, weekNumber } from '../lib/calendarGrid'
 import { collectOccurrencesInRange } from '../lib/calendarOccurrences'
 import { WEEKS_KEPT, weekLabel, weekPlans, whichWeek } from '../lib/weekPlans'
 import type { CalendarEvent, ShoppingItem } from '../types'
-import { addressOf, bookAt, indexOf } from '../lib/addresses'
+import { addressOf, bookAt, indexOf, todosIn, todosOn } from '../lib/addresses'
 import { animateBooks } from '../lib/bookAnimation'
 import { books, lookOf, type BookId } from '../lib/notebooks'
 import {
@@ -37,14 +37,13 @@ type Section = BookId
 type Contents = { events?: CalendarEvent[]; items?: ShoppingItem[] }
 
 const adds: Partial<Record<Section, string>> = {
-  week: 'Add to-do',
   calendar: 'Add event',
   upcoming: 'Add event',
   shopping: 'Add item',
   personal: 'Add goal',
 }
 /** Their pages have a line to write on, so adding needs no slip of paper. */
-const written: Section[] = ['week', 'shopping', 'personal']
+const written: Section[] = ['shopping', 'personal']
 /** These say which week it is, and the others what they are. */
 const undated: Section[] = ['shopping', 'notes', 'settings']
 
@@ -121,7 +120,7 @@ function Index({
         heading:
           week === 'that week' ? 'In ' + weekLabel(monday) : 'Any day ' + week,
         title: event.title,
-        url: addressOf('week', { date: toYmd(monday) }),
+        url: addressOf(todosIn(monday, today), todosOn(monday)),
       }))
     }),
   ].filter((x) => (x.title + ' ' + x.heading).toLocaleLowerCase().includes(q))

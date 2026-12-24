@@ -5,6 +5,8 @@ import { slidePage } from '../../lib/slidePage'
 
 type Wish = {
   day: string
+  /** For the to-dos of its week, which are right under it. */
+  forTodos?: boolean
   /** Opening the page on a day is not a movement, choosing another day is. */
   moves: boolean
   /** Where on the screen the day has to stay while the month above it turns. */
@@ -15,7 +17,11 @@ type Wish = {
  * Brings the day that is chosen into view with all that is on it, and moves the
  * page no further than that takes. `day` goes on the element that holds it all.
  */
-export function useDayInView(chosen: string, ready: boolean) {
+export function useDayInView(
+  chosen: string,
+  ready: boolean,
+  forTodos: boolean,
+) {
   const day = useRef<HTMLDivElement>(null)
   const wish = useRef<Wish | null>(null)
   const arrival = useArrival()
@@ -26,7 +32,7 @@ export function useDayInView(chosen: string, ready: boolean) {
   useLayoutEffect(() => {
     if (arrived.current !== arrival) {
       arrived.current = arrival
-      wish.current = asked ? { day: chosen, moves: false } : null
+      wish.current = asked ? { day: chosen, forTodos, moves: false } : null
     }
     const el = day.current
     const wanted = wish.current
@@ -37,7 +43,10 @@ export function useDayInView(chosen: string, ready: boolean) {
     if (!ready) return
     wish.current = null
     // The app puts a page that is opened at its top, right after this.
-    if (!wanted.moves) return queueMicrotask(() => void openAt(el))
+    if (!wanted.moves) {
+      const opened = wanted.forTodos ? el.nextElementSibling : el
+      return queueMicrotask(() => void openAt(opened as HTMLElement))
+    }
     const from = page.scrollTop
     show(el, wanted.place === undefined)
     const to = page.scrollTop

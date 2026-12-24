@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { useNewAddress } from '../../hooks/useNewAddress'
 import { useTurnBySwipe } from '../../hooks/useTurnBySwipe'
 import { byDay } from '../../lib/byDay'
 import { calendarGrid, inMonth, mondayOf } from '../../lib/calendarGrid'
@@ -26,6 +27,7 @@ const monthName = dateFormat({
 /** Calendar: a month, and the day that is chosen in it. */
 export function CalendarBook({
   date,
+  forTodos,
   today,
   events,
   ready,
@@ -47,10 +49,14 @@ export function CalendarBook({
     () => nextDays(events, chosen, now),
     [events, chosen, now],
   )
-  const { day, bring } = useDayInView(chosen, ready)
+  const { day, bring } = useDayInView(chosen, ready, forTodos)
   const bringTodo = useIntoView(root)
-  const [showTodos, setShowTodos] = useState(false)
+  const [showTodos, setShowTodos] = useState(forTodos)
+  useNewAddress(() => {
+    if (forTodos) setShowTodos(true)
+  })
   const monday = mondayOf(date)
+  const todos = weekPlans(events, monday)
   const choose = (to: Date) => open('calendar', to)
   const pick = (to: Date) => {
     bring(toYmd(to))
@@ -77,7 +83,6 @@ export function CalendarBook({
     <div className="cal" ref={root} data-book="calendar">
       <Toolbar
         date={date}
-        turns="month"
         onTurn={turn}
         onOpen={(to) => (toYmd(to) === now ? pick(to) : openMonth(to))}
       >
@@ -116,20 +121,22 @@ export function CalendarBook({
               onAdd={plans.add}
               onEdit={(event) => plans.edit(event, date)}
             />
-            <WeekLeft
-              monday={monday}
-              today={today}
-              todos={weekPlans(events, monday)}
-              ready={ready}
-              drafts={drafts}
-              shown={showTodos}
-              onToggle={() => {
-                setShowTodos(!showTodos)
-                if (!showTodos) bringTodo('.cal-week-left')
-              }}
-              onEdit={(event) => plans.edit(event, monday)}
-              onAdd={plans.add}
-            />
+            {(todos.length > 0 || showTodos) && (
+              <WeekLeft
+                monday={monday}
+                today={today}
+                todos={todos}
+                ready={ready}
+                drafts={drafts}
+                shown={showTodos}
+                onToggle={() => {
+                  setShowTodos(!showTodos)
+                  if (!showTodos) bringTodo('.cal-week-left')
+                }}
+                onEdit={(event) => plans.edit(event, monday)}
+                onAdd={plans.add}
+              />
+            )}
             <NextDays
               after={date}
               days={next}
