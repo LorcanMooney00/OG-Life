@@ -45,6 +45,12 @@ function marksOn(state: EditorState) {
   }
 }
 
+/** What each crossed-out line stands above. */
+const below = (state: EditorState) =>
+  news
+    .getState(state)!
+    .gone.map(({ pos }) => state.doc.nodeAt(pos)!.textContent)
+
 test('marks what someone else did, and not what is written here', () => {
   const { page, sam } = openWithSam('Shop', '☐ milk', '☐ tea', '☐ |')
   typing('mine')(page.state, page.dispatch)
@@ -82,22 +88,19 @@ test('crosses out what was known, and not what was left of it on the way', () =>
     marked: ['Dune'],
     gone: ['Aftersun'],
   })
+  expect(below(page.state)).toEqual(['Dune'])
 })
 
 test('leaves what is crossed out where it stands', () => {
   const { page, sam } = openWithSam('Films', '☐ Aftersun', '☐ |')
-  const placeOf = () => {
-    const [{ pos }] = news.getState(page.state)!.gone
-    return page.state.doc.nodeAt(pos)!.textContent
-  }
   sam('Films', '☐ one', '☐ two', '☐ three')
-  expect(placeOf()).toBe('one')
+  expect(below(page.state)).toEqual(['one'])
   const { doc, tr } = page.state
   const endOfOne = TextSelection.create(doc, doc.child(0).nodeSize + 4)
   page.dispatch(tr.setSelection(endOfOne))
   enter(page.state, page.dispatch)
   sam('Films', '☐ one', '☐ ', '☐ two', '☐ three', '☐ four')
-  expect(placeOf()).toBe('one')
+  expect(below(page.state)).toEqual(['one'])
 })
 
 test('crosses nothing out that they have put back', () => {

@@ -25,7 +25,7 @@ function follow({ marked, gone, by }: News, { mapping, doc }: Transaction) {
       const { pos, deletedAfter } = mapping.mapResult(was)
       return deletedAfter || !doc.nodeAt(pos)!.content.size ? [] : [pos]
     }),
-    gone: gone.map(({ line, pos }) => ({ line, pos: mapping.map(pos) })),
+    gone: gone.map(({ line, pos }) => ({ line, pos: mapping.map(pos, -1) })),
   }
 }
 
