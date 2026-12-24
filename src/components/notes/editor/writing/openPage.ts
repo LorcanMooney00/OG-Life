@@ -6,6 +6,7 @@ import { leftPages } from '../fetchWriting'
 import { countOf, type Marks } from '../rows'
 import { clipboard } from './clipboard'
 import { exchangeWith } from './exchange'
+import { holdPen } from './holdPen'
 import { type } from './keys'
 import { marksHere, toggle, untickAll, type Mark } from './kinds'
 import { isTooMuch } from './limit'
@@ -59,7 +60,9 @@ export function openPage(
       scrollMargin: { top: 10, right: 0, bottom: 16, left: 0 },
       dispatchTransaction(tr) {
         const { state, transactions } = view.state.applyTransaction(tr)
-        view.updateState(state)
+        const isTheirs = tr.getMeta('addToHistory') === false
+        if (isTheirs) holdPen(view, () => view.updateState(state))
+        else view.updateState(state)
         leftPages.set(id, state)
         book.changed(transactions)
         say(!transactions.length && isTooMuch(tr, state))
