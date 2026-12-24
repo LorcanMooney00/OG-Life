@@ -2,6 +2,8 @@
 
 A shared calendar and shopping list app for couples, kept in notebooks on a bookshelf. Plans are events, which have a day, or to-dos, which can be done on any day of their week. Three of the books hold them: This week (the to-dos, then the days), Calendar (a month and the day chosen in it) and Upcoming (everything with a date from today on). Built with React + TypeScript + Vite, deployed as a PWA on Vercel, with optional Android native app for home screen widgets.
 
+Goals have a book of their own: for a day, for any day of a week, or something to aim for. Only their writer can see them, unless they are shared with the partner.
+
 ## Quick Start (Web)
 
 ```bash
@@ -28,7 +30,7 @@ npm run build
 
 ### Saving and offline use
 
-Calendar changes, ticked-off events and shopping changes appear at once and go into a queue on the device (`src/lib/outbox.ts`). The queue is sent in order, retried after a dropped connection, and survives a reload. If the server refuses a change, it is undone on screen and named in a message. The last loaded lists are kept in `localStorage`, so the app opens without a connection. Signing out clears both.
+Calendar changes, ticked-off events, goals and shopping changes appear at once and go into a queue on the device (`src/lib/outbox.ts`). The queue is sent in order, retried after a dropped connection, and survives a reload. If the server refuses a change, it is undone on screen and named in a message. The last loaded lists are kept in `localStorage`, so the app opens without a connection. Signing out clears both.
 
 Notes, reminders and partner settings can be read offline but need a connection to save.
 

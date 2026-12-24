@@ -101,7 +101,7 @@ export function HomeView({
   const [planning, setPlanning] = useState(false)
   const [editingItem, setEditingItem] = useState<ShoppingItem | null>(null)
   const [expanded, setExpanded] = useState(false)
-  const [written, setWritten] = useState('')
+  const [written, setWritten] = useState<string[]>([])
   const key = toYmd(today)
   const { occurrences, celebrations } = useMemo(
     () => ({
@@ -136,7 +136,7 @@ export function HomeView({
   const openDay = (date: Date) => openBook('calendar', date)
   const writeGoal = (goal: Goal) => {
     onGoalsChange([...goals, goal])
-    setWritten(goal.id)
+    setWritten([...written, goal.id])
     // Neither for today nor among what is coming, so go to where it is.
     if (!isOn(goal, today) && !comingSoon([goal], today).length)
       openBook('goals', parseYmd(goal.start))

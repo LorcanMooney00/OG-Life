@@ -28,8 +28,8 @@ export function Upcoming({
   /** Soonest first. */
   plans: EventOccurrence[]
   goals: Goal[]
-  /** The goal that was just written. There is room for it wherever it comes. */
-  written: string
+  /** Those written just now, which there is always room for. */
+  written: string[]
   onFindEvenings: () => void
   openBook: OpenBook
 }) {
@@ -62,7 +62,7 @@ export function Upcoming({
       open: () => openBook('goals', date),
     })),
   ].sort((a, b) => +a.date - +b.date)
-  const shown = rows.filter(({ id }, i) => i < ROOM || id === written)
+  const shown = rows.filter(({ id }, i) => i < ROOM || written.includes(id))
   const more = rows.filter((row) => !shown.includes(row))
   return (
     <section className="upcoming">
@@ -86,7 +86,7 @@ export function Upcoming({
           <div className="event-line" data-checked={done || undefined} key={id}>
             <button
               className="writing-line plan-line"
-              data-fresh={id === written || undefined}
+              data-fresh={written.includes(id) || undefined}
               onClick={open}
             >
               <small>
