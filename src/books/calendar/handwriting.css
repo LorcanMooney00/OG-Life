@@ -3,7 +3,7 @@
 :root:not([data-hand='flowing'], [data-hand='typed'])
   .app-frame
   .cal
-  :is(.cal-description b, .cal-todos .cal-description, .cal-next-name b) {
+  :is(.cal-event .cal-description, .cal-description b, .cal-next-name b) {
   font: 400 21px/28px var(--print);
 }
 :root:not([data-hand='flowing'], [data-hand='typed'])

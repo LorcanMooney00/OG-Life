@@ -26,7 +26,7 @@ type PlansIn = (monday: Date) => EventOccurrence[]
 const isOver = (date: Date, today: Date) =>
   toYmd(addDays(mondayOf(date), 6)) < toYmd(today)
 
-/** Six weeks in a row, each with a stroke for everything there is to do. */
+/** Six weeks in a row, by their Mondays. */
 function WeeksStrip({
   date,
   today,
@@ -43,13 +43,12 @@ function WeeksStrip({
   const current = toYmd(mondayOf(today))
   return (
     <div className="page-strip cal-weeks">
-      {weeksAround(date, today).map((monday) => {
+      {weeksAround(date, today).map((monday, i, weeks) => {
         const key = toYmd(monday)
         const plans = plansIn(monday)
         const total = plans.length
         const done = countDone(plans, ticks)
-        // Four strokes stand for more, and are only all inked once all is done.
-        const inked = done < total ? Math.min(done, 3) : done
+        const newMonth = monday.getMonth() !== weeks[i - 1]?.getMonth()
         return (
           <button
             key={key}
@@ -65,13 +64,8 @@ function WeeksStrip({
             }
             onClick={() => onOpen(monday)}
           >
-            <small>{month.format(monday)}</small>
+            {newMonth && <small>{month.format(monday)}</small>}
             <span>{monday.getDate()}</span>
-            <span className="ink-marks">
-              {Array.from({ length: Math.min(total, 4) }, (_, i) => (
-                <i key={i} data-done={i < inked || undefined} />
-              ))}
-            </span>
           </button>
         )
       })}
@@ -138,7 +132,7 @@ export function WeekList({
       <div className="chapter" key={page}>
         <h2 className="cal-range">
           {name[0].toUpperCase() + name.slice(1)}{' '}
-          <small>{weekDates(date)}</small>
+          <small>{weekDates(date, 'short')}</small>
         </h2>
         {plans.length > 0 && (
           <>
@@ -170,16 +164,9 @@ export function WeekList({
           }
         />
       </div>
-      {(canAdd || plans.length > 0) && <h2 className="cal-days">The days</h2>}
+      <h2 className="sr-only">The days</h2>
     </div>
   )
-}
-
-type WeekProps = {
-  plans: EventOccurrence[]
-  date: Date
-  today: Date
-  onOpen: (date: Date) => void
 }
 
 /** The same list again under one of its days. */
@@ -189,7 +176,13 @@ export function AnyDay({
   today,
   onOpen,
   onEdit,
-}: WeekProps & { onEdit: (event: CalendarEvent) => void }) {
+}: {
+  plans: EventOccurrence[]
+  date: Date
+  today: Date
+  onOpen: (date: Date) => void
+  onEdit: (event: CalendarEvent) => void
+}) {
   const { ticks } = useSpace()
   if (!plans.length) return null
   return (
@@ -209,23 +202,5 @@ export function AnyDay({
       </div>
       <Todos plans={plans} onEdit={onEdit} />
     </section>
-  )
-}
-
-/** One line of it, for a day in the month. */
-export function WeekLeft({ plans, date, today, onOpen }: WeekProps) {
-  const { ticks } = useSpace()
-  if (!plans.length) return null
-  const left = plans.length - countDone(plans, ticks)
-  return (
-    <button className="cal-week-left" onClick={() => onOpen(date)}>
-      {!left
-        ? 'All done for '
-        : isOver(date, today)
-          ? left + ' left from '
-          : left + ' left for any day '}
-      {whichWeek(date, today)}
-      <Icon name="next" size={15} />
-    </button>
   )
 }

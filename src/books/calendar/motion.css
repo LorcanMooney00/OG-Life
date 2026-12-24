@@ -1,5 +1,4 @@
-/* What moves: the ring as it is drawn, the line through a plan that is done, and
-   the strokes for a week as they are inked. */
+/* What moves: the ring as it is drawn, and the line through a plan that is done. */
 
 /* The ring is drawn once, at the pace of a hand. */
 @media (prefers-reduced-motion: no-preference) {
@@ -8,10 +7,6 @@
   }
   .app-frame .cal .cal-event .cal-description b {
     transition: background-size 420ms ease-out;
-  }
-  .app-frame .cal .cal-weeks .ink-marks i {
-    transition: 420ms ease-out;
-    transition-property: background-color, opacity, width;
   }
 }
 @keyframes cal-draw {

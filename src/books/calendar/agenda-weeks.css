@@ -1,34 +1,15 @@
-/* The pencil line that ends a list of days, and the weeks in the agenda. */
-
-.app-frame .cal .cal-group:last-child::after {
-  inset: auto -8px -2px -5px;
-  height: 4px;
+/* The weeks in the agenda: a line each, or what a search has found in one. */
+.app-frame .cal .cal-group .cal-week-left {
+  grid-column: 1 / -2;
 }
-
-/* A week in the agenda. Its names keep to the same side of the ruled line. */
 .app-frame .cal .cal-group[data-week] .cal-date {
-  --line: 28px;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
-  padding-top: 8px;
+  gap: 10px;
+  align-items: baseline;
 }
 .app-frame .cal .cal-group[data-week] .cal-date b {
   color: var(--pen-ink);
-  font: 400 21px / var(--line) var(--print);
+  font: 400 21px / 44px var(--print);
 }
 .app-frame .cal .cal-group[data-week] .cal-date small {
-  font: 400 var(--text-small) / var(--line) var(--print);
-}
-.app-frame .cal .cal-group[data-week][data-past] .cal-date b {
-  color: var(--muted);
-}
-@media (min-width: 681px) {
-  .app-frame .cal .cal-group .cal-todos .cal-event {
-    grid-template-columns: 74px minmax(0, 1fr);
-  }
-  .app-frame .cal .cal-group .cal-todos .cal-event .cal-description {
-    grid-column: 2;
-    padding-left: 15px;
-  }
+  font: inherit;
 }

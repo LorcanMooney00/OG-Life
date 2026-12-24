@@ -1,12 +1,7 @@
 /* The calendar on lined paper: what is written keeps to the printed lines. */
 
-/* On lined paper the printed lines cross the whole page, under the ruling. */
-:root[data-paper='lined'] .app-frame .cal .cal-group .event-line {
-  --bleed: 260px;
-}
-
-/* On lined paper a list for the week keeps to the printed lines, whatever it
-   says and however far that runs on. */
+/* On lined paper every line that is written on is 44px deep, whatever it says and
+   however far that runs on, so the printed lines are as even as on real paper. */
 :root[data-paper='lined'] .app-frame .cal {
   --below: 5px;
 }
@@ -15,9 +10,12 @@
   .cal
   :is(
     .chapter,
-    .cal-days,
+    .cal-detail > .event-line,
     .cal-todos .event-line,
-    .cal-week-left,
+    .cal-detail > .cal-week-left,
+    .cal-search,
+    .cal-earlier,
+    .cal-group,
     .cal-status,
     .cal-later :is(h3, button)
   ) {
@@ -25,49 +23,59 @@
       0deg,
       transparent 0 var(--below),
       var(--rule-ink) var(--below) calc(var(--below) + 1px),
-      transparent calc(var(--below) + 1px) var(--every, 44px)
+      transparent calc(var(--below) + 1px) 44px
     )
     fill 0 / 0 / 0 var(--bleed);
 }
-/* The days are ruled from the last of these lines. */
-:root[data-paper='lined'] .app-frame .cal .cal-week {
-  margin-bottom: calc(-1 * var(--below));
+/* A day in a list is ruled as a whole. */
+:root[data-paper='lined'] .app-frame .cal .cal-group {
+  --bleed: 100px;
+  margin: 0;
+}
+:root[data-paper='lined'] .app-frame .cal .cal-group .event-line {
+  border-image-source: none;
+}
+:root[data-paper='lined'] .app-frame .cal .cal-detail-head + .event-line {
+  margin-top: var(--below);
+}
+:root[data-paper='lined'] .app-frame .cal .cal-event {
+  padding: 0;
 }
 :root[data-paper='lined']
   .app-frame
   .cal
-  :is(.cal-any-day, .cal-days, .cal-week-left) {
-  margin-top: 0;
+  .cal-event
+  :is(.cal-time, .cal-description, .cal-note) {
+  line-height: 44px;
 }
-/* The line under a plan with a time is at its very foot. */
-:root[data-paper='lined']
-  .app-frame
-  .cal
-  .cal-detail
-  > .event-line:has(+ :not(.event-line)) {
-  margin-bottom: var(--below);
+:root[data-paper='lined'] .app-frame .cal .cal-event .cal-description small {
+  line-height: 44px;
+  vertical-align: top;
+}
+:root[data-paper='lined'] .app-frame .cal .cal-event .cal-description::before {
+  top: 11px;
+}
+/* A blank line sets the days apart from what is above them. */
+:root[data-paper='lined'] .app-frame .cal .cal-week + div > :first-child {
+  padding-top: 44px;
+}
+:root[data-paper='lined'] .app-frame .cal .cal-week + div > .cal-earlier {
+  min-height: 88px;
+}
+/* These two share a line, so only the first of them draws it. */
+:root[data-paper='lined'] .app-frame .cal .cal-search {
+  --bleed: 260px;
+}
+:root[data-paper='lined'] .app-frame .cal .cal-search + div > .cal-earlier {
+  border-image-source: none;
+}
+:root[data-paper='lined'] .app-frame .cal :is(.cal-week, .cal-any-day) {
+  margin-block: 0;
 }
 :root[data-paper='lined'] .app-frame .cal .cal-status {
   margin-top: var(--below);
   padding: 10px 0;
   line-height: 24px;
-}
-:root[data-paper='lined'] .app-frame .cal .cal-week .chapter {
-  --every: 100vh;
-  margin-bottom: 0;
-  padding-bottom: 10px;
-}
-/* The ruling under a week in the agenda goes over its last printed line. */
-:root[data-paper='lined'] .app-frame .cal .cal-group[data-week] {
-  margin-bottom: -5px;
-  padding-bottom: 0;
-  border-image-source: none;
-}
-@media (min-width: 681px) {
-  :root[data-paper='lined'] .app-frame .cal .cal-group[data-week] .cal-date {
-    --line: 44px;
-    padding-top: 0;
-  }
 }
 /* A blank line first, to set it apart from the day. */
 :root[data-paper='lined'] .app-frame .cal .cal-later {
@@ -85,41 +93,16 @@
 :root[data-paper='lined'] .app-frame .cal .cal-later .cal-next-name {
   align-items: flex-start;
 }
-:root[data-paper='lined'] .app-frame .cal .cal-later .cal-next-name > * {
+:root[data-paper='lined']
+  .app-frame
+  .cal
+  .cal-later
+  :is(.cal-next-day, .cal-next-name > *) {
   line-height: 44px;
 }
 :root[data-paper='lined'] .app-frame .cal .cal-later .cal-next-name small {
   position: relative;
   top: 2px;
-}
-:root[data-paper='lined'] .app-frame .cal .cal-later button > svg {
-  align-self: flex-start;
-  height: 44px;
-}
-:root[data-paper='lined'] .app-frame .cal .cal-todos .cal-description::before {
-  inset-block: 11px 10px;
-}
-:root[data-paper='lined'] .app-frame .cal .cal-todos .cal-event {
-  padding: 0;
-}
-:root[data-paper='lined']
-  .app-frame
-  .cal
-  .cal-todos
-  .cal-event
-  .cal-description,
-:root[data-paper='lined'] .app-frame .cal .cal-todos .cal-note {
-  line-height: 44px;
-}
-:root[data-paper='lined']
-  .app-frame
-  .cal
-  .cal-todos
-  .cal-event
-  .cal-description
-  small {
-  line-height: 44px;
-  vertical-align: top;
 }
 /* What is still blank is ruled as well, on from the last line written on. */
 :root[data-paper='lined'] .app-frame .workspace > .cal {

@@ -23,18 +23,27 @@ const shortDate = new Intl.DateTimeFormat(undefined, {
   month: 'short',
 })
 
+const line = (parts: (string | false | null | undefined)[]) => {
+  const words = parts.filter(Boolean).join(' · ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+const until = ({ endTime }: CalendarEvent) =>
+  endTime && 'until ' + formatClockTime(endTime)
+
+/** "Sam · until 21:00": as much as somebody needs at a glance. */
+export function atAGlance(event: CalendarEvent, who: string | false) {
+  return line([who, until(event)])
+}
+
 /** "Sam · until 21:00 · every week". Empty for an ordinary shared plan. */
 export function details(event: CalendarEvent, who: string | false) {
-  const end = formatClockTime(event.endTime ?? null)
-  const line = [
+  return line([
     who,
-    end && 'until ' + end,
+    until(event),
     event.recurrence !== 'none' && repeats[event.recurrence].toLowerCase(),
     event.recurrenceEndDate &&
       'ends ' + shortDate.format(parseYmd(event.recurrenceEndDate)),
     event.isAnniversary && 'anniversary',
-  ]
-    .filter(Boolean)
-    .join(' · ')
-  return line.charAt(0).toUpperCase() + line.slice(1)
+  ])
 }

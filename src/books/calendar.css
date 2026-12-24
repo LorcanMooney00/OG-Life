@@ -7,15 +7,16 @@
 
 /* The order matters: where two rules disagree, the later one wins. */
 @import './calendar/pencil-lines.css';
+@import './calendar/top-of-the-page.css';
 @import './calendar/month.css';
 @import './calendar/day-entries.css';
+@import './calendar/day-heading.css';
 @import './calendar/upcoming.css';
 @import './calendar/week-to-dos.css';
 @import './calendar/week-and-agenda.css';
 @import './calendar/month-event-names.css';
 @import './calendar/agenda-weeks.css';
 @import './calendar/handwriting.css';
-@import './calendar/agenda-earlier-days.css';
 @import './calendar/lined-paper.css';
 @import './calendar/agenda-search.css';
 @import './calendar/month-picker.css';

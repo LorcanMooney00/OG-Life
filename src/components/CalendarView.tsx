@@ -5,7 +5,7 @@ import {
   type KeyboardEvent,
   type TouchEvent,
 } from 'react'
-import { useSlide, useSlidingPill } from '../hooks/useMotion'
+import { useSlidingPill } from '../hooks/useMotion'
 import { useDominantHorizontalSwipe } from '../hooks/useDominantHorizontalSwipe'
 import { calendarGrid, inMonth, mondayOf } from '../lib/calendarGrid'
 import {
@@ -15,6 +15,7 @@ import {
 } from '../lib/calendarOccurrences'
 import { addDays, formatLongDate, parseYmd, toYmd } from '../lib/date'
 import { tickId } from '../lib/eventChecks'
+import { specialFirst } from '../lib/everyWeek'
 import { newEvent } from '../lib/newEvent'
 import { mergePlan } from '../lib/planner'
 import { weekOf, weekPlans } from '../lib/weekPlans'
@@ -22,9 +23,12 @@ import type { CalendarEvent } from '../types'
 import { TurningPage } from './TurningPage'
 import { Icon, Sheet, SheetClose, WeekStrip } from './Design'
 import { EventSheet } from './EventSheet'
-import { useSpace, ownerTone } from '../lib/space'
+import { useSpace } from '../lib/space'
 import { CalendarSchedule, EventRow, PenRing } from './CalendarSchedule'
-import { AnyDay, WeekLeft, WeekList } from './CalendarWeek'
+import { AnyDay, WeekList } from './CalendarWeek'
+import { DayHeading } from './DayHeading'
+import { DayMarks, MonthKey } from './DayMarks'
+import { WeekLeft } from './WeekLeft'
 import { WritingLine, type Drafts } from './WritingLine'
 import './CalendarView.css'
 
@@ -44,24 +48,10 @@ type Props = {
 const views = ['Day', 'Week', 'Month', 'Agenda'] as const
 const monthName = new Intl.DateTimeFormat(undefined, { month: 'long' })
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
-
-/** Ruled over the days in pencil, so every line can run on past its corner. */
-function Ruling({ weeks }: { weeks: number }) {
-  return (
-    <>
-      {Array.from({ length: weeks + 1 }, (_, i) => (
-        <i className="cal-ruled" style={{ gridRow: i + 2 }} key={'row' + i} />
-      ))}
-      {Array.from({ length: 8 }, (_, i) => (
-        <i
-          className="cal-ruled down"
-          style={{ gridColumn: i + 1, gridRow: 2 }}
-          key={'column' + i}
-        />
-      ))}
-    </>
-  )
-}
+const shortDay = new Intl.DateTimeFormat(undefined, {
+  weekday: 'short',
+  day: 'numeric',
+})
 
 function MonthPicker({
   selected,
@@ -173,10 +163,6 @@ export function CalendarView({
     : isWeek
       ? Date.parse(toYmd(start)) / 604800000
       : year * 12 + month
-  const detailTitle = useSlide<HTMLDivElement>(
-    isDay ? 0 : Date.parse(selectedKey),
-    14,
-  )
   const changeView = (next: typeof view, date = selected) => {
     onSelect(date, next)
     setQuery('')
@@ -370,38 +356,20 @@ export function CalendarView({
                       >
                         {active && <PenRing />}
                         <span className="cal-num">{date.getDate()}</span>
-                        <span className="cal-marks" aria-hidden="true">
-                          {rows.slice(0, 3).map(({ event }) => (
-                            <span
-                              className="cal-chip"
-                              data-kind={ownerTone(event, space)}
-                              key={event.id}
-                            >
-                              {event.title}
-                            </span>
-                          ))}
-                          {rows.length > 2 && (
-                            <span className="cal-more">
-                              +{rows.length - 2} more
-                            </span>
-                          )}
-                        </span>
+                        <DayMarks plans={rows} />
                       </button>
                     )
                   })}
-                  <Ruling weeks={grid.days.length / 7} />
+                  {/* A pencil line from one week to the next, which runs past its end. */}
+                  {Array.from({ length: grid.days.length / 7 - 1 }, (_, i) => (
+                    <i
+                      className="cal-ruled"
+                      style={{ gridRow: i + 3 }}
+                      key={i}
+                    />
+                  ))}
                 </div>
-                {space.partners.length > 0 && (
-                  <div className="cal-key">
-                    <span data-kind="together">Together</span>
-                    <span data-kind="self">You</span>
-                    <span data-kind="partner">
-                      {space.partners.length > 1
-                        ? 'Partners'
-                        : space.partners[0].name}
-                    </span>
-                  </div>
-                )}
+                <MonthKey days={byDay} />
               </section>
             )}
 
@@ -411,47 +379,7 @@ export function CalendarView({
               className="panel cal-detail"
               aria-label="Selected day"
             >
-              <div className="cal-detail-head" aria-live="polite">
-                <div ref={detailTitle}>
-                  <p className="section-label">
-                    {selectedKey === today ? 'Today · ' : ''}
-                    {selected.toLocaleDateString(undefined, {
-                      weekday: 'long',
-                    })}
-                  </p>
-                  <h2>
-                    {selected.toLocaleDateString(undefined, {
-                      day: 'numeric',
-                      month: 'long',
-                    })}
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  className="day-ribbon"
-                  aria-pressed={space.prefs.markedDay === selectedKey}
-                  title={
-                    space.prefs.markedDay === selectedKey
-                      ? 'Remove bookmark'
-                      : 'Bookmark this day on the shelf'
-                  }
-                  aria-label={
-                    space.prefs.markedDay === selectedKey
-                      ? 'Remove bookmark'
-                      : 'Bookmark this day on the shelf'
-                  }
-                  onClick={() =>
-                    space.customize({
-                      markedDay:
-                        space.prefs.markedDay === selectedKey
-                          ? ''
-                          : selectedKey,
-                    })
-                  }
-                >
-                  <Icon name="ribbon" size={23} />
-                </button>
-              </div>
+              <DayHeading date={selected} today={today} slides={!isDay} />
               {!ready ? (
                 loading
               ) : (
@@ -510,29 +438,30 @@ export function CalendarView({
                   {upcoming.length > 0 && (
                     <div className="cal-later">
                       <h3>Upcoming</h3>
-                      {upcoming.map(([first, ...others]) => (
-                        <button
-                          key={first.ymd}
-                          onClick={() => {
-                            onSelect(first.date)
-                            details.current
-                              ?.querySelector('h2')
-                              ?.scrollIntoView({ block: 'nearest' })
-                          }}
-                        >
-                          <span className="cal-stamp">
-                            <small>{weekday.format(first.date)}</small>
-                            {first.date.getDate()}
-                          </span>
-                          <span className="cal-next-name">
-                            <b>{first.event.title}</b>
-                            {others.length > 0 && (
-                              <small>+{others.length} more</small>
-                            )}
-                          </span>
-                          <Icon name="next" size={15} />
-                        </button>
-                      ))}
+                      {upcoming.map((rows) => {
+                        const [first, ...others] = specialFirst(rows)
+                        return (
+                          <button
+                            key={first.ymd}
+                            onClick={() => {
+                              onSelect(first.date)
+                              details.current
+                                ?.querySelector('h2')
+                                ?.scrollIntoView({ block: 'nearest' })
+                            }}
+                          >
+                            <span className="cal-next-day">
+                              {shortDay.format(first.date)}
+                            </span>{' '}
+                            <span className="cal-next-name">
+                              <b>{first.event.title}</b>{' '}
+                              {others.length > 0 && (
+                                <small>+{others.length} more</small>
+                              )}
+                            </span>
+                          </button>
+                        )
+                      })}
                     </div>
                   )}
                 </>
@@ -560,13 +489,11 @@ export function CalendarView({
                 <input
                   type="search"
                   aria-label="Search events this month"
-                  placeholder={
-                    'Search ' + monthName.format(selected) + ' events'
-                  }
+                  placeholder={'Search ' + monthName.format(selected)}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
-                {query && (
+                {query.trim() && (
                   <button className="text-action" onClick={() => setQuery('')}>
                     Clear
                   </button>

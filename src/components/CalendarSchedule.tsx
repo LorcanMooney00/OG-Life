@@ -2,12 +2,19 @@ import { useState } from 'react'
 import { EventCheck } from './EventCheck'
 import { useSpace, ownerTone, attendee } from '../lib/space'
 import { mondayOf } from '../lib/calendarGrid'
-import { details } from '../lib/calendarLabels'
+import { atAGlance, details } from '../lib/calendarLabels'
 import type { EventOccurrence } from '../lib/calendarOccurrences'
-import { addDays, formatClockTime, formatLongDate, toYmd } from '../lib/date'
+import {
+  addDays,
+  formatClockTime,
+  formatLongDate,
+  parseYmd,
+  toYmd,
+} from '../lib/date'
 import { weekDates, weekLabel } from '../lib/weekPlans'
 import type { CalendarEvent } from '../types'
 import { Icon } from './Design'
+import { WeekLeft } from './WeekLeft'
 
 /** A circle drawn round a date in pen. It goes round once, then stays put. */
 export function PenRing() {
@@ -37,8 +44,9 @@ export function EventRow({
 }) {
   const space = useSpace()
   // Most plans are for both, so only the others say who they are for.
-  const named = space.partners.length > 0 && !!event.assignedTo
-  const more = details(event, named && attendee(event, space))
+  const who =
+    space.partners.length > 0 && !!event.assignedTo && attendee(event, space)
+  const seen = atAGlance(event, who)
   return (
     <EventCheck event={event} ymd={ymd}>
       <button
@@ -48,11 +56,17 @@ export function EventRow({
       >
         {!event.forWeek && (
           <span className="cal-time">
-            {formatClockTime(event.eventTime) ?? 'All day'}
+            {formatClockTime(event.eventTime) ?? (
+              <span className="sr-only">All day</span>
+            )}
           </span>
         )}
         <span className="cal-description">
-          <b>{event.title}</b> {more && <small>{more}</small>}
+          <b>{event.title}</b> {seen && <small>{seen}</small>}
+          {/* How often is on its form, a tap away. */}
+          <span className="sr-only">
+            {details(event, who).slice(seen.length)}
+          </span>
           {event.notes && <span className="cal-note">{event.notes}</span>}
         </span>
       </button>
@@ -63,7 +77,7 @@ export function EventRow({
 type ScheduleProps = {
   days: Date[]
   byDay: Map<string, EventOccurrence[]>
-  /** What is to be done some time in a week. Only the agenda lists it here. */
+  /** What is to be done some time in a week. Only the agenda says so here. */
   plansIn?: (monday: Date) => EventOccurrence[]
   today: string
   query: string
@@ -105,10 +119,10 @@ export function CalendarSchedule({
       return [group(monday, plansIn(monday), true), day]
     })
     .filter(({ entries }) => !plansIn || entries.length)
-  // The agenda opens at today. What has been and gone is one tap away.
+  // Both open at today. What has been and gone is one tap away.
   const coming = all.filter(({ last }) => last >= today)
   const gone = all.filter(({ last }) => last < today)
-  const foldable = !!plansIn && !search && !!coming.length && !!gone.length
+  const foldable = !search && !!coming.length && !!gone.length
   const groups = foldable && !showEarlier ? coming : all
   if (!groups.length)
     return (
@@ -129,15 +143,7 @@ export function CalendarSchedule({
         data-week={week || undefined}
         key={last + week}
       >
-        {week ? (
-          <button
-            className="cal-date"
-            aria-label={'Show ' + weekLabel(date)}
-            onClick={() => onOpenWeek(date)}
-          >
-            <b>Any day</b> <small>{weekDates(date, 'short')}</small>
-          </button>
-        ) : (
+        {!week ? (
           <button
             className="cal-date"
             aria-current={current ? 'date' : undefined}
@@ -151,29 +157,41 @@ export function CalendarSchedule({
               </small>
               {date.getDate()}
             </span>
-            <span>
-              {current
-                ? 'Today'
-                : date.toLocaleDateString(undefined, { month: 'short' })}
-            </span>
+            {current && <span>Today</span>}
           </button>
+        ) : search ? (
+          <button
+            className="cal-date"
+            aria-label={'Show ' + weekLabel(date)}
+            onClick={() => onOpenWeek(date)}
+          >
+            <b>Any day</b> <small>{weekDates(date, 'short')}</small>
+          </button>
+        ) : (
+          // The same few things come round every week, so they are only counted.
+          <WeekLeft
+            plans={entries}
+            date={date}
+            today={parseYmd(today)}
+            onOpen={onOpenWeek}
+          />
         )}
-        <div className={week ? 'cal-todos' : undefined}>
-          {entries.length ? (
-            entries.map(({ event, ymd }) => (
-              <EventRow
-                ymd={ymd}
-                event={event}
-                key={event.id}
-                onEdit={() => onEdit(event, date)}
-              />
-            ))
-          ) : (
-            <button className="cal-free" onClick={() => onAdd(date)}>
-              No events
-            </button>
-          )}
-        </div>
+        {!entries.length ? (
+          <p className="sr-only">No events</p>
+        ) : (
+          (!week || search) && (
+            <div className={week ? 'cal-todos' : undefined}>
+              {entries.map(({ event, ymd }) => (
+                <EventRow
+                  ymd={ymd}
+                  event={event}
+                  key={event.id}
+                  onEdit={() => onEdit(event, date)}
+                />
+              ))}
+            </div>
+          )
+        )}
         <button
           className="cal-group-add"
           onClick={() => onAdd(date, week)}
