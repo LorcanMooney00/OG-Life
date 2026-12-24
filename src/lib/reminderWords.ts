@@ -26,8 +26,9 @@ type Words = Pick<CalendarEvent, 'title' | 'notes'>
 export const asOneText = ({ title, notes }: Words) =>
   [title.trim(), notes.trim()].filter(Boolean).join('\n')
 
-/** The other way round. The first line is the title. */
+/** The other way round: the first line is the title, which holds 500 letters. */
 export function asTitleAndNotes(text: string): Words {
-  const [title, ...notes] = text.trim().split('\n')
-  return { title, notes: notes.join('\n').trim() }
+  const words = text.trim()
+  const end = Math.min(words.search(/\n|$/), 500)
+  return { title: words.slice(0, end), notes: words.slice(end).trim() }
 }
