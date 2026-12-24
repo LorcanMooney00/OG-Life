@@ -62,7 +62,8 @@ export function NotesBook({
   // Picked from the shelf or found in its index, the book starts over.
   const how = useNavigationType()
   useNewAddress(() => {
-    if (how !== 'PUSH' || place.inside) return
+    const isFromOutside = how === 'PUSH' && !place.inside
+    if (how === 'POP' || !(isFromOutside || place.startsOver)) return
     setVisit(visit + 1)
     setFind(null)
     setOpen(undefined)

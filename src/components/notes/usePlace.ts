@@ -11,6 +11,8 @@ type Along = {
   openAt?: number
   /** A page that was just taken, with nothing on it yet. */
   fresh?: boolean
+  /** It was found from the shelf, not in the contents as they were. */
+  startsOver?: boolean
 }
 
 const contents = addressOf('notes')
@@ -24,7 +26,7 @@ export function usePlace() {
   const asked = new URLSearchParams(search)
   const id = asked.get('entry') ?? undefined
   const at = id ? 'page' : asked.has('torn') ? 'torn' : 'contents'
-  const { inside, openAt, fresh } = (state ?? {}) as Along
+  const { inside, openAt, fresh, startsOver } = (state ?? {}) as Along
 
   /**
    * On a phone a page lies over the contents, and going back uncovers them. From one
@@ -51,6 +53,7 @@ export function usePlace() {
     inside,
     openAt,
     fresh,
+    startsOver,
     toPage: (id: string, openAt?: number) => step(pageAt(id), { openAt }),
     toTornPages: () => step(addressOf('notes', { torn: '1' })),
     toNewPage,
@@ -58,7 +61,7 @@ export function usePlace() {
     /** For what was picked in the index of the shelf, which lies over this book. */
     pick(to: string) {
       const isOverContents = at === 'contents' || isOpenBook
-      if (isOverContents && to !== contents) go(step(to))
+      if (isOverContents && to !== contents) go(step(to, { startsOver: true }))
       else void navigate(to)
     },
     /** Goes back over the step from the contents, as the phone's own Back does. */
