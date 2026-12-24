@@ -31,6 +31,10 @@
 .app-frame .cal .cal-search input {
   font: 400 var(--text-body) / 24px var(--print);
 }
+.app-frame .cal .cal-search button {
+  min-height: 44px;
+  padding-inline: 10px 0;
+}
 /* Room for "28 Dec – 3 Jan" beside what is to be done that week. */
 @media (min-width: 681px) {
   .app-frame .cal .cal-found .cal-group {

@@ -45,8 +45,7 @@
 .partner-tools > .partner-row:first-child {
   border: 0;
 }
-.note-tools ~ .entry-row:not(.entry-row ~ .entry-row),
-.cal-search + div > .cal-group:first-child {
+.note-tools ~ .entry-row:not(.entry-row ~ .entry-row) {
   border-top: 0;
 }
 /* Leave room for event dots only where a week has some. */
