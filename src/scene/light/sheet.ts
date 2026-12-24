@@ -25,6 +25,8 @@ const HALFWAY = 0.12
  * nothing changes when the picture gives way to the real page.
  */
 const LETS_GO = [0.46, 0.82]
+/** This far into its turn, a leaf throws all of its shadow on the desk. */
+const TAKES = 0.03
 
 /** The cover and four leaves, and how many rows of numbers each one takes. */
 const MOST = 5
@@ -34,6 +36,8 @@ const ROWS = 5
 export type Sheet = {
   /** Its place in the book, from the cover, which is 0. */
   order: number
+  /** How far over it is, from 0 to 1. It lies flat at both ends. */
+  turn: number
   /** The page's width, then the sheet's own and half its height. */
   page: number
   wide: number
@@ -48,6 +52,7 @@ export function coverSheet({ width, height, lip, open }: Volume): Sheet {
   const flat = { root: Math.PI * open, bend: 0 }
   return {
     order: 0,
+    turn: open,
     page: width,
     wide: width + lip,
     half: height / 2 + lip,
@@ -66,6 +71,7 @@ export function leafSheet(
   const gone = last ? smooth(clamp((turn - from) / (to - from))) : 0
   return {
     order,
+    turn,
     page: width,
     wide: width,
     half: height / 2,
@@ -87,9 +93,13 @@ export class Sheets {
   private axes = new Float32Array(12)
   private rays = new Float32Array(4)
   private reach = new Float32Array(4)
+  private sides = new Int32Array(4)
   private rows = new Float32Array(MOST * ROWS * 4)
 
-  lay(sheets: { sheet: Sheet; model: Matrix }[], lamp: Point) {
+  lay(all: { sheet: Sheet; model: Matrix }[], lamp: Point) {
+    // Those that have yet to turn are part of the book, as the map has it. They
+    // take over their own share of its shadow on the desk as they set out.
+    const sheets = all.filter(({ sheet }) => sheet.turn > 0)
     this.count = sheets.length
     if (!this.count) return
     const { page } = sheets[0].sheet
@@ -112,10 +122,14 @@ export class Sheets {
     this.rays.set([gain, (gain * page) / WIDEST, SHARPEST / page, slope])
     const to = Math.atan2(rz, rx)
     this.reach.fill(0)
+    this.sides.set([MOST, 0, MOST, 0])
     for (const { sheet } of sheets) this.write(sheet, to)
   }
 
-  private write({ order, page, wide, half, curls, stops }: Sheet, to: number) {
+  private write(
+    { order, turn, page, wide, half, curls, stops }: Sheet,
+    to: number,
+  ) {
     const first = order * ROWS * 4
     let [left, right, top] = [0, 0, 0]
     curls.forEach(({ root, bend }, end) => {
@@ -149,12 +163,16 @@ export class Sheets {
     })
     // One that lets all the light through throws no shadow anywhere.
     if (!stops[1]) left = right = 0
-    this.rows[first + 11] = left
-    this.rows[first + 15] = right
-    this.rows.set([half / page, ...stops, top], first + 16)
+    this.rows.set([half / page, ...stops, clamp(turn / TAKES)], first + 16)
+    const { reach, sides } = this
+    const over = (side: number) => {
+      sides[side] = Math.min(sides[side], order)
+      sides[side + 1] = order + 1
+    }
+    if (turn < 1 && right > 0) over(0)
+    if (turn < 1 && left < 0) over(2)
     // The cover throws its shadow on the desk by way of the map.
     if (!order) return
-    const { reach } = this
     reach[0] = Math.min(reach[0], left)
     reach[1] = Math.max(reach[1], right)
     reach[2] = Math.max(reach[2], top)
@@ -167,6 +185,7 @@ export class Sheets {
     gl.uniform4fv(main.at('sheetAxes'), this.axes)
     gl.uniform4fv(main.at('sheetRays'), this.rays)
     gl.uniform4fv(main.at('sheetReach'), this.reach)
+    gl.uniform4iv(main.at('sheetSides'), this.sides)
     gl.uniform4fv(main.at('sheets'), this.rows)
   }
 }
@@ -176,6 +195,7 @@ uniform int sheetCount, order;
 uniform vec4 sheetAxes[3], sheets[${MOST * ROWS}];
 uniform vec4 sheetRays; // Softness: gained, lost again, least. Then how they lean along the gutter.
 uniform vec4 sheetReach; // As far as any leaf gets: left, right, towards the lamp and up the gutter.
+uniform ivec4 sheetSides; // The first sheet in the air on the right and past the last, then on the left.
 
 // Half the width of a soft edge, this far from what throws it.
 float softness(float far){
@@ -224,26 +244,28 @@ vec2 stopped(int row, vec3 q){
 
 // How much of the lamp gets past every sheet over this spot.
 float leaves(vec3 p){
-  int from = kind == WINDOW ? 0 : 1, to = sheetCount;
-  // The light on a leaf comes past those before it, or on its back past those after.
-  if (kind == PAPER) {
-    bool front = dot(facing, lamp) > 0.;
-    from = front ? 0 : order + 1;
-    to = front ? order : sheetCount;
-  }
-  if (from >= to) return 1.;
+  bool page = kind == PAPER || kind == WINDOW;
+  ivec2 some = ivec2(page ? 0 : 1, sheetCount);
+  if (some.x >= some.y) return 1.;
   vec4 spot = vec4(p, 1);
   vec3 q = vec3(dot(sheetAxes[0], spot), dot(sheetAxes[1], spot), dot(sheetAxes[2], spot));
-  if (kind != PAPER && kind != WINDOW && beyond(q)) return 1.;
+  // On a page only those in the air count. The others lie under it, or hide it.
+  if (page) some = q.x > 0. ? sheetSides.xy : sheetSides.zw;
+  else if (beyond(q)) return 1.;
+  // The light on a leaf comes past those before it, or on its back past those after.
+  if (kind == PAPER) {
+    if (dot(facing, lamp) > 0.) some.y = min(some.y, order);
+    else some.x = max(some.x, order + 1);
+  }
   // Two leaves over each other let through less than one.
   float light = 1.;
-  // The ends are fixed so the compiler can lay the loop out ahead of time. If
-  // not, every pixel is several times slower, even with no sheets at all.
+  // The ends are fixed so the compiler can see that it ends at all. If not,
+  // every pixel is several times slower, even with no sheets in the book.
   for (int i = 0; i < ${MOST}; i++) {
-    if (i < from || i >= to) continue;
-    float reach = q.x > 0. ? sheets[i * ${ROWS} + 3].w : -sheets[i * ${ROWS} + 2].w;
-    if (reach <= 0. || abs(q.x) >= reach + softest(sheets[i * ${ROWS} + 4].w - q.y)) continue;
-    vec2 s = stopped(i * ${ROWS}, q);
+    if (some.x + i >= some.y) break;
+    int row = (some.x + i) * ${ROWS};
+    vec2 s = stopped(row, q);
+    if (!page) s.x *= sheets[row + 4].w;
     light *= 1. - s.x * s.y;
     seeped += 4. * s.x * s.y * (1. - s.y);
   }
