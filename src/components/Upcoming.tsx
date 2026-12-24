@@ -83,7 +83,12 @@ export function Upcoming({
       {shown.map(({ id, name, date, note, done, open }, i) => {
         const again = +(shown[i - 1]?.date ?? 0) === +date
         return (
-          <div className="event-line" data-checked={done || undefined} key={id}>
+          <div
+            key={id}
+            className="event-line"
+            data-plan={id}
+            data-checked={done || undefined}
+          >
             <button
               className="writing-line plan-line"
               data-fresh={written.includes(id) || undefined}

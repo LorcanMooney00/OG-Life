@@ -9,6 +9,7 @@ import {
   weekRhythms,
   type Goal,
 } from './goals'
+import { readRepeat } from './writtenRepeat'
 
 /** What was answered on a goal's slip. The rest is as it was. */
 export type Answers = Partial<
@@ -17,6 +18,24 @@ export type Answers = Partial<
 
 /** At most once in any week, so that the week says which time is meant. */
 const isWeekly = ({ repeat }: Goal) => repeat in weekRhythms
+
+/**
+ * With what the words of a new goal say, as on the lines of a page: "Bins out
+ * every other Tuesday". Whatever is picked by hand comes first.
+ */
+export function readAnswers(answers: Answers, open: Date): Answers {
+  const { title = '', kind, repeat, start } = answers
+  const said = readRepeat(title, open)
+  const forDay = said.start || !((said.repeat ?? 'once') in weekRhythms)
+  if (!said.repeat || repeat === 'once') return answers
+  if (kind === 'aim' || (kind === 'week' && forDay)) return answers
+  return {
+    ...answers,
+    title: said.title,
+    repeat: repeat ?? said.repeat,
+    start: start ?? (said.start && toYmd(said.start)),
+  }
+}
 
 /** Without the answers that no longer apply, and with a first day that suits. */
 function settle(goal: Goal): Goal {

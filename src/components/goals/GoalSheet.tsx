@@ -1,5 +1,10 @@
 import { useState } from 'react'
-import { changeGoal, eraseFrom, type Answers } from '../../lib/changeGoal'
+import {
+  changeGoal,
+  eraseFrom,
+  readAnswers,
+  type Answers,
+} from '../../lib/changeGoal'
 import { toYmd } from '../../lib/date'
 import { isOn, newGoal, pageOf, without, type Goal } from '../../lib/goals'
 import { useSpace } from '../../lib/space'
@@ -40,8 +45,13 @@ export function GoalSheet({
   const unsaved = (Object.keys(answers) as (keyof Answers)[]).some(
     (key) => answers[key] !== now[key],
   )
-  const next = changeGoal(now, answers, date, today)
   const words = answers.title ?? now.title
+  const next = changeGoal(
+    now,
+    isNew ? readAnswers(answers, date) : answers,
+    date,
+    today,
+  )
   const stops = answers.repeat === 'once' && next.repeat !== 'once'
   const often = stops ? 'once' : next.repeat
   const gone = !goal && !isNew
