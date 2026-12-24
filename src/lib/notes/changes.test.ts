@@ -64,7 +64,7 @@ describe('telling what was done to a page', () => {
   it('does not tell of ticks, moved lines, empty lines and spaces', () => {
     for (const [was, now] of [
       ['☐ a\n☐ b', '☑ a\n☐ b'],
-      ['one\ntwo\nthree', 'three\none\ntwo'],
+      ['one\ntwo\nthree', 'three \none\ntwo'],
       ['one\ntwo', 'one\n\n☐ \ntwo '],
       ['# one', 'one'],
     ])
