@@ -1,14 +1,6 @@
 import { mondayOf } from './calendarGrid'
 import { addDays, parseYmd, toYmd } from './date'
-import {
-  comingUp,
-  endBefore,
-  firstDay,
-  isOn,
-  pageOf,
-  weekRhythms,
-  type Goal,
-} from './goals'
+import { firstDay, isOn, pageOf, weekRhythms, type Goal } from './goals'
 import { readRepeat } from './writtenRepeat'
 
 /** What was answered on a goal's slip. The rest is as it was. */
@@ -130,11 +122,4 @@ export function changeGoal(
   if (!stops) return carryTicks(goal, now)
   const last = addDays(parseYmd(page), kind === 'week' ? 6 : 0)
   return carryTicks(goal, { ...series, until: toYmd(last) })
-}
-
-/** The goal on the pages it was on before that one. Null if there are none. */
-export function eraseFrom(goal: Goal, page: string) {
-  const ended = endBefore(goal, page)
-  const before = addDays(parseYmd(goal.start), -1)
-  return ended && comingUp([ended], before).length ? ended : null
 }
