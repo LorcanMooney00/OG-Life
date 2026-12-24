@@ -116,8 +116,7 @@ textarea::placeholder {
   outline-offset: 1px;
 }
 .form-stack .label-line,
-.sheet-heading,
-.panel-heading {
+.sheet-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;

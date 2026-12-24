@@ -1,10 +1,5 @@
-/* The buttons that start a note or reminder, the links at the top of Settings,
-   and the Add buttons a phone does without. */
+/* The links at the top of Settings, and the Add buttons a phone does without. */
 
-.new-entries {
-  display: flex;
-  gap: 22px;
-}
 .settings-jump {
   display: flex;
   flex-wrap: wrap;
@@ -23,8 +18,7 @@
 }
 /* The Add corner already does these on a phone. */
 @media (max-width: 680px) {
-  .app-frame .cal-toolbar .cal-add,
-  .new-entries {
+  .app-frame .cal-toolbar .cal-add {
     display: none;
   }
 }
