@@ -1,0 +1,150 @@
+/* The contents: a heading, a line to start a new note, and under each month the
+   pages that were written on in it. */
+.app-frame .contents-head {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  min-height: 50px;
+  padding: 14px var(--right) 0 var(--words);
+}
+.app-frame .contents-head button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  margin-top: -4px;
+  color: var(--pine);
+  font: 400 var(--text-body) / 24px var(--print);
+}
+/* It ends in blank paper, so the slip with Undo never lies on the last words. */
+.app-frame .contents-list {
+  flex: 1;
+  padding-bottom: 70px;
+}
+
+.app-frame .contents-write {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: calc(100% - var(--right));
+  min-height: 50px;
+  padding-left: var(--words);
+  color: var(--muted);
+  font: 400 var(--text-entry) / 30px var(--writing);
+  text-align: left;
+}
+.app-frame .contents-write svg {
+  position: absolute;
+  left: calc(var(--left) + 3px);
+  color: var(--pine);
+}
+.app-frame .contents-write::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 2px var(--words);
+  height: 4px;
+  background: var(--pencil) 0 0 / 100% 4px no-repeat;
+}
+
+.app-frame .notes-book .contents h2 {
+  position: relative;
+  padding: 16px var(--right) 4px var(--words);
+  color: var(--muted);
+  font: 600 var(--text-caption) / 22px var(--type);
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+}
+.app-frame .contents h2 .notes-ribbon {
+  top: calc(100% - 29px);
+}
+
+.app-frame .contents-row {
+  display: flex;
+  min-height: 44px;
+  padding: 4px var(--right) 6px var(--left);
+}
+.app-frame .contents-row:focus-visible {
+  outline-offset: -3px;
+}
+.app-frame .contents-day {
+  position: relative;
+  flex: none;
+  width: 36px;
+  color: var(--muted);
+  font: 400 var(--text-body) / 30px var(--print);
+}
+.app-frame .contents-day i {
+  position: absolute;
+  inset: 5px auto auto 4px;
+  font: 400 22px/30px var(--print);
+}
+.app-frame .contents-day[data-today]::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto auto -7px;
+  width: 31px;
+  height: 29px;
+  background: var(--pine);
+  -webkit-mask: var(--pen-ring) 0 0 / 100% 100%;
+  mask: var(--pen-ring) 0 0 / 100% 100%;
+}
+.app-frame .contents-words {
+  flex: 1;
+  min-width: 0;
+}
+.app-frame .contents-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  color: var(--pen-ink);
+  font: 400 var(--text-entry) / 30px var(--writing);
+}
+.app-frame .contents-under {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font: 400 var(--text-body) / 24px var(--print);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* There is often a whole answer in these, so they get a second row. */
+.app-frame .contents-under:is([data-look='news'], [data-look='front']) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+.app-frame .contents-under[data-look='news'] {
+  color: var(--pine);
+}
+
+.app-frame .contents-torn {
+  display: block;
+  padding: 14px var(--right) 0 var(--words);
+}
+.app-frame .contents-torn .notes-link {
+  display: inline-flex;
+  align-items: center;
+}
+.app-frame .contents-torn small {
+  display: block;
+  color: var(--pine);
+  font: 400 var(--text-body) / 24px var(--print);
+}
+
+/* Until they are there: a pencil line where each name will stand. */
+.app-frame .notes-waiting span {
+  display: block;
+  width: 38%;
+  height: 58px;
+  margin-left: var(--words);
+  opacity: 0.55;
+  background: var(--pencil) 0 60% / 100% 4px no-repeat;
+}
+.app-frame .notes-waiting span:nth-child(3n) {
+  width: 56%;
+}
+.app-frame .notes-waiting span:nth-child(3n + 1) {
+  width: 46%;
+}

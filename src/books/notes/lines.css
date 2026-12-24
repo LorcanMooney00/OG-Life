@@ -1,0 +1,30 @@
+/* A stand-in, for as long as the lines can only be read: the editor brings its own. */
+.app-frame .note-line {
+  padding: 0 var(--right) 0 var(--words);
+  color: var(--pen-ink);
+  font: 400 var(--text-entry) / var(--row) var(--writing);
+}
+.app-frame .note-line[data-name] {
+  font-size: var(--text-title);
+}
+.app-frame .note-line[data-kind='heading'] {
+  font-weight: 700;
+}
+.app-frame .note-line:is([data-kind='open'], [data-kind='ticked']) {
+  position: relative;
+  line-height: 44px;
+}
+.app-frame .note-line:is([data-kind='open'], [data-kind='ticked'])::before {
+  content: '';
+  position: absolute;
+  inset: 13px auto auto calc(var(--left) + 2px);
+  width: 17px;
+  height: 17px;
+  background: var(--muted);
+  -webkit-mask: var(--pen-box) 0 0 / 100% 100%;
+  mask: var(--pen-box) 0 0 / 100% 100%;
+}
+.app-frame .note-line[data-kind='ticked'] {
+  color: var(--muted);
+  text-decoration: line-through;
+}

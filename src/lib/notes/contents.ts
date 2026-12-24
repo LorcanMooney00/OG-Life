@@ -92,6 +92,13 @@ function isAbout(note: Note, word: string, who: Who) {
   )
 }
 
+const lastFirst = (a: Note, b: Note) =>
+  Date.parse(writtenAt(b)) - Date.parse(writtenAt(a))
+
+/** The page to open the book at, where one is always open. */
+export const lastWritten = (notes: Note[]) =>
+  notes.filter(({ body }) => wordsIn(body)).sort(lastFirst)[0]?.id
+
 export type Shown = Pick<NotesState, 'notes' | 'torn' | 'news'>
 
 /** The contents of the book, or what is found of them. */
@@ -109,7 +116,7 @@ export function contentsPage(
         const text = plain(wordsIn(note.body))
         return words.every((w) => text.includes(w) || isAbout(note, w, who))
       })
-      .sort((a, b) => Date.parse(writtenAt(b)) - Date.parse(writtenAt(a)))
+      .sort(lastFirst)
 
   function rowOf({ id, body }: Note, by?: News): Row {
     const lines = linesOf(body)

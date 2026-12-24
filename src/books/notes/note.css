@@ -1,0 +1,47 @@
+/* Around the lines of a note: who signed it, what can be done with it, and blank
+   paper to go on writing on. */
+.app-frame .note-page {
+  /* How deep a written row is, in the lines of a note as well. */
+  --row: 36px;
+  padding-top: 14px;
+}
+.app-frame .note-signed {
+  display: flex;
+  justify-content: flex-end;
+  gap: 7px;
+  padding: 0 var(--right) 0 var(--words);
+  color: var(--muted);
+  font: 400 var(--text-body) / var(--row) var(--print);
+}
+.app-frame .note-signed span {
+  color: var(--pen-ink);
+  font: 400 var(--text-entry) / var(--row) var(--writing);
+}
+.app-frame .note-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 10px var(--right) 0 var(--words);
+}
+.app-frame .note-foot + .note-foot {
+  padding-top: 0;
+}
+/* This one gives way when they don't fit, so the others stay where they are. */
+.app-frame .note-foot > :first-child {
+  padding-block: 10px;
+  text-align: left;
+  white-space: normal;
+}
+.app-frame .note-foot > :first-child::after {
+  inset: auto 0 8px;
+}
+.app-frame .note-foot > p {
+  color: var(--muted);
+  font: 400 var(--text-body) / 24px var(--print);
+}
+.app-frame .note-blank {
+  flex: 1;
+  min-height: 70px;
+  cursor: text;
+}

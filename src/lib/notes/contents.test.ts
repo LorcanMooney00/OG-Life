@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { contentsPage, isShownWhole, tornBy, type Shown } from './contents'
+import {
+  contentsPage,
+  isShownWhole,
+  lastWritten,
+  tornBy,
+  type Shown,
+} from './contents'
 import type { News, Note, TornNote } from './note'
 
 const now = new Date(2026, 11, 24, 12)
@@ -152,6 +158,14 @@ describe('contentsPage, looking for something', () => {
       torn: true,
       under: ['Sam tore it out on 20 Dec', '', ''],
     })
+  })
+})
+
+describe('lastWritten', () => {
+  it('is the page that was written on last, by anyone', () => {
+    const bare = note('bare', '', { alex: at(24, 12, 2026, 11) })
+    expect(lastWritten([bare, ...notes])).toBe('cork')
+    expect(lastWritten([])).toBeUndefined()
   })
 })
 
