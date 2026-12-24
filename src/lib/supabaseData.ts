@@ -4,7 +4,7 @@ import { calendarGrid, mondayOf } from './calendarGrid'
 import { addDays, parseYmd, toYmd } from './date'
 import { isMissingColumnError, mayBeMissing } from './missingColumns'
 import { aisles } from './shopping/aisles'
-import { normalizeQuantity } from './shoppingDisplay'
+import { normalizeQuantity } from './shopping/amount'
 import { WEEKS_KEPT } from './weekPlans'
 
 // `*` keeps the SELECT working when (optional) columns haven’t been added to

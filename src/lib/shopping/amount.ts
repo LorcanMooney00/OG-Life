@@ -1,3 +1,7 @@
+/** As it is saved. Left blank, it is one. */
+export const normalizeQuantity = (quantity: string | null | undefined) =>
+  quantity?.trim() || '1'
+
 /** How many, as it is noted beside a word. One of something needs no note. */
 export function noted(quantity: string | null | undefined) {
   const text = quantity?.trim() ?? ''
