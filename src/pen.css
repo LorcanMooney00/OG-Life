@@ -389,9 +389,7 @@
   color: var(--ink);
 }
 /* It is only asked once there are words for it. */
-.app-frame
-  .goal-draft:has(> div input:placeholder-shown)
-  .goal-options:not(:has(label ~ label :checked)) {
+.app-frame .goal-draft:has(> div input:placeholder-shown) .goal-options {
   display: none;
 }
 .app-frame .goal-start {

@@ -1,4 +1,5 @@
 import { Fragment } from 'react'
+import { useDraftLine } from '../hooks/useDraftLine'
 import { useLeftFirst } from '../hooks/useLeftFirst'
 import { mondayOf } from '../lib/calendarGrid'
 import { details, weekRepeats } from '../lib/calendarLabels'
@@ -13,13 +14,14 @@ import { Icon } from './Design'
 import { Leftovers } from './Leftovers'
 import { PlanLine } from './PlanLine'
 import { Count, Tally } from './Tally'
-import { WritingLine } from './WritingLine'
+import { WritingLine, type Kept } from './WritingLine'
 
 /** What there is to do on any day of the week. */
 export function ThisWeek({
   today,
   events,
   leftovers,
+  drafts,
   onMoveLeftovers,
   onAddEvent,
   openTodos,
@@ -27,6 +29,7 @@ export function ThisWeek({
   today: Date
   events: CalendarEvent[]
   leftovers: CalendarEvent[]
+  drafts: Kept
   onMoveLeftovers: () => void
   onAddEvent: (event: CalendarEvent) => void
   openTodos: OpenTodos
@@ -41,6 +44,8 @@ export function ThisWeek({
     ({ event }) => event.id,
     ({ event, ymd }) => space.ticks.has(tickId(event, ymd)),
   )
+  // It is the same line as in Upcoming.
+  const line = useDraftLine(drafts, 'week', monday, monday)
   const done = countDone(todos, space.ticks)
   const openWeek = () => openTodos(today)
 
@@ -87,7 +92,8 @@ export function ThisWeek({
         onMove={onMoveLeftovers}
       />
       <WritingLine
-        page="week"
+        page={line}
+        kept={drafts}
         noun="to-do"
         placeholder="Add something for this week"
         choices={weekRepeats}

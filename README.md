@@ -130,7 +130,7 @@ To add goals to a project that already has the rest, run only 14, before the new
 
 The shared space migration keeps existing links and events and removes instant linking by email. In-app invitations require a confirmed OG Life account and expire after seven days. Linked partners can see all plans regardless of assignment, but a goal only while it is shared.
 
-The Home wallpaper, space name, accent colour and widget preferences stay on the device. Only the small profile photo is shared with linked accounts.
+The Home wallpaper, space name, accent colour, widget preferences and half-written words stay on the device. Only the small profile photo is shared with linked accounts.
 
 ### Usage
 
@@ -154,7 +154,7 @@ In Account, enable notifications and choose **Send test notification** to check 
 | Reminder due               | At the time set, catching up for 15 minutes                              | Both                                 |
 | Goals                      | At the time its bell is set to, unless it is ticked or skipped           | Who wrote it, or both if it is shared |
 
-Each person can turn off each kind in Settings, except goals, which have a bell each; `alert_settings` holds the choices, and no row means the defaults. News from a partner is grouped, and waits from 10 pm to 8 am unless it changes a plan that starts before noon. A to-do is still to come until the Sunday of its week, is left out of the evening summary, and sends nothing when it is moved on from a week that has ended. Reminder text and note text stay out of alerts, except reminder text for people who choose to see it. Alerts name the partner once they have picked a display name, and say “Your partner” until then. Invitations stay in-app. The rules are in `supabase/push_queue.sql`; the repeat rules there must match `src/lib/calendarOccurrences.ts`, and `src/lib/weekPlans.ts` for to-dos.
+Each person can turn off each kind in Settings, except goals, which have a bell each; `alert_settings` holds the choices, and no row means the defaults. What is ticked off sends nothing; of something that repeats, that is only the day that was ticked. News from a partner is grouped, and waits from 10 pm to 8 am unless it changes a plan that starts before noon. A to-do is still to come until the Sunday of its week, is left out of the evening summary, and sends nothing when it is moved on from a week that has ended. Reminder text, note text and what a private goal says stay out of alerts, except reminders and private goals for people who choose to see them. Alerts name the partner once they have picked a display name, and say “Your partner” until then. Invitations stay in-app. The rules are in `supabase/push_queue.sql`; the repeat rules there must match `src/lib/calendarOccurrences.ts`, and `src/lib/weekPlans.ts` for to-dos.
 
 Run `deno test --allow-env supabase/tests/notifications_test.ts` to check the handler with a simulated provider. A secret-authenticated webhook request with `{"type":"health"}` reads aggregate statistics for the last ten API messages without sending a push.
 
