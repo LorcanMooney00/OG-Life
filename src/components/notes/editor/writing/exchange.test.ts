@@ -53,6 +53,14 @@ test('undoes only what was written here', () => {
   expect(sent.at(-1)).toBe('Shop\n☐ jam')
 })
 
+test('is not put back by a book that has nothing new to say', () => {
+  const { page, book } = open(pageWith('|'))
+  book.received('', undefined)
+  typing('Boo')(page.state, page.dispatch)
+  book.received('', undefined)
+  expect(seen(page.state)).toEqual(['Boo|', ''])
+})
+
 test('does not answer to its own words coming back, late or not', () => {
   const { page, book, sent } = open(pageWith('|'))
   typing('mi')(page.state, page.dispatch)

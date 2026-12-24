@@ -23,6 +23,7 @@ export function exchangeWith(
   let later: ReturnType<typeof setTimeout> | undefined
   /** Sent, and not heard back yet. */
   let sent: string[] = []
+  let heard: string | undefined
 
   function body() {
     const page = new Transform(view.state.doc)
@@ -62,9 +63,11 @@ export function exchangeWith(
     },
     /** The book has this now. `by` is who else changed it, if that can be told. */
     received(now: string, by: string | undefined) {
-      const heard = sent.lastIndexOf(now)
-      if (heard >= 0) {
-        sent = sent.slice(heard + 1)
+      if (now === heard) return
+      heard = now
+      const echo = sent.lastIndexOf(now)
+      if (echo >= 0) {
+        sent = sent.slice(echo + 1)
         return
       }
       sent = []
