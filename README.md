@@ -116,6 +116,7 @@ Run these in order in the Supabase SQL Editor:
 10. `supabase/week_plans.sql` — to-dos, for any day of a week
 11. `supabase/push_queue.sql` — which alerts are sent, to whom and when; also groups and retries them. Set `time_zone` in `og_push_config` to the clock your events use
 12. `supabase/shopping_aisles.sql` — the aisle someone moved a thing to, and the day it was last bought. It stands on its own, so it can be run at any time after 1. Until then the app sorts by name only and leaves out the choice of aisle
+13. `supabase/shopping_alerts.sql` — tells the other person when something that was bought before goes back on the list. Run it after 11, which only does so for things that are new
 
 To run any of 3 to 11 again, start at 3 and carry on through 11. The later scripts replace parts of the earlier ones.
 
