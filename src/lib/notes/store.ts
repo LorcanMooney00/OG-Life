@@ -76,6 +76,8 @@ export function createNotes(
     else sendSoon()
   }
   outbox.subscribe(goOn)
+  // The pen can be in another tab, and has to rest there as well.
+  pages.subscribe(() => timer && sendSoon())
 
   const tearOut = (id: string, words = '') =>
     pages.change(id, (draft) => {

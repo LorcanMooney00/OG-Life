@@ -54,17 +54,26 @@ async function take(
 ): Promise<boolean> {
   const { id, version } = draft.base
   const isWriting = step === 'add' || step === 'change'
+  const asking = isWriting ? { body: draft.body } : {}
+  const tried = step === 'look' ? draft.tried : asking
+  /**
+   * Each time anew, as a letter in another tab can have been written over it. False
+   * once a list that came in meanwhile knows more than the answer does.
+   */
+  function remember() {
+    const isAsBefore = pages.draft(id)?.base.version === version
+    if (isAsBefore) pages.remember(id, { tried })
+    return isAsBefore
+  }
   // So that nothing done until the answer comes is taken for how it was before.
-  if (step !== 'look')
-    pages.remember(id, { tried: isWriting ? { body: draft.body } : {} })
+  remember()
   let asked = step
   try {
     const page = await ask(step, draft, client, pages.me)
     asked = 'look'
     // Without one, someone was first. That can be this very request, sent twice.
     const found = page ?? (await findPage(client, id))
-    // A list that came in meanwhile can know more than this answer does.
-    if (pages.draft(id)?.base.version === version) pages.find(id, found)
+    if (remember()) pages.find(id, found)
     return isWriting && !!page
   } catch (error) {
     if (isPermanent(error)) {
@@ -74,7 +83,7 @@ async function take(
       // A refused look does not tell what became of the request before it.
       const known = asked !== 'look' && { tried: undefined }
       pages.remember(id, { refused, ...known })
-    }
+    } else remember()
     throw error
   }
 }

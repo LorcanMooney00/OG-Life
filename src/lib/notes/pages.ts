@@ -125,17 +125,20 @@ export function createPages(me: string, store: Store) {
   function takeDraft(id: string) {
     const kept = device.draft(id)
     if (!kept) return
-    const mine = draftOn(id)
+    takeList()
+    const [mine, page] = [draftOn(id), known.get(id)]
     if (!mine || kept.edits >= mine.edits) {
       drafts.set(id, kept)
-      return
+      // Another tab wrote this without having heard what the server has now.
+      if (!page || !('base' in kept) || kept.base.version >= page.version)
+        return
+      set(id, follow(kept, page, me))
+    } else {
+      // Or without having seen the last of what was done here.
+      const isTried = 'base' in kept && kept.base.version === mine.base.version
+      const draft = isTried ? { ...mine, tried: kept.tried } : mine
+      set(id, page ? follow(draft, page, me) : draft)
     }
-    // Another tab wrote this without having seen the last of what was done here.
-    takeList()
-    const page = known.get(id)
-    const isTried = 'base' in kept && kept.base.version === mine.base.version
-    const draft = isTried ? { ...mine, tried: kept.tried } : mine
-    set(id, page ? follow(draft, page, me) : draft)
     keepDraft(id)
   }
   /** Whatever other tabs have written comes first. */

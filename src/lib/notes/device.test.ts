@@ -157,6 +157,67 @@ describe('two tabs of the same person', () => {
     expect(two.page('a')!.body).toBe('milk\neggs')
   })
 
+  it.each(['ok', 'unanswered'] as const)(
+    'know their words again if the other wrote over what was asked, and it is %s',
+    async (fate) => {
+      const [one, two] = [open(), open()]
+      one.refresh()
+      let isFirst = true
+      one.network.fate = () => {
+        const now = isFirst ? fate : 'ok'
+        isFirst = false
+        return now
+      }
+      one.network.delay = () => 1000
+      one.write('a', 'milk\nLittle Wom')
+      one.flush()
+      await wait(0.5)
+      // Browsers tell each other a moment later, and this letter came before that.
+      const key = 'og:draft:alex:a'
+      const { tried, ...draft } = JSON.parse(device.rows.get(key)!)
+      expect(tried.body).toBe('milk\nLittle Wom')
+      const body = 'milk\nLittle Women'
+      device.write(key, JSON.stringify({ ...draft, body, edits: 2 }))
+      await wait(30)
+      expect(server.page('a')!.body).toBe(body)
+      expect(two.page('a')!.body).toBe(body)
+    },
+  )
+
+  it('keep what someone else wrote that the other had not heard of yet', async () => {
+    const [one, two] = [open(), open()]
+    one.refresh()
+    one.write('a', 'milk\nbrea')
+    const key = 'og:draft:alex:a'
+    const early = JSON.parse(device.rows.get(key)!)
+    server.change(sam, 'a', 'eggs\nmilk')
+    two.refresh()
+    const next = { ...early, body: 'milk\nbread', edits: 2 }
+    device.write(key, JSON.stringify(next))
+    const both = 'eggs\nmilk\nbread'
+    expect(one.page('a')!.body).toBe(both)
+    expect(two.page('a')!.body).toBe(both)
+    expect(JSON.parse(device.rows.get(key)!).body).toBe(both)
+    await wait(30)
+    expect(server.page('a')!.body).toBe(both)
+  })
+
+  it('send nothing in the middle of a word that is written in the other', async () => {
+    const [one, two] = [open(), open()]
+    one.refresh()
+    one.network.delay = two.network.delay = () => 500
+    one.write('a', 'milk\nW')
+    await wait(2.2)
+    // The first letter is on its way, and both will hear that it is there.
+    for (const word of ['Wo', 'Wom', 'Wome', 'Women']) {
+      one.write('a', 'milk\n' + word)
+      await wait(1.5)
+      expect(server.page('a')!.body).toBe('milk\nW')
+    }
+    await wait(3)
+    expect(server.page('a')!.body).toBe('milk\nWomen')
+  })
+
   it('stand by what was written last, when the other did not know of it', async () => {
     const [one, two] = [open(), open()]
     one.refresh()
