@@ -3,6 +3,7 @@ import { Mapping, Transform, type Step } from 'prosemirror-transform'
 import type { EditorView } from 'prosemirror-view'
 import { merge } from '../../../../lib/notes/merge'
 import { marksBetween } from '../rows'
+import { dropEmptied, emptiedLine } from './emptiedLine'
 import { markNews } from './news'
 import { bodyIn } from './schema'
 import { stepsTo } from './steps'
@@ -23,7 +24,7 @@ function taken(step: Step) {
  * changes under it. What goes out has it already, or it would be undone in the book.
  */
 export function exchangeWith(
-  view: Pick<EditorView, 'state' | 'composing' | 'dispatch'>,
+  view: Pick<EditorView, 'state' | 'composing' | 'dispatch' | 'hasFocus'>,
   send: (body: string) => void,
 ) {
   let waiting: Step[] = []
@@ -36,10 +37,19 @@ export function exchangeWith(
   function body() {
     const page = new Transform(view.state.doc)
     for (const step of waiting) page.maybeStep(step)
+    dropEmptied(view.state, page)
     return bodyIn(page.doc)
   }
   let known = body()
   let here = bodyIn(view.state.doc)
+
+  /** What it takes for the page to say this. */
+  function stepsFrom(body: string) {
+    const page = new Transform(view.state.doc)
+    dropEmptied(view.state, page)
+    const back = page.mapping.invert()
+    return stepsTo(page.doc, body).map((step) => step.map(back)!)
+  }
 
   /** What is waiting, now that the page was changed. */
   function follow(changes: readonly Transaction[]) {
@@ -50,8 +60,7 @@ export function exchangeWith(
       step !== null && taken(step) === taken(waiting[i])
     if (steps.every(fits)) return steps
     // The place for it is gone, or was written on. Then the words decide.
-    const { doc } = view.state
-    return stepsTo(doc, merge(here, bodyIn(doc), known))
+    return stepsFrom(merge(here, bodyIn(view.state.doc), known))
   }
 
   function letIn() {
@@ -62,11 +71,18 @@ export function exchangeWith(
       return
     }
     const { doc, selection, tr } = view.state
-    for (const step of waiting) tr.maybeStep(step)
+    const { $anchor, $head, anchor, head } = selection
+    const start = $head.before()
+    for (const step of waiting)
+      if (view.hasFocus() && step.getMap().mapResult(start).deletedAfter) {
+        tr.delete(start + 1, $head.after() - 1)
+        tr.setMeta(emptiedLine, start)
+      } else tr.maybeStep(step)
     waiting = []
     const at = (pos: number) => tr.doc.resolve(tr.mapping.map(pos, -1))
-    const { anchor, head } = selection
-    tr.setSelection(TextSelection.between(at(anchor), at(head)))
+    const isCut = tr.mapping.mapResult($anchor.before()).deletedAfter
+    const pen = at(head)
+    tr.setSelection(TextSelection.between(isCut ? pen : at(anchor), pen))
     if (from !== undefined)
       markNews(tr, marksBetween(bodyIn(doc), bodyIn(tr.doc)), from, true)
     view.dispatch(tr.setMeta('addToHistory', false))
@@ -93,7 +109,7 @@ export function exchangeWith(
       }
       sent = []
       from = by
-      waiting = stepsTo(view.state.doc, now)
+      waiting = stepsFrom(now)
       known = body()
       letIn()
     },
