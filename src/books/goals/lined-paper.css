@@ -18,9 +18,10 @@
     )
     fill 0 / 0 / 0 var(--bleed);
 }
-/* The lines belong to the page, and stay when a goal is moved over them. */
+/* The lines belong to the page, and stay when a goal is moved over them. Only
+   the source, as the build empties `border-image: none`. */
 :root[data-paper='lined'] .app-frame .goals-book .goal-row .event-line {
-  border-image: none;
+  border-image-source: none;
 }
 :root[data-paper='lined'] .app-frame .goals-book .goal-list {
   margin-top: 0;
