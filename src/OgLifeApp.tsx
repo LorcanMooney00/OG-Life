@@ -276,6 +276,12 @@ export default function OgLifeApp() {
             }}
             dismiss={data.dismissRejected}
           />
+          {screen === 'notes' && (
+            <RemindersMoved
+              reminders={data.reminders}
+              ready={data.remindersReady}
+            />
+          )}
           {deferred && (
             <div className="notice install">
               <span>Add OG Life to your home screen.</span>
@@ -307,18 +313,12 @@ export default function OgLifeApp() {
               to={addressOf('calendar', { date: dayOf(askedReminder) })}
             />
           ) : screen === 'notes' ? (
-            <>
-              <RemindersMoved
-                reminders={data.reminders}
-                ready={data.remindersReady}
-              />
-              <NotesBook
-                failed={!!data.failed.notes}
-                onSaved={setSavedNote}
-                offerPutBack={undo.offerPutBack}
-                lookEverywhere={(words) => header.current!.lookFor(words)}
-              />
-            </>
+            <NotesBook
+              failed={!!data.failed.notes}
+              onSaved={setSavedNote}
+              offerPutBack={undo.offerPutBack}
+              lookEverywhere={(words) => header.current!.lookFor(words)}
+            />
           ) : screen === 'home' ? (
             <HomeView
               added={added}

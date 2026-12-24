@@ -70,5 +70,5 @@ it.each([
     Array.from({ length: events }, () => plan('Dentist')),
     Array.from({ length: reminders }, () => remind('Car', today, '09:00')),
   )
-  expect(countOf(things)).toBe(words)
+  expect(countOf(things).replaceAll('\u00a0', ' ')).toBe(words)
 })

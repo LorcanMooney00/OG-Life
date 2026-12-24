@@ -41,8 +41,9 @@ export function byDay(
   return days
 }
 
+/** A number stays on the same line as its word. */
 const many = (n: number, noun: string) =>
-  n > 0 && n + ' ' + noun + (n === 1 ? '' : 's')
+  n > 0 && n + '\u00a0' + noun + (n === 1 ? '' : 's')
 
 /** "2 events, 1 reminder" */
 export function countOf(things: Dated[]) {

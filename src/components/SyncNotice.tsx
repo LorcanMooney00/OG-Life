@@ -61,7 +61,7 @@ export function SyncNotice({
             <span>
               {broken.length > 0
                 ? 'Couldn’t refresh ' +
-                  broken.join(' or ') +
+                  (broken.length > 2 ? 'your books' : broken.join(' or ')) +
                   '.' +
                   (hasSaved ? ' You’re seeing the last saved version.' : '')
                 : spaceError}
