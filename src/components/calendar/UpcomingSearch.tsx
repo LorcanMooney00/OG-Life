@@ -1,5 +1,5 @@
 import { useDeferredValue, useState, type ReactNode } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useNewAddress } from '../../hooks/useNewAddress'
 import { Icon } from '../Design'
 
 /**
@@ -22,12 +22,7 @@ export function UpcomingSearch({
   const lately = useDeferredValue(typed)
   const words = typed && lately
   // A day that is asked for is in the list, not in what was found.
-  const { key } = useLocation()
-  const [page, setPage] = useState(key)
-  if (page !== key) {
-    setPage(key)
-    setQuery('')
-  }
+  useNewAddress(() => setQuery(''))
   return (
     <section className="panel cal-list">
       <div className="cal-find">
@@ -48,7 +43,9 @@ export function UpcomingSearch({
         </div>
         {!typed && beside}
       </div>
-      <div hidden={!!words}>{children}</div>
+      <div className="cal-pages" hidden={!!words}>
+        {children}
+      </div>
       {words && found(words)}
     </section>
   )

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CalendarEvent, ShoppingItem } from '../types'
+import { calendarGrid, mondayOf } from './calendarGrid'
 import { addDays, toYmd } from './date'
 import {
   dashboardRange,
@@ -9,7 +10,6 @@ import {
   persistShoppingChange,
   rowToEvent,
 } from './supabaseData'
-import { weeksAround } from './weekPlans'
 
 type Call = { table: string; did: string; body?: unknown; ids?: unknown }
 
@@ -194,26 +194,28 @@ describe('reading a plan for the week', () => {
 
 describe('how much of the calendar is loaded', () => {
   afterEach(() => void vi.useRealTimers())
-  it('is always enough for the open month and every week on offer', () => {
+  it('is always enough for the open month, and for three weeks of to-dos', () => {
     vi.useFakeTimers()
     const missing: string[] = []
     for (let i = 0; i < 730; i++) {
       const today = new Date(2026, 0, 1 + i, 9)
       vi.setSystemTime(today)
       const near = dashboardRange()
-      const covers = ({ start, end }: typeof near) =>
-        near.start <= start && near.end >= end
-      if (!covers(monthRange(today.getFullYear(), today.getMonth())))
-        missing.push(toYmd(today) + ' this month')
-      for (let j = -70; j <= 300; j += 5) {
-        const open = addDays(today, j)
-        const month = monthRange(open.getFullYear(), open.getMonth())
-        const { start, end } = covers(month) ? near : month
-        // They follow on from each other, so the first and the last will do.
-        const weeks = weeksAround(open, today)
-        const sunday = addDays(weeks[weeks.length - 1], 6)
-        if (toYmd(weeks[0]) < start || toYmd(sunday) > end)
-          missing.push(toYmd(today) + ' ' + toYmd(open))
+      const covers = (from: Date, to: Date, { start, end } = near) =>
+        start <= toYmd(from) && end >= toYmd(to)
+      // Upcoming has those of last week, this one and the next.
+      const monday = mondayOf(today)
+      if (!covers(addDays(monday, -7), addDays(monday, 13)))
+        missing.push(toYmd(today) + ' to-dos')
+      for (let j = -2; j <= 10; j++) {
+        const year = today.getFullYear()
+        const month = today.getMonth() + j
+        const { start, end } = calendarGrid(year, month)
+        const loaded = monthRange(year, month)
+        if (!covers(start, end, loaded))
+          missing.push(toYmd(today) + ' month ' + j)
+        if (!j && !(near.start <= loaded.start && near.end >= loaded.end))
+          missing.push(toYmd(today) + ' this month')
       }
     }
     expect(missing).toEqual([])

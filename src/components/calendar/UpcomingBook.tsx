@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { parseYmd, toYmd } from '../../lib/date'
 import { dashboardRange } from '../../lib/supabaseData'
 import { isAhead, listDays } from '../../lib/upcoming'
@@ -8,24 +8,38 @@ import type { PlanPage } from './pages'
 import { AddEvent, Loading } from './Toolbar'
 import { UpcomingDays } from './UpcomingDays'
 import { UpcomingSearch } from './UpcomingSearch'
+import { UpcomingTodos, type LeftoverTodos } from './UpcomingTodos'
+import { useIntoView } from './useIntoView'
 import { usePlanSheet } from './usePlanSheet'
+import { useUpcomingWeek } from './useUpcomingWeek'
 import './calendar.css'
 
-/** Upcoming: everything with a date from today on, in one list. */
+/**
+ * Upcoming: what there is to do this week, and then everything with a date from
+ * today on, in one list.
+ */
 export function UpcomingBook({
   date,
+  forTodos,
   today,
   events,
   ready,
   loadFailed,
+  drafts,
+  leftovers,
+  onMoveLeftovers,
   open,
+  openTodos,
   onChange,
-}: PlanPage) {
+}: PlanPage & LeftoverTodos) {
+  const root = useRef<HTMLDivElement>(null)
+  const bring = useIntoView(root)
   const now = toYmd(today)
-  const asked = toYmd(date)
+  const asked = forTodos ? '' : toYmd(date)
   const day = useMemo(() => parseYmd(now), [now])
   const { start, end } = dashboardRange()
-  const [showEarlier, setShowEarlier] = useState(asked < now)
+  const week = useUpcomingWeek({ date, forTodos, today })
+  const [showEarlier, setShowEarlier] = useState(!!asked && asked < now)
   const all = useMemo(
     () => listDays(events, { start, end }, now),
     [events, start, end, now],
@@ -35,11 +49,10 @@ export function UpcomingBook({
   const plans = usePlanSheet({
     events,
     onChange,
-    show: (day, forWeek) =>
-      open(
-        forWeek ? 'week' : isAhead(toYmd(day), now) ? 'upcoming' : 'calendar',
-        day,
-      ),
+    show: (day, forWeek, id) => {
+      if (forWeek) openTodos(day, id)
+      else open(isAhead(toYmd(day), now) ? 'upcoming' : 'calendar', day)
+    },
   })
   const actions = {
     onOpen: (day: Date) => {
@@ -51,7 +64,7 @@ export function UpcomingBook({
     onEdit: plans.edit,
   }
   return (
-    <div className="cal" data-book="upcoming">
+    <div className="cal" ref={root} data-book="upcoming">
       <div className="cal-toolbar">
         <h1>Upcoming</h1>
         <AddEvent ready={ready} corner onAdd={() => plans.write(today)} />
@@ -62,7 +75,10 @@ export function UpcomingBook({
             <Earlier
               days={gone}
               shown={showEarlier}
-              onToggle={() => setShowEarlier(!showEarlier)}
+              onToggle={() => {
+                setShowEarlier(!showEarlier)
+                if (!showEarlier) bring('.cal-ahead h2')
+              }}
             />
           )
         }
@@ -73,19 +89,33 @@ export function UpcomingBook({
             start={start}
             end={end}
             today={day}
-            onOpenWeek={(monday) => open('week', monday)}
+            onOpenWeek={openTodos}
             {...actions}
           />
         )}
       >
         {ready ? (
-          <UpcomingDays
-            days={showEarlier ? all : coming}
-            asked={asked}
-            today={day}
-            end={end}
-            {...actions}
-          />
+          <>
+            <UpcomingTodos
+              week={week}
+              bring={bring}
+              today={today}
+              events={events}
+              ready={ready}
+              drafts={drafts}
+              leftovers={leftovers}
+              onMoveLeftovers={onMoveLeftovers}
+              onEdit={plans.edit}
+              onAdd={plans.add}
+            />
+            <UpcomingDays
+              days={showEarlier ? all : coming}
+              asked={asked}
+              today={day}
+              end={end}
+              {...actions}
+            />
+          </>
         ) : (
           <Loading failed={loadFailed} />
         )}

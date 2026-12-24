@@ -29,7 +29,7 @@
   .app-frame
   .cal
   .cal-detail
-  :is(.goal-draft > div, .cal-week-left > button) {
+  :is(.goal-draft > div, .cal-left-line) {
   padding-bottom: 0;
   border-image: repeating-linear-gradient(
       0deg,
@@ -50,7 +50,6 @@
 :root[data-paper='lined'] .app-frame .cal .cal-chosen + .cal-week-left {
   margin-top: 0;
 }
-:root[data-paper='lined'] .app-frame .cal .cal-week-left > button {
-  min-height: 88px;
+:root[data-paper='lined'] .app-frame .cal .cal-detail .cal-left-line {
   padding-top: 44px;
 }

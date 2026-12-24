@@ -71,7 +71,7 @@ export const FoundPlans = memo(function FoundPlans({
             onClick={() => onOpenWeek(monday)}
           >
             <span className="cal-stamp">
-              <small>Any day,</small> {weekDates(monday, 'short')}
+              <small>Any day,</small> {weekDates(monday)}
             </span>
           </button>
           <div className="cal-todos">

@@ -28,11 +28,8 @@ export function TodoLines({
   drafts,
   onEdit,
   onAdd,
-  corner,
   children,
 }: WeekOfTodos & {
-  /** The corner of the page puts the pen on this line. */
-  corner?: boolean
   /** What goes between the last to-do and the line. */
   children?: ReactNode
 }) {
@@ -60,7 +57,6 @@ export function TodoLines({
           noun="to-do"
           placeholder={'Add something for ' + weekName(monday, today)}
           choices={weekRepeats}
-          data-add-here={corner && canAdd ? '' : undefined}
           onWrite={(title, recurrence) =>
             onAdd(
               newEvent({ title, eventDate: page, forWeek: true, recurrence }),

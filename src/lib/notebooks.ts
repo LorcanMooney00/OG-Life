@@ -3,7 +3,6 @@ import type { Person, Preferences } from './space'
 
 export const books = [
   { id: 'home', label: 'Overview', url: '/app' },
-  { id: 'week', label: 'This week', url: '/app?screen=week' },
   { id: 'calendar', label: 'Calendar', url: '/app?screen=calendar' },
   { id: 'upcoming', label: 'Upcoming', url: '/app?screen=upcoming' },
   { id: 'shopping', label: 'Shopping', url: '/app?screen=shopping' },

@@ -1,0 +1,57 @@
+/* Upcoming on a wide screen: the days, and beside them what can be done on any day,
+   where Calendar has the day that is chosen. */
+@media (min-width: 871px) {
+  .app-frame .cal .cal-pages {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    align-items: start;
+    column-gap: 30px;
+  }
+  /* The earlier days are asked for over the days themselves. */
+  .app-frame .cal .cal-find {
+    width: calc(100% - 310px);
+  }
+  /* On a phone they come first. */
+  .app-frame .cal .cal-pages > .cal-week-left {
+    grid-area: 1 / 2;
+    margin-bottom: 0;
+  }
+  .app-frame .cal .cal-pages > .cal-ahead {
+    grid-area: 1 / 1;
+  }
+  .app-frame .cal .cal-pages .cal-group {
+    column-gap: 8px;
+  }
+
+  /* Lined paper is ruled once, right across both and on to the foot. */
+  :root[data-paper='lined'] .app-frame .cal .cal-pages {
+    position: relative;
+    isolation: isolate;
+  }
+  :root[data-paper='lined'] .app-frame .cal[data-book] .cal-list .cal-pages * {
+    border-image-source: none;
+  }
+  :root[data-paper='lined'] .app-frame .cal .cal-search {
+    --bleed: 100vw;
+  }
+  :root[data-paper='lined']
+    .app-frame
+    .cal
+    .cal-pages
+    .cal-ahead
+    > section:first-child
+    > :first-child {
+    padding-top: 0;
+  }
+  :root[data-paper='lined'] .app-frame .cal .cal-pages::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 calc(-1 * var(--bleed)) 0;
+    background: repeating-linear-gradient(
+      transparent 0 38px,
+      var(--rule-ink) 38px 39px,
+      transparent 39px 44px
+    );
+  }
+}

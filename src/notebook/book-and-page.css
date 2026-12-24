@@ -82,7 +82,7 @@
   font: 400 var(--text-title)/36px var(--writing);
   letter-spacing: normal;
 }
-.app-frame :is(h2, .cal .cal-detail h2, .cal .cal-range) {
+.app-frame :is(h2, .cal .cal-detail h2) {
   font: 400 var(--text-heading)/30px var(--writing);
   letter-spacing: normal;
 }

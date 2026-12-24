@@ -1,11 +1,13 @@
 /* The list in Upcoming: the names of the months, what comes round every week,
    and what it says at its end. */
-.app-frame .cal[data-book='upcoming'] h2 {
+.app-frame .cal :is(.cal-ahead, .cal-found) h2 {
   margin-top: 22px;
   padding-block: 7px;
 }
 .app-frame .cal .cal-ahead > :first-child > h2:first-child {
   margin-top: 0;
+  /* Earlier days are unfolded with room for some of them to be seen. */
+  scroll-margin-bottom: 45vh;
 }
 /* Only pencilled in, as in the month, so that what is new stands out. So is the
    date of a day with nothing else on it. */
@@ -43,24 +45,25 @@
 }
 /* Every line of it is as deep as the printed ones, with a blank one before the
    name of a month and before the end. */
-:root[data-paper='lined'] .app-frame .cal[data-book='upcoming'] h2,
+:root[data-paper='lined'] .app-frame .cal :is(.cal-ahead, .cal-found) h2,
 :root[data-paper='lined'] .app-frame .cal :is(.cal-next-month, .cal-end) {
   --bleed: 100px;
   margin-top: 0;
   padding-top: 44px;
 }
-:root[data-paper='lined'] .app-frame .cal[data-book='upcoming'] h2 {
+:root[data-paper='lined'] .app-frame .cal :is(.cal-ahead, .cal-found) h2 {
   padding-bottom: 0;
   line-height: 44px;
 }
 :root[data-paper='lined'] .app-frame .cal .cal-end {
   line-height: 44px;
 }
+/* So is there before the first day, which sets it apart from the to-dos. */
 :root[data-paper='lined']
   .app-frame
   .cal
   .cal-ahead
-  > :first-child
-  > h2:first-child {
-  padding-top: 0;
+  > section:first-child
+  > :first-child {
+  padding-top: 44px;
 }

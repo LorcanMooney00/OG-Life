@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { addressOf, bookAt } from './addresses'
+import { addressNow, addressOf, bookAt, todosIn } from './addresses'
+import { parseYmd } from './date'
 import { books } from './notebooks'
 
 describe('the address of each book', () => {
@@ -9,7 +10,7 @@ describe('the address of each book', () => {
   })
 
   it('can go on to one of its pages', () => {
-    expect(addressOf('week')).toBe('/app?screen=week')
+    expect(addressOf('upcoming')).toBe('/app?screen=upcoming')
     expect(addressOf('calendar', { date: '2026-12-24' })).toBe(
       '/app?screen=calendar&date=2026-12-24',
     )
@@ -21,14 +22,67 @@ describe('the address of each book', () => {
   })
 })
 
-describe('addresses from when the calendar was one book', () => {
+describe('the to-dos of a week', () => {
+  const today = parseYmd('2026-12-24')
+
   it.each([
-    ['screen=calendar', 'calendar'],
-    ['screen=calendar&date=2026-12-24', 'calendar'],
-    ['screen=calendar&date=2026-12-24&view=Day', 'calendar'],
-    ['screen=calendar&view=Month', 'calendar'],
-    ['screen=calendar&date=2026-12-21&view=Week', 'week'],
-    ['screen=calendar&view=Agenda', 'upcoming'],
-    ['screen=shopping&view=Week', 'shopping'],
-  ])('%s opens %s', (search, book) => expect(bookAt(search)).toBe(book))
+    ['2026-12-13', 'calendar'],
+    ['2026-12-14', 'upcoming'],
+    ['2026-12-24', 'upcoming'],
+    ['2027-01-03', 'upcoming'],
+    ['2027-01-04', 'calendar'],
+  ])('of %s are in %s', (day, book) =>
+    expect(todosIn(parseYmd(day), today)).toBe(book),
+  )
+})
+
+describe('addresses from before the books were what they are now', () => {
+  const today = parseYmd('2026-12-24')
+
+  it.each([
+    // The calendar as one book with four views, which alerts still go by.
+    [
+      '?screen=calendar&date=2026-12-21&view=Week',
+      '/app?screen=upcoming&date=2026-12-21&view=Week',
+    ],
+    [
+      '?screen=calendar&date=2027-01-11&view=Week',
+      '/app?screen=calendar&date=2027-01-11&view=Week',
+    ],
+    ['?screen=calendar&view=Agenda', '/app?screen=upcoming'],
+    [
+      '?screen=calendar&view=Agenda&date=2027-01-09',
+      '/app?screen=upcoming&date=2027-01-09',
+    ],
+    // The week as a book of its own.
+    ['?screen=week', '/app?screen=upcoming&date=2026-12-24&view=Week'],
+    [
+      '?screen=week&date=2027-01-01',
+      '/app?screen=upcoming&date=2027-01-01&view=Week',
+    ],
+    [
+      '?screen=week&date=2026-11-30',
+      '/app?screen=calendar&date=2026-11-30&view=Week',
+    ],
+    [
+      '?screen=week&date=soon',
+      '/app?screen=upcoming&date=2026-12-24&view=Week',
+    ],
+  ])('%s leads to %s', (search, address) => {
+    expect(addressNow(search, today)).toBe(address)
+    // Once there, it stays there.
+    expect(addressNow(address.slice('/app'.length), today)).toBe(address)
+  })
+
+  it.each([
+    '',
+    '?add=1',
+    '?screen=calendar',
+    '?screen=calendar&date=2026-12-24',
+    '?screen=calendar&date=2026-12-24&view=Day',
+    '?screen=upcoming&date=2026-11-02&view=Week',
+    '?screen=shopping&view=Week',
+  ])('leaves %s alone', (search) =>
+    expect(addressNow(search, today)).toBe('/app' + search),
+  )
 })
