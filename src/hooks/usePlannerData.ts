@@ -12,12 +12,14 @@ import { toYmd } from '../lib/date'
 import { readCache, writeCache } from '../lib/deviceCache'
 import type { Goal } from '../lib/goals'
 import { fetchGoals } from '../lib/goalsData'
+import { moveOldPin } from '../lib/notes/oldPin'
 import { notesFor } from '../lib/notes/store'
 import { minimalChange, type PlannerChange } from '../lib/outbox'
 import { applyChange } from '../lib/planner'
 import type { Reminder } from '../lib/reminders'
 import { fetchRemindersAndNotes } from '../lib/remindersData'
 import { fetchShoppingItems } from '../lib/shopping/database'
+import { localPrefs, useSpace } from '../lib/space'
 import { supabase } from '../lib/supabaseClient'
 import {
   dashboardRange,
@@ -60,6 +62,7 @@ function isNearby(year: number, month: number) {
  */
 export function usePlannerData(userId: string, year: number, month: number) {
   const outbox = outboxFor(userId)
+  const { customize } = useSpace()
   const sync = useSyncExternalStore(outbox.subscribe, outbox.snapshot)
   const monthKey = year + '-' + month
   const [shopping, setShopping] = useState<Shopping | null>(() => {
@@ -199,11 +202,13 @@ export function usePlannerData(userId: string, year: number, month: number) {
           () => fetchRemindersAndNotes(supabase!),
           ({ reminders, notes, torn }, version) => {
             setReminders({ rows: reminders, version })
-            notesFor(userId).receive(notes, torn, version)
+            const book = notesFor(userId)
+            book.receive(notes, torn, version)
+            moveOldPin(localPrefs(userId), customize, notes, book)
           },
         ),
       ]),
-    [load, userId],
+    [load, userId, customize],
   )
 
   useEffect(() => {
