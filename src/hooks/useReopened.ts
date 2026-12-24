@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent } from 'react'
 
 /** Coming back after this long is opening it again. */
-const AWAY_MS = 300_000
+export const AWAY_MS = 300_000
 
 /** For a page that keeps still while it is looked at, and starts afresh here. */
 export function useReopened(onReopen: () => void) {

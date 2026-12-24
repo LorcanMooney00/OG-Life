@@ -50,6 +50,8 @@ export function addressNow(search: string, today = new Date()) {
   const list = asked.get('filter') ?? asked.get('view') ?? ''
   if (screen === 'notes' && ['Reminders', 'Done'].includes(list))
     return addressOf('upcoming')
+  // A page to try the Notes book on, before it was there.
+  if (asked.get('entry') === 'practice') return addressOf('notes')
   // The Goals book was the Personal one before.
   if (screen === 'personal') return addressOf('goals', known ? { date } : {})
   return '/app' + search

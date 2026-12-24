@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import { addressNow } from './lib/addresses'
 import { initAppearance } from './lib/appearance'
+import { showNewVersion } from './lib/newVersion'
 import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { InstallPromptProvider } from './contexts/InstallPromptProvider'
@@ -21,6 +22,7 @@ import './books/settings.css'
 import './motion.css'
 
 initAppearance()
+showNewVersion()
 
 // Settled before anything is drawn, so that no other book opens first. Going back
 // may lead to an address from before an update, and this hears of it first.

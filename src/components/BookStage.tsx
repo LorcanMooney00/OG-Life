@@ -7,6 +7,7 @@ import {
 import { useLocation } from 'react-router-dom'
 import { bookAt, indexOf } from '../lib/addresses'
 import { animateBooks } from '../lib/bookAnimation'
+import { hasReplaced } from '../lib/newVersion'
 import { ONE_PRESS } from '../lib/onePress'
 import { dressLibrary, prepareLibrary, readyLibrary } from '../scene/library'
 import { useCovers } from './useCovers'
@@ -45,7 +46,7 @@ export function BookStage({ children }: { children: ReactNode }) {
     const from = previous.current
     previous.current = index
     if (!root) return
-    if (!animateBooks()) {
+    if (!animateBooks() || (hasReplaced && from === index)) {
       // The shelf still needs its artwork, but nothing has to wait for it.
       const later = window.setTimeout(() => void prepareLibrary(), 600)
       return () => clearTimeout(later)
