@@ -202,7 +202,10 @@ float leaves(vec3 p){
   vec3 q = vec3(dot(sheetAxes[0], spot), dot(sheetAxes[1], spot), dot(sheetAxes[2], spot));
   // Two leaves over each other let through less than one.
   float light = 1.;
-  for (int i = from; i < to; i++) {
+  // The ends are fixed so the compiler can lay the loop out ahead of time. If
+  // not, every pixel is several times slower, even with no sheets at all.
+  for (int i = 0; i < ${MOST}; i++) {
+    if (i < from || i >= to) continue;
     vec2 s = stopped(i * ${ROWS}, q);
     light *= 1. - s.x * s.y;
     seeped += 4. * s.x * s.y * (1. - s.y);
