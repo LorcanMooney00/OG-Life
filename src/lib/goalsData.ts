@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { addDays, toYmd } from './date'
 import type { Goal } from './goals'
 import { changedFields, everyRow, MAX_INSERT, removeRows } from './supabaseData'
 
@@ -22,12 +23,15 @@ const MAX_CHECKS = 400
 const daysOf = (checks: Check[], skipped: boolean) =>
   checks.filter((c) => c.skipped === skipped).map((c) => c.occurrence)
 
+/** All but what came once over a year ago, or the list would only ever grow. */
 export async function fetchGoals(client: SupabaseClient): Promise<Goal[]> {
   const latest = { referencedTable: 'goal_checks' }
+  const yearAgo = toYmd(addDays(new Date(), -365))
   const rows = await everyRow<Row>((from, to) =>
     client
       .from('goals')
       .select('*,goal_checks(occurrence,skipped)')
+      .or('repeat.neq.once,kind.eq.aim,starts_on.gte.' + yearAgo)
       .order('id')
       .order('occurrence', { ...latest, ascending: false })
       .limit(MAX_CHECKS, latest)
