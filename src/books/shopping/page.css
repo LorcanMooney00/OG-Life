@@ -38,7 +38,6 @@
   position: relative;
   width: fit-content;
   margin: 4px 0 10px var(--margin);
-  font: 400 24px/36px var(--writing);
 }
 /* It takes the focus when the last word on the list has gone. */
 .app-frame .shopping .shopping-count:focus {
