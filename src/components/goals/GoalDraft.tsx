@@ -1,6 +1,6 @@
 import { useState } from 'react'
+import { useDraftLine } from '../../hooks/useDraftLine'
 import { addDays, dateFormat, parseYmd, toYmd } from '../../lib/date'
-import { draftLine } from '../../lib/draftLine'
 import {
   firstDay,
   newGoal,
@@ -49,8 +49,8 @@ export function GoalDraft({
 }) {
   const { me, partners } = useSpace()
   const page = pageOf(kind, date)
-  const line = draftLine(kept[0], 'goals ' + kind, page, pageOf(kind, today))
-  // What was picked stays behind with the words, so nothing is shared by accident.
+  const line = useDraftLine(kept, 'goals ' + kind, page, pageOf(kind, today))
+  // What was picked stays behind on its line, so nothing is shared by accident.
   const [picked, setPicked] = useState({ line, shared: false, later: false })
   const { shared, later } =
     picked.line === line ? picked : { shared: false, later: false }

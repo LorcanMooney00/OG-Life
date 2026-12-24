@@ -211,7 +211,7 @@ export default function OgLifeApp() {
   }, [screen, arrival, mainRef])
   const bring = useIntoView(mainRef)
 
-  // Half-written words are kept while other books, or other apps, are looked at.
+  // Half-written words stay while other books or other apps are looked at.
   const drafts = useKeptState<Drafts>(space.me.id, 'drafts', {})
   const jotted = useKeptState(space.me.id, 'jotted', '')
   const page: PlanPage = {

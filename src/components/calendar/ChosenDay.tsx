@@ -52,7 +52,8 @@ export function ChosenDay({
       ) : (
         <p className="cal-status">No events scheduled.</p>
       )}
-      <div hidden={!ready || ymd < toYmd(today)}>
+      {/* A day that is over has no line, unless there is still something on it. */}
+      <div hidden={!ready || (ymd < toYmd(today) && !drafts[0][ymd])}>
         <WritingLine
           page={ymd}
           kept={drafts}

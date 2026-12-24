@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from 'react'
 import { haptic } from '../lib/haptics'
+import { ignoreSecondTap } from '../lib/onePress'
 import { PenLoop } from './Tally'
 
 type Draft<R> = { text?: string; choice?: R }
@@ -64,8 +65,9 @@ export function WritingLine<R extends string>({
   const options = Object.keys(choices ?? {}) as R[]
   const { text = '', choice: picked } = (drafts[page] ?? {}) as Draft<R>
   const choice = picked ?? reads?.(text) ?? options[0]
-  const change = (draft: Draft<R>) =>
-    setDrafts({ ...drafts, [page]: { text, choice: picked, ...draft } })
+  // What was picked goes with the words, whether written or rubbed out.
+  const keep = (draft: Draft<R>) =>
+    setDrafts({ ...drafts, [page]: draft.text ? draft : undefined })
   const at = when?.(text)
   const [writing, setWriting] = useState(false)
   return (
@@ -75,8 +77,9 @@ export function WritingLine<R extends string>({
         e.preventDefault()
         const words = text.trim()
         if (!words || onWrite(words, choice) === false) return
+        ignoreSecondTap()
         place.current = field.current!.getBoundingClientRect().top
-        setDrafts({ ...drafts, [page]: undefined })
+        keep({})
         field.current?.focus()
         haptic()
       }}
@@ -95,7 +98,7 @@ export function WritingLine<R extends string>({
           onFocus={() => setWriting(true)}
           onBlur={() => setWriting(false)}
           value={text}
-          onChange={(e) => change({ text: e.target.value })}
+          onChange={(e) => keep({ text: e.target.value, choice: picked })}
         />
         <button
           aria-label={`Add ${noun} ${at ?? ''}`.trim()}
@@ -115,7 +118,7 @@ export function WritingLine<R extends string>({
                 value={option}
                 checked={choice === option}
                 onChange={() => {
-                  change({ choice: option })
+                  keep({ text, choice: option })
                   haptic()
                 }}
               />

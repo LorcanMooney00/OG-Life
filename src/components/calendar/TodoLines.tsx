@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
+import { useDraftLine } from '../../hooks/useDraftLine'
 import { mondayOf } from '../../lib/calendarGrid'
 import { weekRepeats } from '../../lib/calendarLabels'
 import type { EventOccurrence } from '../../lib/calendarOccurrences'
 import { toYmd } from '../../lib/date'
-import { draftLine } from '../../lib/draftLine'
 import { newEvent } from '../../lib/newEvent'
 import { weekName } from '../../lib/weekPlans'
 import type { CalendarEvent } from '../../types'
@@ -36,6 +36,7 @@ export function TodoLines({
 }) {
   const page = toYmd(monday)
   const thisWeek = toYmd(mondayOf(today))
+  const line = useDraftLine(drafts, 'week', page, thisWeek)
   return (
     <>
       {todos.length > 0 && (
@@ -53,7 +54,7 @@ export function TodoLines({
       {children}
       <div hidden={!ready || page < thisWeek}>
         <WritingLine
-          page={draftLine(drafts[0], 'week', page, thisWeek)}
+          page={line}
           kept={drafts}
           noun="to-do"
           placeholder={'Add something for ' + weekName(monday, today)}

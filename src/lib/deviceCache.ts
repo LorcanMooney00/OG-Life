@@ -17,7 +17,7 @@ export function writeCache(userId: string, name: string, value: unknown) {
   try {
     localStorage.setItem(prefix(userId) + name, JSON.stringify(value))
   } catch {
-    /* The server copy is still available. */
+    /* There is no room. Lists still come from the server. */
   }
 }
 
