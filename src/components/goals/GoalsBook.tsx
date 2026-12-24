@@ -110,6 +110,7 @@ export function GoalsBook({
           ) : (
             <>
               <OldPages
+                goals={goals}
                 onBring={(old) =>
                   onChange([...goals, ...old], 'Personal pages brought over')
                 }

@@ -1,0 +1,15 @@
+/* The offer to bring over the old Personal book, above the first list. */
+.app-frame .goals-book .week-left.old-pages {
+  margin-top: 12px;
+  padding-left: 0;
+}
+.app-frame .old-pages p {
+  flex: 1 0 100%;
+  font: 500 var(--text-small)/20px var(--print);
+}
+:root[data-paper='lined'] .app-frame .goals-book .week-left.old-pages {
+  margin-top: 0;
+}
+:root[data-paper='lined'] .app-frame .old-pages p {
+  line-height: 44px;
+}
