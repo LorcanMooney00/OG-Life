@@ -72,7 +72,8 @@ export function NotePage({
     if (!note && !wordsIn(next)) return
     if (tornOut) book.putBack(id)
     book.write(id, next)
-    onSaved(id)
+    // Words typed before there was a line for them can come as the page is left.
+    if (page.current) onSaved(id)
   }
   // The pen is lifted by the time of the click, if it was on the page.
   const wasWriting = useRef(false)
