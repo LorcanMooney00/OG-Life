@@ -510,8 +510,8 @@ float mapped(vec3 n){
 }
 
 // How much of the lamp reaches this spot. A sheet lit from behind takes its
-// light on the other face. \`leaves\` is asked for in one place only: every other
-// one would add a tenth to the time it takes to build this shader.
+// light on the other face. \`leaves\` is asked for in one place only, because each
+// one is a copy of all that code, to build and to draw.
 float shade(vec3 n){
   if (shelter >= 1.) return 1.;
   float lit;
