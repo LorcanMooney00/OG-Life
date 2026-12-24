@@ -23,8 +23,7 @@ export function usePages(now: Date) {
   const [asked, setAsked] = useSearchParams()
   const screen = bookAt(asked)
   const day = asked.get('date')
-  const date =
-    day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? parseYmd(day) : new Date()
+  const date = day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? parseYmd(day) : now
   const forTodos = asksForTodos(asked)
 
   // The to-dos are asked for once. Loading the page again or going back to it

@@ -13,14 +13,13 @@ type Props = {
   items: ShoppingItem[]
   /** Only called when something on the list has changed. */
   onChange: (next: ShoppingItem[]) => void
-  /** Where half-written words are kept, if this line goes away meanwhile. */
-  kept?: [string, (text: string) => void]
+  /** Where half-written words are kept, as this line goes away meanwhile. */
+  kept: [string, (text: string) => void]
 }
 
 /** The line to write on. It takes "2 milk, bread, 500g mince", or a whole list. */
 export function ShopLine({ items, onChange, kept }: Props) {
-  const own = useState('')
-  const [text, setText] = kept ?? own
+  const [text, setText] = kept
   const [writing, setWriting] = useState(false)
   const [answer, setAnswer] = useState('')
   const field = useRef<HTMLInputElement>(null)
