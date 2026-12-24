@@ -23,8 +23,8 @@
   }
 }
 
-/* On lined paper the words to be written sit on a printed line like the others,
-   and the space is a blank line. */
+/* On lined paper the words to be written sit on a printed line like the others, and
+   the space is a blank line. The two lines to write on are right under each other. */
 :root[data-paper='lined']
   .app-frame
   .cal

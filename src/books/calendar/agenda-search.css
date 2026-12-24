@@ -13,22 +13,22 @@
   background: var(--pencil) 0 0 / 100% 100% no-repeat;
   pointer-events: none;
 }
-/* On a phone it is only the word, until it takes the whole line to be written on. */
+/* While it is in use it takes the place of the names as well. */
+.app-frame .cal .cal-search:has(button) {
+  flex: 1;
+  max-width: 330px;
+}
+/* On a phone it is only the word until then, and then the whole line. */
 @media (max-width: 870px) {
   .app-frame .cal .cal-search {
     width: 84px;
     margin: -10px 0 0 auto;
   }
-  .app-frame .cal .cal-search:not(:focus-within, :has(button))::after {
+  .app-frame .cal .cal-search:has(button) {
+    max-width: none;
+  }
+  .app-frame .cal .cal-search:not(:has(button))::after {
     content: none;
-  }
-  .app-frame .cal .cal-search:is(:focus-within, :has(button)) {
-    flex: 1;
-  }
-  .app-frame .cal .cal-toolbar:has(.cal-search:focus-within) .cal-tabs {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
   }
 }
 /* Gone over in pen while it is being written on. */

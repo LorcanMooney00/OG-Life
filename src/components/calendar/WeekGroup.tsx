@@ -19,6 +19,7 @@ export function WeekGroup({
   return (
     <section
       className="cal-group"
+      data-day={toYmd(monday)}
       data-past={toYmd(addDays(monday, 6)) < toYmd(today) || undefined}
     >
       <button

@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import {
   useOverdueFirst,
   useRemindersInDays,
@@ -13,7 +13,6 @@ import { AgendaSearch } from './AgendaSearch'
 import { FoundPlans } from './FoundPlans'
 import type { PlanPage } from './pages'
 import { Loading } from './Toolbar'
-import { useIntoView } from './useIntoView'
 import { usePlanSheet } from './usePlanSheet'
 import { useTodosShown } from './useTodosShown'
 import { WeekLeft } from './WeekLeft'
@@ -36,8 +35,6 @@ export function AgendaPage({
   openTodos,
   onChange,
 }: PlanPage) {
-  const root = useRef<HTMLDivElement>(null)
-  useIntoView(root)
   const now = toYmd(today)
   const day = useMemo(() => parseYmd(now), [now])
   const { start, end } = dashboardRange()
@@ -60,18 +57,21 @@ export function AgendaPage({
     },
   })
   const actions = {
+    // Going back comes to the same place in this list.
     onOpen: (day: Date) => {
-      // Going back comes to the same day in this list.
       open('agenda', day)
       open('calendar', day)
     },
-    onOpenWeek: openTodos,
+    onOpenWeek: (monday: Date) => {
+      open('agenda', monday)
+      openTodos(monday)
+    },
     onEdit: plans.edit,
     onOpenReminder: plans.openReminder,
     reminders,
   }
   return (
-    <div className="cal" ref={root} data-page="agenda">
+    <div className="cal" data-page="agenda">
       <AgendaSearch
         tabs={tabs}
         found={(words) => (

@@ -67,6 +67,10 @@ describe('addresses from before the books were what they are now', () => {
       '/app?screen=calendar&page=agenda&date=2027-01-09',
     ],
     [
+      '?screen=upcoming&date=2026-12-20',
+      '/app?screen=calendar&date=2026-12-20',
+    ],
+    [
       '?screen=upcoming&date=2026-12-28&view=Week',
       '/app?screen=calendar&date=2026-12-28&view=Week',
     ],

@@ -30,27 +30,21 @@ export function WeekLeft({
   const over = toYmd(addDays(monday, 6)) < toYmd(today)
   const near = whichWeek(monday, today)
   const named = near !== 'that week'
-  // "6 left for any day this week", "1 of 7 done last week". The words that link
-  // the two halves give way where the line is short.
+  // "6 left for any day this week", "1 of 7 done last week"
   const count = todos.length
   const done = countDone(todos, ticks)
-  let words = 'Nothing'
-  let link = 'for'
-  if (count && done === count) words = 'All done'
-  else if (count && over) {
-    words = done + ' of ' + count + ' done'
-    link = named ? '' : 'in'
-  } else if (count) {
-    words = count - done + ' left'
-    if (named) link = 'for any day'
-  }
+  let words = 'All done for'
+  if (done < count)
+    words = over
+      ? `${done} of ${count} done${named ? '' : ' in'}`
+      : `${count - done} left for${named ? ' any day' : ''}`
   return (
     <div className="cal-week-left">
-      {(count > 0 || over) && (
+      {count > 0 && (
         <h2 className="cal-left-line">
           <button aria-expanded={shown} onClick={onToggle}>
             <span>
-              {words} {link} {named ? near : weekLabel(monday)}
+              {words} {named ? near : weekLabel(monday)}
             </span>
             <Icon name="down" size={15} />
           </button>

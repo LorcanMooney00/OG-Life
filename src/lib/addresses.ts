@@ -53,8 +53,11 @@ export function addressNow(search: string, today = new Date()) {
     const day = known ? parseYmd(date) : today
     return addressOf(todosIn(day, today), todosOn(day))
   }
-  if (screen === 'upcoming' || view === 'Agenda')
-    return addressOf('agenda', known ? { date } : {})
+  if (screen === 'upcoming' || view === 'Agenda') {
+    // The agenda starts today, and the month has the days before.
+    const isPast = known && date < toYmd(today)
+    return addressOf(isPast ? 'calendar' : 'agenda', known ? { date } : {})
+  }
   // Reminders were in the Notes book once, on pages of their own.
   const list = asked.get('filter') ?? asked.get('view') ?? ''
   if (screen === 'notes' && ['Reminders', 'Done'].includes(list))

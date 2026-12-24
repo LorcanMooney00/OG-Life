@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { useHeld } from '../../hooks/useHeld'
 import { useNewAddress } from '../../hooks/useNewAddress'
 import { useRemindersInDays } from '../../hooks/useRemindersInDays'
 import { useTurnBySwipe } from '../../hooks/useTurnBySwipe'
@@ -64,8 +65,9 @@ export function MonthPage({
   })
   const monday = mondayOf(date)
   const todos = weekPlans(events, monday)
-  // A week that is over without any to-dos has nothing to say about them.
-  const hasTodos = weekOf(chosen) >= weekOf(now) || showTodos !== undefined
+  // Where there were none, a partner's first one does not fold the line away.
+  const hadNone = useHeld(weekOf(chosen) + ready, () => !todos.length)
+  const unfolded = showTodos ?? hadNone
   const choose = (to: Date) => open('calendar', to)
   const pick = (to: Date) => {
     bring(toYmd(to))
@@ -133,15 +135,15 @@ export function MonthPage({
               onOpenReminder={plans.openReminder}
               reminders={reminders}
             />
-            {(todos.length > 0 || (ready && hasTodos)) && (
+            {(todos.length > 0 || (ready && weekOf(chosen) >= weekOf(now))) && (
               <WeekLeft
                 monday={monday}
                 today={today}
                 todos={todos}
-                shown={!!showTodos}
+                shown={unfolded}
                 onToggle={() => {
-                  setShowTodos(!showTodos)
-                  if (!showTodos) bringTodo('.cal-week-left')
+                  setShowTodos(!unfolded)
+                  if (!unfolded) bringTodo('.cal-week-left')
                 }}
                 onEdit={(event) => plans.edit(event, monday)}
               >
