@@ -125,6 +125,7 @@
 .app-frame .note-line:is([data-count], [data-by])::after {
   margin-left: auto;
   padding-left: 12px;
+  overflow-wrap: anywhere;
   color: var(--pine);
   font: 400 var(--text-body) / var(--row) var(--print);
   content: attr(data-by);
