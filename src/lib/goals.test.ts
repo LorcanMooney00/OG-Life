@@ -13,6 +13,7 @@ import {
   newGoal,
   pageOf,
   putDown,
+  rhythms,
   tick,
   without,
   type Goal,
@@ -48,8 +49,10 @@ const coming = (goals: Goal[], date = today) =>
 /** The first few pages it is on from a day, as months and days. */
 function pages(goal: Goal, from: string, count: number) {
   const found = new Set<string>()
-  for (let date = parseYmd(from); found.size < count; date = addDays(date, 1))
+  for (let i = 0; i < 400 && found.size < count; i++) {
+    const date = addDays(parseYmd(from), i)
     if (isOn(goal, date)) found.add(pageOf(goal.kind, date).slice(5))
+  }
   return [...found].join(' ')
 }
 
@@ -238,6 +241,7 @@ describe('what is coming up', () => {
         week('last week', '2026-12-14'),
         day('ended', '2026-12-01', { repeat: 'weekly', until: '2026-12-28' }),
         day('left out', '2026-12-28', { skipped: ['2026-12-28'] }),
+        day('never', '2026-12-28', { repeat: 'daily', until: '2026-12-01' }),
       ]),
     ).toEqual([]))
   it('finds what was left out many times in a row', () => {
@@ -248,7 +252,7 @@ describe('what is coming up', () => {
   })
 })
 
-describe('what last week ended without', () => {
+it('offers what last week ended without, from Monday to Sunday', () => {
   const book = [
     week('last week', '2026-12-14'),
     week('this week', '2026-12-21'),
@@ -258,13 +262,10 @@ describe('what last week ended without', () => {
     week('two weeks ago', '2026-12-07'),
     day('for a day', '2026-12-14'),
   ]
-  it('is offered for one week, from Monday to Sunday', () => {
-    expect(names(leftOver(book, new Date(2026, 11, 21)))).toEqual(['last week'])
-    expect(names(leftOver(book, new Date(2026, 11, 27, 23, 59)))).toEqual([
-      'last week',
-    ])
-    expect(names(leftOver(book, new Date(2026, 11, 28)))).toEqual(['this week'])
-  })
+  const offered = (now: Date) => names(leftOver(book, now))
+  expect(offered(new Date(2026, 11, 21))).toEqual(['last week'])
+  expect(offered(new Date(2026, 11, 27, 23, 59))).toEqual(['last week'])
+  expect(offered(new Date(2026, 11, 28))).toEqual(['this week'])
 })
 
 describe('the order', () => {
@@ -299,27 +300,17 @@ describe('the order', () => {
   })
 })
 
-describe('any goal at all', () => {
-  const rhythms: Rhythm[] = [
-    'once',
-    'daily',
-    'weekdays',
-    'weekends',
-    'weekly',
-    'biweekly',
-    'monthly',
-  ]
-  it('is quick to look up, also when it ends before it starts', () => {
-    const start = ['1970-01-01', '2026-12-24', '9999-12-31']
-    const goals = Array.from({ length: 1000 }, (_, i) =>
-      (i % 2 ? day : week)('goal ' + i, start[i % 3], {
-        repeat: rhythms[i % 7],
-        until: i % 5 ? null : '2026-12-01',
-      }),
-    )
-    const began = performance.now()
-    for (let i = 0; i < 7; i++) goalsOn(goals, 'day', addDays(today, i))
-    expect(coming(goals).length).toBeGreaterThan(0)
-    expect(performance.now() - began).toBeLessThan(500)
-  })
+it('is quick with a thousand goals, however odd their dates', () => {
+  const repeats = Object.keys(rhythms) as Rhythm[]
+  const starts = ['1970-01-01', '2026-12-24', '9999-12-31']
+  const goals = Array.from({ length: 1000 }, (_, i) =>
+    (i % 2 ? day : week)('goal ' + i, starts[i % 3], {
+      repeat: repeats[i % 7],
+      until: i % 5 ? null : '2026-12-01',
+    }),
+  )
+  const began = performance.now()
+  for (let i = 0; i < 7; i++) goalsOn(goals, 'day', addDays(today, i))
+  expect(coming(goals).length).toBeGreaterThan(0)
+  expect(performance.now() - began).toBeLessThan(500)
 })

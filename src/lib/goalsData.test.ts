@@ -113,36 +113,22 @@ describe('saving a change', () => {
     { goal_id: 'eq.g', skipped: 'eq.' + skipped, occurrence: `in.(${days})` },
   ]
   const when = { kind: 'day', starts_on: '2026-12-22', repeat: 'daily' }
+  const tickedOut = without(ticked, day)
   it.each<[string, Goal, Goal, unknown[]]>([
-    ['nothing', plain, { ...plain }, []],
-    [
-      'its name',
-      plain,
-      { ...plain, title: 'Bins' },
-      [change({ title: 'Bins' })],
-    ],
-    [
-      'its place',
-      plain,
-      { ...plain, position: 0.5 },
-      [change({ position: 0.5 })],
-    ],
-    [
-      'who sees it',
-      plain,
-      { ...plain, shared: true },
-      [change({ shared: true })],
-    ],
+    ['nothing', plain, goal(), []],
+    ['its name', plain, goal({ title: 'Bins' }), [change({ title: 'Bins' })]],
+    ['its place', plain, goal({ position: 2 }), [change({ position: 2 })]],
+    ['who sees it', plain, goal({ shared: true }), [change({ shared: true })]],
     [
       'all of when it comes',
       plain,
-      { ...plain, until: day },
+      goal({ until: day }),
       [change({ ...when, ends_on: day })],
     ],
     [
       'one tick',
-      { ...plain, done: ['2026-12-23'] },
-      { ...plain, done: ['2026-12-23', day] },
+      tick(plain, '2026-12-23'),
+      tick(tick(plain, '2026-12-23'), day),
       [add(day)],
     ],
     ['one tick taken back', ticked, plain, [remove(day)]],
@@ -151,12 +137,12 @@ describe('saving a change', () => {
     [
       'a tick making way for that',
       ticked,
-      without(ticked, day),
+      tickedOut,
       [remove(day), add(day, true)],
     ],
     [
       'a tick coming back with Undo',
-      without(ticked, day),
+      tickedOut,
       ticked,
       [remove(day, true), add(day)],
     ],
@@ -210,59 +196,31 @@ describe('saving a change', () => {
 })
 
 describe('two phones that change the same goal', () => {
-  const renamed = { ...plain, title: 'Bins' }
+  type Step = [was: Goal, is: Goal]
+  const ticks: Step = [plain, ticked]
+  const earlier: Step = [plain, tick(plain, '2026-12-23')]
+  const renames: Step = [plain, goal({ title: 'Bins' })]
+  const leaves: Step = [plain, leftOut]
   const weekly = goal({ kind: 'week', start: '2026-12-21', repeat: 'weekly' })
   const moved = goal({ start: '2026-12-30' })
-  it.each<[string, [Goal, Goal][], Partial<Goal>]>([
+  const back = ([was, is]: Step): Step => [is, was]
+  it.each<[string, Step[], Partial<Goal>]>([
+    ['ticks for two days', [earlier, ticks], { done: [day, '2026-12-23'] }],
+    ['the same tick once', [ticks, ticks], { done: [day] }],
+    ['a new name and a tick', [renames, ticks], { title: 'Bins', done: [day] }],
     [
-      'ticks for two days',
-      [
-        [plain, tick(plain, '2026-12-23')],
-        [plain, ticked],
-      ],
-      { done: [day, '2026-12-23'] },
-    ],
-    [
-      'the same tick once',
-      [
-        [plain, ticked],
-        [plain, ticked],
-      ],
-      { done: [day] },
-    ],
-    [
-      'a new name and a tick',
-      [
-        [plain, renamed],
-        [plain, ticked],
-      ],
-      { title: 'Bins', done: [day] },
-    ],
-    [
-      'a tick, when a new name is undone',
-      [
-        [plain, renamed],
-        [plain, ticked],
-        [renamed, plain],
-      ],
+      'a tick when a new name is undone',
+      [renames, ticks, back(renames)],
       { title: 'Bins out', done: [day] },
     ],
     [
-      'a tick, when leaving that page out is undone',
-      [
-        [plain, ticked],
-        [plain, leftOut],
-        [leftOut, plain],
-      ],
+      'a tick when leaving that day out is undone',
+      [ticks, leaves, back(leaves)],
       { done: [day], skipped: [] },
     ],
     [
-      'a page left out, when a tick there is taken back',
-      [
-        [plain, leftOut],
-        [plain, ticked],
-        [ticked, plain],
-      ],
+      'a day left out when a tick there is undone',
+      [leaves, ticks, back(ticks)],
       { done: [], skipped: [day] },
     ],
     [
@@ -273,11 +231,10 @@ describe('two phones that change the same goal', () => {
       ],
       moved,
     ],
-  ])('keep %s', async (_, changes, expected) => {
+  ])('keep %s', async (_, steps, expected) => {
     const { client } = database()
     await persistGoals(client, [], [plain])
-    for (const [prev, next] of changes)
-      await persistGoals(client, [prev], [next])
+    for (const [was, is] of steps) await persistGoals(client, [was], [is])
     expect((await fetchGoals(client))[0]).toMatchObject(expected)
   })
 })
