@@ -8,12 +8,7 @@ import {
 import { useSearchParams } from 'react-router-dom'
 import { AppHeader } from './components/AppHeader'
 import { CalendarBook } from './components/calendar/CalendarBook'
-import {
-  isPlanBook,
-  type OpenBook,
-  type OpenTodos,
-  type PlanPage,
-} from './components/calendar/pages'
+import { isPlanBook, type PlanPage } from './components/calendar/pages'
 import { UpcomingBook } from './components/calendar/UpcomingBook'
 import { Icon } from './components/Design'
 import { HomeView } from './components/HomeView'
@@ -27,16 +22,16 @@ import type { Drafts } from './components/WritingLine'
 import { useInstallPrompt } from './contexts/InstallPromptContext'
 import { useArrival } from './hooks/useArrival'
 import { useShoppingMotion } from './hooks/useMotion'
+import { useNow } from './hooks/useNow'
+import { usePages } from './hooks/usePages'
 import { usePlannerData } from './hooks/usePlannerData'
 import { usePullToRefresh } from './hooks/usePullToRefresh'
-import { asksForTodos, bookAt, todosIn, todosOn } from './lib/addresses'
-import { parseYmd, toYmd } from './lib/date'
+import { toYmd } from './lib/date'
 import { readCache, writeCache } from './lib/deviceCache'
 import type { PlannerChange } from './lib/outbox'
 import { invertChange } from './lib/planner'
 import { useSpace } from './lib/space'
-import { isAhead } from './lib/upcoming'
-import { leftOver, moveToWeek, weekOf } from './lib/weekPlans'
+import { leftOver, moveToWeek } from './lib/weekPlans'
 import type { CalendarEvent, ShoppingItem } from './types'
 
 type Undo = {
@@ -61,20 +56,18 @@ export default function OgLifeApp() {
   const [action, setAction] = useState<Action | null>(() =>
     searchParams.has('add') ? 'menu' : null,
   )
-  const screen = bookAt(searchParams)
-  const requestedDay = searchParams.get('date')
-  const pageDate =
-    requestedDay && /^\d{4}-\d{2}-\d{2}$/.test(requestedDay)
-      ? parseYmd(requestedDay)
-      : new Date()
+  const now = useNow()
+  const {
+    screen,
+    date: pageDate,
+    forTodos,
+    openBook,
+    openTodos,
+    showAdded,
+  } = usePages(now)
   // Upcoming is one list from today on, wherever in it the page is open.
   const calendarDate =
     screen === 'personal' || screen === 'upcoming' ? new Date() : pageDate
-  const turnTo = (page: { screen: string; date: string }) =>
-    // Back goes to the book before this one, not through all of its pages.
-    setSearchParams(page, { replace: page.screen === screen })
-  const openBook: OpenBook = (book, date) =>
-    turnTo({ screen: book, date: toYmd(date) })
   const year = calendarDate.getFullYear()
   const month = calendarDate.getMonth()
   const data = usePlannerData(space.me.id, year, month)
@@ -131,19 +124,6 @@ export default function OgLifeApp() {
     const id = window.setTimeout(refreshActivity, 3000)
     return () => window.clearTimeout(id)
   }, [saving])
-
-  // Refresh the date, time of day and overdue reminders while the planner is open,
-  // and at once when it is opened again, perhaps in another week.
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const look = () => setNow(new Date())
-    const id = window.setInterval(look, 60_000)
-    document.addEventListener('visibilitychange', look)
-    return () => {
-      window.clearInterval(id)
-      document.removeEventListener('visibilitychange', look)
-    }
-  }, [])
 
   const [undo, setUndo] = useState<Undo | null>(null)
   useEffect(() => {
@@ -256,24 +236,10 @@ export default function OgLifeApp() {
     mainRef.current?.scrollTo(0, 0)
   }, [screen, arrival, mainRef])
 
-  const openTodos: OpenTodos = (date) =>
-    turnTo({ screen: todosIn(date, now), ...todosOn(date) })
-  /** Turns to what is new. Upcoming may not go that far, but Calendar does. */
-  const showAdded = ({ forWeek, eventDate }: CalendarEvent) => {
-    const day = parseYmd(eventDate)
-    const ahead = screen === 'upcoming' && isAhead(eventDate, toYmd(now))
-    if (!forWeek) openBook(ahead ? 'upcoming' : 'calendar', day)
-    else if (screen === 'upcoming') openTodos(day)
-    else {
-      const sameWeek = weekOf(toYmd(pageDate)) === eventDate
-      turnTo({ screen, ...todosOn(sameWeek ? pageDate : day) })
-    }
-  }
-
   const drafts = useState<Drafts>({})
   const page: PlanPage = {
     date: pageDate,
-    forTodos: asksForTodos(searchParams),
+    forTodos,
     today: now,
     events,
     ready: data.eventsReady,

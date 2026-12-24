@@ -18,6 +18,7 @@ import type { CalendarEvent, ShoppingItem } from '../types'
 import { addressOf, bookAt, indexOf, todosIn, todosOn } from '../lib/addresses'
 import { animateBooks } from '../lib/bookAnimation'
 import { books, lookOf, type BookId } from '../lib/notebooks'
+import { ONE_PRESS } from '../lib/onePress'
 import {
   dressLibrary,
   prepareLibrary,
@@ -28,8 +29,6 @@ import { Icon } from './Design'
 import { FullscreenShortcut } from './FullscreenShortcut'
 import './Bookshelf.css'
 
-/** A double tap is one press: the second tap is never a new instruction. */
-const ONE_PRESS = 400
 /** Nobody can aim at a book before they have seen the shelf. */
 const SEEN = 200
 

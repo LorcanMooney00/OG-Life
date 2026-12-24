@@ -8,8 +8,11 @@ export const isPlanBook = (book: string): book is PlanBook =>
 
 /** Turns to a day, in the book that is open or in the other one. */
 export type OpenBook = (book: PlanBook, date: Date) => void
-/** Opens what can be done on any day of the week that a day is in. */
-export type OpenTodos = (date: Date) => void
+/**
+ * Opens what can be done on any day of the week that a day is in, with one of
+ * those to-dos in view if it is named.
+ */
+export type OpenTodos = (date: Date, todo?: string) => void
 
 /** What both of them are given to work with. */
 export type PlanPage = {

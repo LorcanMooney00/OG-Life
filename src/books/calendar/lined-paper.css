@@ -9,7 +9,6 @@
   .app-frame
   .cal
   :is(
-    .chapter,
     .cal-chosen > .event-line,
     .cal-todos .event-line,
     .cal-left-line,

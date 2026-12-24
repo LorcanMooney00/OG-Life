@@ -21,7 +21,6 @@
 .app-frame .cal .cal-left-line {
   display: flex;
   align-items: center;
-  gap: 14px;
 }
 .app-frame .cal .cal-left-line h2 {
   flex: 1;
@@ -49,9 +48,10 @@
 }
 .app-frame .cal .cal-left-line .cal-other-week {
   flex: none;
+  margin-left: 14px;
   color: var(--pine);
 }
-/* All on one line. When that gets too long, "any day" gives way. */
+/* All on one line. When that gets too long, "for any day" gives way. */
 .app-frame .cal .cal-left-line {
   container-type: inline-size;
 }
@@ -61,6 +61,14 @@
   }
 }
 /* Typed letters are wider. */
+@container (max-width: 300px) {
+  :root[data-hand='typed'] .app-frame .cal .cal-left-line button {
+    gap: 3px;
+  }
+  :root[data-hand='typed'] .app-frame .cal .cal-left-line .cal-other-week {
+    margin-left: 6px;
+  }
+}
 @container (max-width: 330px) {
   :root[data-hand='typed']
     .app-frame

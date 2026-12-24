@@ -1,4 +1,5 @@
 import type { MouseEvent } from 'react'
+import { ignoreSecondTap } from '../lib/onePress'
 
 /** What last week ended without, and the offer to carry it over. */
 export function Leftovers({
@@ -12,20 +13,34 @@ export function Leftovers({
   onMove: () => void
 }) {
   if (!count) return null
-  // Either way the offer goes, so carry on from the heading of the list.
-  const taking = (take: () => void) => (e: MouseEvent<HTMLElement>) => {
-    take()
+  // Either way the offer goes, so carry on from the heading of the list. Last
+  // week begins right under it, and what was moved comes to stand here.
+  const take = (e: MouseEvent<HTMLElement>, preventScroll: boolean) => {
+    ignoreSecondTap()
     const list = e.currentTarget.closest('.week-left')!.parentElement!
     const heading = list.querySelector<HTMLElement>('h2')!
     heading.tabIndex = -1
-    heading.focus({ preventScroll: true })
+    heading.focus({ preventScroll })
   }
   return (
     <div className="week-left">
-      <button type="button" onClick={taking(onShow)}>
+      <button
+        type="button"
+        onClick={(e) => {
+          onShow()
+          take(e, false)
+        }}
+      >
         {count} left from last week
       </button>
-      <button type="button" className="ink-link" onClick={taking(onMove)}>
+      <button
+        type="button"
+        className="ink-link"
+        onClick={(e) => {
+          onMove()
+          take(e, true)
+        }}
+      >
         Move to this week
       </button>
     </div>

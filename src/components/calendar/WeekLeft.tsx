@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { addDays, toYmd } from '../../lib/date'
 import { useSpace } from '../../lib/space'
-import { countDone, weekLabel, whichWeek } from '../../lib/weekPlans'
+import { countDone, stillToDo, weekLabel, whichWeek } from '../../lib/weekPlans'
 import { Icon } from '../Design'
 import { TodoLines, type WeekOfTodos } from './TodoLines'
 
@@ -22,25 +22,27 @@ export function WeekLeft({
 }) {
   const { monday, today, todos } = week
   const { ticks } = useSpace()
-  const left = todos.length - countDone(todos, ticks)
   const over = toYmd(addDays(monday, 6)) < toYmd(today)
+  const left = stillToDo(todos, ticks, over).length
+  const undone = countDone(todos, ticks) < todos.length
   const near = whichWeek(monday, today)
   const named = near !== 'that week'
-  const words = left
-    ? left + (over ? ' left from ' : ' left for ')
-    : todos.length
-      ? 'All done for '
-      : over
-        ? 'Nothing for '
-        : 'Nothing yet for '
+  // "6 left for any day this week", "2 left from last week"
+  let words = over ? 'Nothing' : 'Nothing yet'
+  if (undone) words = left + ' left'
+  else if (todos.length) words = 'All done'
   return (
     <div className="cal-week-left">
       <div className="cal-left-line">
         <h2>
           <button aria-expanded={shown} onClick={onToggle}>
             <span>
-              {words}
-              {left > 0 && !over && named && <span>any day </span>}
+              {words}{' '}
+              {undone && over ? (
+                'from '
+              ) : (
+                <span>for {undone && named && 'any day '}</span>
+              )}
               {named ? near : weekLabel(monday)}
             </span>
             <Icon name="down" size={15} />
