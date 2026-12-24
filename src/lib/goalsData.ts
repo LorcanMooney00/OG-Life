@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { addDays, toYmd } from './date'
 import type { Goal } from './goals'
 import { changedFields, everyRow, MAX_INSERT, removeRows } from './supabaseData'
 
@@ -22,12 +23,15 @@ const MAX_CHECKS = 400
 const daysOf = (checks: Check[], skipped: boolean) =>
   checks.filter((c) => c.skipped === skipped).map((c) => c.occurrence)
 
+/** All but what came once over a year ago, or the list would only ever grow. */
 export async function fetchGoals(client: SupabaseClient): Promise<Goal[]> {
   const latest = { referencedTable: 'goal_checks' }
+  const yearAgo = toYmd(addDays(new Date(), -365))
   const rows = await everyRow<Row>((from, to) =>
     client
       .from('goals')
       .select('*,goal_checks(occurrence,skipped)')
+      .or('repeat.neq.once,kind.eq.aim,starts_on.gte.' + yearAgo)
       .order('id')
       .order('occurrence', { ...latest, ascending: false })
       .limit(MAX_CHECKS, latest)
@@ -48,22 +52,26 @@ export async function fetchGoals(client: SupabaseClient): Promise<Goal[]> {
   }))
 }
 
-const fields = (goal: Goal) => ({
+const details = (goal: Goal) => ({
   title: goal.title,
   shared: goal.shared,
+  position: goal.position,
+})
+/** One decision. Half of one and half of another could be on no page at all. */
+const when = (goal: Goal) => ({
   kind: goal.kind,
   starts_on: goal.start,
   repeat: goal.repeat,
   ends_on: goal.until,
-  position: goal.position,
 })
 
-/** The pages that say something about it, and whether they leave it out. */
-const checksOf = (goal?: Goal) =>
-  new Map([
-    ...(goal?.done ?? []).map((day) => [day, false] as const),
-    ...(goal?.skipped ?? []).map((day) => [day, true] as const),
-  ])
+function changedRow(was: Goal, goal: Goal) {
+  const moved = Object.keys(changedFields(when(was), when(goal))).length > 0
+  return {
+    ...changedFields(details(was), details(goal)),
+    ...(moved && when(goal)),
+  }
+}
 
 /** Rows that are there already were saved by an attempt that lost its reply. */
 async function addRows(
@@ -104,14 +112,14 @@ export async function persistGoals(
     'goals',
     next
       .filter(({ id }) => !before.has(id))
-      .map((goal) => ({ id: goal.id, ...fields(goal) })),
+      .map((goal) => ({ id: goal.id, ...details(goal), ...when(goal) })),
     'id',
   )
 
   const added: (Check & { goal_id: string })[] = []
   for (const goal of next) {
     const was = before.get(goal.id)
-    const changes = was ? changedFields(fields(was), fields(goal)) : {}
+    const changes = was ? changedRow(was, goal) : {}
     if (Object.keys(changes).length) {
       const { error } = await client
         .from('goals')
@@ -119,20 +127,24 @@ export async function persistGoals(
         .eq('id', goal.id)
       if (error) throw error
     }
-    const had = checksOf(was)
-    const has = checksOf(goal)
-    const lost = [...had.keys()].filter((day) => has.get(day) !== had.get(day))
-    if (lost.length) {
-      const { error } = await client
-        .from('goal_checks')
-        .delete()
-        .eq('goal_id', goal.id)
-        .in('occurrence', lost)
-      if (error) throw error
+    for (const list of ['done', 'skipped'] as const) {
+      const skipped = list === 'skipped'
+      const had = was?.[list] ?? []
+      const lost = had.filter((day) => !goal[list].includes(day))
+      if (lost.length) {
+        // Not what a partner has said about the same day in the meantime.
+        const { error } = await client
+          .from('goal_checks')
+          .delete()
+          .eq('goal_id', goal.id)
+          .eq('skipped', skipped)
+          .in('occurrence', lost)
+        if (error) throw error
+      }
+      for (const occurrence of goal[list])
+        if (!had.includes(occurrence))
+          added.push({ goal_id: goal.id, occurrence, skipped })
     }
-    for (const [occurrence, skipped] of has)
-      if (had.get(occurrence) !== skipped)
-        added.push({ goal_id: goal.id, occurrence, skipped })
   }
   try {
     await addRows(client, 'goal_checks', added, 'goal_id,occurrence')

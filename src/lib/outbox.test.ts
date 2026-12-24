@@ -7,6 +7,7 @@ import {
   type Change,
 } from './outbox'
 import type { ShoppingItem } from '../types'
+import { newGoal, tick, without } from './goals'
 
 const item = (id: string, name = id, purchased = false): ShoppingItem => ({
   id,
@@ -311,6 +312,25 @@ describe('minimalChange', () => {
       next: [edited, added],
     })
     expect(minimalChange([a], [{ ...a }])).toBeNull()
+  })
+  it('notices a page that is ticked or left out, and when nothing came of it', () => {
+    const [bins, read] = ['Bins', 'Read'].map((title) =>
+      newGoal({
+        title,
+        creator: 'me',
+        kind: 'day',
+        start: '2026-12-22',
+        repeat: 'daily',
+      }),
+    )
+    const day = '2026-12-24'
+    for (const next of [tick(bins, day), without(bins, day)])
+      expect(minimalChange([bins, read], [next, read])).toEqual({
+        prev: [bins],
+        next: [next],
+      })
+    const twice = tick(tick(bins, day), day)
+    expect(minimalChange([bins, read], [twice, read])).toBeNull()
   })
 })
 
