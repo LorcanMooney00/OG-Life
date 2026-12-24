@@ -26,7 +26,7 @@ Deno.test(
         }),
       )
     const payloads: {
-      data: { url: string }
+      data: { url: string; view: string }
       web_url: string
       include_aliases: { external_id: string[] }
       idempotency_key: string
@@ -75,9 +75,10 @@ Deno.test(
         !JSON.stringify(payloads[2]).includes('private'),
         'no reminder text',
       )
+      const { url, view } = payloads[2].data
       check(
-        payloads[2].data.url === '/app?screen=upcoming',
-        'reminders are in Upcoming',
+        url === '/app?screen=notes' && view === 'Reminders',
+        'every version of the app finds the reminders',
       )
       check(
         payloads.every(
