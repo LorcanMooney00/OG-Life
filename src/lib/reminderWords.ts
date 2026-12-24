@@ -1,3 +1,4 @@
+import type { CalendarEvent } from '../types'
 import {
   addDays,
   dateFormat,
@@ -19,5 +20,14 @@ export function whenDue({ reminder, date, ymd, time }: DatedReminder) {
     : longAgo(due, date)
 }
 
-/** Old ones may have been written over several lines. */
-export const onOneLine = (title: string) => title.replace(/\s*\n\s*/g, ' ')
+type Words = Pick<CalendarEvent, 'title' | 'notes'>
+
+/** A reminder has no notes: what an event has there goes under its title. */
+export const asOneText = ({ title, notes }: Words) =>
+  [title.trim(), notes.trim()].filter(Boolean).join('\n')
+
+/** The other way round. The first line is the title. */
+export function asTitleAndNotes(text: string): Words {
+  const [title, ...notes] = text.trim().split('\n')
+  return { title, notes: notes.join('\n').trim() }
+}
