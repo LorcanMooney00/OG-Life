@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -236,7 +237,8 @@ export function SpaceProvider({
       window.clearInterval(timer)
     }
   }, [refresh])
-  useEffect(() => {
+  // Before anything is drawn, or the book would open on other paper for a moment.
+  useLayoutEffect(() => {
     document.documentElement.dataset.accent = prefs.accent
     return () => {
       delete document.documentElement.dataset.accent
@@ -244,7 +246,7 @@ export function SpaceProvider({
   }, [prefs.accent])
   useEffect(() => rememberWriters([me, ...data.partners]))
   const { hand, paper } = lookOf(prefs, me, data.partners)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const page = document.documentElement.dataset
     page.hand = hand
     page.paper = paper

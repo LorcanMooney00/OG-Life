@@ -379,8 +379,16 @@ Deno.test('Grouped alerts, wording and retries', async () => {
       'Reminder due / Open OG Life to check your reminders.',
     )
     await says(
-      { type: 'reminder', names: ['Call the vet'], count: 1 },
-      'Reminder due / Call the vet',
+      { type: 'reminder', names: ['Call the vet\nAsk for Pat'], count: 1 },
+      'Reminder due / Call the vet\nAsk for Pat',
+    )
+    await says(
+      {
+        type: 'reminder',
+        names: ['Call the vet\nAsk for Pat', 'Buy milk\nand eggs'],
+        count: 2,
+      },
+      '2 reminders due / Call the vet and Buy milk',
     )
     check(
       sent!.include_aliases.external_id.join() === 'a,b' &&

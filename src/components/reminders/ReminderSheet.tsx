@@ -42,7 +42,7 @@ export function ReminderSheet({
       ...(isMoved && { due: dueAt(when.ymd, when.time) }),
     }
     if (isRenamed || isMoved) saveReminder(reminders, reminder, edited)
-    if (when.ymd !== opened.ymd) onMoved(edited)
+    if (isMoved) onMoved(edited)
     onClose()
   }
   return (
