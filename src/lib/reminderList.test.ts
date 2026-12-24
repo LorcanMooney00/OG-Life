@@ -28,10 +28,11 @@ describe('a form that was open for a while', () => {
       mergeReminder({ ...vet, due: moved.due }, vet, car, now),
     ).toMatchObject({ title: car.title, due: moved.due })
   })
-  it('takes the tick away with a time to come, and only then', () => {
+  it('takes the tick away with a time that still gives an alert, and only then', () => {
     const done = { ...vet, done: true }
     const at = (due: string) => mergeReminder(done, done, { ...done, due }, now)
     expect(at('2026-12-28T09:00:00.000Z').done).toBe(false)
+    expect(at('2026-12-24T11:50:00.000Z').done).toBe(false)
     expect(at('2026-12-23T09:00:00.000Z').done).toBe(true)
     expect(mergeReminder(done, done, { ...done, title: 'Vet' }, now).done).toBe(
       true,

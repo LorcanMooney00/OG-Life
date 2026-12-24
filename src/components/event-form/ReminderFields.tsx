@@ -1,5 +1,5 @@
 import { useNow } from '../../hooks/useNow'
-import type { When } from '../../lib/reminders'
+import { isTooLate, type When } from '../../lib/reminders'
 import { useSpace } from '../../lib/space'
 
 /** The day and the time of a reminder, and what happens then. */
@@ -15,7 +15,6 @@ export function ReminderFields({
 }) {
   const { partners } = useSpace()
   const now = useNow()
-  const isOver = new Date(when.ymd + 'T' + when.time) <= now
   const who = ['You get', 'You both get'][partners.length] ?? 'You all get'
   return (
     <>
@@ -40,7 +39,7 @@ export function ReminderFields({
         </label>
       </div>
       <p className="series-note" role="status">
-        {isOver
+        {isTooLate(when.ymd + 'T' + when.time, now)
           ? 'That time has passed, so there’s no alert.'
           : done
             ? 'It’s ticked off, so there’s no alert.'

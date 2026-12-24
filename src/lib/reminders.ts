@@ -32,15 +32,21 @@ export const isOverdue = ({ due, done }: Reminder, now: Date) =>
 /** As a form asks for it: "2026-12-26" and "16:50". */
 export type When = { ymd: string; time: string }
 
-/** Nine in the morning, or the next full hour if that day is today or over. */
+/** For an alert: supabase/push_queue.sql still sends it a quarter of an hour late. */
+export const isTooLate = (due: string, now: Date) =>
+  +now - Date.parse(due) >= 15 * 60_000
+
+/** The next full hour today, or nine in the morning on any other day. */
+export function suggestedTime(ymd: string, now: Date) {
+  if (ymd !== toYmd(now) || now.getHours() >= 23) return '09:00'
+  return String(now.getHours() + 1).padStart(2, '0') + ':00'
+}
+
+/** For a day that is over, or late in the evening, it's the next time there is. */
 export function whenToRemind(ymd: string, now: Date): When {
-  const isLater = ymd > toYmd(now)
-  if (!isLater && now.getHours() < 23)
-    return {
-      ymd: toYmd(now),
-      time: String(now.getHours() + 1).padStart(2, '0') + ':00',
-    }
-  return { ymd: isLater ? ymd : toYmd(addDays(now, 1)), time: '09:00' }
+  const soonest = toYmd(now.getHours() < 23 ? now : addDays(now, 1))
+  const day = ymd > soonest ? ymd : soonest
+  return { ymd: day, time: suggestedTime(day, now) }
 }
 
 /** A reminder among what else there is on a day. */

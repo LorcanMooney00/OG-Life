@@ -1,4 +1,4 @@
-import type { Reminder } from './reminders'
+import { isTooLate, type Reminder } from './reminders'
 
 /** The reminders, and how to change them, on whichever page they are. */
 export type Reminders = {
@@ -9,8 +9,8 @@ export type Reminders = {
 
 /**
  * A reminder as it is `now`, with only what was changed in a form that has been
- * open for a while. With a new time to come it is no longer ticked, or nobody
- * would get an alert.
+ * open for a while. With a new time that is not over it is no longer ticked, or
+ * nobody would get an alert.
  */
 export function mergeReminder(
   now: Reminder,
@@ -23,7 +23,7 @@ export function mergeReminder(
     ...now,
     title: edited.title === opened.title ? now.title : edited.title,
     due: isMoved ? edited.due : now.due,
-    done: now.done && !(isMoved && Date.parse(edited.due) > +today),
+    done: now.done && (!isMoved || isTooLate(edited.due, today)),
   }
 }
 
