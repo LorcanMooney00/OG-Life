@@ -1,5 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react'
-import { countOf, thingOn, type Dated } from '../../lib/byDay'
+import { countOf, nameOn, type Dated } from '../../lib/byDay'
 import { calendarGrid } from '../../lib/calendarGrid'
 import { addDays, dateFormat, formatLongDate, toYmd } from '../../lib/date'
 import { useSpace } from '../../lib/space'
@@ -67,7 +67,7 @@ export function MonthGrid({
       {grid.days.map((day) => {
         const key = toYmd(day)
         const plans = days.get(key) ?? []
-        const names = plans.map((on) => thingOn(on).title)
+        const names = plans.map(nameOn)
         return (
           <button
             key={key}

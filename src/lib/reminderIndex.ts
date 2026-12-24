@@ -1,6 +1,7 @@
 import { addressOf } from './addresses'
 import { farDateFormat } from './date'
 import { inDays, type Reminder } from './reminders'
+import { asTitleAndNotes } from './reminderWords'
 
 const longDay = farDateFormat({
   weekday: 'long',
@@ -18,7 +19,8 @@ export function reminderIndex(reminders: Reminder[], today: Date) {
     heading:
       (reminder.done ? 'Reminder, done · ' : 'Reminder · ') +
       longDay(date, today),
-    title: reminder.title,
+    title: asTitleAndNotes(reminder.title).title,
+    all: reminder.title,
     url: addressOf('calendar', { date: ymd }),
   }))
 }

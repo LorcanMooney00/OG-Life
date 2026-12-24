@@ -1,0 +1,46 @@
+/* The slip for a goal's alert. What is not here comes from the slip a goal is
+   written on. */
+.app-frame .alert-form {
+  gap: 14px;
+}
+.app-frame .alert-form > h2 {
+  font: 400 24px/32px var(--writing);
+  overflow-wrap: anywhere;
+}
+.app-frame .alert-form .pen-bell {
+  scale: 1.25;
+  color: var(--muted);
+}
+.app-frame .alert-form .pen-bell[data-set] {
+  color: var(--pine);
+}
+.app-frame .alert-form .goal-options {
+  margin-left: 10px;
+  padding: 0;
+}
+.app-frame .alert-form[data-kind='week'] .goal-options {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  justify-items: center;
+  gap: 0;
+  margin-inline: -9px;
+}
+.app-frame .alert-news {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font: 500 var(--text-small)/22px var(--print);
+}
+.app-frame .alert-news > [role='status'] {
+  color: var(--ink);
+}
+/* As tall as any other button, without taking up the room. */
+.app-frame .alert-news .ink-link {
+  display: inline-block;
+  margin-block: -11px;
+  padding-block: 11px;
+}
+/* No alert will come, in the red pen. */
+.app-frame .alert-news > [data-none] {
+  color: var(--warm);
+}

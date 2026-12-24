@@ -1,6 +1,7 @@
 /* The lock on a goal. Closed, it is shaded in and only its writer sees the goal.
-   Open, its bow stands to the side and a partner sees it too. */
-.app-frame .pen-lock {
+   Open, its bow stands to the side and a partner sees it too. The bell is drawn
+   with the same pen. */
+.app-frame :is(.pen-lock, .pen-bell) {
   flex: none;
   overflow: visible;
   fill: none;

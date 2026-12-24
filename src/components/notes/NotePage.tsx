@@ -1,5 +1,6 @@
-import { useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useNow } from '../../hooks/useNow'
+import { fullest } from '../../lib/notes/fullest'
 import { isTick, linesOf, ticksIn, wordsIn } from '../../lib/notes/lines'
 import { nameOf } from '../../lib/notes/names'
 import { useNotes } from '../../lib/notes/useNotes'
@@ -7,6 +8,7 @@ import { Lines, type LinesHandle } from './editor/Lines'
 import { NoteFoot } from './NoteFoot'
 import { useLeaving } from './useLeaving'
 import { usePageStart } from './usePageStart'
+import { usePutAway } from './usePutAway'
 import { useWho } from './useWho'
 
 type Props = {
@@ -45,8 +47,13 @@ export function NotePage({
   const note = notes.find((n) => n.id === id)
   const tornOut = torn.find((n) => n.id === id)
   const { body = '', front = false } = note ?? tornOut ?? {}
-  const [begunWith] = useState(body)
+  const full = useRef(body)
+  useEffect(() => {
+    full.current = fullest(full.current, body)
+  }, [body])
   usePageStart(page, openAt)
+  // Its marks stay on the page for as long as it is open.
+  usePutAway(() => book.read([id]))
 
   useLeaving(() => {
     onSaved()
@@ -55,8 +62,9 @@ export function NotePage({
     const now = book.snapshot().notes.find((n) => n.id === id)
     if (!now || wordsIn(now.body)) return
     // Rubbed out bare is torn out. One that never had words just goes.
-    book.tearOut(id, begunWith)
-    if (wordsIn(begunWith)) onTorn(id, nameOf(linesOf(begunWith)))
+    const words = full.current
+    book.tearOut(id, words)
+    if (wordsIn(words)) onTorn(id, nameOf(linesOf(words)))
   })
 
   function write(next: string) {

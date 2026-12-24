@@ -1,0 +1,126 @@
+import {
+  useLayoutEffect,
+  useRef,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
+import { useLocation } from 'react-router-dom'
+import { bookAt, indexOf } from '../lib/addresses'
+import { animateBooks } from '../lib/bookAnimation'
+import { ONE_PRESS } from '../lib/onePress'
+import { dressLibrary, prepareLibrary, readyLibrary } from '../scene/library'
+import { useCovers } from './useCovers'
+
+/** Ignores the click that belongs to the press happening now, and no other. */
+function dropClick(root: HTMLElement) {
+  function drop(e: MouseEvent) {
+    if (!e.detail) return
+    e.preventDefault()
+    e.stopPropagation()
+  }
+  root.addEventListener('click', drop, true)
+  window.addEventListener(
+    'pointerdown',
+    () => root.removeEventListener('click', drop, true),
+    { capture: true, once: true },
+  )
+}
+
+// Keep the camera and the binding mounted when the route changes. A turn is
+// purely visual: navigation and data loading never wait on an animation.
+export function BookStage({ children }: { children: ReactNode }) {
+  const { pathname, search } = useLocation()
+  const index = indexOf(
+    pathname === '/app/settings' ? 'settings' : bookAt(search),
+  )
+  const look = useCovers()
+  const cover = look.covers[index]
+  const dressed = JSON.stringify(look)
+  // Before the opening below, so the book that opens is the one they made.
+  useLayoutEffect(() => dressLibrary(JSON.parse(dressed)), [dressed])
+  const previous = useRef(index)
+  const stage = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const root = stage.current
+    const from = previous.current
+    previous.current = index
+    if (!root) return
+    if (!animateBooks()) {
+      // The shelf still needs its artwork, but nothing has to wait for it.
+      const later = window.setTimeout(() => void prepareLibrary(), 600)
+      return () => clearTimeout(later)
+    }
+    let stop: ((gently?: boolean) => void) | undefined
+    let began = -Infinity
+    function skip(e: Event) {
+      // The second tap on a chosen book is not a wish to skip it.
+      const echo = performance.now() - began < ONE_PRESS
+      // The links between books are always in the same place. Nobody means to
+      // press anything else on a page they cannot see yet.
+      const known = (e.target as Element).closest('.running-head, .hold-notch')
+      if (echo || (readyLibrary()?.covering && !known)) dropClick(root!)
+      if (echo) return
+      stop?.(true)
+      finish()
+    }
+    function finish() {
+      stop?.()
+      root!.classList.remove('opening-book')
+      root!.removeEventListener('pointerdown', skip, true)
+      window.removeEventListener('keydown', finish)
+      document.removeEventListener('visibilitychange', finish)
+      clearTimeout(waiting)
+      cancelled = true
+    }
+    let cancelled = false
+    function play() {
+      const library = readyLibrary()
+      if (cancelled) return
+      if (!library) return finish()
+      clearTimeout(waiting)
+      root!.toggleAttribute('data-picked', library.picked)
+      if (library.picked) began = performance.now()
+      const style = getComputedStyle(root!)
+      const colour = (name: string) => style.getPropertyValue(name).trim()
+      stop = library.openBook(
+        root!,
+        root!.querySelector('.bound-volume')!.getBoundingClientRect(),
+        index,
+        {
+          launch: from === index,
+          side: Math.sign(index - from),
+          stock: {
+            leaf: colour('--leaf'),
+            ink: colour('--ink'),
+            rule: colour('--track'),
+            margin: colour('--warm'),
+          },
+        },
+        finish,
+      )
+    }
+    root.classList.add('opening-book')
+    root.addEventListener('pointerdown', skip, true)
+    window.addEventListener('keydown', finish)
+    document.addEventListener('visibilitychange', finish)
+    // Show the page rather than wait for artwork on a slow connection.
+    const waiting = window.setTimeout(finish, 1500)
+    if (readyLibrary()) play()
+    else void prepareLibrary().then(play)
+    return finish
+  }, [index])
+  return (
+    <div
+      ref={stage}
+      className="book-stage desk"
+      style={{ '--binding': cover.cloth } as CSSProperties}
+    >
+      <div className="bound-volume">{children}</div>
+      <div className="hold-notch leaving-notch" aria-hidden="true">
+        <i />
+        <span>{cover.name}</span>
+        <small>Close</small>
+      </div>
+    </div>
+  )
+}

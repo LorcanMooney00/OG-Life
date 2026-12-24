@@ -1,4 +1,4 @@
-import { BookStage } from './AppHeader'
+import { BookStage } from './BookStage'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { SpaceProvider } from '../contexts/SpaceProvider'
 import { useAuth } from '../lib/auth'

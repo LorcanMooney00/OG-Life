@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent } from '../types'
-import { byDay, countOf, shortDay, thingOn } from './byDay'
+import { byDay, countOf, nameOn, shortDay, thingOn } from './byDay'
 import { parseYmd } from './date'
 import { newEvent } from './newEvent'
 import { dueAt, inDays, newReminder } from './reminders'
@@ -57,6 +57,14 @@ describe('what is on a day', () => {
       ),
     ).toEqual([])
   })
+})
+
+it('calls a reminder by its first line', () => {
+  const things = day(
+    [plan('Film')],
+    [remind('Cake\nOrder 4417', today, '17:00')],
+  )
+  expect(things.map(nameOn)).toEqual(['Film', 'Cake'])
 })
 
 describe('what the Overview has room for today', () => {

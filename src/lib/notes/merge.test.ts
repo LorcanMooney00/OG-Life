@@ -141,6 +141,50 @@ describe('a line that has had a name put before it', () => {
       ),
     ).toBe(page('Alex: Leave by 9:30', 'Sam: Leave by 8:15'))
   })
+  it('is not there a second time as it was a moment ago', () => {
+    const film = 'Paddington in Peru'
+    const [was, now] = [film + ' at 8', film + ' at 8 or so']
+    const twins = [`Sam: ${film} at 9`, 'Alex: ' + was]
+    const right = page(twins[0], 'Alex: ' + now)
+    // It was put beside Sam's while Alex went on writing.
+    expect(merge(was, now, page(...twins), writers)).toBe(right)
+    // The same when Alex never heard that it had got there.
+    expect(merge(film, now, page(...twins), writers)).toBe(right)
+    const sams = { mine: 'Sam', theirs: 'Alex' }
+    expect(merge(was, page(...twins), now, sams)).toBe(right)
+  })
+  it('nor when one person wrote both, on two devices', () =>
+    expect(
+      merge(
+        'Ring Pat',
+        'Ring Pat at 9',
+        page('Ring Pat, Ann', 'Ring Pat at 9'),
+      ),
+    ).toBe(page('Ring Pat, Ann', 'Ring Pat at 9')))
+  it('is not taken for one beside it that is a line of its own', () => {
+    const theirs = page('milk 2l, eggs, tea', 'milk 2l')
+    expect(merge('milk', 'milk 2l, eggs', theirs)).toBe(theirs)
+    expect(merge('Ring Pat', 'Ring Pete', page('Ring Pat', 'Ring Pete'))).toBe(
+      page('Ring Pete', 'Ring Pete'),
+    )
+    expect(merge('milk', 'milk, eggs', page('oat milk', 'eggs'), writers)).toBe(
+      page('Alex: milk, eggs', 'Sam: oat milk', 'eggs'),
+    )
+    expect(
+      merge(
+        page('Ring Pat', 'Ring Pat at 9'),
+        page('Ring Pat at 9', 'Ring Pat at 9'),
+        page('Ring Pat, Ann', 'Ring Pat at 9 for the key'),
+        writers,
+      ),
+    ).toBe(
+      page(
+        'Alex: Ring Pat at 9',
+        'Sam: Ring Pat, Ann',
+        'Ring Pat at 9 for the key',
+      ),
+    )
+  })
   it('never gets a second one', () => {
     const [mine, theirs] = ['Alex: Leave at noon', 'Alex: Leave by train']
     const twice = merge('Alex: Leave by 9', mine, theirs, writers)
@@ -150,6 +194,29 @@ describe('a line that has had a name put before it', () => {
     expect(merge(both, page(was, 'Sam: Leave by 8'), both, writers)).toBe(
       page(was, 'Sam: Leave by 8'),
     ))
+  it.each([
+    ['keep their own', 'Leave by 9', 'Leave by 8'],
+    ['give in', 'Leave by 8', 'Leave by 9'],
+    ['keep their own, with the name', 'Alex: Leave by 9', 'Sam: Leave by 8'],
+  ])('stays beside the other if both tidy up at once and %s', (_, a, b) => {
+    const trip = (...lines: string[]) => page('Trip', ...lines, 'Bring wine')
+    expect(merge(trip(both), trip(a), trip(b), writers)).toBe(trip(both))
+    expect(merge(trip(both), trip(a), trip('Buy oil', b), writers)).toBe(
+      a.endsWith('9')
+        ? trip('Alex: Leave by 9', 'Buy oil', 'Sam: Leave by 8')
+        : trip('Buy oil', both),
+    )
+  })
+  it.each([
+    ['another thing', 'Alex: tickets', 'Sam: hotel'],
+    ['a line without a name', 'milk for us', 'milk for Biscuit'],
+  ])('goes if they rub out %s each', (_, a, b) =>
+    expect(merge(page(a, b), a, b, writers)).toBe(''),
+  )
+  it('goes with the other one if the same person rubs out both', () =>
+    expect(
+      merge(page('Trip', both), 'Trip', page('Trip', both, 'Oil'), writers),
+    ).toBe(page('Trip', 'Oil')))
   it('is gone when one rubs it out and the other has only named it', () =>
     expect(merge('Leave by 9', '', 'Alex: Leave by 9', writers)).toBe(''))
 })

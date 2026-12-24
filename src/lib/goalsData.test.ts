@@ -81,7 +81,7 @@ function database() {
       },
     },
   })
-  return { client, sent, trouble }
+  return { client, tables, sent, trouble }
 }
 
 const day = '2026-12-24'
@@ -164,6 +164,15 @@ describe('saving a change', () => {
     { ...tick(plain, '2026-12-23'), title: 'Bins' },
     goal({ id: 'new', done: [day], skipped: ['2026-12-23'] }),
   ]
+  it('leaves no alert on a day that only the kind before it had', async () => {
+    const { client, tables } = database()
+    await persistGoals(client, [], [goal({ kind: 'week', repeat: 'weekly' })])
+    tables.goals[0].alert_minutes = -300
+    const [week] = await fetchGoals(client)
+    expect(week.alert).toBe(19 * 60)
+    await persistGoals(client, [week], [{ ...week, kind: 'day' }])
+    expect(tables.goals[0]).toMatchObject({ kind: 'day', alert_minutes: 1140 })
+  })
   it('brings an erased goal back with its ticks when that is undone', async () => {
     const { client } = database()
     await persistGoals(client, [], before)

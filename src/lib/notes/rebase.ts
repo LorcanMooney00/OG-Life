@@ -3,11 +3,9 @@ import type { Draft } from './draft'
 import { wordsIn } from './lines'
 import { merge } from './merge'
 import { isTorn, writtenAt, type Page } from './note'
-import { isLater, writerSince } from './signatures'
+import { writerSince } from './signatures'
 import { writerName } from './writers'
 
-/** No two clocks are quite the same, and a request gives up after 15 seconds. */
-const [BEFORE, AFTER] = [-5_000, 20_000]
 /** So many are remembered. */
 const SENT = 4
 
@@ -17,33 +15,20 @@ const sent = ({ tried, late = [] }: Draft) =>
     ? late
     : [...new Set([tried.body, ...late])].slice(0, SENT)
 
-/** What was sent and has reached the page that the server has now, if anything has. */
-export function arrived(
-  draft: Draft,
-  found: Page,
-  me: string,
-): string | undefined {
-  const { base, tried, late } = draft
-  function isIn(body: string) {
-    const both = merge(base.body, body, found.body)
+/**
+ * What was sent and is on the page that the server has now, if anything is. When it
+ * can't be told, because someone has changed that very line since, it counts as lost.
+ * Then the line can be there twice, which is seen. One that is missing is not.
+ */
+export function arrived(draft: Draft, found: Page): string | undefined {
+  const { body: base } = draft.base
+  return sent(draft).find((body) => {
+    const both = merge(base, body, found.body)
     // The words tell, if there were any. They can have been ticked since.
-    return hasOtherWords(body, base.body)
+    return hasOtherWords(body, base)
       ? sameWords(both, found.body)
       : both === found.body
-  }
-  const known = sent(draft).find(isIn)
-  if (known !== undefined || tried?.body === undefined || late?.length)
-    return known
-  // Someone can have changed it again since. Then the time of the signature tells,
-  // if it is not the one from before. A page that nobody has seen yet has none.
-  const at = found.signed[me]
-  const passed = Date.parse(at) - Date.parse(tried.at)
-  const isIt =
-    (!base.body || isLater(at, base.signed[me])) &&
-    passed > BEFORE &&
-    passed < AFTER &&
-    Object.values(found.signed).some((other) => isLater(other, at))
-  return isIt ? tried.body : undefined
+  })
 }
 
 /** How the page should be, now that the server turns out to have this. */
@@ -54,7 +39,7 @@ export function rebase(
 ): Draft | undefined {
   if (!found) return withoutPage(draft)
   const { base, body } = draft
-  const common = arrived(draft, found, me) ?? base.body
+  const common = arrived(draft, found) ?? base.body
   const isWritten = hasOtherWords(body, common)
   let { tornAt } = draft
   if (isTorn(found)) {
@@ -70,12 +55,13 @@ export function rebase(
   const [mine, theirs] = [writerName(me), by && writerName(by)]
   const writers = mine && theirs ? { mine, theirs } : undefined
   const both = merge(common, body, found.body, writers)
-  // If each rubbed out what the other had left, nobody meant the page to go.
-  const isBare = !wordsIn(both) && wordsIn(body)
+  // If each rubbed out what the other had left, nobody meant the page to go. And one
+  // who rubs it out bare tears it out, which does not count once they wrote on it.
+  const isWhole = !wordsIn(both) !== !wordsIn(body)
   return tidy({
     ...draft,
     base: found,
-    body: isBare ? found.body : both,
+    body: isWhole ? found.body : both,
     tornAt,
     tried: undefined,
     late: found.version === base.version ? sent(draft) : undefined,
@@ -101,13 +87,9 @@ function withoutPage(draft: Draft): Draft | undefined {
   const { base, body, tornAt } = draft
   if (base.version && tornAt !== null && !hasOtherWords(body, base.body))
     return undefined
-  const { id, creator, createdAt, signed, front } = base
+  const { id, creator, createdAt, front } = base
   // It is added again. What both had in common still counts, in case it turns up.
-  const again: Page = {
-    ...newPage(id, creator, createdAt),
-    body: base.body,
-    signed,
-  }
+  const again = { ...newPage(id, creator, createdAt), body: base.body }
   return tidy({
     ...draft,
     base: again,

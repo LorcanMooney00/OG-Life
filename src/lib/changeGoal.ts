@@ -1,5 +1,6 @@
 import { mondayOf } from './calendarGrid'
 import { addDays, parseYmd, toYmd } from './date'
+import { alertFor } from './goalAlert'
 import { firstDay, isOn, pageOf, weekRhythms, type Goal } from './goals'
 import { readRepeat } from './writtenRepeat'
 
@@ -112,6 +113,7 @@ export function changeGoal(
     ...answers,
     title: answers.title?.trim() || goal.title,
     start: answers.start ?? startOf(goal, kind, open, today),
+    alert: alertFor(goal, kind),
   }
   const { start, repeat, until } = goal
   if (kind === goal.kind && said.start === start)

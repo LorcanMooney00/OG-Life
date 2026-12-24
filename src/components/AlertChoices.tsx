@@ -39,6 +39,16 @@ const groups: [string, [keyof AlertSettings, string, string][]][] = [
       ],
     ],
   ],
+  [
+    'Goals that are just yours',
+    [
+      [
+        'goal_text',
+        'Show what they say',
+        'Anyone who sees your lock screen can read it',
+      ],
+    ],
+  ],
 ]
 
 export function AlertChoices({ userId }: { userId: string }) {

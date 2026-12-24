@@ -10,13 +10,18 @@ import { asked } from '../../lib/notes/search'
 import { ignoreSecondTap } from '../../lib/onePress'
 import { Icon } from '../Design'
 import { ContentsRow } from './ContentsRow'
+import { NotesWaiting } from './NotesWaiting'
 import { SearchLine } from './SearchLine'
 import { useKeptPlace, type Kept } from './useKeptPlace'
 import { useLeaving } from './useLeaving'
 import { usePlace } from './usePlace'
+import { usePutAway } from './usePutAway'
+import { useStillRows } from './useStillRows'
 import { useWho } from './useWho'
 
 type Props = {
+  /** The pages could not be read. */
+  failed: boolean
   /** What is looked for, or null when nothing is. */
   find: string | null
   onFind: (find: string | null) => void
@@ -32,6 +37,7 @@ type Props = {
 
 /** The page that the book opens on. It writes itself. */
 export function Contents({
+  failed,
   find,
   onFind,
   onWrite,
@@ -41,7 +47,7 @@ export function Contents({
   kept,
   visit,
 }: Props) {
-  const { notes, torn, news, book } = useNotes()
+  const { ready, notes, torn, news, book } = useNotes()
   const place = usePlace()
   const who = useWho()
   const now = useNow()
@@ -49,12 +55,15 @@ export function Contents({
   const field = useRef<HTMLInputElement>(null)
   const search = useRef<HTMLButtonElement>(null)
   useKeptPlace(page, kept, visit, read)
-  // These have been read in full by now, without being opened.
-  useLeaving(() => {
+  const keepStill = useStillRows(page, find)
+  /** These have been read in full by now, without being opened. */
+  function endNews() {
     const { notes, news } = book.snapshot()
     const isRead = notes.filter((note) => news[note.id] && isShownWhole(note))
     book.read(isRead.map(({ id }) => id))
-  })
+  }
+  useLeaving(endNews)
+  usePutAway(endNews)
 
   const open = isBeside ? read : undefined
   const told = Object.fromEntries(
@@ -65,7 +74,12 @@ export function Contents({
   const groups = contentsPage({ notes, torn, news: told }, who, now, words)
   const newlyTorn = torn.filter(({ id }) => news[id])
   return (
-    <section ref={page} className="contents notes-sheet" tabIndex={-1}>
+    <section
+      ref={page}
+      className="contents notes-sheet"
+      tabIndex={-1}
+      onClickCapture={keepStill}
+    >
       {find === null ? (
         <div className="contents-head">
           <h1>Notes</h1>
@@ -125,7 +139,8 @@ export function Contents({
             ))}
           </section>
         ))}
-        {isLooking && !groups.length && (
+        {!ready && <NotesWaiting failed={failed} others={!!groups.length} />}
+        {ready && isLooking && !groups.length && (
           <div className="contents-nothing">
             <p role="status">Nothing with “{words.trim()}” in it.</p>
             <button
@@ -136,7 +151,7 @@ export function Contents({
             </button>
           </div>
         )}
-        {!isLooking && !groups.length && (
+        {ready && !isLooking && !groups.length && (
           <p className="notes-quiet">
             Nothing here yet. Good first pages: the Wi-Fi password, what to
             pack, who fixes the boiler.

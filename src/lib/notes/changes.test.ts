@@ -64,7 +64,7 @@ describe('telling what was done to a page', () => {
   it('does not tell of ticks, moved lines, empty lines and spaces', () => {
     for (const [was, now] of [
       ['☐ a\n☐ b', '☑ a\n☐ b'],
-      ['one\ntwo\nthree', 'three\none\ntwo'],
+      ['one\ntwo\nthree', 'three \none\ntwo'],
       ['one\ntwo', 'one\n\n☐ \ntwo '],
       ['# one', 'one'],
     ])
@@ -74,6 +74,23 @@ describe('telling what was done to a page', () => {
         gone: [],
       })
   })
+  it('tells of a line that is written once more, and of one of two that goes', () => {
+    const [once, twice] = ['☑ Dune\n☐ Heat', '☑ Dune\n☐ Heat\n☐ Dune']
+    expect(changesBetween(once, twice)).toEqual({
+      added: [2],
+      changed: [],
+      gone: [],
+    })
+    expect(changesBetween(twice, once)).toEqual({
+      added: [],
+      changed: [],
+      gone: [{ line: { kind: 'open', text: 'Dune' }, before: 2 }],
+    })
+  })
+  it('knows a line that was moved from the same one written once more', () =>
+    expect(
+      changesBetween('one\ntwo\nthree', 'three\none\ntwo\nthree '),
+    ).toEqual({ added: [0], changed: [], gone: [] }))
   it('puts what is gone from the start and the end where it stood', () =>
     expect(changesBetween('Milk\nTea\nEggs', 'Tea').gone).toEqual([
       { line: plain('Milk'), before: 0 },

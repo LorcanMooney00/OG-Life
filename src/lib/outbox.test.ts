@@ -53,9 +53,14 @@ describe('outbox', () => {
   let store: MemoryStorage
   beforeEach(() => {
     vi.useFakeTimers()
+    // The tries are spread out by chance, and one could fall into what a test times.
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
     store = new MemoryStorage()
   })
-  afterEach(() => vi.useRealTimers())
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
 
   it('sends changes one at a time, in the order they were made', async () => {
     const sent: string[] = []

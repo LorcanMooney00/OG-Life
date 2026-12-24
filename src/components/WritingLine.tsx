@@ -7,7 +7,7 @@ import {
 } from 'react'
 import { haptic } from '../lib/haptics'
 import { ignoreSecondTap } from '../lib/onePress'
-import { PenLoop } from './Tally'
+import { PenChoices } from './PenChoices'
 
 type Draft<R> = { text?: string; choice?: R }
 /** What is half-written on each page. */
@@ -109,27 +109,13 @@ export function WritingLine<R extends string>({
         </button>
       </div>
       {choices && (
-        <fieldset className="goal-options">
-          <legend className="sr-only">How often</legend>
-          {options.map((option) => (
-            <label key={option}>
-              <input
-                type="radio"
-                name="how-often"
-                value={option}
-                checked={choice === option}
-                onChange={() => {
-                  keep({ text, choice: option })
-                  haptic()
-                }}
-              />
-              <span>
-                {choices[option]}
-                <PenLoop />
-              </span>
-            </label>
-          ))}
-        </fieldset>
+        <PenChoices
+          legend="How often"
+          name="how-often"
+          choices={options.map((option) => [option, choices[option]] as const)}
+          picked={choice}
+          onPick={(choice) => keep({ text, choice })}
+        />
       )}
       {note && (
         <p className="goal-start" role="status">

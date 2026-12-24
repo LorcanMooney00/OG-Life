@@ -5,7 +5,8 @@
 -- Safe to run twice. Everything is in one transaction, and nothing that is already
 -- there changes, except that space_version() gives one more answer.
 --
--- No activity line and no alert ever mentions a goal.
+-- No activity line ever mentions a goal. Its alerts are in goal_alerts.sql, which has
+-- to be run again after this.
 begin;
 
 -- New tables that belong to accounts make sign-ins wait for a moment. If the

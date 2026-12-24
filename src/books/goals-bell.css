@@ -1,0 +1,114 @@
+/* The bell on a goal. With an alert set it is shaded in and rings. All 44px are
+   its own: a tap meant for it must never open the lock. */
+.app-frame .goal-bell {
+  display: grid;
+  place-items: center end;
+  width: 44px;
+  min-height: 44px;
+  color: var(--muted);
+}
+.app-frame .goal-lock + .goal-bell {
+  position: relative;
+  margin-left: -4px;
+}
+/* A lock without a bell stays in line with the others. */
+.app-frame .goals-book .event-line > .plan-line ~ .goal-lock:last-child {
+  margin-right: 62px;
+}
+/* On a narrow phone they stand at the end of the last line, beside how often the
+   goal comes, so that its words can be as long as the page is wide. */
+@media (max-width: 379px) {
+  .app-frame .goals-book .event-line {
+    --marks: 44px;
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+  .app-frame .goals-book .event-line:has(> .goal-lock) {
+    --marks: 76px;
+  }
+  .app-frame .goals-book .event-line > :is(.goal-lock, .goal-bell) {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+  }
+  .app-frame .goals-book .event-line > .goal-lock:not(:last-child) {
+    margin-right: 62px;
+  }
+  .app-frame .goals-book .event-line > .plan-line:not(:last-child) {
+    margin-right: 22px;
+  }
+  .app-frame
+    .goals-book
+    .event-line
+    > .plan-line:not(:last-child)
+    .plan-text
+    > :last-child::after {
+    content: '';
+    display: inline-block;
+    width: var(--marks);
+  }
+}
+.bell-ring {
+  opacity: 0;
+}
+.pen-bell[data-set] > .bell-ring {
+  opacity: 1;
+}
+.pen-bell[data-set] > g > path:first-child {
+  fill: currentColor;
+  fill-opacity: 0.17;
+}
+.app-frame .goal-bell [data-set] {
+  color: var(--pine);
+}
+/* It hangs from its top, and comes to rest a hair off straight. */
+.pen-bell > g {
+  transform-origin: 12px 3px;
+}
+.pen-bell[data-set] > g {
+  rotate: 1deg;
+}
+
+/* A swing that dies away. The numbers are its angle in degrees. */
+@media (prefers-reduced-motion: no-preference) {
+  .pen-bell[data-set] > g {
+    transition: rotate 1700ms
+      linear(
+        0,
+        5.6,
+        8.8,
+        9.5,
+        8,
+        5.1,
+        1.7,
+        -1.2,
+        -3.1,
+        -3.8,
+        -3.3,
+        -2.1,
+        -0.5,
+        1.1,
+        2.2,
+        2.8,
+        2.8,
+        2.3,
+        1.7,
+        1.1,
+        0.5,
+        0.2,
+        0.2,
+        0.3,
+        0.6,
+        0.9,
+        1.1,
+        1.2,
+        1.2,
+        1.2,
+        1.1,
+        1,
+        1
+      );
+  }
+  .pen-bell[data-set] > .bell-ring {
+    transition: opacity 260ms ease-out 200ms;
+  }
+}
