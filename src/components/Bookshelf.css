@@ -344,12 +344,13 @@
   .running-head {
     container-type: inline-size;
   }
+  /* The names of the books come first: a long title makes room for them. */
   .running-head .book-tabs {
     display: flex;
-    flex: 1;
-    min-width: 0;
-    justify-content: center;
-    gap: 8px;
+    flex: 1 0 auto;
+    max-width: calc(100% - 100px);
+    justify-content: space-evenly;
+    gap: 6px;
     font: 500 var(--text-small)/20px var(--print);
     letter-spacing: 0;
   }
@@ -373,14 +374,19 @@
   .running-head .folio {
     margin-left: 0;
   }
-  @container (max-width: 700px) {
+  @container (max-width: 850px) {
     .running-head .folio {
       display: none;
     }
   }
-  @container (min-width: 701px) {
+  /* The title leads to the same page as the first book. */
+  @container (max-width: 700px) {
+    .running-head > a {
+      display: none;
+    }
     .running-head .book-tabs {
-      gap: 18px;
+      gap: 4px;
+      font-size: 15px;
     }
   }
 }
