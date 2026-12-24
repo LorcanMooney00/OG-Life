@@ -233,11 +233,18 @@ export function createOutbox({
       }
     }
     clearTimeout(timer)
-    running = exclusive(drain).finally(() => {
-      running = undefined
-      // A change can arrive between the last check and this callback.
-      if (!state.waiting && keys().length) void flush()
-    })
+    running = exclusive(drain)
+      // Safari has no lock for a page that is being left. Asking for it again at
+      // once would never end, and would keep the next page from starting.
+      .catch(() => {
+        retryIn(RETRY_MS[0])
+        update({ waiting: true })
+      })
+      .finally(() => {
+        running = undefined
+        // A change can arrive between the last check and this callback.
+        if (!state.waiting && keys().length) void flush()
+      })
     return running
   }
 
