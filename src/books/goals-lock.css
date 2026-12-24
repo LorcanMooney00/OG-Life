@@ -45,7 +45,7 @@
   padding-right: 4px;
 }
 /* What a line ends in stays clear of the grip in the margin. */
-.app-frame .goals-book .plan-line ~ :last-child {
+.app-frame .goals-book .event-line > .plan-line ~ :last-child {
   margin-right: 22px;
 }
 /* Under a line to write on, once there are words for it. It is only as wide as
