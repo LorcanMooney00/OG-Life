@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { addDays, toYmd } from './date'
 import type { Goal } from './goals'
-import { changedFields, everyRow, MAX_INSERT, removeRows } from './supabaseData'
+import { addRows, changedFields, everyRow, removeRows } from './supabaseData'
 
 type Check = { occurrence: string; skipped: boolean }
 type Row = {
@@ -70,24 +70,6 @@ function changedRow(was: Goal, goal: Goal) {
   return {
     ...changedFields(details(was), details(goal)),
     ...(moved && when(goal)),
-  }
-}
-
-/** Rows that are there already were saved by an attempt that lost its reply. */
-async function addRows(
-  client: SupabaseClient,
-  table: 'goals' | 'goal_checks',
-  rows: object[],
-  onConflict: string,
-) {
-  for (let i = 0; i < rows.length; i += MAX_INSERT) {
-    const { error } = await client
-      .from(table)
-      .upsert(rows.slice(i, i + MAX_INSERT), {
-        onConflict,
-        ignoreDuplicates: true,
-      })
-    if (error) throw error
   }
 }
 

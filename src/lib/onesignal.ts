@@ -41,7 +41,7 @@ export function isOneSignalRuntimeEnabled() {
 function openNotification({ path, view }: { path?: string; view?: string }) {
   if (
     !path ||
-    !/^\/app(?:\?screen=(?:shopping|notes|calendar(?:&date=\d{4}-\d{2}-\d{2})?))?$/.test(
+    !/^\/app(?:\?screen=(?:shopping|notes|upcoming|calendar(?:&date=\d{4}-\d{2}-\d{2})?))?$/.test(
       path,
     )
   )

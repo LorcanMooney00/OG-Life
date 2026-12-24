@@ -2,6 +2,7 @@ import { history } from 'prosemirror-history'
 import { EditorState, Selection } from 'prosemirror-state'
 import { pageOf, waitingAfter, written } from '../rows'
 import { drawing } from './drawing'
+import { halfWord } from './halfWord'
 import { keys } from './keys'
 import { limit } from './limit'
 import { news, startsOf } from './news'
@@ -18,6 +19,7 @@ const plugins = [
   limit,
   news,
   drawing,
+  halfWord,
 ]
 
 export const newPage = (body: string) =>

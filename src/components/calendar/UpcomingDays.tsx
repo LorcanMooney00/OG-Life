@@ -11,9 +11,9 @@ import { inMonth } from '../../lib/calendarGrid'
 import { dateFormat, parseYmd, toYmd } from '../../lib/date'
 import { everyDay } from '../../lib/everyWeek'
 import { byMonth, monthOf, type Day } from '../../lib/upcoming'
-import type { CalendarEvent } from '../../types'
 import { Icon } from '../Design'
 import { DayGroup } from './DayGroup'
+import type { RowActions } from './DayRow'
 import { useDayInList } from './useDayInList'
 
 const monthName = dateFormat({ month: 'long' })
@@ -27,20 +27,17 @@ const dayAndMonth = dateFormat({
 })
 const firstOf = (month: string) => parseYmd(month + '-01')
 
-/** What can be done with a day in a list, and with a plan on it. */
-export type DayActions = {
+/** What can be done with a day in a list, and with what is on it. */
+export type DayActions = RowActions & {
   onOpen: (date: Date) => void
   onAdd: (date: Date) => void
-  onEdit: (event: CalendarEvent, date: Date) => void
 }
 
 const Month = memo(function Month({
   name,
   days,
   today,
-  onOpen,
-  onAdd,
-  onEdit,
+  ...actions
 }: DayActions & { name: string | false; days: Day[]; today: Date }) {
   return (
     <section>
@@ -52,9 +49,7 @@ const Month = memo(function Month({
           today={today}
           plans={plans}
           often={everyDay}
-          onOpen={onOpen}
-          onAdd={onAdd}
-          onEdit={onEdit}
+          {...actions}
         />
       ))}
     </section>

@@ -51,7 +51,6 @@ export function openPage(
           .join(', '),
         autocapitalize: 'sentences',
         autocorrect: 'on',
-        enterkeyhint: 'enter',
         spellcheck: 'false',
       }),
       nodeViews: { line: lineView(mark) },

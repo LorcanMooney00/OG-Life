@@ -27,6 +27,8 @@ import { nameOf } from '../lib/notes/names'
 import { asked, plain } from '../lib/notes/search'
 import { useNotes } from '../lib/notes/useNotes'
 import { ignoreSecondTap, ONE_PRESS } from '../lib/onePress'
+import { reminderIndex } from '../lib/reminderIndex'
+import type { Reminder } from '../lib/reminders'
 import {
   dressLibrary,
   prepareLibrary,
@@ -47,11 +49,10 @@ type Contents = {
   events?: CalendarEvent[]
   items?: ShoppingItem[]
   goals?: Goal[]
+  reminders?: Reminder[]
 }
 
 const adds: Partial<Record<Section, string>> = {
-  calendar: 'Add event',
-  upcoming: 'Add event',
   shopping: 'Add item',
   goals: 'Add goal',
 }
@@ -80,6 +81,7 @@ function Index({
   events = [],
   items = [],
   goals = [],
+  reminders = [],
   find,
   back,
   choose,
@@ -89,7 +91,7 @@ function Index({
   back: () => void
   choose: (url: string) => void
 }) {
-  const { entries, prefs } = useSpace()
+  const { prefs } = useSpace()
   const { notes } = useNotes()
   const { covers } = useCovers()
   const [query, setQuery] = useState(find)
@@ -117,13 +119,7 @@ function Index({
       url: addressOf('notes', { entry: id }),
       all: wordsIn(body),
     })),
-    ...entries
-      .filter((entry) => entry.due_at)
-      .map((entry) => ({
-        heading: entry.done ? 'Completed reminder' : 'Reminder',
-        title: entry.body,
-        url: addressOf('notes', { entry: entry.id }),
-      })),
+    ...reminderIndex(reminders, today),
     ...items.map((item) => ({
       heading: item.purchased ? 'Buy again' : 'Shopping',
       title: item.name,
@@ -191,6 +187,7 @@ export function AppHeader({
   events,
   items,
   goals,
+  reminders,
   savedNote,
 }: Contents & {
   ref?: Ref<HeaderHandle>
@@ -579,6 +576,7 @@ export function AppHeader({
                 items={items}
                 events={events}
                 goals={goals}
+                reminders={reminders}
                 find={find}
                 back={() => setBrowsing(false)}
                 choose={choose}
