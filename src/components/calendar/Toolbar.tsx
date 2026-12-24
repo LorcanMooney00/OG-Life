@@ -71,7 +71,7 @@ export function AddHere({
       onClick={onAdd}
     >
       <Icon name="plus" size={19} />
-      <span>Add</span>
+      <span>Add event or reminder</span>
     </button>
   )
 }

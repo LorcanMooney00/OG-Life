@@ -299,6 +299,12 @@ export default function OgLifeApp() {
             }}
             dismiss={data.dismissRejected}
           />
+          {screen === 'notes' && (
+            <RemindersMoved
+              reminders={data.reminders}
+              ready={data.remindersReady}
+            />
+          )}
           {deferred && (
             <div className="notice install">
               <span>Add OG Life to your home screen.</span>
@@ -332,10 +338,6 @@ export default function OgLifeApp() {
           ) : screen === 'notes' ? (
             <section className="notebook">
               <h1>Notes</h1>
-              <RemindersMoved
-                reminders={data.reminders}
-                ready={data.remindersReady}
-              />
             </section>
           ) : screen === 'home' ? (
             <HomeView
