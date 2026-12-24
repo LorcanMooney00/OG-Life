@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ChangeEvent, ReactNode } from 'react'
 import { SheetClose } from '../Design'
 
 /** The top of a slip: the bar that stays in view, and the words of what it is. */
@@ -8,7 +8,6 @@ export function SlipTop({
   canSave,
   label,
   placeholder,
-  maxLength,
   words,
   onWords,
   children,
@@ -19,12 +18,18 @@ export function SlipTop({
   canSave: boolean
   label: string
   placeholder: string
-  maxLength: number
   words: string
   onWords: (words: string) => void
   /** What comes between the two. */
   children?: ReactNode
 }) {
+  const field = {
+    required: true,
+    value: words,
+    placeholder,
+    onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      onWords(e.target.value),
+  }
   return (
     <>
       <div className="event-header">
@@ -41,13 +46,12 @@ export function SlipTop({
       {children}
       <label className="event-title">
         <span className="sr-only">{label}</span>
-        <input
-          required
-          value={words}
-          maxLength={maxLength}
-          placeholder={placeholder}
-          onChange={(e) => onWords(e.target.value)}
-        />
+        {/* A reminder has room for the notes of an event as well. */}
+        {noun === 'reminder' ? (
+          <textarea rows={1} maxLength={5000} {...field} />
+        ) : (
+          <input maxLength={500} {...field} />
+        )}
       </label>
     </>
   )

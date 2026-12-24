@@ -85,7 +85,6 @@ export function EventSheet({
                   ? 'What needs doing?'
                   : 'Event title'
             }
-            maxLength={500}
             words={draft.title}
             onWords={(title) => change({ title })}
           >
