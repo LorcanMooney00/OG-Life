@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useEver } from '../../hooks/useEver'
+import { useAtOpening } from '../../hooks/useAtOpening'
 import { formatClockTime } from '../../lib/date'
 import { tickReminder, type Reminders } from '../../lib/reminderList'
 import type { DatedReminder, Reminder } from '../../lib/reminders'
@@ -24,8 +24,8 @@ export function ReminderLine({
   reminders: Reminders
   onOpen: (reminder: Reminder) => void
 }) {
-  const { reminder, time, overdue } = on
-  const wasOverdue = useEver(overdue)
+  const { reminder, time, overdue, first } = on
+  const saysSo = useAtOpening(overdue) || first
   return (
     <TickLine
       name={reminder.title}
@@ -47,7 +47,7 @@ export function ReminderLine({
               <span className="sr-only">Reminder </span>
               {when
                 ? formatClockTime(time)
-                : wasOverdue && <span className="overdue">Overdue</span>}
+                : saysSo && <span className="overdue">Overdue</span>}
             </>
           }
         >
