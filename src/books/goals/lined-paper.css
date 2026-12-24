@@ -46,8 +46,8 @@
   :is(.plan-line, .plan-text small, .plan-line > small) {
   line-height: 44px;
 }
-:root[data-paper='lined'] .app-frame .goals-book .plan-text {
-  align-items: start;
+:root[data-paper='lined'] .app-frame .goals-book .plan-text small {
+  vertical-align: top;
 }
 /* What is still blank is ruled as well, on from the last line written on. */
 :root[data-paper='lined'] .app-frame .goals-book .goals-page::after {

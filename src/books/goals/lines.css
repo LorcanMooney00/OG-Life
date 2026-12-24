@@ -1,5 +1,5 @@
-/* A goal: a box, the words, and in pencil how often it comes. The note sits
-   beside a short name and moves underneath a long one. */
+/* A goal: a box, the words, and in pencil how often it comes. That follows the
+   last word where there is room, and goes under it where there is not. */
 .app-frame .goals-book .event-line {
   position: relative;
   grid-template-columns: 34px minmax(0, 1fr) auto;
@@ -16,16 +16,14 @@
 .app-frame .goals-book .plan-text {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 12px;
-}
-.app-frame .goals-book .plan-clamp {
-  max-width: 100%;
+  padding-right: 4px;
   overflow-wrap: anywhere;
 }
+.app-frame .goals-book .plan-clamp {
+  margin-right: 12px;
+}
 .app-frame .goals-book .plan-text small {
+  display: inline-block;
   max-width: 100%;
   margin: 0;
   line-height: 24px;

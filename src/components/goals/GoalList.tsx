@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { isDone, type Goal } from '../../lib/goals'
+import { toYmd } from '../../lib/date'
+import { isDone, pageOf, type Goal } from '../../lib/goals'
 import { Count, Tally } from '../Tally'
 import { GoalLine } from './GoalLine'
 import { GoalOrder } from './GoalOrder'
@@ -7,24 +8,23 @@ import { MovableGoal } from './MovableGoal'
 
 /** A heading, the goals under it, and room for more. */
 export function GoalList({
+  kind,
   heading,
-  page,
+  date,
+  today,
   goals,
-  counted,
-  early,
   fresh,
   note,
   onChange,
   onOpen,
   children,
 }: {
+  kind: Goal['kind']
   heading: string
-  page: string
+  /** Any day of the page that is open or, for aims, today. */
+  date: Date
+  today: Date
   goals: Goal[]
-  /** Keeps a tally of how many are done. */
-  counted?: boolean
-  /** The page is still to come, so nothing on it can be ticked yet. */
-  early?: boolean
   /** The ids of those that were only just written. */
   fresh: string[]
   note: (goal: Goal) => ReactNode
@@ -32,12 +32,14 @@ export function GoalList({
   onOpen: (goal: Goal) => void
   children: ReactNode
 }) {
+  const page = pageOf(kind, date)
+  const early = page > toYmd(today)
   const done = goals.filter((goal) => isDone(goal, page)).length
   return (
-    <section className="goal-list">
+    <section className="goal-list" data-kind={kind}>
       <div className="chapter" key={page}>
         <h2>{heading}</h2>
-        {counted && !early && goals.length > 0 && (
+        {kind !== 'aim' && !early && goals.length > 0 && (
           <>
             <Tally
               done={done}

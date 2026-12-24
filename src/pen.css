@@ -392,7 +392,7 @@
 .app-frame .goal-options label {
   position: relative;
   display: grid;
-  align-items: center;
+  place-items: center start;
   min-width: 44px;
   min-height: 44px;
   color: var(--muted);
@@ -426,7 +426,7 @@
   display: none;
 }
 .app-frame .goal-start {
-  padding-left: 34px;
+  padding-left: min(34px, max(9px, 100% - 284px));
   color: var(--muted);
   font: 500 var(--text-small)/44px var(--print);
 }

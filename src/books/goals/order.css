@@ -9,8 +9,7 @@
   place-items: center end;
   width: 40px;
   height: 44px;
-  padding-right: 3px;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--muted) 72%, transparent);
   touch-action: none;
 }
 .app-frame .goals-book .goal-grip svg {

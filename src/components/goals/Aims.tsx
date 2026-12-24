@@ -30,8 +30,10 @@ export function Aims({
   const { open, reached } = aimsOn(goals, today)
   return (
     <GoalList
+      kind="aim"
       heading="To aim for"
-      page={day}
+      date={today}
+      today={today}
       goals={open}
       fresh={fresh}
       note={(goal) => (

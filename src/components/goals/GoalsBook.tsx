@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useDominantHorizontalSwipe } from '../../hooks/useDominantHorizontalSwipe'
 import { mondayOf } from '../../lib/calendarGrid'
 import { addDays, parseYmd, toYmd } from '../../lib/date'
-import { goalsOn, leftOver, pageOf, type Goal } from '../../lib/goals'
+import { goalsOn, isOn, leftOver, pageOf, type Goal } from '../../lib/goals'
 import { weekName } from '../../lib/weekPlans'
 import { WeekStrip } from '../Design'
 import { Leftovers } from '../Leftovers'
@@ -13,9 +13,9 @@ import { ComingUp } from './ComingUp'
 import { GoalDraft } from './GoalDraft'
 import { GoalList } from './GoalList'
 import { GoalNote } from './GoalNote'
-import { GoalSheet } from './GoalSheet'
 import { GoalsHeading } from './GoalsHeading'
 import { OldPages } from './OldPages'
+import { useGoalSlip } from './useGoalSlip'
 
 /** What to do on a day and in its week, and what to aim for. */
 export function GoalsBook({
@@ -39,7 +39,6 @@ export function GoalsBook({
   onChange: (goals: Goal[], undo?: string) => void
 }) {
   const day = toYmd(date)
-  const monday = pageOf('week', date)
   const week = weekName(date, today)
   const swipe = useDominantHorizontalSwipe({
     onSwipeLeft: () => select(addDays(date, 1)),
@@ -50,29 +49,36 @@ export function GoalsBook({
       (d) => [toYmd(d), goalsOn(goals, 'day', d).length] as const,
     ),
   )
-  const [opened, setOpened] = useState<Goal>()
   const [fresh, setFresh] = useState<string[]>([])
-
   const change = (goal: Goal) =>
     onChange(goals.map((other) => (other.id === goal.id ? goal : other)))
+  /** Turns to where it is now, or it would seem to be gone. */
+  const follow = (goal: Goal) => {
+    if (goal.kind !== 'aim' && !isOn(goal, date)) select(parseYmd(goal.start))
+  }
   const add = (goal: Goal) => {
     onChange([...goals, goal])
     setFresh([goal.id])
-    if (goal.kind === 'day' && goal.start !== day) select(parseYmd(goal.start))
+    follow(goal)
   }
   const left = week === 'this week' ? leftOver(goals, today) : []
   const moveLeft = () => {
+    const start = pageOf('week', today)
     onChange(
-      goals.map((goal) =>
-        left.includes(goal) ? { ...goal, start: monday } : goal,
-      ),
+      goals.map((goal) => (left.includes(goal) ? { ...goal, start } : goal)),
       (left.length === 1 ? left[0].title : left.length + ' goals') +
         ' moved to this week',
     )
     setFresh(left.map(({ id }) => id))
   }
+  const { open, slip } = useGoalSlip({
+    goals,
+    date,
+    onChange,
+    onMoved: follow,
+  })
 
-  const list = { fresh, onChange: change, onOpen: setOpened }
+  const list = { today, fresh, onChange: change, onOpen: open }
   const note = (goal: Goal) => <GoalNote goal={goal} />
   return (
     <div className="goals-book">
@@ -109,11 +115,10 @@ export function GoalsBook({
           />
           <GoalList
             {...list}
+            kind="day"
             heading="For the day"
-            page={day}
+            date={date}
             goals={goalsOn(goals, 'day', date)}
-            counted
-            early={day > toYmd(today)}
             note={note}
           >
             <GoalDraft
@@ -132,11 +137,10 @@ export function GoalsBook({
           </GoalList>
           <GoalList
             {...list}
+            kind="week"
             heading={'For ' + (week === 'this week' ? 'the week' : week)}
-            page={monday}
+            date={date}
             goals={goalsOn(goals, 'week', date)}
-            counted
-            early={monday > toYmd(today)}
             note={note}
           >
             <Leftovers
@@ -153,7 +157,7 @@ export function GoalsBook({
             />
           </GoalList>
           <ComingUp goals={goals} date={date} today={today} select={select} />
-          <Aims {...list} goals={goals} today={today}>
+          <Aims {...list} goals={goals}>
             <GoalDraft
               kind="aim"
               date={today}
@@ -164,21 +168,7 @@ export function GoalsBook({
           </Aims>
         </div>
       </TurningPage>
-      {opened && (
-        <GoalSheet
-          goal={opened}
-          date={date}
-          onChange={(goal, undo) =>
-            onChange(
-              goals.flatMap((other) =>
-                other.id === opened.id ? (goal ?? []) : other,
-              ),
-              undo,
-            )
-          }
-          onClose={() => setOpened(undefined)}
-        />
-      )}
+      {slip}
     </div>
   )
 }
