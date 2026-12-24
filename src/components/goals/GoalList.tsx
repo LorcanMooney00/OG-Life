@@ -62,7 +62,6 @@ export function GoalList({
                 goal={goal}
                 page={page}
                 note={note(goal)}
-                early={early}
                 fresh={fresh.includes(goal.id)}
                 onChange={onChange}
                 open={() => onOpen(goal)}
