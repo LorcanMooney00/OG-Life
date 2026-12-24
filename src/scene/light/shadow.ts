@@ -467,9 +467,10 @@ float mapped(vec3 n){
   float turned = side.x * side.y;
   bool whole = abs(dFdy(dFdx(turned))) > .5;
   // With three of them, one is in the row and in the column, so it counts half
-  // in each. The one in neither is on its own: \`part\` is 2 and -2 for these.
-  float part = whole ? 0. : dot(side, vec2(dFdy(turned), dFdx(turned))) * -.5;
-  vec2 fold = -side * (whole ? .5 : part > 1. ? 1. / 6. : 1. / 3.);
+  // in each. The one in neither only shows what they find. \`part\` is 1 for being
+  // in the column and in the row, and -1 for not.
+  vec2 part = whole ? vec2(0) : side * vec2(dFdy(turned), dFdx(turned)) * -.5;
+  vec2 fold = -side * (whole ? .5 : part.x + part.y > 1. ? 1. / 6. : 1. / 3.);
   // Light skimming a surface fades out before the surface turns away from it.
   float skim = smoothstep(0., .15, up);
   // The whole block stops here or none of it does, so comparing is still safe.
@@ -482,6 +483,10 @@ float mapped(vec3 n){
   float turn = float(bits.x * 2 + bits.y);
   vec2 way = normalize(vec2(16. - turn, turn)) * .70710678;
   vec2 spin = side * way.x + vec2(-side.y, side.x) * way.y;
+  // Three of them look a third of a turn apart, or one side of the lamp would be
+  // missing and the long shadow of a shelf would break up into dots.
+  float aside = (part.x - part.y) * .5 * turned;
+  spin = mix(spin, spin * .8660254 + vec2(-spin.y, spin.x) * .5 * aside, abs(aside));
   vec4 disc = mapDisc * spin.x + vec4(mapDisc.zw, -mapDisc.xy) * spin.y;
   vec2 lean = vec2(dot(slope, disc.xy), dot(slope, disc.zw));
 
@@ -501,9 +506,7 @@ float mapped(vec3 n){
     for (int i = 4; i < SHADE_SPOTS; i++) lit += peek(i, p, wide, tall);
     lit /= float(SHADE_SPOTS);
   }
-  // The one on its own shows what only it has seen. Left out, that quarter of
-  // the lamp would be missing, and wide shadows would show a checkered grain.
-  return mix(pooled(lit, fold, whole), lit, part < -1. ? .75 : 0.) * skim;
+  return pooled(lit, fold, whole) * skim;
 }
 
 // How much of the lamp reaches this spot. A sheet lit from behind takes its
