@@ -270,7 +270,7 @@ export default function OgLifeApp() {
       <AppHeader
         key={screen}
         screen={screen}
-        date={pageDate}
+        date={screen === 'upcoming' ? now : pageDate}
         events={data.agenda}
         items={shopping}
         onAdd={() => setAction(screen === 'notes' ? 'entry' : 'menu')}
