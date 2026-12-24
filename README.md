@@ -132,7 +132,7 @@ To add to-dos to a project that already has the rest, deploy `send-push-notifica
 
 To add goals to a project that already has the rest, run only 14, before the new app is published. Without it, goals can be neither loaded nor saved.
 
-To add the pages of the Notes book to a project that already has the rest, run only 15, before the new app is published. Without it, notes can be read but not written. Copies of the app from before work with it.
+To add the pages of the Notes book to a project that already has the rest, run only 15, before the new app is published. Without it, notes can be read but not written. Copies of the app from before work with it. Then deploy `send-push-notification` again: until then, the alert of a reminder opens Notes and not Upcoming.
 
 The shared space migration keeps existing links and events and removes instant linking by email. In-app invitations require a confirmed OG Life account and expire after seven days. Linked partners can see all plans regardless of assignment, but a goal only while it is shared.
 
