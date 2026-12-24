@@ -58,10 +58,10 @@ export function NotesBook({
     return forgetUndo
   }, [])
 
-  // Picked again from the shelf, the book starts over.
+  // Picked from the shelf or found in its index, the book starts over.
   const how = useNavigationType()
   useNewAddress(() => {
-    if (how !== 'PUSH' || place.at !== 'contents') return
+    if (how !== 'PUSH' || place.inside) return
     setVisit(visit + 1)
     setFind(null)
     setOpen(undefined)
