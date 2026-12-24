@@ -1,6 +1,7 @@
 /**
  * The last lists loaded from the server, kept on this device so OG Life opens
- * straight to them, with or without a connection. Cleared on sign out.
+ * straight to them, with or without a connection. What is half-written waits
+ * here too. Cleared on sign out.
  */
 const prefix = (userId: string) => 'og:cache:' + userId + ':'
 

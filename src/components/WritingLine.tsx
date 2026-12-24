@@ -10,13 +10,13 @@ import { PenLoop } from './Tally'
 
 type Draft<R> = { text?: string; choice?: R }
 /** What is half-written on each page. */
-export type Drafts = Record<string, Draft<string>>
+export type Drafts = Record<string, Draft<string> | undefined>
 export type Kept = [Drafts, (drafts: Drafts) => void]
 type Props<R extends string> = {
   /** The page it is on. Half-written words stay behind when that turns. */
   page: string
-  /** Where they are kept, if this line goes away while others are looked at. */
-  kept?: Kept
+  /** Where they are kept, as this line goes away while others are looked at. */
+  kept: Kept
   /** "goal" is read out as "New goal" and "Add goal". */
   noun: string
   placeholder: string
@@ -51,8 +51,7 @@ export function WritingLine<R extends string>({
   children,
   ...input
 }: Props<R>) {
-  const own = useState<Drafts>({})
-  const [drafts, setDrafts] = kept ?? own
+  const [drafts, setDrafts] = kept
   const field = useRef<HTMLInputElement>(null)
   // It keeps its place on the screen while the list grows above it.
   const place = useRef<number | null>(null)
@@ -77,7 +76,7 @@ export function WritingLine<R extends string>({
         const words = text.trim()
         if (!words || onWrite(words, choice) === false) return
         place.current = field.current!.getBoundingClientRect().top
-        setDrafts({ ...drafts, [page]: {} })
+        setDrafts({ ...drafts, [page]: undefined })
         field.current?.focus()
         haptic()
       }}
