@@ -32,8 +32,18 @@ export const phoneKeyboard = new Plugin({
     handleDOMEvents: {
       beforeinput(view, e) {
         const { inputType, data } = e
-        // Whatever comes now is new. On a busy phone it comes before the timer.
-        isDone = false
+        if (/^delete.*Backward$/.test(inputType) && !view.composing) {
+          isDone = false
+          if (backspace(view.state, view.dispatch)) {
+            e.preventDefault()
+            isDone = true
+            setTimeout(() => (isDone = false))
+          }
+          return true
+        }
+        // This is new, and on a busy phone it comes before that timer. What the phone did
+        // until now is read first.
+        queueMicrotask(() => (isDone = false))
         if (inputType === 'insertText' && data?.includes('\n')) {
           e.preventDefault()
           const text = data.replace(box, '\n☐ ')
@@ -49,13 +59,6 @@ export const phoneKeyboard = new Plugin({
           document.execCommand('insertParagraph')
           return true
         }
-        if (!/^delete.*Backward$/.test(inputType) || view.composing) return
-        if (backspace(view.state, view.dispatch)) {
-          e.preventDefault()
-          isDone = true
-          setTimeout(() => (isDone = false))
-        }
-        return true
       },
       input(view) {
         if (!isDone) return

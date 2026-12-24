@@ -10,6 +10,9 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+/** A phone goes on with what it has asked for once this is over. */
+const asked = Promise.resolve()
+
 /** A page, and a phone that asks for something before it does it. */
 function onPhone(state: EditorState) {
   const { page } = open(state)
@@ -33,10 +36,21 @@ test('turns away what a phone does after Backspace all the same', () => {
   expect(seen(page.state)).toEqual(['☐ milk', '|tea', ''])
 })
 
-test('keeps a letter that comes straight after Backspace', () => {
+test('also when the phone asks for more in the same breath', async () => {
+  const { page, ask } = onPhone(pageWith('☐ milk', '☐ |tea|', '☐ '))
+  ask('deleteContentBackward')
+  ask('insertText', 'TEA\nJAM')
+  // What it did in between is read only now.
+  page.dispatch(page.state.tr.delete(4, 7))
+  await asked
+  expect(seen(page.state)).toEqual(['☐ milk', '☐ TEA', '☐ JAM|', '☐ '])
+})
+
+test('keeps a letter that comes straight after Backspace', async () => {
   const { page, ask } = onPhone(pageWith('☐ milk', '☐ |tea', '☐ '))
   ask('deleteContentBackward')
   ask('insertText', 's')
+  await asked
   typing('s')(page.state, page.dispatch)
   expect(seen(page.state)).toEqual(['☐ milk', 's|tea', ''])
 })
