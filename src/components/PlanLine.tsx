@@ -20,7 +20,7 @@ export function PlanText({
   )
 }
 
-/** A plan with its box to tick, and its time if it is on a day. */
+/** A plan with its box to tick, and its day or its time if it has one. */
 export function PlanLine({
   plan: { event, ymd },
   when,
@@ -29,7 +29,7 @@ export function PlanLine({
   open,
 }: {
   plan: EventOccurrence
-  when?: string
+  when?: ReactNode
   note: ReactNode
   /** Added since the page opened. */
   fresh?: boolean
