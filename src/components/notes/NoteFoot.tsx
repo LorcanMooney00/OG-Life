@@ -48,8 +48,8 @@ export function NoteFoot(props: Props) {
           )}
           <button
             className="notes-link"
-            onClick={() => {
-              ignoreSecondTap()
+            onClick={(e) => {
+              ignoreSecondTap(e)
               tearOut()
             }}
           >

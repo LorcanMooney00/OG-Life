@@ -132,7 +132,7 @@ To add the pages of the Notes book to a project that already has the rest, run o
 
 The shared space migration keeps existing links and events and removes instant linking by email. In-app invitations require a confirmed OG Life account and expire after seven days. Linked partners can see all plans regardless of assignment, but a goal only while it is shared.
 
-The Home wallpaper, space name, accent colour and widget preferences stay on the device. Only the small profile photo is shared with linked accounts.
+The Home wallpaper, space name, accent colour, widget preferences and half-written words stay on the device. Only the small profile photo is shared with linked accounts.
 
 ### Usage
 

@@ -25,6 +25,7 @@ import type { Drafts } from './components/WritingLine'
 import { useInstallPrompt } from './contexts/InstallPromptContext'
 import { useArrival } from './hooks/useArrival'
 import { useKeepFresh } from './hooks/useKeepFresh'
+import { useKeptState } from './hooks/useKeptState'
 import { useShoppingMotion } from './hooks/useMotion'
 import { useNow } from './hooks/useNow'
 import { usePages } from './hooks/usePages'
@@ -175,9 +176,9 @@ export default function OgLifeApp() {
   const header = useRef<HeaderHandle>(null)
   const [savedNote, setSavedNote] = useState<string>()
 
-  // Half-written words are kept while other books are looked at.
-  const drafts = useState<Drafts>({})
-  const jotted = useState('')
+  // Half-written words stay while other books or other apps are looked at.
+  const drafts = useKeptState<Drafts>(space.me.id, 'drafts', {})
+  const jotted = useKeptState(space.me.id, 'jotted', '')
   const page: PlanPage = {
     date: pageDate,
     forTodos,
