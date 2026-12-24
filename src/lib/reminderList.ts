@@ -3,8 +3,8 @@ import type { Reminder } from './reminders'
 /** The reminders, and how to change them, on whichever page they are. */
 export type Reminders = {
   all: Reminder[]
-  /** With words for the slip that offers Undo, where a change needs one. */
-  onChange: (next: Reminder[], undo?: string) => void
+  /** With the name of one that was deleted, for the slip that offers Undo. */
+  onChange: (next: Reminder[], deleted?: string) => void
 }
 
 /**
@@ -53,5 +53,5 @@ export const removeReminder = (
 ) =>
   onChange(
     all.filter((other) => other.id !== id),
-    title + ' deleted',
+    title,
   )
