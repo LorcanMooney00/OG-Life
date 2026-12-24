@@ -145,14 +145,16 @@ function Page({
       <span ref={mark} hidden>
         <TickMark />
       </span>
-      {writing ? (
-        <div key="open" ref={paper} className="note-lines" {...watch} />
-      ) : (
-        <StillLines
-          ref={paper}
-          rows={rowsOf(pageOf(body), { ...marks(), by }, false)}
-        />
-      )}
+      <div className="note-paper">
+        {writing ? (
+          <div key="open" ref={paper} className="note-lines" {...watch} />
+        ) : (
+          <StillLines
+            ref={paper}
+            rows={rowsOf(pageOf(body), { ...marks(), by }, false)}
+          />
+        )}
+      </div>
       {isWriting &&
         said &&
         createPortal(
