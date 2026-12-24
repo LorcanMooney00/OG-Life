@@ -75,25 +75,36 @@ export type Changes = {
   gone: { line: Line; before: number }[]
 }
 
+/** Leaves out what is among the others as well, as often as it is there. */
+function without(lines: Line[], others: Line[]): Set<Line> {
+  const left = new Map<string, number>()
+  const count = ({ text }: Line, by: number) => {
+    const before = left.get(text.trim()) ?? 0
+    left.set(text.trim(), before + by)
+    return before
+  }
+  for (const line of others) count(line, 1)
+  return new Set(lines.filter((line) => count(line, -1) <= 0))
+}
+
 /** What was done to the words of a page. Ticking a box or moving a line is not told. */
 export function changesBetween(was: string, now: string): Changes {
   const before = linesOf(was)
   const after = linesOf(now)
   const places = pair(before, after)
   const kept = new Set(places)
-  const texts = (lines: Line[]) => new Set(lines.map(({ text }) => text.trim()))
-  const [had, has] = [texts(before), texts(after)]
+  const missing = before.filter((line, i) => places[i] < 0 && hasWords(line))
+  const fresh = after.filter((line, i) => !kept.has(i) && hasWords(line))
+  // One that is gone here and new there was moved.
+  const [added, rubbedOut] = [without(fresh, missing), without(missing, fresh)]
   let place = 0
   const gone: Changes['gone'] = []
   before.forEach((line, i) => {
     if (places[i] >= 0) place = places[i] + 1
-    else if (hasWords(line) && !has.has(line.text.trim()))
-      gone.push({ line, before: place })
+    else if (rubbedOut.has(line)) gone.push({ line, before: place })
   })
   return {
-    added: after.flatMap((line, i) =>
-      kept.has(i) || !hasWords(line) || had.has(line.text.trim()) ? [] : [i],
-    ),
+    added: after.flatMap((line, i) => (added.has(line) ? [i] : [])),
     changed: before.flatMap((line, i) =>
       places[i] >= 0 && line.text.trim() !== after[places[i]].text.trim()
         ? [places[i]]

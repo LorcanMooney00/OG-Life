@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from 'react'
 import { toYmd } from '../../lib/date'
 import { isDone, pageOf, type Goal } from '../../lib/goals'
 import { Count, Tally } from '../Tally'
+import { GoalBell } from './GoalBell'
 import { GoalLine } from './GoalLine'
 import { GoalLock } from './GoalLock'
 import { GoalOrder } from './GoalOrder'
@@ -19,6 +20,7 @@ export function GoalList({
   onChange,
   onLock,
   onOpen,
+  onBell,
   children,
 }: {
   kind: Goal['kind']
@@ -33,6 +35,8 @@ export function GoalList({
   onChange: (...goals: Goal[]) => void
   onLock: (goal: Goal, undo: string) => void
   onOpen: (goal: Goal) => void
+  /** Opens the slip for its alert. */
+  onBell: (goal: Goal) => void
   children: ReactNode
 }) {
   const page = pageOf(kind, date)
@@ -74,6 +78,7 @@ export function GoalList({
                   onLock={onLock}
                   open={() => onOpen(goal)}
                 />
+                <GoalBell goal={goal} now={today} open={() => onBell(goal)} />
               </GoalLine>
             </MovableGoal>
           ))}

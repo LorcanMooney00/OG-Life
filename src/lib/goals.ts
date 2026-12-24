@@ -29,6 +29,8 @@ export type Goal = {
   repeat: Rhythm
   /** The last day it comes round, or the day to reach an aim by. */
   until: string | null
+  /** When to send an alert, if at all. See `goalAlert.ts`. */
+  alert: number | null
   position: number
   /** The pages it is ticked on, and those it is left out of. See `pageOf`. */
   done: string[]
@@ -44,6 +46,7 @@ export function newGoal(
     shared: false,
     repeat: 'once',
     until: null,
+    alert: null,
     position: Date.now(),
     done: [],
     skipped: [],

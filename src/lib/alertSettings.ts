@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-/** What an account gets until it chooses otherwise. Matches push_queue.sql. */
+/** What an account gets until it chooses otherwise. Matches push_queue.sql
+ * and goal_alerts.sql. */
 export const alertDefaults = {
   soon: true,
   tomorrow: true,
@@ -10,6 +11,7 @@ export const alertDefaults = {
   notes: true,
   reminders: true,
   reminder_text: false,
+  goal_text: false,
   quiet_nights: true,
 }
 export type AlertSettings = typeof alertDefaults

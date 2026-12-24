@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { addDays, toYmd } from './date'
+import { alertOn } from './goalAlert'
 import type { Goal } from './goals'
 import { addRows, changedFields, everyRow, removeRows } from './supabaseData'
 
@@ -13,6 +14,7 @@ type Row = {
   starts_on: string
   repeat: Goal['repeat']
   ends_on: string | null
+  alert_minutes: number | null
   position: number
   goal_checks: Check[]
 }
@@ -46,6 +48,7 @@ export async function fetchGoals(client: SupabaseClient): Promise<Goal[]> {
     start: row.starts_on,
     repeat: row.repeat,
     until: row.ends_on,
+    alert: alertOn(row.kind, row.alert_minutes),
     position: row.position,
     done: daysOf(row.goal_checks, false),
     skipped: daysOf(row.goal_checks, true),
@@ -55,6 +58,7 @@ export async function fetchGoals(client: SupabaseClient): Promise<Goal[]> {
 const details = (goal: Goal) => ({
   title: goal.title,
   shared: goal.shared,
+  alert_minutes: goal.alert,
   position: goal.position,
 })
 /** One decision. Half of one and half of another could be on no page at all. */
@@ -70,6 +74,8 @@ function changedRow(was: Goal, goal: Goal) {
   return {
     ...changedFields(details(was), details(goal)),
     ...(moved && when(goal)),
+    // The server may still have one for a day that this kind doesn't have.
+    ...(was.kind !== goal.kind && { alert_minutes: goal.alert }),
   }
 }
 
