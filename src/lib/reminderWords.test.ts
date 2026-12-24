@@ -17,4 +17,10 @@ describe('an event that becomes a reminder on the slip', () => {
       notes: '',
     })
   })
+  it('keeps every word of a line that is too long for a title', () => {
+    const long = 'Bring wine. '.repeat(50).trim()
+    const { title, notes } = asTitleAndNotes(long + '\nAnd bread')
+    expect(title).toHaveLength(500)
+    expect(title + notes).toBe(long + '\nAnd bread')
+  })
 })
