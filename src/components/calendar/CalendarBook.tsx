@@ -1,10 +1,10 @@
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTurnBySwipe } from '../../hooks/useTurnBySwipe'
 import { byDay } from '../../lib/byDay'
-import { calendarGrid, inMonth } from '../../lib/calendarGrid'
+import { calendarGrid, inMonth, mondayOf } from '../../lib/calendarGrid'
 import { addDays, toYmd } from '../../lib/date'
 import { nextDays } from '../../lib/nextDays'
-import { weekPlans } from '../../lib/weekPlans'
+import { weekOf, weekPlans } from '../../lib/weekPlans'
 import { TurningPage } from '../TurningPage'
 import { ChosenDay } from './ChosenDay'
 import { MonthKey } from './DayMarks'
@@ -13,6 +13,7 @@ import { NextDays } from './NextDays'
 import type { PlanPage } from './pages'
 import { AddEvent, Toolbar } from './Toolbar'
 import { useDayInView } from './useDayInView'
+import { useIntoView } from './useIntoView'
 import { usePlanSheet } from './usePlanSheet'
 import { WeekLeft } from './WeekLeft'
 import './calendar.css'
@@ -46,6 +47,9 @@ export function CalendarBook({
     [events, chosen, now],
   )
   const { day, bring } = useDayInView(chosen, ready)
+  const bringTodo = useIntoView(root)
+  const [showTodos, setShowTodos] = useState(false)
+  const monday = mondayOf(date)
   const choose = (to: Date) => open('calendar', to)
   const pick = (to: Date) => {
     bring(toYmd(to))
@@ -61,11 +65,13 @@ export function CalendarBook({
     root.current?.scrollIntoView({ block: 'start' })
   }
   const turn = (step: number) => openMonth(inMonth(date, year, month + step))
-  const plans = usePlanSheet({
-    events,
-    onChange,
-    show: (to, forWeek) => (forWeek ? open('week', to) : pick(to)),
-  })
+  const show = (to: Date, forWeek: boolean, id: string) => {
+    if (!forWeek) return pick(to)
+    setShowTodos(true)
+    bringTodo(`.cal-todos [data-plan="${id}"]`)
+    if (weekOf(toYmd(to)) !== weekOf(chosen)) choose(to)
+  }
+  const plans = usePlanSheet({ events, onChange, show })
   return (
     <div className="cal" ref={root} data-book="calendar">
       <Toolbar
@@ -109,10 +115,17 @@ export function CalendarBook({
               onEdit={(event) => plans.edit(event, date)}
             />
             <WeekLeft
-              plans={weekPlans(events, date)}
-              date={date}
+              monday={monday}
               today={today}
-              onOpen={(to) => open('week', to)}
+              todos={weekPlans(events, monday)}
+              ready={ready}
+              shown={showTodos}
+              onToggle={() => {
+                setShowTodos(!showTodos)
+                if (!showTodos) bringTodo('.cal-week-left')
+              }}
+              onEdit={(event) => plans.edit(event, monday)}
+              onAdd={plans.add}
             />
             <NextDays
               after={date}

@@ -12,7 +12,7 @@
     .chapter,
     .cal-chosen > .event-line,
     .cal-todos .event-line,
-    .cal-detail > .cal-week-left,
+    .cal-week-left > button,
     .cal-search,
     .cal-earlier,
     .cal-group,

@@ -1,54 +1,38 @@
 import { useState } from 'react'
 import { mondayOf } from '../../lib/calendarGrid'
-import { weekRepeats } from '../../lib/calendarLabels'
-import type { EventOccurrence } from '../../lib/calendarOccurrences'
 import { addDays, toYmd } from '../../lib/date'
-import { newEvent } from '../../lib/newEvent'
 import { useSpace } from '../../lib/space'
 import { countDone, weekDates, weekName } from '../../lib/weekPlans'
 import type { CalendarEvent } from '../../types'
 import { Leftovers } from '../Leftovers'
 import { Count, Tally } from '../Tally'
-import { WritingLine, type Drafts } from '../WritingLine'
-import { EventRow } from './EventRow'
+import type { Drafts } from '../WritingLine'
+import { TodoLines, type WeekOfTodos } from './TodoLines'
 
-/** What there is to do on any day of a week, with a line to write the next on. */
+/** What there is to do on any day of a week, and how much of it is done. */
 export function WeekTodos({
-  monday,
-  today,
-  todos,
-  ready,
   leftovers,
   onMoveLeftovers,
   onOpen,
-  onEdit,
-  onAdd,
   onAsk,
-}: {
-  monday: Date
-  today: Date
-  todos: EventOccurrence[]
-  ready: boolean
+  ...week
+}: WeekOfTodos & {
   leftovers: CalendarEvent[]
   onMoveLeftovers: () => void
   /** Opens the week that a day is in. */
   onOpen: (date: Date) => void
-  onEdit: (event: CalendarEvent) => void
-  onAdd: (event: CalendarEvent) => void
   /** Opens a form for something to do this week. */
   onAsk: () => void
 }) {
+  const { monday, today, todos, ready } = week
   const { ticks } = useSpace()
-  // Half-written words wait while another week is looked at.
   const drafts = useState<Drafts>({})
-  const page = toYmd(monday)
   const name = weekName(monday, today)
   const done = countDone(todos, ticks)
-  const over = page < toYmd(mondayOf(today))
-  const canAdd = ready && !over
+  const over = toYmd(monday) < toYmd(mondayOf(today))
   return (
     <div className="cal-week">
-      <div className="chapter" key={page}>
+      <div className="chapter" key={toYmd(monday)}>
         <h2 className="cal-range">
           {name[0].toUpperCase() + name.slice(1)}{' '}
           <small>{weekDates(monday, 'short')}</small>
@@ -60,41 +44,15 @@ export function WeekTodos({
           </>
         )}
       </div>
-      {todos.length > 0 && (
-        <div className="cal-todos">
-          {todos.map(({ event, ymd }) => (
-            <EventRow
-              key={ymd + event.id}
-              event={event}
-              ymd={ymd}
-              onEdit={onEdit}
-            />
-          ))}
-        </div>
-      )}
-      {name === 'this week' && (
-        <Leftovers
-          count={leftovers.length}
-          onShow={() => onOpen(addDays(monday, -7))}
-          onMove={onMoveLeftovers}
-        />
-      )}
-      {/* Only hidden, so that half-written words are there on the way back. */}
-      <div hidden={!canAdd}>
-        <WritingLine
-          page={page}
-          kept={drafts}
-          noun="to-do"
-          placeholder={'Add something for ' + name}
-          choices={weekRepeats}
-          data-add-here={canAdd ? '' : undefined}
-          onWrite={(title, recurrence) =>
-            onAdd(
-              newEvent({ title, eventDate: page, forWeek: true, recurrence }),
-            )
-          }
-        />
-      </div>
+      <TodoLines {...week} kept={drafts} corner>
+        {name === 'this week' && (
+          <Leftovers
+            count={leftovers.length}
+            onShow={() => onOpen(addDays(monday, -7))}
+            onMove={onMoveLeftovers}
+          />
+        )}
+      </TodoLines>
       {/* A week that is over takes nothing more, so the corner adds to this one. */}
       {ready && over && <button hidden data-add-here="" onClick={onAsk} />}
     </div>

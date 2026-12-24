@@ -45,16 +45,30 @@ describe('a time among the words', () => {
     ['Course from 9 to 5pm in Cork', 'Course in Cork', '09:00', '17:00'],
     ['Film 20:45 until 22:30', 'Film', '20:45', '22:30'],
     ['Walk 10:30-1:00', 'Walk', '10:30', '13:00'],
+    ['Supper 19:00-21', 'Supper', '19:00', '21:00'],
+    ['Supper 19:00-9', 'Supper', '19:00', '21:00'],
+    ['Supper 19.00-21.00', 'Supper', '19:00', '21:00'],
+    ['Match 7pm-9', 'Match', '19:00', '21:00'],
+    ['Film 8.30pm - 10.45', 'Film', '20:30', '22:45'],
+    ['Walk 11am-1', 'Walk', '11:00', '13:00'],
+    ['Walk 10am-12, Sam', 'Walk, Sam', '10:00', '12:00'],
+    ['Swim 9:30 to 10', 'Swim', '09:30', '10:00'],
+    ['Lunch 12:30 until 2 with Tom', 'Lunch with Tom', '12:30', '14:00'],
   ])('%s', (words, title, from, until) => {
     expect(read(words)).toEqual([title, from, until])
   })
 
-  it.each(['Party 22:00-01:00', 'Party 10pm to 1am'])(
-    'keeps the end of "%s" in its name',
-    (words) => {
-      expect(read(words)).toEqual([words, '22:00', null])
-    },
-  )
+  it.each([
+    ['Party 22:00-01:00', '22:00'],
+    ['Party 10pm to 1am', '22:00'],
+    ['Party 22:00-1', '22:00'],
+    ['Party 10pm-12', '22:00'],
+    ['Cinema 19:00 - 4 tickets', '19:00'],
+    ['Lunch 12:30 - 4 people', '12:30'],
+    ['Bus 9:15 to 10 Main Street', '09:15'],
+  ])('keeps what comes after the time in "%s"', (words, time) => {
+    expect(read(words)).toEqual([words, time, null])
+  })
 
   it('says what it made of the words', () => {
     const time = (at: string) => formatClockTime(at)
@@ -71,6 +85,8 @@ describe('a time among the words', () => {
     'Run 5k',
     'Pay back 15.30',
     'Wash at 30-40',
+    'Course 9-5',
+    'Read pages 10 to 12',
     'Bus 46A',
     'Alarm 25:00',
     '15:30',

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTurnBySwipe } from '../../hooks/useTurnBySwipe'
 import { byDay } from '../../lib/byDay'
 import { mondayOf } from '../../lib/calendarGrid'
@@ -8,6 +8,7 @@ import type { CalendarEvent } from '../../types'
 import { TurningPage } from '../TurningPage'
 import type { PlanPage } from './pages'
 import { AddEvent, Loading, Toolbar } from './Toolbar'
+import { useIntoView } from './useIntoView'
 import { usePlanSheet } from './usePlanSheet'
 import { WeekDays } from './WeekDays'
 import { WeeksStrip } from './WeeksStrip'
@@ -31,8 +32,7 @@ export function WeekBook({
   onMoveLeftovers: () => void
 }) {
   const root = useRef<HTMLDivElement>(null)
-  /** Where on the page to find what was just written or moved. */
-  const fresh = useRef('')
+  const bring = useIntoView(root)
   const [showEarlier, setShowEarlier] = useState(false)
   const now = toYmd(today)
   const week = toYmd(mondayOf(date))
@@ -43,7 +43,7 @@ export function WeekBook({
   }, [events, week])
   const plansIn = (monday: Date) => weekPlans(events, monday)
   const openWeek = (day: Date) => {
-    fresh.current = ''
+    bring('')
     open('week', day)
     if (weekOf(toYmd(day)) !== week)
       root.current?.scrollIntoView({ block: 'start' })
@@ -54,20 +54,8 @@ export function WeekBook({
     if (weekOf(ymd) !== week) openWeek(day)
     else if (!forWeek && ymd < now) setShowEarlier(true)
     const list = forWeek ? '.cal-todos' : `[data-day="${ymd}"]`
-    fresh.current = `${list} [data-plan="${id}"]`
+    bring(`${list} [data-plan="${id}"]`)
   }
-  // It may first have to wait for its week to open.
-  useLayoutEffect(() => {
-    const plan = fresh.current && root.current!.querySelector(fresh.current)
-    if (!plan) return
-    fresh.current = ''
-    plan.scrollIntoView({
-      block: 'nearest',
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'instant'
-        : 'smooth',
-    })
-  })
   const plans = usePlanSheet({ events, onChange, show })
   return (
     <div className="cal" ref={root} data-book="week">

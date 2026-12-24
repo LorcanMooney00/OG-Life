@@ -3,10 +3,10 @@ import { formatClockTime } from './date'
 
 type Timed = Pick<CalendarEvent, 'title' | 'eventTime' | 'endTime'>
 
-/** "15:30", "3pm" and "3.30 p.m.", or only an hour before another time. */
+/** "15:30", "3pm" and "3.30 p.m.", or only an hour beside another time. */
 const TIME = String.raw`(\d{1,2})(?:([:.])([0-5]\d))?(?:\s?([ap])\.?m\b\.?)?`
 const START = String.raw`(^|[\s(])(?:(?:at|from|@)\s?)?`
-const UNTIL = String.raw`\s?(?:[-–—]|to|till?|until)\s?`
+const UNTIL = String.raw`(\s?(?:[-–—]|to|till?|until)\s?)`
 const END = String.raw`(?=$|[\s,;!?)]|[.:](?:\s|$))`
 const written = new RegExp(`${START}${TIME}(?:${UNTIL}${TIME})?${END}`, 'gi')
 
@@ -37,6 +37,31 @@ function startOf(start: Clock, until: Clock, end: string) {
   return isClear(start) ? inFull(start) : null
 }
 
+/** The 9 in "19:00-9" is the next one that comes round on the clock. */
+function nextAfter(start: string, { hour, minutes = '00' }: Clock) {
+  const hours = [Number(hour), Number(hour) + 12].filter((h) => h < 24)
+  const times = hours.map((h) => String(h).padStart(2, '0') + ':' + minutes)
+  return times.find((time) => time > start) ?? null
+}
+
+/** When it starts and ends. One of the two has to be clear. */
+function fromTo(start: Clock, until: Clock) {
+  if (isClear(until)) {
+    const end = inFull(until)
+    return [end && startOf(start, until, end), end]
+  }
+  const both = !!start.sign && !!until.sign
+  const from = isClear(start) || both ? inFull(start) : null
+  return [from, from && nextAfter(from, until)]
+}
+
+/** "19:00 - 4 people" and "9:15 to 10 Main Street" say nothing of an end. */
+const isLoose = ({ sign, half }: Clock, joined: string, after: string) =>
+  !sign &&
+  !half &&
+  /^\s*(?:[-–—]|to)\s+$/i.test(joined) &&
+  /^\s[\p{L}\d]/u.test(after)
+
 /**
  * Finds the time in "Dentist 15:30" or "Dinner 7-9pm", and takes it out of the
  * name. Words without a clear time in them stay as they are.
@@ -46,17 +71,20 @@ export function readTime(words: string): Timed {
   written.lastIndex = 0
   for (let at; (at = written.exec(words)); written.lastIndex = at.index + 1) {
     const start = clock(at.slice(2, 6))!
-    const until = clock(at.slice(6, 10))
-    if (!isClear(until ?? start)) continue
-    const endTime = until && inFull(until)
-    const eventTime = endTime ? startOf(start, until, endTime) : inFull(start)
-    if (!eventTime || (until && !endTime)) continue
-    // A plan has to end on its own day, so a later end stays in the name.
-    if (endTime && endTime <= eventTime) return { ...untimed, eventTime }
-    const rest =
-      words.slice(0, at.index) +
-      (at[1] || ' ') +
-      words.slice(at.index + at[0].length)
+    const until = clock(at.slice(7, 11))
+    const after = words.slice(at.index + at[0].length)
+    const [eventTime, endTime] = until
+      ? fromTo(start, until)
+      : [isClear(start) ? inFull(start) : null, null]
+    if (!eventTime) continue
+    // A plan has to end on its own day, so a later end stays in the name, and so
+    // does a number that may not be an end at all.
+    if (
+      until &&
+      (!endTime || endTime <= eventTime || isLoose(until, at[6], after))
+    )
+      return { ...untimed, eventTime }
+    const rest = words.slice(0, at.index) + (at[1] || ' ') + after
     const title = rest
       .replace(/\(\W*\)/g, ' ')
       .replace(/\s+(?=[,;.!?)]|\s)/g, '')

@@ -63,8 +63,12 @@
 .app-frame .cal .cal-week {
   margin-bottom: 22px;
 }
-/* One line for all of it. */
+/* One line for all of it, which the to-dos unfold from. Under them there is room
+   for how often, which is asked once something is being written. */
 .app-frame .cal .cal-week-left {
+  scroll-margin-bottom: 52px;
+}
+.app-frame .cal .cal-week-left > button {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -73,6 +77,9 @@
   color: var(--muted);
   font: 400 var(--text-body) / 24px var(--print);
   text-align: left;
+}
+.app-frame .cal .cal-week-left > [aria-expanded='true'] svg {
+  rotate: 180deg;
 }
 /* The words being written start where the others do. */
 .app-frame .cal {
