@@ -6,19 +6,16 @@ import { MonthPicker } from './MonthPicker'
 const monthName = dateFormat({ month: 'long' })
 
 /**
- * The top of a page that can be turned: the month it is in, which opens a slip
- * for going further, and the way back and on.
+ * The top of the month: its name, which opens a slip for going further, and the
+ * way back and on.
  */
 export function Toolbar({
   date,
-  turns,
   onTurn,
   onOpen,
   children,
 }: {
   date: Date
-  /** What one page holds. */
-  turns: 'week' | 'month'
   onTurn: (step: number) => void
   onOpen: (date: Date) => void
   children?: React.ReactNode
@@ -38,11 +35,11 @@ export function Toolbar({
         </button>
       </h1>
       <div className="cal-nav">
-        <button aria-label={'Previous ' + turns} onClick={() => onTurn(-1)}>
+        <button aria-label="Previous month" onClick={() => onTurn(-1)}>
           <Icon name="prev" />
         </button>
         <button onClick={() => onOpen(new Date())}>Today</button>
-        <button aria-label={'Next ' + turns} onClick={() => onTurn(1)}>
+        <button aria-label="Next month" onClick={() => onTurn(1)}>
           <Icon name="next" />
         </button>
       </div>

@@ -97,7 +97,7 @@ export function UpcomingDays({
   ...actions
 }: DayActions & {
   days: Day[]
-  /** The day that the page is opened on. The list reaches at least that far. */
+  /** The day that the page is opened on, if any. The list reaches that far. */
   asked: string
   today: Date
   /** The last day of what is loaded. */

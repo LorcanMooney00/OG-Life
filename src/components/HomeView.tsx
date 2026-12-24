@@ -22,7 +22,7 @@ import {
 } from '../lib/calendarOccurrences'
 import type { Goal } from '../lib/goals'
 import type { CalendarEvent, ShoppingItem } from '../types'
-import type { OpenBook } from './calendar/pages'
+import type { OpenBook, OpenTodos } from './calendar/pages'
 import type { Kept } from './WritingLine'
 
 type Props = {
@@ -43,6 +43,7 @@ type Props = {
   drafts: Kept
   onGoalsChange: (goals: Goal[]) => void
   openBook: OpenBook
+  openTodos: OpenTodos
   openShopping: () => void
 }
 
@@ -93,6 +94,7 @@ export function HomeView({
   drafts,
   onGoalsChange,
   openBook,
+  openTodos,
   openShopping,
 }: Props) {
   const space = useSpace()
@@ -210,7 +212,7 @@ export function HomeView({
             leftovers={leftovers}
             onMoveLeftovers={onMoveLeftovers}
             onAddEvent={onAddEvent}
-            openBook={openBook}
+            openTodos={openTodos}
           />
           <HomeGoals
             goals={goals}
