@@ -12,7 +12,7 @@ type Outgoing = { copy: HTMLElement; scrolled: number }
 const scrollerOf = (el: Element) => el.closest('.app-scroll')!
 
 // Capture the ink before React replaces it. The live page underneath stays
-// interactive and retains focus. Only a disposable, inert impression turns.
+// interactive. Only a disposable, inert impression turns.
 export class TurningPage extends Component<Props> {
   private sheet = createRef<HTMLDivElement>()
   private outgoing: HTMLElement | null = null
@@ -40,9 +40,12 @@ export class TurningPage extends Component<Props> {
     return { copy, scrolled: scrollerOf(el).scrollTop }
   }
   componentDidUpdate(prev: Props, _state: unknown, left: Outgoing | null) {
+    // Whoever opens the next page at another place does so first, unturned.
+    if (left) queueMicrotask(() => this.turnFrom(prev.page, left))
+  }
+  private turnFrom(last: number, { copy, scrolled }: Outgoing) {
     const sheet = this.sheet.current
-    if (!left || !sheet) return
-    const { copy, scrolled } = left
+    if (!sheet) return
     this.turn?.cancel()
     this.outgoing?.remove()
     const frame = document.createElement('div')
@@ -62,16 +65,13 @@ export class TurningPage extends Component<Props> {
     // The next page may begin somewhere else. The old one stays under the eyes.
     const view = scrollerOf(sheet)
     copy.style.marginTop = view.scrollTop - scrolled + 'px'
-    const forward = prev.page < this.props.page
+    const forward = last < this.props.page
     const front = forward ? copy : sheet
     const { top, height } = view.getBoundingClientRect()
     const middle = top + height / 2 - front.getBoundingClientRect().top
     const transformOrigin = `left ${middle}px`
     if (!forward) frame.classList.add('reverse')
-    const extra = Math.min(
-      3,
-      Math.round(Math.abs(prev.page - this.props.page)) - 1,
-    )
+    const extra = Math.min(3, Math.round(Math.abs(last - this.props.page)) - 1)
     const stagger = 85
     const timing = {
       duration: 440,

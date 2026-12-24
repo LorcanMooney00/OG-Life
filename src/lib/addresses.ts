@@ -4,9 +4,13 @@ import { whichWeek } from './weekPlans'
 
 export const indexOf = (id: BookId) => books.findIndex((book) => book.id === id)
 
+/** A book, or the second page of the Calendar, which opens on a month. */
+export type Place = BookId | 'agenda'
+const AGENDA = '/app?screen=calendar&page=agenda'
+
 /** The address of a book, or of one page in it. */
-export function addressOf(id: BookId, page: Record<string, string> = {}) {
-  const { url } = books[indexOf(id)]
+export function addressOf(place: Place, page: Record<string, string> = {}) {
+  const url = place === 'agenda' ? AGENDA : books[indexOf(place)].url
   const at = new URLSearchParams(page).toString()
   return at ? url + '&' + at : url
 }
@@ -18,12 +22,18 @@ export function bookAt(search: string | URLSearchParams) {
   return !found || found.id === 'settings' ? 'home' : found.id
 }
 
+export function placeAt(search: string | URLSearchParams): Place {
+  const book = bookAt(search)
+  const page = new URLSearchParams(search).get('page')
+  return book === 'calendar' && page === 'agenda' ? page : book
+}
+
 /**
- * The book to open for the to-dos of a week: Upcoming has them for last week,
- * this one and the next, and Calendar for every week there is.
+ * Where to open the to-dos of a week: the agenda has them for last week, this one
+ * and the next, and the month for every week there is.
  */
 export const todosIn = (date: Date, today: Date) =>
-  whichWeek(date, today) === 'that week' ? 'calendar' : 'upcoming'
+  whichWeek(date, today) === 'that week' ? 'calendar' : 'agenda'
 
 /** The page of a day, opened for what can be done on any day of its week. */
 export const todosOn = (date: Date) => ({ date: toYmd(date), view: 'Week' })
@@ -31,25 +41,27 @@ export const asksForTodos = (page: URLSearchParams) =>
   page.get('view') === 'Week'
 
 /**
- * Where an address leads now. The calendar was once a single book with a view
- * for each of these, and for a day the week had a book of its own. Alerts,
- * bookmarks and shortcuts still ask for them that way.
+ * Where an address leads now. The Calendar once had a view for each of these, and
+ * for a day the week and what is upcoming had books of their own. Alerts, bookmarks
+ * and shortcuts still ask for them that way.
  */
 export function addressNow(search: string, today = new Date()) {
   const asked = new URLSearchParams(search)
   const screen = asked.get('screen')
-  const view = screen === 'calendar' && asked.get('view')
+  const hasPlans = screen === 'calendar' || screen === 'upcoming'
+  const view = hasPlans && asked.get('view')
   const date = asked.get('date') ?? ''
   const known = /^\d{4}-\d{2}-\d{2}$/.test(date)
   if (screen === 'week' || view === 'Week') {
     const day = known ? parseYmd(date) : today
     return addressOf(todosIn(day, today), todosOn(day))
   }
-  if (view === 'Agenda') return addressOf('upcoming', known ? { date } : {})
+  if (screen === 'upcoming' || view === 'Agenda')
+    return addressOf('agenda', known ? { date } : {})
   // Reminders were in the Notes book once, on pages of their own.
   const list = asked.get('filter') ?? asked.get('view') ?? ''
   if (screen === 'notes' && ['Reminders', 'Done'].includes(list))
-    return addressOf('upcoming')
+    return addressOf('agenda')
   // A page to try the Notes book on, before it was there.
   if (asked.get('entry') === 'practice') return addressOf('notes')
   // The Goals book was the Personal one before.

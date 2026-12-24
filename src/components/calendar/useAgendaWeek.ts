@@ -8,11 +8,11 @@ import { weekOf } from '../../lib/weekPlans'
 import type { PlanPage } from './pages'
 
 /**
- * Which week the to-dos at the top of Upcoming are for, and whether they are
+ * Which week the to-dos at the top of the agenda are for, and whether they are
  * unfolded. Folded by hand, they are still folded the next time. An address
  * that asks for them unfolds them, that once.
  */
-export function useUpcomingWeek({
+export function useAgendaWeek({
   date,
   forTodos,
   today,
@@ -33,7 +33,7 @@ export function useUpcomingWeek({
     setWeek(named(date))
     setShown(true)
   })
-  const here = week && todosIn(parseYmd(week), today) === 'upcoming'
+  const here = week && todosIn(parseYmd(week), today) === 'agenda'
   return {
     monday: parseYmd(here ? week : thisWeek),
     shown,

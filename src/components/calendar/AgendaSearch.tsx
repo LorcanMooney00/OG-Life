@@ -6,7 +6,7 @@ import { Icon } from '../Design'
  * A line to search on, over the list. The list only steps aside for what is
  * found, so it is there again at once.
  */
-export function UpcomingSearch({
+export function AgendaSearch({
   beside,
   found,
   children,

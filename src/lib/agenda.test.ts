@@ -4,7 +4,7 @@ import { toYmd } from './date'
 import { thingOn } from './byDay'
 import { newEvent } from './newEvent'
 import { dueAt, inDays, newReminder, type DatedReminder } from './reminders'
-import { byMonth, findPlans, listDays, type Day } from './upcoming'
+import { byMonth, findPlans, listDays, type Day } from './agenda'
 
 const today = '2026-12-24'
 const loaded = { start: '2026-11-23', end: '2027-07-24' }

@@ -1,4 +1,4 @@
-/* The list in Upcoming: the names of the months, what comes round every week,
+/* The list in the agenda: the names of the months, what comes round every week,
    and what it says at its end. */
 .app-frame .cal :is(.cal-ahead, .cal-found) h2 {
   margin-top: 22px;
@@ -11,10 +11,10 @@
 }
 /* Only pencilled in, as in the month, so that what is new stands out. So is the
    date of a day with nothing else on it. */
-.app-frame .cal[data-book='upcoming'] [data-pencil] :is(b, .cal-time) {
+.app-frame .cal[data-page='agenda'] [data-pencil] :is(b, .cal-time) {
   color: var(--muted);
 }
-.app-frame .cal[data-book='upcoming'] [data-pencil] .cal-description::before {
+.app-frame .cal[data-page='agenda'] [data-pencil] .cal-description::before {
   width: 4px;
 }
 .app-frame

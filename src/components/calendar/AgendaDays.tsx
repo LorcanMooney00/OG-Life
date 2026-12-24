@@ -10,7 +10,7 @@ import {
 import { inMonth } from '../../lib/calendarGrid'
 import { dateFormat, parseYmd, toYmd } from '../../lib/date'
 import { everyDay } from '../../lib/everyWeek'
-import { byMonth, monthOf, type Day } from '../../lib/upcoming'
+import { byMonth, monthOf, type Day } from '../../lib/agenda'
 import { Icon } from '../Design'
 import { DayGroup } from './DayGroup'
 import type { RowActions } from './DayRow'
@@ -84,7 +84,7 @@ function NextMonth({ month, onShow }: { month: string; onShow: () => void }) {
 }
 
 /** The days with something on them, under the names of their months. */
-export function UpcomingDays({
+export function AgendaDays({
   days,
   asked,
   today,
@@ -135,7 +135,7 @@ export function UpcomingDays({
             until {dayAndMonth(parseYmd(end))}.
           </p>
           <button onClick={() => actions.onOpen(parseYmd(end))}>
-            Calendar goes further <Icon name="next" size={15} />
+            See later months <Icon name="next" size={15} />
           </button>
         </div>
       )}

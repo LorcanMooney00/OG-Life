@@ -29,7 +29,12 @@ afterEach(() => {
 describe('an alert that is tapped on a phone', () => {
   it.each([
     ['a note', '/app?screen=notes', '', '/app?screen=notes'],
-    ['a reminder', '/app?screen=notes', 'Reminders', '/app?screen=upcoming'],
+    [
+      'a reminder',
+      '/app?screen=notes',
+      'Reminders',
+      '/app?screen=calendar&page=agenda',
+    ],
     [
       'a to-do',
       '/app?screen=calendar&date=2020-01-06',

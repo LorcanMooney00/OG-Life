@@ -1,12 +1,12 @@
 import { memo, useMemo } from 'react'
 import { addDays, dateFormat, parseYmd, toYmd } from '../../lib/date'
-import { findPlans, type Day } from '../../lib/upcoming'
+import { findPlans, type Day } from '../../lib/agenda'
 import { weekDates, weekLabel } from '../../lib/weekPlans'
 import type { DatedReminder } from '../../lib/reminders'
 import type { CalendarEvent } from '../../types'
 import { DayGroup } from './DayGroup'
 import { EventRow } from './EventRow'
-import type { DayActions } from './UpcomingDays'
+import type { DayActions } from './AgendaDays'
 
 const dayAndMonth = dateFormat({
   day: 'numeric',

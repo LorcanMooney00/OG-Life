@@ -1,4 +1,4 @@
-/* Searching Upcoming: the line to search on, which it shares with what has been
+/* Searching the agenda: the line to search on, which it shares with what has been
    and gone, and what is found. */
 .app-frame .cal .cal-find {
   display: flex;

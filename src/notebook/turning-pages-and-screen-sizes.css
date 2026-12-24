@@ -13,8 +13,8 @@
   pointer-events: none;
   overflow: hidden;
 }
-.turning-paper .leaf-ink,
-.leaf-stack:has(.turning-paper) > .leaf-ink {
+.turning-paper > .leaf-ink,
+.leaf-stack:has(> .turning-paper) > .leaf-ink {
   background: var(--paper-marks) var(--leaf);
   background-position: var(--paper-from, 0 0);
   min-height: 100%;
@@ -115,7 +115,7 @@
 .turning-paper.reverse {
   z-index: 0;
 }
-.leaf-stack:has(.reverse) > .leaf-ink {
+.leaf-stack:has(> .reverse) > .leaf-ink {
   position: relative;
   z-index: 1;
 }
