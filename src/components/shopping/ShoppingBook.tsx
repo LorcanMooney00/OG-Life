@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useNow } from '../../hooks/useNow'
 import { haptic } from '../../lib/haptics'
 import {
   boughtToday,
@@ -19,6 +20,7 @@ import { useCrossedOut } from './useCrossedOut'
 import { useHeldBack } from './useHeldBack'
 import { useInShop } from './useInShop'
 import { useJustAdded } from './useJustAdded'
+import { useKeepFocus } from './useKeepFocus'
 import { topOf, useKeepPlace } from './useKeepPlace'
 import { oldWords, useWords } from './useWords'
 
@@ -55,37 +57,35 @@ export function ShoppingBook({
     (typeof slip === 'string' || items.some(({ id }) => id === slip.thing))
   const shown = useHeldBack(items, fromServer, page, keep, waiting)
   const crossed = useCrossedOut(shown, page, keep, waiting)
-  const { seen, mine } = useJustAdded(items, crossed)
+  const seen = useJustAdded(items, fromServer, crossed)
   const { words, all, unfold } = useWords(shown)
   const buying = useInShop()
+  const now = useNow()
+  useKeepFocus(page)
 
-  const change = (next: ShoppingItem[], undo?: string) => {
-    mine(next)
-    onChange(next, undo)
-  }
   // Rows and words are only drawn again when they change, so what they call has
   // to stay the same as well. It looks up here what is current.
-  const latest = useRef({ items, change, keep, buying })
+  const latest = useRef({ items, onChange, keep, buying })
   useLayoutEffect(() => {
-    latest.current = { items, change, keep, buying }
+    latest.current = { items, onChange, keep, buying }
   })
   const [taps] = useState(() => ({
     cross({ id, purchased }: ShoppingItem) {
-      const { items, change, buying } = latest.current
-      change(purchased ? putBack(items, id) : crossOut(items, id))
+      const { items, onChange, buying } = latest.current
+      onChange(purchased ? putBack(items, id) : crossOut(items, id))
       buying()
       haptic()
     },
     putBack(id: string) {
-      const { items, change, keep } = latest.current
+      const { items, onChange, keep } = latest.current
       keep(page.current!.querySelector('.bought-today')!)
-      change(putBack(items, id))
+      onChange(putBack(items, id))
       haptic()
     },
     circle({ id, purchased }: ShoppingItem, el: Element) {
-      const { items, change, keep } = latest.current
+      const { items, onChange, keep } = latest.current
       keep(el)
-      change(purchased ? circle(items, id) : uncircle(items, id))
+      onChange(purchased ? circle(items, id) : uncircle(items, id))
       haptic()
     },
     open: (thing: string) => setPicked({ thing }),
@@ -102,8 +102,8 @@ export function ShoppingBook({
 
   const left = toGet(items).length
   const today = useMemo(
-    () => boughtToday(shown).filter(({ id }) => !crossed.has(id)),
-    [shown, crossed],
+    () => boughtToday(shown, now).filter(({ id }) => !crossed.has(id)),
+    [shown, crossed, now],
   )
   // With nothing but circles in it, it would say nothing. Once it is there it
   // stays, also when the last word is circled.
@@ -131,7 +131,7 @@ export function ShoppingBook({
             {left ? left + (left === 1 ? ' thing' : ' things') : 'Nothing'} to
             get
           </h1>
-          <ShopLine items={items} onChange={change} kept={kept} />
+          <ShopLine items={items} onChange={onChange} kept={kept} />
           <ToGet
             items={shown}
             crossed={crossed}
@@ -169,7 +169,7 @@ export function ShoppingBook({
       <Slips
         slip={slip}
         items={items}
-        onChange={change}
+        onChange={onChange}
         onClose={() => {
           setPicked(null)
           if (!picked) onThingClosed()

@@ -32,7 +32,8 @@ describe('what the other person changes', () => {
   it('waits, and what was there stays there', () => {
     expect(after(['sam', [...items, thing('Eggs')]])).toEqual(items)
     expect(after(['sam', circle(items, 'Bread')])).toEqual(items)
-    expect(after(['sam', takeOff(items, 'Milk')])).toEqual([bread, milk])
+    expect(after(['sam', takeOff(items, 'Milk')])).toEqual(items)
+    expect(after(['sam', [bread]])).toEqual([bread, milk])
     expect(after(['sam', [{ ...milk, aisle: 'pets' }, bread]])).toEqual(items)
   })
 

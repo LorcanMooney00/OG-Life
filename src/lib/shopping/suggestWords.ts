@@ -12,7 +12,10 @@ const inTurn = (lists: string[]) =>
       words.split(',').map((word, place) => ({ word, place })),
     )
     .sort((a, b) => a.place - b.place)
-    .map(({ word }) => ({ word: word.trim(), text: asTyped(word) }))
+    .map(({ word }) => ({
+      word: word.trim().replace(/\s+/g, ' '),
+      text: asTyped(word),
+    }))
 
 const known = [
   ...inTurn(Object.values(aisleWords)),

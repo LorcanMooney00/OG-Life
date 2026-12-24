@@ -29,8 +29,8 @@ type Props = {
   thing: ShoppingItem
   /** Whether an aisle that is picked can be kept. */
   canMove: boolean
-  /** Only what has changed. It also puts something on the list that was not. */
-  onSave: (changes: Partial<ShoppingItem>) => void
+  /** Only what has changed, and whether it goes on the list with it. */
+  onSave: (changes: Partial<ShoppingItem>, putOn: boolean) => void
   onTakeOff: () => void
   onClose: () => void
 }
@@ -77,7 +77,8 @@ export function ThingSlip({
         className="thing-slip"
         onSubmit={(e) => {
           e.preventDefault()
-          if (changed || was.purchased) onSave(changes)
+          // Your partner can cross it out meanwhile, and then it stays so.
+          if (changed || was.purchased) onSave(changes, was.purchased)
           onClose()
         }}
       >

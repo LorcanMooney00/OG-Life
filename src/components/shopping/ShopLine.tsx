@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { haptic } from '../../lib/haptics'
 import { isLong, noted } from '../../lib/shopping/amount'
 import { nameKey, write } from '../../lib/shopping/list'
-import { readLine, type Written } from '../../lib/shopping/readLine'
+import { outOfTin, readLine, type Written } from '../../lib/shopping/readLine'
 import { said } from '../../lib/shopping/said'
 import type { ShoppingItem } from '../../types'
 import { offers, pieces } from './offers'
@@ -108,7 +108,7 @@ export function ShopLine({ items, onChange, kept }: Props) {
                     ...readLine(before).filter(
                       (thing) => nameKey(thing.name) !== nameKey(name),
                     ),
-                    { name, quantity: amount },
+                    outOfTin({ name, quantity: amount }),
                   ])
                 }}
               />

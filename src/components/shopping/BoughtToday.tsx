@@ -1,4 +1,5 @@
 import { memo, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { isLong, noted } from '../../lib/shopping/amount'
 import type { ShoppingItem } from '../../types'
 import { Aisle } from './Aisle'
@@ -41,7 +42,12 @@ export const BoughtToday = memo(function BoughtToday({
           <button
             type="button"
             className="shop-rest"
-            onClick={() => setAll(true)}
+            onClick={(e) => {
+              const words = e.currentTarget.parentElement!
+              flushSync(() => setAll(true))
+              // The first of them, as this button is not there any more.
+              words.querySelectorAll('button')[FIRST].focus()
+            }}
           >
             {things.length - shown} more
           </button>

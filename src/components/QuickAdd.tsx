@@ -184,6 +184,7 @@ export function QuickAdd({
   addEvent,
   items,
   shoppingChange,
+  jotted,
   calendarReady,
   shoppingReady,
 }: {
@@ -193,6 +194,8 @@ export function QuickAdd({
   addEvent: (event: CalendarEvent) => void
   items: ShoppingItem[]
   shoppingChange: (items: ShoppingItem[]) => void
+  /** The half-written words on the line for shopping. */
+  jotted: [string, (text: string) => void]
   calendarReady: boolean
   shoppingReady: boolean
 }) {
@@ -218,6 +221,7 @@ export function QuickAdd({
         </div>
         <ShopLine
           items={items}
+          kept={jotted}
           onChange={(next) => {
             shoppingChange(next)
             close()

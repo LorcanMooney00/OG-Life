@@ -12,12 +12,12 @@ import { toYmd } from '../lib/date'
 import { readCache, writeCache } from '../lib/deviceCache'
 import { minimalChange, type PlannerChange } from '../lib/outbox'
 import { applyChange } from '../lib/planner'
+import { fetchShoppingItems } from '../lib/shopping/database'
 import { supabase } from '../lib/supabaseClient'
 import {
   dashboardRange,
   fetchCalendarEventsForDashboard,
   fetchCalendarEventsForMonth,
-  fetchShoppingItems,
   monthRange,
 } from '../lib/supabaseData'
 import { outboxFor } from '../lib/sync'

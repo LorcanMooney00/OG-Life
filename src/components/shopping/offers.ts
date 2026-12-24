@@ -4,7 +4,7 @@ import { readLine } from '../../lib/shopping/readLine'
 import { suggestWords } from '../../lib/shopping/suggestWords'
 import type { ShoppingItem } from '../../types'
 
-export type Offer = {
+type Offer = {
   name: string
   quantity?: string | null
   /** On the list already. */

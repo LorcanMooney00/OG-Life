@@ -12,7 +12,12 @@ export function Word({
   struck?: boolean
 } & ComponentProps<'button'>) {
   return (
-    <button type="button" className="shop-word" {...button}>
+    <button
+      type="button"
+      className="shop-word"
+      aria-label={note ? name + ', ' + note : undefined}
+      {...button}
+    >
       <span>
         {struck ? <b className="struck">{name}</b> : name}
         {note && <small>{note}</small>}

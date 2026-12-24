@@ -51,6 +51,10 @@ describe('crossing out', () => {
     const [back] = putBack(crossOut(list, 'milk', now), 'milk')
     expect(back).toMatchObject({ purchased: false, sortOrder: 4 })
   })
+  it('crosses out both rows of a name that two people wrote', () => {
+    const twice = [thing('mine', { name: 'Milk' }), thing('milk')]
+    expect(toGet(crossOut(twice, 'mine', now))).toEqual([])
+  })
   it('counts as bought also from a row that never had a place', () => {
     const next = crossOut([thing('milk', { sortOrder: 0 })], 'milk', now)
     expect(ids(boughtToday(next, now))).toEqual(['milk'])
@@ -93,24 +97,27 @@ describe('circling something', () => {
 })
 
 describe('taking something off', () => {
-  it('forgets what was never bought', () =>
-    expect(takeOff([thing('milk'), thing('bread')], 'milk')).toEqual([
-      thing('bread'),
-    ]))
-  it('keeps what was bought before, to circle another time', () => {
-    const next = takeOff([thing('milk', { boughtAt: lastWeek })], 'milk')
+  const createdAt = '2026-12-24T08:00:00Z'
+  it('forgets what was only written today', () => {
+    const list = [thing('milk', { createdAt }), thing('bread')]
+    expect(takeOff(list, 'milk', now)).toEqual([thing('bread')])
+  })
+  it.each([
+    ['was bought before', { createdAt, boughtAt: lastWeek }],
+    ['is older, as it may have been bought', {}],
+  ])('keeps a word to circle that %s', (_, changes) => {
+    const next = takeOff([thing('milk', changes)], 'milk', now)
     expect(toGet(next)).toEqual([])
-    expect(eachOnce(next)[0].boughtAt).toBe(lastWeek)
+    expect(ids(eachOnce(next))).toEqual(['milk'])
   })
   it('does not call it bought after a slip of the finger', () => {
     const slip = putBack(crossOut([thing('milk')], 'milk', now), 'milk')
     expect(boughtToday(takeOff(slip, 'milk'), now)).toEqual([])
   })
   it('takes one of two rows, and leaves the other', () => {
-    const twice = [thing('mine', { boughtAt: lastWeek }), thing('theirs')]
+    const twice = [thing('mine'), thing('theirs')]
     for (const row of twice) row.name = 'Milk'
     expect(ids(toGet(takeOff(twice, 'mine')))).toEqual(['theirs'])
-    expect(ids(takeOff(twice, 'theirs'))).toEqual(['mine'])
   })
 })
 

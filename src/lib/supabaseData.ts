@@ -1,19 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { CalendarEvent, ShoppingItem } from '../types'
+import type { CalendarEvent } from '../types'
 import { calendarGrid, mondayOf } from './calendarGrid'
 import { addDays, parseYmd, toYmd } from './date'
-import { isMissingColumnError, mayBeMissing } from './missingColumns'
-import { aisles } from './shopping/aisles'
-import { normalizeQuantity } from './shopping/amount'
+import { isMissingColumnError } from './missingColumns'
 import { WEEKS_KEPT } from './weekPlans'
 
-// `*` keeps the SELECT working when (optional) columns haven’t been added to
-// the Supabase project yet — the row mapper reads them defensively. Applies
-// to both calendar (`is_anniversary`) and shopping (`bought_at`, `aisle`).
+// `*` keeps the SELECT working when an (optional) column hasn’t been added to the
+// Supabase project yet — the row mapper reads it defensively.
 const CAL_SELECT = '*'
-const SHOP_SELECT = '*'
-
-const shoppingColumns = mayBeMissing('sort_order', 'bought_at', 'aisle')
 
 /**
  * Whether the project has the `is_anniversary` column on calendar_events.
@@ -54,20 +48,6 @@ type CalendarRow = {
   created_at: string
 }
 
-type ShoppingRow = {
-  id: string
-  created_by: string
-  item_name: string
-  quantity: string | null
-  purchased: boolean
-  sort_order: number | null
-  /** Optional — present once supabase/shopping_aisles.sql has been run. */
-  aisle?: string | null
-  bought_at?: string | null
-  created_at: string
-  updated_at: string
-}
-
 export function rowToEvent(r: CalendarRow): CalendarEvent {
   return {
     id: r.id,
@@ -88,28 +68,6 @@ export function rowToEvent(r: CalendarRow): CalendarEvent {
       !r.event_time &&
       parseYmd(r.event_date).getDay() === 1,
     createdAt: r.created_at,
-  }
-}
-
-export function rowToShoppingItem(r: ShoppingRow): ShoppingItem {
-  const sortOrder = r.sort_order ?? 0
-  return {
-    id: r.id,
-    name: r.item_name,
-    creator: r.created_by,
-    quantity: normalizeQuantity(r.quantity),
-    purchased: r.purchased,
-    sortOrder,
-    createdAt: r.created_at,
-    // Crossing it out was the last thing done to it, unless it has no place on
-    // the list. Then it was taken off, and the day it was bought isn't known.
-    boughtAt:
-      r.bought_at ?? (r.purchased && sortOrder > 0 ? r.updated_at : null),
-    // A newer copy of the app can have aisles that this one doesn't know.
-    aisle:
-      'aisle' in r
-        ? (aisles.find(({ id }) => id === r.aisle)?.id ?? null)
-        : undefined,
   }
 }
 
@@ -214,22 +172,6 @@ export async function fetchCalendarEventsForDashboard(
   return fetchCalendarRowsForRange(client, start, end)
 }
 
-export async function fetchShoppingItems(
-  client: SupabaseClient,
-): Promise<ShoppingItem[]> {
-  const rows = await everyRow<ShoppingRow>((from, to) =>
-    client
-      .from('shopping_items')
-      .select(SHOP_SELECT)
-      .order('created_at')
-      .order('id')
-      .range(from, to),
-  )
-  shoppingColumns.learnFrom(rows[0])
-  // Put in order here, as the database may have no column for their place.
-  return rows.map(rowToShoppingItem).sort((a, b) => a.sortOrder - b.sortOrder)
-}
-
 function eventPayload(e: CalendarEvent, userId: string) {
   const base = {
     id: e.id,
@@ -252,24 +194,10 @@ function eventPayload(e: CalendarEvent, userId: string) {
     : { ...base, is_anniversary: e.isAnniversary }
 }
 
-function shoppingPayload(i: ShoppingItem, userId: string) {
-  return {
-    id: i.id,
-    created_by: userId,
-    item_name: i.name,
-    quantity: normalizeQuantity(i.quantity),
-    purchased: i.purchased,
-    sort_order: i.sortOrder,
-    // Only an Undo adds a thing that has these.
-    ...(i.boughtAt ? { bought_at: i.boughtAt } : {}),
-    ...(i.aisle ? { aisle: i.aisle } : {}),
-  }
-}
-
 type Fields = Record<string, unknown>
 
 /** Only what this person changed, so a partner's edit to the rest is kept. */
-function changedFields(before: Fields, after: Fields): Fields {
+export function changedFields(before: Fields, after: Fields): Fields {
   return Object.fromEntries(
     Object.entries(after).filter(([name, value]) => value !== before[name]),
   )
@@ -300,32 +228,23 @@ function changedEvent(p: CalendarEvent, e: CalendarEvent): Fields {
     : fields
 }
 
-function changedItem(p: ShoppingItem, i: ShoppingItem): Fields {
-  const row = (item: ShoppingItem) => ({
-    item_name: item.name,
-    quantity: item.quantity,
-    purchased: item.purchased,
-    sort_order: item.sortOrder,
-    bought_at: item.boughtAt ?? null,
-    aisle: item.aisle ?? null,
-  })
-  return changedFields(row(p), row(i))
-}
-
 /** Matches og_cap_rows in supabase/usage_limits.sql. */
-const MAX_INSERT = 500
+export const MAX_INSERT = 500
 
 /** One request for up to a hundred rows, rather than one for each. */
-async function removeRows(
+export async function removeRows(
   client: SupabaseClient,
   table: 'calendar_events' | 'shopping_items',
   ids: string[],
+  /** Leaves out any that are no longer like this. */
+  still: Fields = {},
 ) {
   for (let i = 0; i < ids.length; i += 100) {
     const { error } = await client
       .from(table)
       .delete()
       .in('id', ids.slice(i, i + 100))
+      .match(still)
     if (error) throw error
   }
 }
@@ -375,43 +294,5 @@ export async function persistCalendarChange(
       const retry = await update()
       if (retry.error) throw retry.error
     } else if (error) throw error
-  }
-}
-
-export async function persistShoppingChange(
-  client: SupabaseClient,
-  userId: string,
-  prev: ShoppingItem[],
-  next: ShoppingItem[],
-) {
-  const prevMap = new Map(prev.map((i) => [i.id, i]))
-  const nextMap = new Map(next.map((i) => [i.id, i]))
-
-  await removeRows(
-    client,
-    'shopping_items',
-    [...prevMap.keys()].filter((id) => !nextMap.has(id)),
-  )
-
-  // A pasted list goes in one request, up to the most the database accepts.
-  const additions = next.filter((item) => !prevMap.has(item.id))
-  for (let i = 0; i < additions.length; i += MAX_INSERT) {
-    const batch = additions.slice(i, i + MAX_INSERT)
-    const error = await shoppingColumns.save(
-      batch.map((item) => shoppingPayload(item, userId)),
-      (rows) => client.from('shopping_items').insert(rows),
-    )
-    if (error && !isAlreadySaved(error)) throw error
-  }
-
-  for (const item of next) {
-    const p = prevMap.get(item.id)
-    if (!p) continue
-    const error = await shoppingColumns.save(
-      [changedItem(p, item)],
-      ([fields]) =>
-        client.from('shopping_items').update(fields).eq('id', item.id),
-    )
-    if (error) throw error
   }
 }

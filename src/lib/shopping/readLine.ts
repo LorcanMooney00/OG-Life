@@ -1,3 +1,4 @@
+import { aisleOf } from './aisleOf'
 import { readAmount } from './readAmount'
 
 /** Something to get, and how many: "2", "500g", "2 tins", or null. */
@@ -48,6 +49,22 @@ function read(piece: string): Written {
   return { name: part(0), quantity: null }
 }
 
+/**
+ * Out of a tin it is another thing than fresh, and on another shelf: "2 tins of
+ * tomatoes" are two tinned tomatoes.
+ */
+export function outOfTin({ name, quantity }: Written): Written {
+  const [, many, holder] = /^(.+) (tin|can|jar)s?$/.exec(quantity ?? '') ?? []
+  if (!holder || !/produce|meat/.test(aisleOf(name))) return { name, quantity }
+  const small = name.replace(/^\p{Lu}(?=\p{Ll})/u, (letter) =>
+    letter.toLowerCase(),
+  )
+  return {
+    name: `${holder === 'jar' ? 'Jarred' : 'Tinned'} ${small}`,
+    quantity: many,
+  }
+}
+
 /** Bullets, numbers and boxes, as pasted lists have before each thing. */
 const mark =
   /^(?:[-–—+*•·◦▪●○■□☐☑☒✓✔✅ ]|\uFE0F|\[[ x]?\]|\d{1,3}[.)](?!\d)|and )+/iu
@@ -82,10 +99,10 @@ export function readLine(text: string): Written[] {
     // "Mince, 500g" is one thing.
     const alone = last && !last.quantity ? readAmount(piece) : null
     if (last && alone) {
-      last.quantity = alone
+      Object.assign(last, outOfTin({ ...last, quantity: alone }))
       continue
     }
-    const { name: said, quantity: many } = read(piece)
+    const { name: said, quantity: many } = outOfTin(read(piece))
     const name = cut(capital(said), MAX_ITEM_NAME)
     const quantity = many && cut(many, MAX_QUANTITY)
     const twin = list.get(name.toLowerCase())

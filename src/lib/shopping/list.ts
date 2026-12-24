@@ -61,15 +61,22 @@ export function eachOnce(items: ShoppingItem[]) {
   return [...names.values()]
 }
 
-/** It is in the trolley. It keeps its place, to be put back there. */
+const nameOf = (items: ShoppingItem[], id: string) =>
+  nameKey(items.find((item) => item.id === id)?.name ?? '')
+
+/**
+ * It is in the trolley, and so is the same name if both people wrote it. It keeps
+ * its place, to be put back there.
+ */
 export function crossOut(items: ShoppingItem[], id: string, now = new Date()) {
-  const place = items.find((item) => item.id === id)?.sortOrder
-  return change(items, id, {
-    purchased: true,
-    boughtAt: now.toISOString(),
-    // An older copy of the app can put something on the list without a place.
-    sortOrder: place || 1,
-  })
+  const name = nameOf(items, id)
+  const boughtAt = now.toISOString()
+  return items.map((item) =>
+    item.id === id || (!item.purchased && nameKey(item.name) === name)
+      ? // An older copy of the app can put something on it without a place.
+        { ...item, purchased: true, boughtAt, sortOrder: item.sortOrder || 1 }
+      : item,
+  )
 }
 
 /** Crossed out by mistake, so it goes back to where it stood. */
@@ -98,17 +105,24 @@ const off = { purchased: true, sortOrder: 0 }
  * A circle is around a name, so it goes for every row that has it.
  */
 export function uncircle(items: ShoppingItem[], id: string) {
-  const name = nameKey(items.find((item) => item.id === id)?.name ?? '')
+  const name = nameOf(items, id)
   return items.map((item) =>
     !item.purchased && nameKey(item.name) === name ? { ...item, ...off } : item,
   )
 }
 
-/** Off the list. What was bought before can still be circled another time. */
-export const takeOff = (items: ShoppingItem[], id: string) =>
-  items.find((item) => item.id === id)?.boughtAt
-    ? change(items, id, off)
-    : items.filter((item) => item.id !== id)
+/**
+ * Off the list. It can still be circled another time, unless it was only written
+ * today. What is older may well have been bought: a database without `bought_at`
+ * doesn't know that of anything on the list.
+ */
+export function takeOff(items: ShoppingItem[], id: string, now = new Date()) {
+  const item = items.find((item) => item.id === id)
+  const written = item && toYmd(new Date(item.createdAt))
+  return written === toYmd(now) && !item?.boughtAt
+    ? items.filter((item) => item.id !== id)
+    : change(items, id, off)
+}
 
 /**
  * Writes things on the list. Nothing is written twice: what is on it already

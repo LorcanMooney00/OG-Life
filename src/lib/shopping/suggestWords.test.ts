@@ -31,6 +31,14 @@ describe('words offered while typing', () => {
     ['7u', '7up'],
   ])('%s offers %s', (typed, word) => expect(suggestWords(typed)[0]).toBe(word))
 
+  it('has every word on one line, however the lists are broken up', () => {
+    const letters = [...'abcdefghijklmnopqrstuvwxyz']
+    const pairs = letters.flatMap((a) => letters.map((b) => a + b))
+    const words = pairs.flatMap((pair) => suggestWords(pair, 2000))
+    expect(words).toContain('Greek yoghurt')
+    expect(words.filter((word) => /\s\s|[\r\n]/.test(word))).toEqual([])
+  })
+
   it('offers six at most, or as many as are asked for', () => {
     expect(suggestWords('ch')).toHaveLength(6)
     expect(suggestWords('ch', 3)).toHaveLength(3)

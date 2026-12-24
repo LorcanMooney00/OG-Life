@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { boughtToday, circle, crossOut, uncircle } from './shopping/list'
-import { rowToShoppingItem } from './supabaseData'
+import { rowToShoppingItem } from './database'
+import { boughtToday, circle, crossOut, uncircle } from './list'
 
 describe('reading the shopping list', () => {
   const changed = '2026-12-24T11:00:00.123456+00:00'

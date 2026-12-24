@@ -78,7 +78,7 @@ function lookUp(written: string): AisleId {
   if (/\bfresh\b/.test(said) && found === 'cupboard') return 'chilled'
   // Fruit, fish or milk that keeps is not with the fresh.
   const keeps =
-    /\b(?:tin|tins|tinned|jars?|dried|pickled|cans? of|in (?:\w+ )?(?:juice|syrup|brine|oil|sauce))\b/
+    /\b(?:tin|tins|tinned|jars?|jarred|dried|pickled|cans? of|in (?:\w+ )?(?:juice|syrup|brine|oil|sauce))\b/
   return keeps.test(said) && /produce|meat|dairy|other/.test(found)
     ? 'cupboard'
     : found

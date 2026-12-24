@@ -45,11 +45,11 @@ export function Slips({
         key={thing.id}
         thing={thing}
         canMove={canMove(items)}
-        onSave={(changes) => {
+        onSave={(changes, putOn) => {
           const next = items.map((item) =>
             item === thing ? { ...item, ...changes } : item,
           )
-          onChange(thing.purchased ? circle(next, thing.id) : next)
+          onChange(putOn ? circle(next, thing.id) : next)
         }}
         onTakeOff={() =>
           onChange(takeOff(items, thing.id), thing.name + ' taken off the list')

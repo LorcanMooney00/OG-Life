@@ -238,6 +238,7 @@ export default function OgLifeApp() {
           shoppingReady={data.shoppingReady}
           items={shopping}
           shoppingChange={handleShoppingChange}
+          jotted={jotted}
           addEvent={(event) => {
             handleEventsChange([...events, event])
             if (isPlanBook(screen)) showAdded(event)
