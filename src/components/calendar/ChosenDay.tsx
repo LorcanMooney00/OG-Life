@@ -2,6 +2,7 @@ import { useState, type RefObject } from 'react'
 import type { EventOccurrence } from '../../lib/calendarOccurrences'
 import { addDays, toYmd } from '../../lib/date'
 import { newEvent } from '../../lib/newEvent'
+import { readTime, timeNote } from '../../lib/writtenTime'
 import type { CalendarEvent } from '../../types'
 import { WritingLine, type Drafts } from '../WritingLine'
 import { DayHeading } from './DayHeading'
@@ -57,7 +58,10 @@ export function ChosenDay({
           kept={drafts}
           noun="plan"
           placeholder={'Add something for ' + nameOf(date, today)}
-          onWrite={(title) => onAdd(newEvent({ title, eventDate: ymd }))}
+          note={(_, words) => words && timeNote(words)}
+          onWrite={(words) =>
+            onAdd(newEvent({ ...readTime(words), eventDate: ymd }))
+          }
         />
       </div>
     </div>

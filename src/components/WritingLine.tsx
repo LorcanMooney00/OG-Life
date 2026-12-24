@@ -22,8 +22,8 @@ type Props<R extends string> = {
   placeholder: string
   /** How often, with the usual answer first. */
   choices?: Record<R, string>
-  /** Something to know about the choice that is picked. */
-  note?: (choice: R) => ReactNode
+  /** Something to know about the choice that is picked, or about the words. */
+  note?: (choice: R, words: string) => ReactNode
   /** Return false when it could not be saved, and the words are kept. */
   onWrite: (text: string, choice: R) => boolean | void
 } & Omit<ComponentProps<'input'>, 'ref' | 'value' | 'onChange'>
@@ -54,7 +54,7 @@ export function WritingLine<R extends string>({
   const { text = '', choice = options[0] } = (drafts[page] ?? {}) as Draft<R>
   const change = (draft: Draft<R>) =>
     setDrafts({ ...drafts, [page]: { text, choice, ...draft } })
-  const more = note?.(choice)
+  const more = note?.(choice, text.trim())
   return (
     <form
       className="goal-draft"
