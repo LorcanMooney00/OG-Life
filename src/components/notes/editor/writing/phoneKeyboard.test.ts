@@ -19,11 +19,16 @@ function onPhone(state: EditorState) {
   const { page } = open(state)
   const posAtDOM = (_: unknown, offset: number) => offset
   const view = Object.assign(page, { posAtDOM }) as unknown as EditorView
-  /** What the browser has selected, also when the page hasn't heard of it yet. */
-  const select = (startOffset: number, endOffset: number) =>
+  /** What the browser has selected, which the page only hears of when it changes. */
+  const select = (from: number, to: number) => {
+    const { state } = page
     vi.stubGlobal('getSelection', () => ({
-      getRangeAt: () => ({ startOffset, endOffset }),
+      getRangeAt() {
+        const now = page.state === state ? { from, to } : page.state.selection
+        return { startOffset: now.from, endOffset: now.to }
+      },
     }))
+  }
   select(state.selection.from, state.selection.to)
   const { handleDOMEvents, handleKeyPress } = phoneKeyboard.props
   const ask = (inputType: string, data?: string) =>
@@ -71,6 +76,12 @@ test('puts back lines that only the phone had selected, for Shift', async () => 
     'BULB| for Pat',
     '',
   ])
+  // Another keyboard may hand them in without a word about the old ones.
+  const over = onPhone(pageWith('Walking boots', '☑ coats', '|'))
+  over.select(9, 21)
+  over.ask('insertText', 'BOOTS\n\n\ufffc\nCOATS')
+  await asked
+  expect(seen(over.page.state)).toEqual(['Walking |BOOTS', '☑ COATS|', ''])
   // At the start of a line, where it selects the end of the one above, it is Backspace.
   const other = onPhone(pageWith('☐ milk', '☐ |tea', '☐ '))
   other.select(5, 7)

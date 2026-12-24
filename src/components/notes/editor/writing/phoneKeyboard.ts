@@ -9,7 +9,8 @@ let isDone = false
 
 /**
  * When Shift is pressed over several lines, Android puts the pen behind them, then
- * selects them again and takes them away in the same breath. Only the page has that yet.
+ * selects them again and takes them away, or puts others there, in the same breath. Only
+ * the page has that yet.
  */
 function selectLines(view: EditorView) {
   const { selection, doc, tr } = view.state
@@ -61,7 +62,10 @@ export const phoneKeyboard = new Plugin({
         queueMicrotask(() => (isDone = false))
         if (inputType === 'insertText' && data?.includes('\n')) {
           e.preventDefault()
-          queueMicrotask(() => handIn(view, data))
+          queueMicrotask(() => {
+            selectLines(view)
+            handIn(view, data)
+          })
           return true
         }
         // That is the same here, and then it is read like any other.
