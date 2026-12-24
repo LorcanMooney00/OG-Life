@@ -10,7 +10,8 @@
 }
 .app-frame .falling-page {
   position: fixed;
-  z-index: 3;
+  /* In front of the words at the foot, and behind the tab. */
+  z-index: 20;
   overflow: hidden;
   background: var(--paper-marks) var(--leaf);
   box-shadow: 0 6px 26px #2415044d;
