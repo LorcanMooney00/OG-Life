@@ -1,6 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { countOf, thingOn, type Dated } from '../../lib/byDay'
 import { calendarGrid } from '../../lib/calendarGrid'
-import type { EventOccurrence } from '../../lib/calendarOccurrences'
 import { addDays, dateFormat, formatLongDate, toYmd } from '../../lib/date'
 import { useSpace } from '../../lib/space'
 import { DayMarks } from './DayMarks'
@@ -26,7 +26,7 @@ export function MonthGrid({
   /** The day that is chosen, in the month that is shown. */
   date: Date
   today: Date
-  days: Map<string, EventOccurrence[]>
+  days: Map<string, Dated[]>
   ready: boolean
   onPick: (date: Date) => void
   /** Choosing a day with the arrow keys. */
@@ -67,8 +67,7 @@ export function MonthGrid({
       {grid.days.map((day) => {
         const key = toYmd(day)
         const plans = days.get(key) ?? []
-        const names = plans.map(({ event }) => event.title)
-        const count = names.length + (names.length === 1 ? ' event' : ' events')
+        const names = plans.map((on) => thingOn(on).title)
         return (
           <button
             key={key}
@@ -79,7 +78,9 @@ export function MonthGrid({
             data-past={key < now || undefined}
             onClick={() => onPick(day)}
             onKeyDown={(e) => move(e, day)}
-            aria-label={formatLongDate(day) + (ready ? ', ' + count : '')}
+            aria-label={
+              formatLongDate(day) + (ready ? ', ' + countOf(plans) : '')
+            }
             aria-current={key === now ? 'date' : undefined}
             tabIndex={key === chosen ? 0 : -1}
             aria-pressed={key === chosen}

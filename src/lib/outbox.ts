@@ -1,6 +1,7 @@
 import type { CalendarEvent, ShoppingItem } from '../types'
 import type { EventTick } from './eventChecks'
 import type { Goal } from './goals'
+import type { Reminder } from './reminders'
 
 /**
  * A change that has been applied on screen but may not have reached the server.
@@ -10,6 +11,7 @@ export type PlannerChange =
   | { kind: 'calendar'; prev: CalendarEvent[]; next: CalendarEvent[] }
   | { kind: 'shopping'; prev: ShoppingItem[]; next: ShoppingItem[] }
   | { kind: 'goals'; prev: Goal[]; next: Goal[] }
+  | { kind: 'reminders'; prev: Reminder[]; next: Reminder[] }
 /** Only says that this page has something to send. See notes/save.ts. */
 type PageToSend = { id: string; name: string }
 export type Change =

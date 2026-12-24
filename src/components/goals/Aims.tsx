@@ -6,7 +6,7 @@ import { Icon } from '../Design'
 import { focusHeading } from './focusHeading'
 import { GoalLine } from './GoalLine'
 import { GoalList } from './GoalList'
-import { JustMe } from './JustMe'
+import { GoalLock } from './GoalLock'
 
 const dayAndMonth = farDateFormat({ day: 'numeric', month: 'long' })
 
@@ -16,6 +16,7 @@ export function Aims({
   today,
   fresh,
   onChange,
+  onLock,
   onOpen,
   children,
 }: {
@@ -23,6 +24,7 @@ export function Aims({
   today: Date
   fresh: string[]
   onChange: (goal: Goal) => void
+  onLock: (goal: Goal, undo: string) => void
   onOpen: (goal: Goal) => void
   children: ReactNode
 }) {
@@ -37,20 +39,18 @@ export function Aims({
       today={today}
       goals={open}
       fresh={fresh}
-      note={(goal) => (
-        <>
-          {goal.until && (
-            <span data-late={goal.until < day || undefined}>
-              {aimedAt(goal, today)}
-              {goal.until < day && (
-                <span className="sr-only">, which has passed</span>
-              )}
-            </span>
-          )}{' '}
-          <JustMe goal={goal} />
-        </>
-      )}
+      note={(goal) =>
+        goal.until && (
+          <span data-late={goal.until < day || undefined}>
+            {aimedAt(goal, today)}
+            {goal.until < day && (
+              <span className="sr-only">, which has passed</span>
+            )}
+          </span>
+        )
+      }
       onChange={onChange}
+      onLock={onLock}
       onOpen={onOpen}
     >
       {children}
@@ -69,18 +69,15 @@ export function Aims({
             key={goal.id}
             goal={goal}
             page={day}
-            note={
-              <>
-                <span>{dayAndMonth(parseYmd(goal.done[0]), today)}</span>{' '}
-                <JustMe goal={goal} />
-              </>
-            }
+            note={<span>{dayAndMonth(parseYmd(goal.done[0]), today)}</span>}
             onChange={(goal) => {
               onChange(goal)
               focusHeading('aim')
             }}
             open={() => onOpen(goal)}
-          />
+          >
+            <GoalLock goal={goal} onLock={onLock} open={() => onOpen(goal)} />
+          </GoalLine>
         ))}
     </GoalList>
   )

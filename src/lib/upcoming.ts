@@ -1,13 +1,13 @@
 import type { CalendarEvent } from '../types'
-import { byDay } from './byDay'
+import { byDay, thingOn, type Dated } from './byDay'
 import { mondayOf } from './calendarGrid'
-import type { EventOccurrence } from './calendarOccurrences'
 import { addDays, parseYmd, toYmd } from './date'
-import { everyDay } from './everyWeek'
+import { everyDay, isStart } from './everyWeek'
+import type { DatedReminder } from './reminders'
 import { dashboardRange } from './supabaseData'
 import { weekPlans } from './weekPlans'
 
-export type Day = { ymd: string; plans: EventOccurrence[] }
+export type Day = { ymd: string; plans: Dated[] }
 /** The first and last day of what is loaded. */
 type Loaded = { start: string; end: string }
 
@@ -17,7 +17,7 @@ export const monthOf = (ymd: string) => ymd.slice(0, 7)
 export const isAhead = (ymd: string, today: string) =>
   ymd >= today && ymd <= dashboardRange().end
 
-const filled = <T extends { plans: EventOccurrence[] }>(rows: T[]) =>
+const filled = <T extends { plans: Dated[] }>(rows: T[]) =>
   rows.filter(({ plans }) => plans.length)
 
 /**
@@ -26,18 +26,16 @@ const filled = <T extends { plans: EventOccurrence[] }>(rows: T[]) =>
  */
 export function listDays(
   events: CalendarEvent[],
+  reminders: DatedReminder[],
   { start, end }: Loaded,
   today: string,
 ): Day[] {
-  const days = byDay(events, parseYmd(start), parseYmd(end))
+  const days = byDay(events, reminders, parseYmd(start), parseYmd(end))
   return filled(
     [...days].map(([ymd, plans]) => ({
       ymd,
       plans: plans
-        .filter(
-          (plan) =>
-            !everyDay(plan) || ymd === today || ymd === plan.event.eventDate,
-        )
+        .filter((plan) => !everyDay(plan) || ymd === today || isStart(plan))
         .sort((a, b) => +everyDay(a) - +everyDay(b)),
     })),
   )
@@ -62,25 +60,39 @@ const plain = (text: string) =>
     .toLocaleLowerCase()
 
 /**
- * Plans with all of those words in their name or their note, each of them once:
- * the next time it comes, or else the last time it did. What is next is first.
+ * Plans and reminders with all of those words in their name or their note, each
+ * of them once: the next time it comes, or else the last time it did. What is
+ * next is first.
  */
 export function findPlans(
   events: CalendarEvent[],
+  reminders: DatedReminder[],
   asked: string,
   { start, end }: Loaded,
   today: string,
 ) {
   const words = plain(asked).split(/\s+/)
-  const matching = events.filter(({ title, notes }) => {
-    const text = plain(title + ' ' + notes)
-    return words.every((word) => text.includes(word))
-  })
+  const matches = (text: string) => {
+    const said = plain(text)
+    return words.every((word) => said.includes(word))
+  }
+  const matching = events.filter(({ title, notes }) =>
+    matches(title + ' ' + notes),
+  )
   const found = new Set<string>()
-  const once = ({ event }: EventOccurrence) =>
-    !found.has(event.id) && !!found.add(event.id)
+  const once = (on: Dated) => {
+    const { id } = thingOn(on)
+    return !found.has(id) && !!found.add(id)
+  }
 
-  const all = [...byDay(matching, parseYmd(start), parseYmd(end))]
+  const all = [
+    ...byDay(
+      matching,
+      reminders.filter(({ reminder }) => matches(reminder.title)),
+      parseYmd(start),
+      parseYmd(end),
+    ),
+  ]
   const daysOf = (days: typeof all): Day[] =>
     filled(days.map(([ymd, plans]) => ({ ymd, plans: plans.filter(once) })))
 

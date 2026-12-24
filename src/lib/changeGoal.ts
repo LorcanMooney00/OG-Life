@@ -64,7 +64,7 @@ function follow(was: Goal, now: Goal, page: string) {
 
 /**
  * The ticks move along within their week, or nobody has done what they say. None
- * is left on a day that is still to come, where it could not be taken off.
+ * is carried to a day that is still to come: that is for somebody to tick.
  */
 function carryTicks(was: Goal, now: Goal, today: string): Goal {
   const once = now.repeat === 'once'

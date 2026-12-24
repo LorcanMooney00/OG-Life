@@ -1,7 +1,21 @@
-import { type Ref } from 'react'
-import { linesOf } from '../../../lib/notes/lines'
-import { isNamed } from '../../../lib/notes/names'
+import {
+  useEffect,
+  useEffectEvent,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Ref,
+} from 'react'
+import { createPortal } from 'react-dom'
+import { openKeyboard } from '../../../lib/keyboard'
 import type { News } from '../../../lib/notes/note'
+import { TickMark } from '../../EventCheck'
+import { useWriting } from './fetchWriting'
+import { LineBar } from './LineBar'
+import { marksBetween, pageOf, rowsOf } from './rows'
+import { StillLines } from './StillLines'
+import type { OpenPage, Said } from './writing/openPage'
 
 export type LinesHandle = {
   /** Puts the pen on the line that waits at the end, or the only one of a bare page. */
@@ -21,8 +35,6 @@ export type LinesProps = {
   by?: string
   /** A page that has just been taken, with the pen already on it. */
   fresh?: boolean
-  /** The place of the line that was looked for. */
-  openAt?: number
   onChange: (body: string) => void
   /** While the pen is on the page, the bar takes the place of the foot. */
   onWriting: (writing: boolean) => void
@@ -31,21 +43,135 @@ export type LinesProps = {
   onContents?: () => void
 }
 
-/** A stand-in that can only be read, until the real one is here. */
-export function Lines({ body }: LinesProps) {
-  const lines = linesOf(body)
+/** The lines of a page, to read and to write on. */
+export function Lines(props: LinesProps) {
+  // Another page starts afresh, with its own pen.
+  return <Page key={props.id} {...props} />
+}
+
+function Page({
+  ref,
+  id,
+  body,
+  news,
+  by,
+  fresh,
+  onChange,
+  onWriting,
+  onCanUndo,
+  onContents,
+}: LinesProps) {
+  const writing = useWriting()
+  const paper = useRef<HTMLDivElement>(null)
+  const mark = useRef<HTMLSpanElement>(null)
+  const page = useRef<OpenPage>(undefined)
+  /** Someone wants to write, and there may be nothing to write on yet. */
+  const isAsked = useRef(fresh)
+  const [said, setSaid] = useState<Said>()
+  const [isWriting, setWriting] = useState(false)
+  const [foot] = useState(() => document.createElement('div'))
+
+  /** A page that is all new has their name under it, and needs no marks. */
+  const marks = () =>
+    typeof news?.was === 'string'
+      ? marksBetween(news.was, body)
+      : { marked: [], gone: [] }
+
+  const change = useEffectEvent(onChange)
+  const start = useEffectEvent(() => ({ id, body, by, marks: marks() }))
+  useLayoutEffect(() => {
+    if (!writing) return
+    const open = writing.openPage(paper.current!, {
+      ...start(),
+      mark: mark.current!.firstElementChild!,
+      onChange: (now) => change(now),
+      onSay: (now) => setSaid((was) => (isSame(was, now) ? was : now)),
+    })
+    page.current = open
+    if (isAsked.current) open.addLine()
+    return () => {
+      open.close()
+      page.current = undefined
+    }
+  }, [writing])
+
+  const receive = useEffectEvent(() => {
+    const isTold = news && news.was !== undefined
+    page.current?.received(body, isTold ? (by ?? '') : undefined)
+  })
+  useLayoutEffect(() => receive(), [body])
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      addLine() {
+        if (page.current) return page.current.addLine()
+        openKeyboard()
+        isAsked.current = true
+      },
+      undo: () => page.current?.undo(),
+      untickAll: () => page.current?.untickAll(),
+    }),
+    [],
+  )
+
+  const tellUndo = useEffectEvent(onCanUndo)
+  const canUndo = said?.canUndo ?? false
+  useEffect(() => tellUndo(canUndo), [canUndo])
+
+  const tellWriting = useEffectEvent(onWriting)
+  useEffect(() => {
+    if (!isWriting) return
+    tellWriting(true)
+    return () => tellWriting(false)
+  }, [isWriting])
+  function lookForPen() {
+    const at = document.activeElement
+    setWriting(at === paper.current || foot.contains(at))
+  }
+  const watch = {
+    onFocus: lookForPen,
+    onBlur: () => void setTimeout(lookForPen),
+  }
+
+  // The bar is drawn at the foot, but the Tab key finds it just before the page.
+  useLayoutEffect(() => {
+    paper.current!.closest('.app-scroll')!.before(foot)
+    return () => foot.remove()
+  }, [foot])
+
   return (
-    <div className="note-lines">
-      {lines.map(({ kind, text }, i) => (
-        <p
-          key={i}
-          className="note-line"
-          data-kind={kind}
-          data-name={(!i && isNamed(lines)) || undefined}
-        >
-          {text}
-        </p>
-      ))}
-    </div>
+    <>
+      <span ref={mark} hidden>
+        <TickMark />
+      </span>
+      <div className="note-paper">
+        {writing ? (
+          <div key="open" ref={paper} className="note-lines" {...watch} />
+        ) : (
+          <StillLines
+            ref={paper}
+            rows={rowsOf(pageOf(body), { ...marks(), by }, false)}
+          />
+        )}
+      </div>
+      {isWriting &&
+        said &&
+        createPortal(
+          <LineBar
+            {...watch}
+            said={said}
+            onContents={onContents}
+            onMark={(kind) => page.current?.toggle(kind)}
+            onUndo={() => page.current?.undo()}
+            onResize={() => page.current?.showPen()}
+          />,
+          foot,
+        )}
+    </>
   )
 }
+
+const isSame = (was: Said | undefined, now: Said) =>
+  was !== undefined &&
+  (Object.keys(now) as (keyof Said)[]).every((key) => was[key] === now[key])

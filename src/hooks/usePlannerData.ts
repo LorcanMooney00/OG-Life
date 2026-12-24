@@ -12,8 +12,11 @@ import { toYmd } from '../lib/date'
 import { readCache, writeCache } from '../lib/deviceCache'
 import type { Goal } from '../lib/goals'
 import { fetchGoals } from '../lib/goalsData'
+import { notesFor } from '../lib/notes/store'
 import { minimalChange, type PlannerChange } from '../lib/outbox'
 import { applyChange } from '../lib/planner'
+import type { Reminder } from '../lib/reminders'
+import { fetchRemindersAndNotes } from '../lib/remindersData'
 import { fetchShoppingItems } from '../lib/shopping/database'
 import { supabase } from '../lib/supabaseClient'
 import {
@@ -34,7 +37,12 @@ type Saved<T> = { rows: T[]; version?: string }
 type Agenda = Saved<CalendarEvent> & { start: string; end: string }
 type Month = Saved<CalendarEvent> & { key: string }
 type Shopping = Saved<ShoppingItem>
-export type Resource = 'agenda' | 'month' | 'shopping' | 'goals'
+export type Resource = 'agenda' | 'month' | 'shopping' | 'goals' | 'notes'
+
+type RowOf<K extends PlannerChange['kind']> = Extract<
+  PlannerChange,
+  { kind: K }
+>['next'][number]
 
 const none: never[] = []
 
@@ -46,9 +54,9 @@ function isNearby(year: number, month: number) {
 }
 
 /**
- * The calendar, the shopping list and the goals. Edits show at once, then travel
- * through the outbox. A fetched list only replaces what is on screen when no
- * change was made while it was loading.
+ * The calendar, the shopping list, the goals and the reminders. Edits show at
+ * once, then travel through the outbox. A fetched list only replaces what is on
+ * screen when no change was made while it was loading.
  */
 export function usePlannerData(userId: string, year: number, month: number) {
   const outbox = outboxFor(userId)
@@ -68,9 +76,12 @@ export function usePlannerData(userId: string, year: number, month: number) {
   const [goals, setGoals] = useState(() =>
     readCache<Saved<Goal>>(userId, 'goals'),
   )
+  const [reminders, setReminders] = useState(() =>
+    readCache<Saved<Reminder>>(userId, 'reminders'),
+  )
   const [failed, setFailed] = useState<Partial<Record<Resource, boolean>>>({})
 
-  const latest = useRef({ shopping, agenda, loadedMonth, goals })
+  const latest = useRef({ shopping, agenda, loadedMonth, goals, reminders })
   useEffect(() => {
     latest.current.shopping = shopping
     if (shopping) writeCache(userId, 'shopping', shopping)
@@ -87,6 +98,10 @@ export function usePlannerData(userId: string, year: number, month: number) {
     latest.current.goals = goals
     if (goals) writeCache(userId, 'goals', goals)
   }, [userId, goals])
+  useEffect(() => {
+    latest.current.reminders = reminders
+    if (reminders) writeCache(userId, 'reminders', reminders)
+  }, [userId, reminders])
 
   const load = useCallback(
     async <T>(
@@ -172,8 +187,23 @@ export function usePlannerData(userId: string, year: number, month: number) {
           () => fetchGoals(supabase!),
           (rows, version) => setGoals({ rows, version }),
         ),
+        load(
+          'notes',
+          'notes',
+          () => {
+            // The pages of the Notes book come with them. That keeps its own
+            // copy, and only if both are the same age is there nothing to load.
+            const version = latest.current.reminders?.version
+            return version === notesFor(userId).version() ? version : undefined
+          },
+          () => fetchRemindersAndNotes(supabase!),
+          ({ reminders, notes, torn }, version) => {
+            setReminders({ rows: reminders, version })
+            notesFor(userId).receive(notes, torn, version)
+          },
+        ),
       ]),
-    [load],
+    [load, userId],
   )
 
   useEffect(() => {
@@ -224,6 +254,10 @@ export function usePlannerData(userId: string, year: number, month: number) {
         setShopping((prev) => ({ rows: applyChange(prev?.rows ?? [], change) }))
       else if (change.kind === 'goals')
         setGoals((prev) => prev && { rows: applyChange(prev.rows, change) })
+      else if (change.kind === 'reminders')
+        setReminders((prev) => ({
+          rows: applyChange(prev?.rows ?? [], change),
+        }))
       else {
         const changed = <T extends Saved<CalendarEvent>>(prev: T | null) =>
           prev && {
@@ -239,6 +273,22 @@ export function usePlannerData(userId: string, year: number, month: number) {
     [outbox],
   )
 
+  /** Shows and sends the rows that differ. Null if there are none. */
+  function change<K extends PlannerChange['kind']>(
+    kind: K,
+    prev: RowOf<K>[] | undefined,
+    next: RowOf<K>[],
+  ) {
+    const rows = minimalChange(prev ?? none, next)
+    if (!rows) return null
+    const change = { kind, ...rows } as PlannerChange
+    commit(change)
+    return change
+  }
+
+  const broken = nearby ? { ...failed, month: failed.agenda } : failed
+  const loaded = { agenda, month: events, shopping, goals, notes: reminders }
+
   return {
     events: events ?? none,
     eventsReady: events !== null,
@@ -250,7 +300,13 @@ export function usePlannerData(userId: string, year: number, month: number) {
     shoppingReady: shopping !== null,
     goals: goals?.rows ?? none,
     goalsReady: goals !== null,
-    failed: nearby ? { ...failed, month: failed.agenda } : failed,
+    reminders: reminders?.rows ?? none,
+    remindersReady: reminders !== null,
+    failed: broken,
+    /** There is an older copy of all that couldn't be loaded. */
+    hasSaved: (Object.keys(loaded) as Resource[]).every(
+      (part) => !broken[part] || loaded[part],
+    ),
     sync,
     refresh,
     commit,
@@ -258,26 +314,12 @@ export function usePlannerData(userId: string, year: number, month: number) {
       void outbox.flush(true).then(refresh)
     },
     dismissRejected: outbox.dismiss,
-    changeEvents(next: CalendarEvent[]): PlannerChange | null {
-      const rows = minimalChange(events ?? none, next)
-      if (!rows) return null
-      const change: PlannerChange = { kind: 'calendar', ...rows }
-      commit(change)
-      return change
-    },
-    changeShopping(next: ShoppingItem[]): PlannerChange | null {
-      const rows = minimalChange(shopping?.rows ?? none, next)
-      if (!rows) return null
-      const change: PlannerChange = { kind: 'shopping', ...rows }
-      commit(change)
-      return change
-    },
-    changeGoals(next: Goal[]): PlannerChange | null {
-      const rows = minimalChange(goals?.rows ?? none, next)
-      if (!rows) return null
-      const change: PlannerChange = { kind: 'goals', ...rows }
-      commit(change)
-      return change
-    },
+    changeEvents: (next: CalendarEvent[]) =>
+      change('calendar', events ?? undefined, next),
+    changeShopping: (next: ShoppingItem[]) =>
+      change('shopping', shopping?.rows, next),
+    changeGoals: (next: Goal[]) => change('goals', goals?.rows, next),
+    changeReminders: (next: Reminder[]) =>
+      change('reminders', reminders?.rows, next),
   }
 }

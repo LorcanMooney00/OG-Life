@@ -3,6 +3,7 @@ import { toYmd } from '../../lib/date'
 import { isDone, pageOf, type Goal } from '../../lib/goals'
 import { Count, Tally } from '../Tally'
 import { GoalLine } from './GoalLine'
+import { GoalLock } from './GoalLock'
 import { GoalOrder } from './GoalOrder'
 import { MovableGoal } from './MovableGoal'
 
@@ -16,6 +17,7 @@ export function GoalList({
   fresh,
   note,
   onChange,
+  onLock,
   onOpen,
   children,
 }: {
@@ -29,6 +31,7 @@ export function GoalList({
   fresh: string[]
   note: (goal: Goal) => ReactNode
   onChange: (...goals: Goal[]) => void
+  onLock: (goal: Goal, undo: string) => void
   onOpen: (goal: Goal) => void
   children: ReactNode
 }) {
@@ -62,11 +65,16 @@ export function GoalList({
                 goal={goal}
                 page={page}
                 note={note(goal)}
-                early={early}
                 fresh={fresh.includes(goal.id)}
                 onChange={onChange}
                 open={() => onOpen(goal)}
-              />
+              >
+                <GoalLock
+                  goal={goal}
+                  onLock={onLock}
+                  open={() => onOpen(goal)}
+                />
+              </GoalLine>
             </MovableGoal>
           ))}
         </div>

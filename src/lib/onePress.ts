@@ -12,6 +12,9 @@ export function ignoreSecondTap() {
     e.preventDefault()
     e.stopPropagation()
   }
-  window.addEventListener('click', drop, true)
-  setTimeout(() => window.removeEventListener('click', drop, true), ONE_PRESS)
+  // Its press as well, or that would take the pen off a page that was just opened.
+  for (const half of ['mousedown', 'click'] as const) {
+    window.addEventListener(half, drop, true)
+    setTimeout(() => window.removeEventListener(half, drop, true), ONE_PRESS)
+  }
 }

@@ -1,0 +1,85 @@
+/* The bar of words for the line that is being written, in place of the foot. */
+.app-frame > :has(> .note-bar) {
+  display: contents;
+}
+.app-frame .note-bar {
+  position: relative;
+  order: 1;
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 var(--right) 0 var(--left);
+  padding: 4px 0 4px;
+  padding-bottom: max(4px, env(safe-area-inset-bottom));
+  background: var(--pencil) 0 0 / 100% 4px no-repeat;
+  color: var(--pine);
+  font: 400 var(--text-body) / 24px var(--print);
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* The keyboard is on that part of the screen now. */
+.app-frame[data-keyboard] .note-bar {
+  padding-bottom: 4px;
+}
+.note-bar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 48px;
+  height: 48px;
+  touch-action: manipulation;
+}
+.note-bar button[aria-disabled='true'] {
+  color: var(--muted);
+  opacity: 0.7;
+  cursor: default;
+}
+.note-bar path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.note-bar span {
+  position: relative;
+}
+/* What the line is now. */
+.note-bar [aria-pressed='true'] span::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -4px;
+  height: 6px;
+  background: currentColor;
+  -webkit-mask: var(--pen-under) 0 0 / 100% 100%;
+  mask: var(--pen-under) 0 0 / 100% 100%;
+}
+.note-bar > [role='status'] {
+  flex: 1 0 100%;
+  color: var(--ink);
+}
+.note-bar > [role='status']:not(:empty) {
+  padding-top: 8px;
+}
+
+@media (max-width: 350px) {
+  .note-bar button:first-of-type:not([aria-pressed]) svg {
+    display: none;
+  }
+}
+@media (max-width: 959.98px) {
+  .app-frame:has(.note-bar) > :is(.hold-notch, .corner) {
+    display: none;
+  }
+}
+/* In an open book the tab stays in the middle, and the bar is beside it, on the page
+   it belongs to. */
+@media (min-width: 960px) {
+  .app-frame .note-bar {
+    position: absolute;
+    inset: auto var(--right) 0 calc(50% + 96px);
+    margin: 0;
+  }
+}

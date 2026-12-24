@@ -29,16 +29,6 @@
   line-height: 24px;
   text-align: left;
 }
-.app-frame .goals-book .just-me {
-  white-space: nowrap;
-}
-.app-frame .goals-book span + .just-me {
-  margin-left: 4px;
-}
-.app-frame .goals-book .just-me svg {
-  display: inline;
-  vertical-align: -1px;
-}
 
 /* The pen crosses out the words, one line after the other, and not the note. */
 .app-frame .goals-book .event-line[data-checked] .plan-line > span {
@@ -55,8 +45,4 @@
 /* What there was to reach by a day that has gone, in the red pen. */
 .app-frame .goals-book [data-late] {
   color: var(--warm);
-}
-/* Its day is still to come. */
-.app-frame .goals-book .event-check:disabled {
-  opacity: 0.5;
 }
