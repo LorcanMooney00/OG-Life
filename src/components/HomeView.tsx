@@ -214,6 +214,7 @@ export function HomeView({
             plans={occurrences.filter((o) => o.ymd > key)}
             goals={goals}
             written={written}
+            onGoalsChange={onGoalsChange}
             onFindEvenings={() => setPlanning(true)}
             openBook={openBook}
           />
