@@ -1,9 +1,10 @@
-/* What can be done on any day of a week: a list above its days in Week, and
-   under the plans of a single day. */
+/* This week: the strip of weeks, and what can be done on any day of the one that
+   is open. */
+/* "Dec 14", "21", "28", "Jan 4": all on one line, with as much room between any
+   two, so the ring never touches the one beside it. */
 .app-frame .cal .cal-weeks {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(6, auto);
 }
-/* "Dec 14", "21", "28", "Jan 4": all on one line. */
 .app-frame .cal .cal-weeks button {
   grid-auto-flow: column;
   justify-content: center;
@@ -21,45 +22,36 @@
 .app-frame .cal .cal-weeks [aria-pressed='true']:has(small)::before {
   inset-inline: calc(50% - 35px);
 }
-/* The tally drops to a line of its own when it gets too long, and leaves room
-   for the loop round "All done". */
+/* All on one line. When that gets too long the dates give way to the tally, as
+   the strip has them too. */
 .app-frame .cal .cal-week .chapter {
-  flex-flow: row-reverse wrap-reverse;
-  margin: 10px 0 0;
+  margin-top: 10px;
 }
-.app-frame .cal .cal-week .count {
-  order: -1;
-  margin-left: 8px;
-}
-.app-frame .cal .cal-week .tally {
-  flex: 0 1 auto;
-}
-.app-frame .cal .chapter > :is(h2, h3) {
-  flex: none;
-}
-.app-frame .cal .chapter .cal-range {
-  order: 1;
-  margin-right: auto;
+.app-frame .cal .cal-range {
+  flex: 1 1 min-content;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 12px;
+  height: 36px;
+  padding-block: 4px;
+  overflow: clip;
   line-height: 28px;
+  white-space: nowrap;
+}
+.app-frame .cal .cal-range small {
+  max-width: none;
+  margin: 0 8px 0 0;
 }
 .app-frame .cal .chapter :is(.cal-range small, .count) {
   font-size: var(--text-body);
 }
-.app-frame .cal .cal-range small {
-  margin-left: 7px;
+.app-frame .cal .cal-week .tally {
+  flex: 0 1 auto;
 }
-.app-frame .cal .chapter h3 button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  color: var(--pen-ink);
-  font: 400 var(--text-heading) / 30px var(--writing);
-}
-@media (max-width: 350px) {
-  :root[data-hand='typed'] .app-frame .cal .chapter h3 button {
-    font-size: var(--text-entry);
-  }
+/* Room for the loop round "All done". */
+.app-frame .cal .cal-week .count {
+  margin-left: 8px;
 }
 /* None of it has a time, so its names start right beside the box. */
 .app-frame .cal .cal-todos .cal-event {
@@ -67,9 +59,6 @@
 }
 .app-frame .cal .cal-todos .cal-event .cal-description {
   padding-left: 12px;
-}
-.app-frame .cal .cal-any-day {
-  margin-top: 22px;
 }
 .app-frame .cal .cal-week {
   margin-bottom: 22px;

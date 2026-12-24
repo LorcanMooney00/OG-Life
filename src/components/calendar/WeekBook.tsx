@@ -1,9 +1,9 @@
-import { useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTurnBySwipe } from '../../hooks/useTurnBySwipe'
 import { byDay } from '../../lib/byDay'
 import { mondayOf } from '../../lib/calendarGrid'
 import { addDays, parseYmd, toYmd } from '../../lib/date'
-import { weekPlans } from '../../lib/weekPlans'
+import { weekOf, weekPlans } from '../../lib/weekPlans'
 import type { CalendarEvent } from '../../types'
 import { TurningPage } from '../TurningPage'
 import type { PlanPage } from './pages'
@@ -31,6 +31,10 @@ export function WeekBook({
   onMoveLeftovers: () => void
 }) {
   const root = useRef<HTMLDivElement>(null)
+  /** Where on the page to find what was just written or moved. */
+  const fresh = useRef('')
+  const [showEarlier, setShowEarlier] = useState(false)
+  const now = toYmd(today)
   const week = toYmd(mondayOf(date))
   const monday = parseYmd(week)
   const days = useMemo(() => {
@@ -39,18 +43,46 @@ export function WeekBook({
   }, [events, week])
   const plansIn = (monday: Date) => weekPlans(events, monday)
   const openWeek = (day: Date) => {
-    if (toYmd(mondayOf(day)) === week) return
+    fresh.current = ''
     open('week', day)
-    root.current?.scrollIntoView({ block: 'start' })
+    if (weekOf(toYmd(day)) !== week)
+      root.current?.scrollIntoView({ block: 'start' })
   }
   const turn = (step: number) => openWeek(addDays(monday, 7 * step))
-  const plans = usePlanSheet({ events, onChange, show: openWeek })
-  // A new event starts on today, or on the Monday of any other week.
-  const now = toYmd(mondayOf(today)) === week ? today : monday
+  const show = (day: Date, forWeek: boolean, id: string) => {
+    const ymd = toYmd(day)
+    if (weekOf(ymd) !== week) openWeek(day)
+    else if (!forWeek && ymd < now) setShowEarlier(true)
+    const list = forWeek ? '.cal-todos' : `[data-day="${ymd}"]`
+    fresh.current = `${list} [data-plan="${id}"]`
+  }
+  // It may first have to wait for its week to open.
+  useLayoutEffect(() => {
+    const plan = fresh.current && root.current!.querySelector(fresh.current)
+    if (!plan) return
+    fresh.current = ''
+    plan.scrollIntoView({
+      block: 'nearest',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+    })
+  })
+  const plans = usePlanSheet({ events, onChange, show })
   return (
     <div className="cal" ref={root} data-book="week">
-      <Toolbar date={date} turns="week" onTurn={turn} onOpen={openWeek}>
-        <AddEvent ready={ready} onAdd={() => plans.write(now)} />
+      <Toolbar
+        // Another month opens on the week it begins in.
+        date={new Date(date.getFullYear(), date.getMonth(), 1)}
+        turns="week"
+        onTurn={turn}
+        onOpen={openWeek}
+      >
+        {/* It starts on today, or on the Monday of any other week. */}
+        <AddEvent
+          ready={ready}
+          onAdd={() => plans.write(week === weekOf(now) ? today : monday)}
+        />
       </Toolbar>
       <TurningPage page={Date.parse(week) / 604_800_000}>
         <section className="panel cal-list" {...useTurnBySwipe(turn)}>
@@ -70,13 +102,15 @@ export function WeekBook({
             onOpen={openWeek}
             onEdit={(event) => plans.edit(event, monday)}
             onAdd={plans.add}
+            onAsk={() => plans.write(today, true)}
           />
           {ready ? (
             <WeekDays
-              key={week}
               monday={monday}
               today={today}
               days={days}
+              showEarlier={showEarlier}
+              onToggleEarlier={() => setShowEarlier(!showEarlier)}
               onOpen={(day) => open('calendar', day)}
               onAdd={plans.write}
               onEdit={plans.edit}

@@ -23,6 +23,7 @@ export function WeekTodos({
   onOpen,
   onEdit,
   onAdd,
+  onAsk,
 }: {
   monday: Date
   today: Date
@@ -34,6 +35,8 @@ export function WeekTodos({
   onOpen: (date: Date) => void
   onEdit: (event: CalendarEvent) => void
   onAdd: (event: CalendarEvent) => void
+  /** Opens a form for something to do this week. */
+  onAsk: () => void
 }) {
   const { ticks } = useSpace()
   // Half-written words wait while another week is looked at.
@@ -92,6 +95,8 @@ export function WeekTodos({
           }
         />
       </div>
+      {/* A week that is over takes nothing more, so the corner adds to this one. */}
+      {over && <button hidden data-add-here="" onClick={onAsk} />}
     </div>
   )
 }
