@@ -20,13 +20,14 @@ export function useGoalSlip({
   const last = useRef<Goal>(undefined)
   useEffect(() => {
     if (opened) last.current = opened
-    // Its words may be gone from the page, so carry on from the heading.
+    // Its words have gone from the page, so carry on from the heading.
     else if (last.current && document.activeElement === document.body) {
       const heading = document.querySelector<HTMLElement>(
         `.goal-list[data-kind='${last.current.kind}'] h2`,
       )!
       heading.tabIndex = -1
       heading.focus({ preventScroll: true })
+      last.current = undefined
     }
   }, [opened])
 

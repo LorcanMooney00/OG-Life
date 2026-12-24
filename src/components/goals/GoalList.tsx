@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { toYmd } from '../../lib/date'
 import { isDone, pageOf, type Goal } from '../../lib/goals'
 import { Count, Tally } from '../Tally'
@@ -37,17 +37,17 @@ export function GoalList({
   const done = goals.filter((goal) => isDone(goal, page)).length
   return (
     <section className="goal-list" data-kind={kind}>
-      <div className="chapter" key={page}>
+      <div className="chapter">
         <h2>{heading}</h2>
         {kind !== 'aim' && !early && goals.length > 0 && (
-          <>
+          <Fragment key={page}>
             <Tally
               done={done}
               total={goals.length}
               label={heading + ', done'}
             />
             <Count done={done} total={goals.length} />
-          </>
+          </Fragment>
         )}
       </div>
       <GoalOrder goals={goals} onChange={onChange}>

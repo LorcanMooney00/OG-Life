@@ -14,7 +14,7 @@ export function PlanText({
     <span className="plan-text">
       <span className="plan-clamp">
         <span className="plan-name">{children}</span>
-      </span>
+      </span>{' '}
       {note && <small>{note}</small>}
     </span>
   )
