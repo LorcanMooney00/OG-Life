@@ -8,8 +8,7 @@ import {
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { AppHeader, type HeaderHandle } from './components/AppHeader'
 import { CalendarBook } from './components/calendar/CalendarBook'
-import { isPlanBook, type PlanPage } from './components/calendar/pages'
-import { UpcomingBook } from './components/calendar/UpcomingBook'
+import type { PlanPage } from './components/calendar/pages'
 import { useIntoView } from './components/calendar/useIntoView'
 import { GoalsBook } from './components/goals/GoalsBook'
 import { HomeView } from './components/HomeView'
@@ -61,15 +60,16 @@ export default function OgLifeApp() {
   const now = useNow()
   const {
     screen,
+    place,
     date: pageDate,
     forTodos,
     openBook,
     openTodos,
     showAdded,
   } = usePages(now)
-  // Upcoming is one list from today on, wherever in it the page is open.
-  const calendarDate =
-    screen === 'goals' || screen === 'upcoming' ? new Date() : pageDate
+  const isAgenda = place === 'agenda'
+  // The agenda is one list from today on, wherever in it the page is open.
+  const calendarDate = screen === 'goals' || isAgenda ? new Date() : pageDate
   const year = calendarDate.getFullYear()
   const month = calendarDate.getMonth()
   const data = usePlannerData(space.me.id, year, month)
@@ -173,7 +173,7 @@ export default function OgLifeApp() {
   const opened = screen === 'notes' ? '' : arrival
   useLayoutEffect(() => {
     mainRef.current?.scrollTo(0, 0)
-  }, [screen, opened, mainRef])
+  }, [place, opened, mainRef])
   const bring = useIntoView(mainRef)
 
   const header = useRef<HeaderHandle>(null)
@@ -202,7 +202,7 @@ export default function OgLifeApp() {
         key={screen}
         ref={header}
         screen={screen}
-        date={screen === 'upcoming' ? now : pageDate}
+        date={isAgenda ? now : pageDate}
         events={data.agenda}
         items={shopping}
         goals={data.goals}
@@ -218,7 +218,7 @@ export default function OgLifeApp() {
             setAction(next)
             if (searchParams.has('add')) setSearchParams({}, { replace: true })
           }}
-          date={screen === 'upcoming' ? now : pageDate}
+          date={isAgenda ? now : pageDate}
           calendarReady={data.eventsReady}
           shoppingReady={data.shoppingReady}
           goalsReady={data.goalsReady}
@@ -227,12 +227,12 @@ export default function OgLifeApp() {
           jotted={jotted}
           addEvent={(event) => {
             handleEventsChange([...events, event])
-            if (isPlanBook(screen)) showAdded(event)
+            if (screen === 'calendar') showAdded(event)
           }}
           addReminder={(reminder) => {
             addReminder(reminders, reminder)
             const eventDate = dayOf(reminder)
-            if (isPlanBook(screen)) showAdded({ id: reminder.id, eventDate })
+            if (screen === 'calendar') showAdded({ id: reminder.id, eventDate })
             else {
               setAdded(reminder.id)
               bring(`[data-plan='${reminder.id}']`)
@@ -346,13 +346,12 @@ export default function OgLifeApp() {
               openShopping={() => setSearchParams({ screen: 'shopping' })}
             />
           ) : screen === 'calendar' ? (
-            <CalendarBook {...page} />
-          ) : screen === 'upcoming' ? (
-            <UpcomingBook
-              key={arrival}
-              {...page}
+            <CalendarBook
+              isAgenda={isAgenda}
+              arrival={arrival}
               leftovers={leftovers}
               onMoveLeftovers={moveLeftovers}
+              {...page}
             />
           ) : !data.shoppingReady ? (
             <ShoppingSkeleton />

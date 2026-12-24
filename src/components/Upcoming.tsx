@@ -107,10 +107,7 @@ export function Upcoming({
     <section className="upcoming">
       <div className="week-heading">
         <h2>
-          <button
-            className="chapter"
-            onClick={() => openBook('upcoming', today)}
-          >
+          <button className="chapter" onClick={() => openBook('agenda', today)}>
             <span className="underlined">Upcoming</span>{' '}
             <Icon name="next" size={16} />
           </button>

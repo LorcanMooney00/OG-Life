@@ -5,8 +5,8 @@
     width: 95px;
   }
 
-  /* In Upcoming each day is a heading with its plans underneath, laid out like the
-     chosen day in Calendar. */
+  /* In the agenda each day is a heading with its plans underneath, laid out like the
+     chosen day in the month. */
   .app-frame .cal .cal-group {
     grid-template-columns: minmax(0, 1fr) 44px;
   }

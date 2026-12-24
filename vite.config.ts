@@ -60,7 +60,7 @@ export default defineConfig(({ mode }) => {
           categories: ['lifestyle', 'productivity'],
           shortcuts: [
             { name: 'Quick add', url: '/app?add=1' },
-            { name: 'Upcoming', url: '/app?screen=upcoming' },
+            { name: 'Agenda', url: '/app?screen=calendar&page=agenda' },
             { name: 'Calendar', url: '/app?screen=calendar' },
             { name: 'Shopping list', url: '/app?screen=shopping' },
             {

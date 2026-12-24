@@ -1,5 +1,5 @@
-/* Upcoming on a wide screen: the days, and beside them what can be done on any day,
-   where Calendar has the day that is chosen. */
+/* The agenda on a wide screen: the days, and beside them what can be done on any day,
+   where the month has the day that is chosen. */
 @media (min-width: 871px) {
   .app-frame .cal .cal-pages {
     display: grid;
@@ -28,7 +28,7 @@
     position: relative;
     isolation: isolate;
   }
-  :root[data-paper='lined'] .app-frame .cal[data-book] .cal-list .cal-pages * {
+  :root[data-paper='lined'] .app-frame .cal[data-page] .cal-list .cal-pages * {
     border-image-source: none;
   }
   :root[data-paper='lined'] .app-frame .cal .cal-search {

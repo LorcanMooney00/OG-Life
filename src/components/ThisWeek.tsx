@@ -44,7 +44,7 @@ export function ThisWeek({
     ({ event }) => event.id,
     ({ event, ymd }) => space.ticks.has(tickId(event, ymd)),
   )
-  // It is the same line as in Upcoming.
+  // It is the same line as in the agenda.
   const line = useDraftLine(drafts, 'week', monday, monday)
   const done = countDone(todos, space.ticks)
   const openWeek = () => openTodos(today)

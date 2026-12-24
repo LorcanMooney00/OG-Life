@@ -1,5 +1,5 @@
-/* The top of every page: the name of the month or of the book, and the way back
-   and on. */
+/* The top of both pages: the names of the two, the month with the way back and on,
+   and the way to add something. */
 .app-frame .cal .cal-toolbar {
   display: flex;
   gap: 0 18px;
@@ -12,4 +12,52 @@
 .app-frame .cal .cal-toolbar .cal-nav button {
   min-height: 44px;
   font-size: var(--text-body);
+}
+/* The two pages, the open one underlined in pen. On a phone they have the first line
+   to themselves, and say what is open. */
+.app-frame .cal .cal-tabs {
+  display: flex;
+  gap: 26px;
+  margin-right: 12px;
+}
+.app-frame .cal .cal-tabs a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+  font: 400 var(--text-body) / 24px var(--print);
+}
+/* As wide as a thumb, also where the word is short. */
+.app-frame .cal .cal-tabs a::before {
+  content: '';
+  position: absolute;
+  inset: 0 -13px;
+}
+.app-frame .cal .cal-tabs a[aria-current] {
+  color: var(--pen-ink);
+}
+.app-frame .cal .cal-tabs a[aria-current]::after {
+  content: '';
+  position: absolute;
+  inset: auto -3px 5px;
+  height: 7px;
+  background: var(--pine);
+  -webkit-mask: var(--pen-under) 0 0 / 100% 100%;
+  mask: var(--pen-under) 0 0 / 100% 100%;
+}
+@media (max-width: 870px) {
+  .app-frame .cal .cal-toolbar {
+    flex-wrap: wrap;
+  }
+  .app-frame .cal .cal-tabs {
+    order: -1;
+    flex: 1 0 100%;
+    margin: -10px 0 0;
+  }
+  .app-frame .cal[data-page='agenda'] .cal-toolbar h1 {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
 }

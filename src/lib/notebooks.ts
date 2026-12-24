@@ -4,7 +4,6 @@ import type { Person, Preferences } from './space'
 export const books = [
   { id: 'home', label: 'Overview', url: '/app' },
   { id: 'calendar', label: 'Calendar', url: '/app?screen=calendar' },
-  { id: 'upcoming', label: 'Upcoming', url: '/app?screen=upcoming' },
   { id: 'shopping', label: 'Shopping', url: '/app?screen=shopping' },
   { id: 'notes', label: 'Notes', url: '/app?screen=notes' },
   { id: 'goals', label: 'Goals', url: '/app?screen=goals' },

@@ -35,7 +35,7 @@ export function TodayLines({
   const isMixed = things.some(
     (on) => 'reminder' in on && dayOf(on.reminder) !== toYmd(today),
   )
-  const openDay = () => openBook(isMixed ? 'upcoming' : 'calendar', today)
+  const openDay = () => openBook(isMixed ? 'agenda' : 'calendar', today)
   return (
     <section>
       <Chapter

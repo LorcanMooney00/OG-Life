@@ -5,7 +5,7 @@ import type { CalendarEvent } from '../../types'
 import { Icon } from '../Design'
 import { Leftovers } from '../Leftovers'
 import type { PlanPage } from './pages'
-import type { useUpcomingWeek } from './useUpcomingWeek'
+import type { useAgendaWeek } from './useAgendaWeek'
 import { WeekLeft } from './WeekLeft'
 
 /** The to-dos that last week ended without. See `Leftovers`. */
@@ -14,8 +14,8 @@ export type LeftoverTodos = {
   onMoveLeftovers: () => void
 }
 
-/** What can be done on any day of this week, over the days of Upcoming. */
-export function UpcomingTodos({
+/** What can be done on any day of this week, over the days of the agenda. */
+export function AgendaTodos({
   week: { monday, shown, turnTo, toggle },
   bring,
   today,
@@ -28,7 +28,7 @@ export function UpcomingTodos({
   onAdd,
 }: Pick<PlanPage, 'today' | 'events' | 'ready' | 'drafts'> &
   LeftoverTodos & {
-    week: ReturnType<typeof useUpcomingWeek>
+    week: ReturnType<typeof useAgendaWeek>
     /** Brings a part of the page into view. See `useIntoView`. */
     bring: (place: string) => void
     onEdit: (event: CalendarEvent, monday: Date) => void

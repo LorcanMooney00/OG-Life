@@ -14,7 +14,7 @@
   gap: 14px;
   border: 0;
 }
-/* Its heading opens the book of that name. */
+/* Its heading opens the agenda. */
 .app-frame .cal .cal-later h3 button {
   gap: 6px;
   padding-block: 0;
@@ -37,7 +37,7 @@
 }
 /* Beside the month there is only room for the names. */
 @media (min-width: 871px) {
-  .app-frame .cal[data-book='calendar'] .cal-next-day {
+  .app-frame .cal[data-page='month'] .cal-next-day {
     width: 48px;
   }
   /* "Mon 4 Jan" */
