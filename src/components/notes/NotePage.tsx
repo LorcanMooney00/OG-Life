@@ -1,4 +1,10 @@
-import { useRef, useState, type RefObject } from 'react'
+import {
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react'
 import { useNow } from '../../hooks/useNow'
 import { isTick, linesOf, ticksIn, wordsIn } from '../../lib/notes/lines'
 import { nameOf } from '../../lib/notes/names'
@@ -47,6 +53,8 @@ export function NotePage({
   const tornOut = torn.find((n) => n.id === id)
   const { body = '', front = false } = note ?? tornOut ?? {}
   usePageStart(page, openAt)
+  const open = useEffectEvent(() => book.open(id, news[id]?.was ?? body))
+  useLayoutEffect(() => open(), [])
   // Its marks stay on the page for as long as it is open.
   usePutAway(() => book.read([id]))
 
