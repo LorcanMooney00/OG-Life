@@ -1,6 +1,6 @@
 import { cacheKey } from '../deviceCache'
 import type { Draft } from './draft'
-import type { News, Page } from './note'
+import { rowToNote, type News, type NoteRow, type Page } from './note'
 
 /** The pages as the server last had them, with its own name for that list. */
 export type List = {
@@ -9,6 +9,7 @@ export type List = {
   pages: Page[]
   news: Record<string, News>
 }
+type OldRow = NoteRow & { due_at: string | null }
 /** A page with nothing left to send only leaves its count. */
 export type Kept = Draft | { edits: number }
 
@@ -64,6 +65,14 @@ export function createDevice(me: string, store: Store) {
     isIn: (key: string) => key === listKey || key.startsWith(prefix),
     /** These are undefined when nothing was written there by another tab. */
     list: () => read<List>(listKey),
+    /** From before the pages had a book, when they were kept with the reminders. */
+    oldList(): List | undefined {
+      const saved = read<{ entries?: OldRow[] }>(cacheKey(me, 'space'))
+      const rows = saved?.entries?.filter((row) => !row.due_at) ?? []
+      return rows.length
+        ? { ready: true, pages: rows.map(rowToNote), news: {} }
+        : undefined
+    },
     draft: (id: string) => read<Kept>(prefix + id),
     /** The ids of all pages with a draft, or with the count that one left. */
     drafts: () => keysWith(prefix).map((key) => key.slice(prefix.length)),

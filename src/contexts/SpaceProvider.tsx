@@ -10,44 +10,27 @@ import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabaseClient'
 import { fetchTicks, importTicks } from '../lib/eventChecks'
 import { outboxFor } from '../lib/sync'
-import { askVersions, type Part, type Versions } from '../lib/versions'
+import { askVersions, type Part } from '../lib/versions'
 import { readCache, writeCache } from '../lib/deviceCache'
 import {
   SpaceContext,
   localPrefs,
   type Person,
   type Activity,
-  type Invitation,
   type Preferences,
 } from '../lib/space'
+import { savedSpace, saveSpace, type SpaceData } from '../lib/spaceCache'
 import { lookOf } from '../lib/notebooks'
 import { rememberWriters } from '../lib/notes/writers'
 import '../components/Space.css'
 
-type Data = {
-  partners: Person[]
-  avatar?: string
-  activity: Activity[]
-  invites: Invitation[]
-  ready: boolean
-  online: boolean
-  /** What the server called each list when it was loaded. */
-  versions?: Versions
-}
 type Ticks = { ids: string[]; version?: string }
-const initial: Data = {
+const initial: SpaceData = {
   partners: [],
   activity: [],
   invites: [],
   ready: false,
   online: false,
-}
-
-function savedData(id: string): Data {
-  const saved = readCache<Data & { entries?: unknown }>(id, 'space')
-  // All notes and reminders were once kept in here.
-  delete saved?.entries
-  return saved ?? initial
 }
 
 async function loadPeople(client: SupabaseClient, id: string) {
@@ -92,10 +75,10 @@ export function SpaceProvider({
   user: User
   children: ReactNode
 }) {
-  const [data, setData] = useState(() => savedData(user.id))
+  const [data, setData] = useState(() => savedSpace(user.id) ?? initial)
   // The newest lists, for a refresh that started before they were on screen.
   const latest = useRef(data)
-  const show = useCallback((changes: Partial<Data>) => {
+  const show = useCallback((changes: Partial<SpaceData>) => {
     latest.current = { ...latest.current, ...changes }
     setData(latest.current)
   }, [])
@@ -219,7 +202,7 @@ export function SpaceProvider({
             ready: true,
             versions: versions ?? undefined,
           })
-          writeCache(id, 'space', latest.current)
+          saveSpace(id, latest.current)
           setError('')
         }
       } catch {

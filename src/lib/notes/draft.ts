@@ -84,7 +84,7 @@ export function tidy(draft: Draft): Draft | undefined {
     return undefined
   const tornAt = isGone || isTorn(base) ? draft.tornAt : undefined
   const front = draft.front === base.front ? undefined : draft.front
-  const isSaved = base.version > 0 && body === base.body
+  const isSaved = base.version !== 0 && body === base.body
   return isSaved && front === undefined && tornAt === undefined
     ? undefined
     : { ...draft, front, tornAt }

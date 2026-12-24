@@ -12,12 +12,15 @@ export type PlannerChange =
   | { kind: 'shopping'; prev: ShoppingItem[]; next: ShoppingItem[] }
   | { kind: 'goals'; prev: Goal[]; next: Goal[] }
   | { kind: 'reminders'; prev: Reminder[]; next: Reminder[] }
-/** Only says that this page has something to send. See notes/save.ts. */
-type PageToSend = { id: string; name: string }
+/**
+ * Only says that this page has something to send. See notes/save.ts. It must not have
+ * rows like the others, as older copies of the app would take them for shopping.
+ */
+type PageToSend = { kind: 'note'; page: { id: string; name: string } }
 export type Change =
   | PlannerChange
   | { kind: 'tick'; prev: EventTick[]; next: EventTick[] }
-  | { kind: 'note'; prev: PageToSend[]; next: PageToSend[] }
+  | PageToSend
 
 export type OutboxState = {
   pending: number
@@ -93,9 +96,10 @@ function reasonFor(error: unknown) {
 }
 
 export function describeChange(change: Change): string {
-  const row = change.next[0] ?? change.prev[0]
-  const name = 'title' in row ? row.title : row.name
-  const count = new Set([...change.prev, ...change.next].map((r) => r.id)).size
+  const rows =
+    change.kind === 'note' ? [change.page] : [...change.next, ...change.prev]
+  const name = 'title' in rows[0] ? rows[0].title : rows[0].name
+  const count = new Set(rows.map((row) => row.id)).size
   const short = name.length > 40 ? name.slice(0, 39).trimEnd() + '…' : name
   return count > 1 ? `“${short}” and ${count - 1} more` : `“${short}”`
 }
@@ -139,9 +143,8 @@ export function createOutbox({
     if (held) return held
     try {
       const change = JSON.parse(store.getItem(key) ?? 'null')
-      return Array.isArray(change?.prev) && Array.isArray(change?.next)
-        ? change
-        : null
+      const hasRows = Array.isArray(change?.prev) && Array.isArray(change.next)
+      return hasRows || change?.page ? change : null
     } catch {
       return null
     }
@@ -271,9 +274,12 @@ export function createOutbox({
     flush,
     /** Changes whenever a fetched list could be out of date. */
     revision: () => revision,
-    /** Whether something about this row is waiting or on its way. */
+    /** Whether this page is waiting or on its way. */
     holds: (id: string) =>
-      keys().some((key) => read(key)?.next.some((row) => row.id === id)),
+      keys().some((key) => {
+        const change = read(key)
+        return change?.kind === 'note' && change.page.id === id
+      }),
     /** Notice changes queued or sent by another tab. */
     sync() {
       revision++
