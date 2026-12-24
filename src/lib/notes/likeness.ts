@@ -25,6 +25,11 @@ function wordsOf(line: Line) {
   return words
 }
 
+export function shareAWord(a: Line, b: Line): boolean {
+  const words = wordsOf(b)
+  return [...wordsOf(a)].some((word) => words.has(word))
+}
+
 /** Whether one is likely the other after some of it was changed. */
 export function isLike(a: Line, b: Line): boolean {
   const [short, long] = a.text.length < b.text.length ? [a, b] : [b, a]
