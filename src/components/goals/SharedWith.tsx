@@ -1,6 +1,6 @@
 import type { Goal } from '../../lib/goals'
 import { useSpace } from '../../lib/space'
-import { WhoSees } from './WhoSees'
+import { LockSwitch } from './LockSwitch'
 
 /** Who can see a goal, and what that means. Only its writer can change it. */
 export function SharedWith({
@@ -21,23 +21,20 @@ export function SharedWith({
     const writer = partners.find(({ id }) => id === goal.creator)
     return (
       <p className="series-note">
-        {writer?.name ?? 'Your partner'} wrote this. You can both see, change
-        and tick it.
+        {writer?.name ?? 'Your partner'} wrote this, and only they can lock it.
+        You can both see, change and tick it.
       </p>
     )
   }
   return (
-    <div className="goal-seen">
-      <WhoSees shared={shared} onChange={onChange} />
-      <p className="series-note" role="status">
-        {!shared
-          ? goal?.shared && names
-            ? names + ' will no longer see this'
-            : 'Only you can see this'
-          : names
-            ? names + ' can see, change and tick this too'
-            : 'Whoever you link with will see this too'}
-      </p>
-    </div>
+    <LockSwitch shared={shared} onChange={onChange}>
+      {!shared
+        ? goal?.shared && names
+          ? names + ' will no longer see this'
+          : 'Only you can see this'
+        : names
+          ? names + ' can see, change and tick this too'
+          : 'Whoever you link with will see this too'}
+    </LockSwitch>
   )
 }

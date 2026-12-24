@@ -12,7 +12,7 @@ import {
 import { useSpace } from '../../lib/space'
 import { readRepeat, type Written } from '../../lib/writtenRepeat'
 import { WritingLine, type Kept } from '../WritingLine'
-import { WhoSees } from './WhoSees'
+import { LockSwitch } from './LockSwitch'
 
 const choices = {
   day: rhythms,
@@ -113,7 +113,14 @@ export function GoalDraft({
       onWrite={(words, repeat) => onWrite(make(words, repeat).goal)}
     >
       {partners.length > 0 && (
-        <WhoSees shared={shared} onChange={(shared) => pick({ shared })} />
+        <LockSwitch shared={shared} onChange={(shared) => pick({ shared })}>
+          <span className="sr-only">Who can see it:</span>
+          {!shared
+            ? 'Just me'
+            : partners.length > 1
+              ? 'All of us'
+              : 'Both of us'}
+        </LockSwitch>
       )}
     </WritingLine>
   )
