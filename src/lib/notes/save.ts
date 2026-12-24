@@ -57,10 +57,11 @@ async function take(
   // So that nothing done until the answer comes is taken for how it was before.
   if (step !== 'look')
     pages.remember(id, { tried: isWriting ? { body: draft.body } : {} })
+  let asked = step
   try {
     const page = await ask(step, draft, client, pages.me)
-    // Someone was first, so this one certainly did not get there.
-    if (isWriting && !page) pages.remember(id, { tried: undefined })
+    asked = 'look'
+    // Without one, someone was first. That can be this very request, sent twice.
     const found = page ?? (await findPage(client, id))
     // A list that came in meanwhile can know more than this answer does.
     if (pages.draft(id)?.base.version === version) pages.find(id, found)
@@ -69,8 +70,9 @@ async function take(
     if (isPermanent(error)) {
       // It is only tried again once something else has been done to the page.
       const isSame = pages.draft(id)?.edits === draft.edits
-      const refused = isSame ? [...(draft.refused ?? []), step] : undefined
-      const known = step !== 'look' && { tried: undefined }
+      const refused = isSame ? [...(draft.refused ?? []), asked] : undefined
+      // A refused look does not tell what became of the request before it.
+      const known = asked !== 'look' && { tried: undefined }
       pages.remember(id, { refused, ...known })
     }
     throw error

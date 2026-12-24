@@ -87,13 +87,9 @@ function withoutPage(draft: Draft): Draft | undefined {
   const { base, body, tornAt } = draft
   if (base.version && tornAt !== null && !hasOtherWords(body, base.body))
     return undefined
-  const { id, creator, createdAt, signed, front } = base
+  const { id, creator, createdAt, front } = base
   // It is added again. What both had in common still counts, in case it turns up.
-  const again: Page = {
-    ...newPage(id, creator, createdAt),
-    body: base.body,
-    signed,
-  }
+  const again = { ...newPage(id, creator, createdAt), body: base.body }
   return tidy({
     ...draft,
     base: again,

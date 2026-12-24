@@ -383,6 +383,18 @@ describe('when it is taken back while the request is on its way', () => {
     })
   })
 
+  it('is torn out again, though the look after that was refused', async () => {
+    server.add(sam, 'a', 'milk')
+    server.tearOut(sam, 'a')
+    const app = open({ ...slowly, fate: once('read', { code: '42501' }) })
+    app.putBack('a')
+    await wait(0.7)
+    app.tearOut('a')
+    await wait(20)
+    expect(server.rows()).toEqual([])
+    expect(app.snapshot()).toMatchObject({ torn: [{ id: 'a' }], unsent: [] })
+  })
+
   it('is in the book when the app was closed before the answer', async () => {
     server.add(sam, 'a', 'milk')
     const app = open(slowly)
@@ -554,6 +566,29 @@ describe('when a reply is lost', () => {
       ['☑ milk', 'bread', 'tea'].sort(),
     )
   })
+
+  it.each(['add', 'change', 'tear', 'front', 'put back'])(
+    'does not mind when the browser asks twice, for %s',
+    async (request) => {
+      server.add(sam, 'a', 'milk')
+      const app = open({ delay: () => 500, fate: once(request, 'repeated') })
+      const id = request === 'add' ? 'b' : 'a'
+      app.write(id, 'milk\nLittle Wom')
+      await wait(2.8)
+      app.write(id, 'milk\nLittle Women')
+      await wait(9)
+      app.tearOut(id)
+      await wait(5)
+      app.putBack(id)
+      await wait(5)
+      app.keepAtFront(id, true)
+      await wait(9)
+      const page = { id, body: 'milk\nLittle Women', front: true }
+      expect(server.page(id)).toMatchObject(page)
+      expect(app.page(id)).toMatchObject(page)
+      expect(app.snapshot().unsent).toEqual([])
+    },
+  )
 
   it('does the rest again, which does no harm', async () => {
     for (const id of ['a', 'b', 'c']) server.add(sam, id, id)

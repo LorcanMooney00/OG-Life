@@ -2,8 +2,11 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { refuse, type FakeServer } from './fakeServer'
 import type { NoteRow } from './note'
 
-/** What becomes of a request. An unanswered one gets there, but nobody hears. */
-export type Fate = 'ok' | 'lost' | 'unanswered' | { code: string }
+/**
+ * What becomes of a request. An unanswered one gets there, but nobody hears. If the
+ * connection breaks before the answer, the browser can send it again by itself.
+ */
+export type Fate = 'ok' | 'lost' | 'unanswered' | 'repeated' | { code: string }
 
 export type Network = {
   /** For a request about the page with this id. */
@@ -42,6 +45,10 @@ export function fakeClient(
     try {
       network.before?.(request)
       if (typeof fate === 'object') refuse(fate.code)
+      if (fate === 'repeated') {
+        run()
+        await onItsWay()
+      }
       reply = { data: run(), error: null }
     } catch (error) {
       reply = { data: null, error }
