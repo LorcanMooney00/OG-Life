@@ -49,7 +49,6 @@
     .shop-item small,
     .entry-row small,
     .cal-status,
-    .cal-free,
     .notebook .empty-line,
     .notebook .card-action,
     .settings-card p
@@ -90,9 +89,6 @@
 .cal[data-view='Day'] .cal-detail {
   touch-action: pan-y pinch-zoom;
   min-height: 50dvh;
-}
-.cal[data-view='Day'] .cal-detail-head {
-  padding-bottom: 8px;
 }
 .cal .cal-list {
   padding: 0;

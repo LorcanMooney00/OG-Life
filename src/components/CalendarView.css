@@ -253,12 +253,6 @@
   color: var(--pine);
   border: 0;
 }
-.cal-free {
-  width: 100%;
-  color: var(--muted);
-  font-size: var(--text-small);
-  text-align: left;
-}
 .cal-year {
   justify-content: space-between;
 }
@@ -277,8 +271,7 @@
   .cal-event:hover,
   .cal-later button:hover,
   .cal-date:hover,
-  .cal-jump:hover,
-  .cal-free:hover {
+  .cal-jump:hover {
     color: var(--pine);
     text-decoration: underline;
     text-underline-offset: 3px;

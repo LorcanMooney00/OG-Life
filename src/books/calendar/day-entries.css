@@ -1,36 +1,9 @@
-/* Planner entries: the time sits against a ruled line, and the plan starts on
-   the other side of it. The line is inked over beside the plan. */
-.app-frame .cal .cal-detail-head {
-  position: relative;
-  border: 0;
-  padding-bottom: 8px;
-}
-.app-frame .cal .cal-detail-head::after {
-  inset: auto -5px -2px -7px;
-  height: 4px;
-}
+/* One plan, wherever it is written: its box, the time, a stroke of the pen of
+   whoever it is for, its name, and a word or two of pencil beside that. */
 .app-frame .cal .event-line {
   position: relative;
   align-items: start;
   border: 0;
-}
-/* On a wide page one long line does this for the whole list. */
-@media (min-width: 681px) {
-  .app-frame .cal .cal-group .event-line::before {
-    content: none;
-  }
-}
-.app-frame .cal .event-line::before {
-  inset: 0 auto 0 104px;
-  width: 4px;
-  -webkit-mask-image: var(--cal-down);
-  mask-image: var(--cal-down);
-}
-.app-frame .cal .cal-detail .cal-detail-head + .event-line::before {
-  top: -8px;
-}
-.app-frame .cal .cal-detail .event-line:not(:has(+ .event-line))::before {
-  bottom: -7px;
 }
 .app-frame .cal .cal-event {
   grid-template-columns: 74px minmax(0, 1fr);
@@ -42,25 +15,17 @@
 .app-frame .cal .cal-event .cal-time {
   padding-right: 13px;
   text-align: right;
-  color: var(--ink);
+  color: var(--pen-ink);
   font: 400 var(--text-body) / 28px var(--print);
 }
 .app-frame .cal .cal-event .cal-description {
+  position: relative;
   display: block;
   padding: 0 0 0 15px;
-}
-.app-frame .cal .cal-event .cal-description b::after {
-  content: '\A';
-  white-space: pre;
-}
-.app-frame .cal .cal-event .cal-description small {
-  display: inline-flex;
-  max-width: 100%;
-  margin-right: 14px;
-  line-height: 24px;
-  vertical-align: top;
+  font: 400 var(--text-entry) / 28px var(--writing);
 }
 .app-frame .cal .cal-event .cal-description b {
+  margin-right: 7px;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   background: var(--strike) 0 58% / 0 9px no-repeat;
@@ -69,10 +34,20 @@
   text-decoration: none;
   background-size: 100% 9px;
 }
+/* Beside the last word where there is room, and under it where there is not. */
+.app-frame .cal .cal-event .cal-description small {
+  display: inline-block;
+  max-width: 100%;
+  font: 400 var(--text-body) / 24px var(--print);
+}
+.app-frame .cal .cal-event .cal-note {
+  color: var(--muted);
+}
 .app-frame .cal .cal-event .cal-description::before {
   z-index: 1;
-  inset: 2px auto 2px -3px;
+  inset: 3px auto auto -3px;
   width: 6px;
+  height: 23px;
   border-radius: 0;
   -webkit-mask: var(--cal-stroke) 0 0 / 100% 100%;
   mask: var(--cal-stroke) 0 0 / 100% 100%;

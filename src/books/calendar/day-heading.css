@@ -1,5 +1,6 @@
 /* The day that is open: one line over its plans, on Day and under the month. */
 .app-frame .cal .cal-detail-head {
   min-height: 44px;
+  border: 0;
   padding: 0;
 }

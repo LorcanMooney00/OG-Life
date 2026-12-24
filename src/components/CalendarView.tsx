@@ -25,9 +25,10 @@ import { Icon, Sheet, SheetClose, WeekStrip } from './Design'
 import { EventSheet } from './EventSheet'
 import { useSpace } from '../lib/space'
 import { CalendarSchedule, EventRow, PenRing } from './CalendarSchedule'
-import { AnyDay, WeekLeft, WeekList } from './CalendarWeek'
+import { AnyDay, WeekList } from './CalendarWeek'
 import { DayHeading } from './DayHeading'
 import { DayMarks, MonthKey } from './DayMarks'
+import { WeekLeft } from './WeekLeft'
 import { WritingLine, type Drafts } from './WritingLine'
 import './CalendarView.css'
 
@@ -488,13 +489,11 @@ export function CalendarView({
                 <input
                   type="search"
                   aria-label="Search events this month"
-                  placeholder={
-                    'Search ' + monthName.format(selected) + ' events'
-                  }
+                  placeholder={'Search ' + monthName.format(selected)}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
-                {query && (
+                {query.trim() && (
                   <button className="text-action" onClick={() => setQuery('')}>
                     Clear
                   </button>
