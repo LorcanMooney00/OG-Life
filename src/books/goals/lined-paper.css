@@ -50,13 +50,12 @@
   :is(.plan-line, .plan-text small, .plan-line > small) {
   line-height: 44px;
 }
-/* Smaller letters stand higher or lower, which must not make the row any deeper. */
+:root[data-paper='lined'] .app-frame .goals-book .plan-text small {
+  vertical-align: top;
+}
+/* The date stands a hair higher, which must not make the row any deeper. */
 :root[data-paper='lined'] .app-frame .goals-book .plan-line > small {
   margin-block: -4px;
-}
-:root[data-paper='lined'] .app-frame .goals-book .plan-text small {
-  margin-bottom: -4px;
-  vertical-align: top;
 }
 /* What is still blank is ruled as well, on from the last line written on. */
 :root[data-paper='lined'] .app-frame .goals-book .goals-page::after {
