@@ -100,6 +100,8 @@ export function openPage(
     showPen,
     close() {
       book.stop()
+      // Left bare it is torn out. Once it is put back, Undo would write it all again.
+      if (!view.state.doc.textContent.trim()) leftPages.delete(id)
       view.destroy()
     },
   }
