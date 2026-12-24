@@ -159,6 +159,26 @@ describe('when a reply is lost', () => {
     )
   })
 
+  it('gives back what was undone, though they wrote on what had taken its place', async () => {
+    server.add(sam, 'a', '☐ milk\n☐ bread')
+    let isBack = false
+    const app = open({
+      fate(request) {
+        if (isBack) return 'ok'
+        return request === 'change' ? 'unanswered' : 'lost'
+      },
+    })
+    app.write('a', 'Thursday')
+    await wait(3)
+    server.change(sam, 'a', 'Where is our list?')
+    app.write('a', '☐ milk\n☐ bread')
+    isBack = true
+    await wait(20)
+    expect(server.page('a')!.body.split('\n').sort()).toEqual(
+      ['☐ milk', '☐ bread', 'Where is our list?'].sort(),
+    )
+  })
+
   it.each(['add', 'change', 'tear', 'front', 'put back'])(
     'does not mind when the browser asks twice, for %s',
     async (request) => {

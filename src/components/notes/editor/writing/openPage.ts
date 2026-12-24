@@ -81,7 +81,7 @@ export function openPage(
   const showPen = () => view.dispatch(view.state.tr.scrollIntoView())
 
   book.received(body)
-  view.dispatch(markNews(view.state.tr, marks, by, false))
+  view.dispatch(markNews(view.state.tr, marks, by))
 
   return {
     received: book.received,

@@ -22,8 +22,8 @@ function withGone(was: string, now: string): string {
 
 /**
  * Follows a page while it is open, to know what to tear it out with if it ends up bare:
- * with every line that stood on it in that time. Nobody can tell which of them went by
- * mistake. One too many is seen, and one that is missing is not.
+ * with every line that was rubbed out here in that time. Nobody can tell which of them
+ * went by mistake. One too many is seen, and one that is missing is not.
  */
 export function keepFullest(body: string) {
   let full = body

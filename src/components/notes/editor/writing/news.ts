@@ -41,26 +41,35 @@ export const news: Plugin<News> = new Plugin<News>({
   },
 })
 
-/** Marks the page as this change leaves it. `isMore` keeps the lines marked before. */
+/**
+ * Marks the page as this change leaves it. With the lines that it is `about`, the marks
+ * from before stay too: also of a line that was crossed out and is not among them, as
+ * that has been read since.
+ */
 export function markNews(
   tr: Transaction,
   { marked, gone }: Marks,
-  by: string | undefined,
-  isMore: boolean,
+  by?: string,
+  about?: Line[],
 ) {
   const starts = startsOf(tr.doc)
   return tr.setMeta(news, (now: News): News => {
-    const kept = isMore ? now : none
+    const kept = about ? now : none
+    const isIn = (lines: Line[], { line }: { line: Line }) =>
+      lines.some(({ text }) => text === line.text)
     return {
       by: by ?? kept.by,
       marked: [
         ...new Set([...kept.marked, ...marked.map((place) => starts[place])]),
       ],
-      // One that is crossed out already stays where it stands.
-      gone: gone.map(({ line, before }) => {
-        const was = kept.gone.find((one) => one.line.text === line.text)
-        return was ?? { line, pos: starts[before] }
-      }),
+      gone: [
+        ...kept.gone.filter((one) => !isIn(about!, one)),
+        // One that is crossed out already stays where it stands.
+        ...gone.map(({ line, before }) => {
+          const was = kept.gone.find((one) => isIn([line], one))
+          return was ?? { line, pos: starts[before] }
+        }),
+      ],
     }
   })
 }

@@ -317,8 +317,8 @@ export default function SettingsPage() {
                   ? '1 change is only on this device and will be lost.'
                   : unsent +
                     ' changes are only on this device and will be lost.'}{' '}
-                Connect to the internet first to keep{' '}
-                {unsent === 1 ? 'it' : 'them'}.
+                Connect to the internet or copy {unsent === 1 ? 'it' : 'them'}{' '}
+                first.
               </p>
               <div className="field-pair">
                 <SheetClose className="secondary">Stay signed in</SheetClose>
