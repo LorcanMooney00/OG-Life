@@ -1,12 +1,19 @@
 /* One plan, wherever it is written: its box, the time, a stroke of the pen of
    whoever it is for, its name, and a word or two of pencil beside that. */
+/* The words start at the same edge, unless large letters need more for the time. */
+.app-frame .cal {
+  --when: 74px;
+}
+:root[data-hand='typed'] .app-frame .cal {
+  --when: 77px;
+}
 .app-frame .cal .event-line {
   position: relative;
   align-items: start;
   border: 0;
 }
 .app-frame .cal .cal-event {
-  grid-template-columns: 74px minmax(0, 1fr);
+  grid-template-columns: minmax(var(--when), max-content) minmax(0, 1fr);
   align-items: start;
   gap: 0;
   min-height: 44px;

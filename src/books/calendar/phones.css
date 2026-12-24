@@ -16,12 +16,15 @@
   .app-frame .cal .cal-date[aria-current] > span:not(.cal-stamp) {
     display: inline;
   }
-  .app-frame .cal .cal-event {
-    grid-template-columns: 62px minmax(0, 1fr);
-  }
   /* Room for "12:00 PM" between the tick box and the stroke. */
+  .app-frame .cal {
+    --when: 62px;
+  }
+  :root[data-hand='typed'] .app-frame .cal {
+    --when: 69px;
+  }
   .app-frame .cal .cal-event .cal-time {
-    margin-left: -5px;
+    margin-left: -8px;
   }
   .app-frame .cal .cal-group .cal-event {
     display: grid;
