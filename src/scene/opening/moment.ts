@@ -1,6 +1,6 @@
 import { clamp, smooth } from '../easing'
 import { place, type Matrix, type Point } from '../geometry'
-import { beneath, open, resting, thrown } from '../light/aloft'
+import { beneath, gone, resting, thrown } from '../light/aloft'
 import { beside } from '../light/occlusion'
 import { lampWay } from '../light/lamp'
 import type { Item } from '../renderer'
@@ -45,7 +45,7 @@ function shelfBehind(
   const { fromShelf, start, land } = times
   const items: Item[] = []
   let crowd: number[] | undefined
-  let shade = open
+  let shade = gone
   // The shelf is long out of sight before the desk starts to take shadows.
   // Drawn any later, it would throw one across the desk and then vanish.
   if (fromShelf && t < land - 120) {

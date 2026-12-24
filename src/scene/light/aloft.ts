@@ -135,8 +135,8 @@ export function beneath(
   const way = times(unit([0, eye - z, y]), 1 / (SPREAD * above))
   return [...from([0, y, z], way), much, 0, 0, 0]
 }
-/** The same with no bookcase there. */
-export const open = Array<number>(8).fill(0)
+/** The same once the bookcase has gone. */
+export const gone = Array<number>(8).fill(0)
 
 export const aloft = `
 // From \`thrown\`, \`resting\` and \`beneath\`, in that order. All zero for the
