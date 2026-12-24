@@ -2,11 +2,12 @@
  * The last lists loaded from the server, kept on this device so OG Life opens
  * straight to them, with or without a connection. Cleared on sign out.
  */
-const prefix = (userId: string) => 'og:cache:' + userId + ':'
+export const cacheKey = (userId: string, name = '') =>
+  'og:cache:' + userId + ':' + name
 
 export function readCache<T>(userId: string, name: string): T | null {
   try {
-    return JSON.parse(localStorage.getItem(prefix(userId) + name) ?? 'null')
+    return JSON.parse(localStorage.getItem(cacheKey(userId, name)) ?? 'null')
   } catch {
     return null
   }
@@ -14,7 +15,7 @@ export function readCache<T>(userId: string, name: string): T | null {
 
 export function writeCache(userId: string, name: string, value: unknown) {
   try {
-    localStorage.setItem(prefix(userId) + name, JSON.stringify(value))
+    localStorage.setItem(cacheKey(userId, name), JSON.stringify(value))
   } catch {
     /* The server copy is still available. */
   }
@@ -30,8 +31,10 @@ function clear(isGoing: (key: string) => boolean) {
 }
 
 export const clearCache = (userId: string) =>
-  clear((key) => key.startsWith(prefix(userId)))
+  clear((key) => key.startsWith(cacheKey(userId)))
 
 /** What somebody else left here whose session ended without signing out. */
 export const clearOtherCaches = (userId: string) =>
-  clear((key) => key.startsWith('og:cache:') && !key.startsWith(prefix(userId)))
+  clear(
+    (key) => key.startsWith('og:cache:') && !key.startsWith(cacheKey(userId)),
+  )

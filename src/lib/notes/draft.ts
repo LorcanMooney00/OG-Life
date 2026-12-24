@@ -1,0 +1,86 @@
+import { wordsIn } from './lines'
+import { isTorn, type Note, type Page } from './note'
+import type { Step } from './steps'
+
+/**
+ * How a page should be, for as long as the server does not have it like that. It does
+ * not say what was done, so one that was torn out and put back is as it was.
+ */
+export type Draft = {
+  /** The page as both sides last had it. Version 0 is one the server never had. */
+  base: Page
+  body: string
+  /** When its words last changed here. */
+  writtenAt: string
+  /** Only when it should be other than on the server. */
+  front?: boolean
+  /** When it was torn out here, or null when it belongs in the book. */
+  tornAt?: string | null
+  /** What was sent last and when, for as long as nobody knows if it got there. */
+  tried?: { body: string; at: string }
+  /** What the server would not have, until something else is done here. */
+  refused?: Step[]
+  /** Counts what was done by hand, so that two tabs can tell whose is newer. */
+  edits: number
+}
+
+export const newPage = (id: string, me: string, now: string): Note => ({
+  id,
+  creator: me,
+  createdAt: now,
+  body: '',
+  signed: { [me]: now },
+  front: false,
+  version: 0,
+})
+
+export const draftOf = (base: Page): Draft => ({
+  base,
+  body: base.body,
+  writtenAt: base.createdAt,
+  edits: 0,
+})
+
+export const sameWords = (a: string, b: string) =>
+  a === b || wordsIn(a) === wordsIn(b)
+/** Rubbing a page out bare is not writing on it. */
+export const hasOtherWords = (body: string, before: string) =>
+  wordsIn(body) !== '' && !sameWords(body, before)
+
+export const isOut = ({ base, tornAt }: Draft) =>
+  tornAt === undefined ? isTorn(base) : tornAt !== null
+
+/** The page to show, with what was done here already on it. */
+export function pageOf(draft: Draft, me: string): Page {
+  const { base, body, writtenAt, tornAt } = draft
+  const page: Note = {
+    id: base.id,
+    creator: base.creator,
+    createdAt: base.createdAt,
+    body,
+    signed: sameWords(body, base.body)
+      ? base.signed
+      : { ...base.signed, [me]: writtenAt },
+    front: draft.front ?? base.front,
+    version: base.version,
+  }
+  if (tornAt) return { ...page, tornBy: me, tornAt }
+  return tornAt === undefined && isTorn(base)
+    ? { ...page, tornBy: base.tornBy, tornAt: base.tornAt }
+    : page
+}
+
+/** Leaves out what the server has as well, which can be all of it. */
+export function tidy(draft: Draft): Draft | undefined {
+  const { base, body, tried } = draft
+  // Until it is known what got there, everything has to be said.
+  if (tried) return draft
+  const isSaved = base.version > 0 && body === base.body
+  const front = draft.front === base.front ? undefined : draft.front
+  // New words on a torn-out page have to go by way of the book, and out again.
+  const isDone = isOut(draft) === isTorn(base) && (isSaved || !draft.tornAt)
+  const tornAt = isDone ? undefined : draft.tornAt
+  return isSaved && front === undefined && tornAt === undefined
+    ? undefined
+    : { ...draft, front, tornAt }
+}

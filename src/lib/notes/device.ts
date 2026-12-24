@@ -1,0 +1,88 @@
+import { cacheKey } from '../deviceCache'
+import type { Draft } from './draft'
+import type { News, Page } from './note'
+
+/** The pages as the server last had them, with its own name for that list. */
+export type List = {
+  ready: boolean
+  version?: string
+  pages: Page[]
+  news: Record<string, News>
+}
+/** A page with nothing left to send only leaves its count. */
+export type Kept = Draft | { edits: number }
+
+export type Store = Pick<
+  Storage,
+  'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'
+>
+
+/**
+ * Where one account's pages are kept on this device. The list can be loaded again.
+ * Nobody else has what is in the drafts, so each has a key of its own that is written
+ * with every letter, stays when someone else signs in, and goes before every list.
+ */
+export function createDevice(me: string, store: Store) {
+  const listKey = cacheKey(me, 'notes')
+  const prefix = 'og:draft:' + me + ':'
+  /** As it was read or written here last. */
+  const seen = new Map<string, string>()
+
+  function keysWith(start: string) {
+    const keys: string[] = []
+    for (let i = 0; i < store.length; i++) {
+      const key = store.key(i)
+      if (key?.startsWith(start)) keys.push(key)
+    }
+    return keys
+  }
+  function read<T>(key: string): T | undefined {
+    try {
+      const text = store.getItem(key)
+      if (text === null || text === seen.get(key)) return undefined
+      seen.set(key, text)
+      return JSON.parse(text)
+    } catch {
+      return undefined
+    }
+  }
+  function write(key: string, value: unknown) {
+    const text = JSON.stringify(value)
+    if (text === seen.get(key)) return
+    store.setItem(key, text)
+    seen.set(key, text)
+  }
+
+  return {
+    isIn: (key: string) => key === listKey || key.startsWith(prefix),
+    /** These are undefined when nothing was written there by another tab. */
+    list: () => read<List>(listKey),
+    draft: (id: string) => read<Kept>(prefix + id),
+    /** The ids of all pages with a draft, or with the count that one left. */
+    drafts: () => keysWith(prefix).map((key) => key.slice(prefix.length)),
+    keepList(list: List) {
+      try {
+        write(listKey, list)
+      } catch {
+        /* The server copy is still available. */
+      }
+    },
+    keepDraft(id: string, kept: Kept) {
+      try {
+        write(prefix + id, kept)
+      } catch {
+        try {
+          for (const key of keysWith(cacheKey(me))) store.removeItem(key)
+          write(prefix + id, kept)
+        } catch {
+          /* It stays in memory, and is sent from there. */
+        }
+      }
+    },
+    forget: (id: string) => store.removeItem(prefix + id),
+    clear() {
+      for (const key of [listKey, ...keysWith(prefix)]) store.removeItem(key)
+      seen.clear()
+    },
+  }
+}

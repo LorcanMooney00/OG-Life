@@ -1,0 +1,95 @@
+import { pair } from './changes'
+import { holds } from './likeness'
+import { bodyOf, hasWords, linesOf, type Line } from './lines'
+
+/** A line as it was, and what became of it on either side. */
+export type Row = { was?: Line; mine?: Line; theirs?: Line }
+
+/** Lines that were not there before. One that both of them wrote is one line. */
+function newRows(mine: Line[], theirs: Line[]): Row[] {
+  if (!mine.length) return theirs.map((line) => ({ theirs: line }))
+  const rows: Row[] = []
+  let next = 0
+  pair(mine, theirs).forEach((place, i) => {
+    if (mine[i].text === theirs[place]?.text) {
+      for (const line of theirs.slice(next, place)) rows.push({ theirs: line })
+      rows.push({ mine: mine[i], theirs: theirs[place] })
+      next = place + 1
+    } else rows.push({ mine: mine[i] })
+  })
+  for (const line of theirs.slice(next)) rows.push({ theirs: line })
+  return rows
+}
+
+/** A page as it was, and the two that came of it, with each line beside itself. */
+export function sideBySide(was: Line[], mine: Line[], theirs: Line[]): Row[] {
+  const inMine = pair(was, mine)
+  const inTheirs = pair(was, theirs)
+  const rows: Row[] = []
+  let [m, t] = [0, 0]
+  const upTo = (mEnd: number, tEnd: number) =>
+    rows.push(...newRows(mine.slice(m, mEnd), theirs.slice(t, tEnd)))
+  was.forEach((line, i) => {
+    const [inM, inT] = [inMine[i], inTheirs[i]]
+    upTo(inM < 0 ? m : inM, inT < 0 ? t : inT)
+    rows.push({ was: line, mine: mine[inM], theirs: theirs[inT] })
+    if (inM >= 0) m = inM + 1
+    if (inT >= 0) t = inT + 1
+  })
+  upTo(mine.length, theirs.length)
+  return rows
+}
+
+/** Who wrote the two pages. Without this, both can be by the same person. */
+export type Writers = { mine: string; theirs: string }
+
+/** The name that a merge has put before a line is not part of its words. */
+function read({ kind, text }: Line, writers?: Writers) {
+  const name = writers
+    ? [writers.mine, writers.theirs].find((n) => text.startsWith(n + ': '))
+    : undefined
+  return name === undefined
+    ? { kind, name: '', words: text }
+    : { kind, name: name + ': ', words: text.slice(name.length + 2) }
+}
+
+/** What stays of a line, which is two of them if both gave it other words. */
+function settle({ was, mine, theirs }: Row, writers?: Writers): Line[] {
+  if (!was) return [theirs?.kind === 'ticked' ? theirs : (mine ?? theirs!)]
+  const before = read(was, writers)
+  if (!mine || !theirs) {
+    // Rubbed out by one of them. It stays if the other gave it new words.
+    const left = mine ?? theirs
+    const isNew =
+      left && read(left, writers).words.trim() !== before.words.trim()
+    return isNew && hasWords(left) ? [left] : []
+  }
+
+  const [m, t] = [read(mine, writers), read(theirs, writers)]
+  const newer = <K extends keyof typeof m>(part: K) =>
+    m[part] === before[part] ? t[part] : m[part]
+  const kind = newer('kind')
+  const one = (words: string) => [{ kind, text: newer('name') + words }]
+  if (m.words === before.words || t.words === before.words)
+    return one(newer('words'))
+  if (holds(t.words, m.words)) return one(t.words)
+  if (holds(m.words, t.words)) return one(m.words)
+  const by = (writer?: string) => (writer ? writer + ': ' : '')
+  return [
+    { kind, text: (m.name || by(writers?.mine)) + m.words },
+    { kind, text: (t.name || by(writers?.theirs)) + t.words },
+  ]
+}
+
+/** Puts together, line by line, what two people did to the same page. */
+export function merge(
+  was: string,
+  mine: string,
+  theirs: string,
+  writers?: Writers,
+): string {
+  if (mine === was || mine === theirs) return theirs
+  if (theirs === was) return mine
+  const rows = sideBySide(linesOf(was), linesOf(mine), linesOf(theirs))
+  return bodyOf(rows.flatMap((row) => settle(row, writers)))
+}

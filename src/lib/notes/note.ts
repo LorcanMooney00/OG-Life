@@ -15,6 +15,8 @@ export type Note = {
 
 /** A page that was torn out. It is kept for 30 days. */
 export type TornNote = Note & { tornBy: string; tornAt: string }
+export type Page = Note | TornNote
+export const isTorn = (page: Page): page is TornNote => 'tornBy' in page
 
 /** Something the other person did that has not been seen here yet. */
 export type News = {
@@ -60,6 +62,11 @@ export const rowToNote = (row: NoteRow): Note => ({
   signed: row.signed ?? { [row.created_by]: row.created_at },
   front: row.front ?? false,
   version: row.version ?? 1,
+})
+export const rowToTorn = (row: TornRow): TornNote => ({
+  ...rowToNote(row),
+  tornBy: row.torn_by,
+  tornAt: row.torn_at,
 })
 
 /** When the words on it last changed, which decides its place in the book. */

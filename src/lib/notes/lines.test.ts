@@ -49,7 +49,11 @@ describe('the lines of a page', () => {
 
   it('says what is written, whatever is ticked, headed or left empty', () => {
     const words = 'milk\neggs'
-    for (const body of ['☐ milk\n☐ eggs', '# milk\n\n  eggs ', '☑ milk\neggs\n'])
+    for (const body of [
+      '☐ milk\n☐ eggs',
+      '# milk\n\n  eggs ',
+      '☑ milk\neggs\n',
+    ])
       expect(wordsIn(body)).toBe(words)
     expect(wordsIn('☐ \n\n# ')).toBe('')
     expect(linesOf(' ').some(hasWords)).toBe(false)
