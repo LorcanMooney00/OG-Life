@@ -63,13 +63,14 @@ function sameDate(start: Date, date: Date) {
   return date.getDate() === Math.min(start.getDate(), last)
 }
 
-function comesRound(goal: Goal, date: Date) {
+function comesRound(goal: Goal, page: string) {
+  // Before any reckoning with dates, as most goals are for once and long over.
+  if (goal.repeat === 'once') return page === goal.start
+  const date = parseYmd(page)
   const start = parseYmd(goal.start)
   // Rounded, as a day is an hour longer or shorter when the clocks change.
   const days = Math.round((+date - +start) / 86_400_000)
   switch (goal.repeat) {
-    case 'once':
-      return days === 0
     case 'daily':
       return true
     case 'weekdays':
@@ -98,7 +99,7 @@ export function isOn(goal: Goal, date: Date) {
     page >= goal.start &&
     (!goal.until || page <= goal.until) &&
     !goal.skipped.includes(page) &&
-    comesRound(goal, parseYmd(page))
+    comesRound(goal, page)
   )
 }
 
@@ -143,6 +144,8 @@ export function firstDay(date: Date, repeat: Rhythm) {
 /** The next page it is on, from that date on. None if it is over. */
 function nextPage(goal: Goal, from: Date) {
   const page = pageOf(goal.kind, from)
+  const last = goal.repeat === 'once' ? goal.start : goal.until
+  if (last && page > last) return null
   const first = parseYmd(page > goal.start ? page : goal.start)
   // Far enough for one that comes every month and was left out twice.
   for (let days = 0; days < 100; days += goal.kind === 'week' ? 7 : 1) {
