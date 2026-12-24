@@ -35,8 +35,6 @@ export type LinesProps = {
   by?: string
   /** A page that has just been taken, with the pen already on it. */
   fresh?: boolean
-  /** The place of the line that was looked for. */
-  openAt?: number
   onChange: (body: string) => void
   /** While the pen is on the page, the bar takes the place of the foot. */
   onWriting: (writing: boolean) => void
@@ -58,7 +56,6 @@ function Page({
   news,
   by,
   fresh,
-  openAt,
   onChange,
   onWriting,
   onCanUndo,
@@ -117,12 +114,6 @@ function Page({
     }),
     [],
   )
-
-  useEffect(() => {
-    if (openAt === undefined) return
-    const lines = paper.current!.querySelectorAll('.note-line:not([data-gone])')
-    lines[openAt]?.scrollIntoView()
-  }, [openAt])
 
   const tellUndo = useEffectEvent(onCanUndo)
   const canUndo = said?.canUndo ?? false

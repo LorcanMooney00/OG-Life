@@ -61,14 +61,14 @@
   padding-top: 8px;
 }
 
-@media (max-width: 680px) {
+@media (max-width: 959.98px) {
   .app-frame:has(> .note-bar) > :is(.hold-notch, .corner) {
     display: none;
   }
 }
 /* In an open book the tab stays in the middle, and the bar is beside it, on the page
    it belongs to. */
-@media (min-width: 681px) {
+@media (min-width: 960px) {
   .app-frame > .note-bar {
     position: absolute;
     inset: auto var(--right) 0 calc(50% + 96px);
