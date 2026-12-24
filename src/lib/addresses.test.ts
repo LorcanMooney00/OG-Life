@@ -32,3 +32,7 @@ describe('addresses from when the calendar was one book', () => {
     ['screen=shopping&view=Week', 'shopping'],
   ])('%s opens %s', (search, book) => expect(bookAt(search)).toBe(book))
 })
+
+it('opens Goals where the Personal book was', () => {
+  expect(bookAt('screen=personal')).toBe('goals')
+})

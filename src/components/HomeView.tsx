@@ -13,6 +13,7 @@ import {
   addDays,
   anniversaryCountdownLabel,
   formatClockTime,
+  parseYmd,
   toYmd,
 } from '../lib/date'
 import { mondayOf } from '../lib/calendarGrid'
@@ -20,7 +21,8 @@ import {
   collectOccurrencesInRange,
   findUpcomingAnniversaries,
 } from '../lib/calendarOccurrences'
-import type { Goal } from '../lib/goals'
+import { comingSoon } from '../lib/comingSoon'
+import { isOn, type Goal } from '../lib/goals'
 import type { CalendarEvent, ShoppingItem } from '../types'
 import type { OpenBook } from './calendar/pages'
 import type { Kept } from './WritingLine'
@@ -99,6 +101,7 @@ export function HomeView({
   const [planning, setPlanning] = useState(false)
   const [editingItem, setEditingItem] = useState<ShoppingItem | null>(null)
   const [expanded, setExpanded] = useState(false)
+  const [written, setWritten] = useState('')
   const key = toYmd(today)
   const { occurrences, celebrations } = useMemo(
     () => ({
@@ -131,6 +134,13 @@ export function HomeView({
     day: 'numeric',
   })
   const openDay = (date: Date) => openBook('calendar', date)
+  const writeGoal = (goal: Goal) => {
+    onGoalsChange([...goals, goal])
+    setWritten(goal.id)
+    // Neither for today nor among what is coming, so go to where it is.
+    if (!isOn(goal, today) && !comingSoon([goal], today).length)
+      openBook('goals', parseYmd(goal.start))
+  }
   return (
     <div className="overview">
       <OverviewSetup />
@@ -217,11 +227,14 @@ export function HomeView({
             today={today}
             drafts={drafts}
             onChange={onGoalsChange}
-            open={(date) => openBook('goals', date)}
+            onWrite={writeGoal}
+            open={() => openBook('goals', today)}
           />
           <Upcoming
             today={today}
             plans={occurrences.filter((o) => o.ymd > key)}
+            goals={goals}
+            written={written}
             onFindEvenings={() => setPlanning(true)}
             openBook={openBook}
           />

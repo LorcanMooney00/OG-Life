@@ -20,6 +20,8 @@ export function bookAt(search: string | URLSearchParams) {
   const asked = new URLSearchParams(search)
   const screen = asked.get('screen')
   const view = views[asked.get('view') ?? '']
+  // The Goals book was the Personal one before.
+  if (screen === 'personal') return 'goals'
   const id = screen === 'calendar' && view ? view : screen
   const found = books.find((book) => book.id === id)
   return !found || found.id === 'settings' ? 'home' : found.id

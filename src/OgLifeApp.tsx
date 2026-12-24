@@ -284,6 +284,7 @@ export default function OgLifeApp() {
         date={screen === 'upcoming' ? now : pageDate}
         events={data.agenda}
         items={shopping}
+        goals={data.goals}
         onAdd={() => setAction(screen === 'notes' ? 'entry' : 'menu')}
       />
       {action && (
