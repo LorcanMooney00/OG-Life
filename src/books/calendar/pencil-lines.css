@@ -1,5 +1,5 @@
-/* The pencil lines every view is ruled with, the shapes of the pen strokes that
-   go over them, and the height of the buttons in the toolbar. */
+/* The pencil lines every view is ruled with, and the shapes of the pen strokes
+   that go over them. */
 
 .app-frame {
   --graphite: color-mix(in srgb, var(--muted) 56%, transparent);
@@ -11,7 +11,6 @@
 
 /* Ruled in pencil. */
 .app-frame .cal .cal-ruled,
-.app-frame .cal .cal-detail-head::after,
 .app-frame .cal .cal-search::after,
 .app-frame .cal .cal-group::before,
 .app-frame .cal .cal-group:last-child::after,
@@ -36,24 +35,4 @@
 .app-frame .cal .cal-ruled:nth-child(3n) {
   inset-inline: -7px -4px;
   rotate: -0.1deg;
-}
-.app-frame .cal .cal-ruled.down {
-  inset: -7px auto -8px -2px;
-  width: 4px;
-  height: auto;
-  -webkit-mask-image: var(--cal-down);
-  mask-image: var(--cal-down);
-}
-.app-frame .cal .cal-ruled.down:nth-child(even) {
-  inset-block: -5px -6px;
-  scale: 1 -1;
-  rotate: 0.12deg;
-}
-.app-frame .cal .cal-ruled.down:nth-child(3n) {
-  inset-block: -9px -5px;
-  rotate: -0.14deg;
-}
-
-.app-frame .cal .cal-toolbar :is(.cal-nav, .segmented) button {
-  min-height: 44px;
 }

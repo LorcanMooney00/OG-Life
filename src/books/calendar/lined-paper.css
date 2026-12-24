@@ -85,16 +85,16 @@
 :root[data-paper='lined'] .app-frame .cal .cal-later .cal-next-name {
   align-items: flex-start;
 }
-:root[data-paper='lined'] .app-frame .cal .cal-later .cal-next-name > * {
+:root[data-paper='lined']
+  .app-frame
+  .cal
+  .cal-later
+  :is(.cal-next-day, .cal-next-name > *) {
   line-height: 44px;
 }
 :root[data-paper='lined'] .app-frame .cal .cal-later .cal-next-name small {
   position: relative;
   top: 2px;
-}
-:root[data-paper='lined'] .app-frame .cal .cal-later button > svg {
-  align-self: flex-start;
-  height: 44px;
 }
 :root[data-paper='lined'] .app-frame .cal .cal-todos .cal-description::before {
   inset-block: 11px 10px;

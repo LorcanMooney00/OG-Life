@@ -1,5 +1,6 @@
 /* The month. Lines stop for nobody, so nothing here may cut them off. */
 .app-frame .cal .cal-month {
+  --graphite: color-mix(in srgb, var(--muted) 42%, transparent);
   border: 0;
   overflow: visible;
 }
@@ -7,10 +8,16 @@
   position: relative;
 }
 .app-frame .cal .cal-grid .cal-weekday {
-  padding: 8px 0 9px;
-  font: 400 var(--text-small) / 20px var(--print);
+  padding: 6px 0 3px;
+  font: 400 var(--text-body) / 20px var(--print);
   letter-spacing: 0;
   text-transform: none;
+}
+/* Over the numbers, which keep to the left where there is room for names. */
+@media (min-width: 681px) {
+  .app-frame .cal .cal-grid .cal-weekday {
+    width: 46px;
+  }
 }
 .app-frame .cal .cal-grid .cal-day {
   box-shadow: none;
@@ -24,7 +31,7 @@
   background: none;
   box-shadow: none;
   color: var(--pen-ink);
-  font: 400 23px/28px var(--print);
+  font: 400 var(--text-heading) / 28px var(--print);
 }
 .app-frame .cal .cal-grid .cal-day[data-past] .cal-num {
   color: var(--muted);
@@ -32,7 +39,7 @@
 /* The days either side of the month are there for the sums, not to be read. */
 .app-frame .cal .cal-grid .cal-day[data-outside] .cal-num {
   color: color-mix(in srgb, var(--muted) 88%, transparent);
-  font-size: 18px;
+  font-size: var(--text-body);
 }
 
 /* The chosen day is ringed. Today, when another day is open, is underlined. */
@@ -75,8 +82,9 @@
 }
 .app-frame .cal .cal-key {
   border: 0;
-  padding: 14px 0 6px;
-  font-size: var(--text-small);
+  flex-wrap: wrap;
+  padding: 8px 0 0;
+  font-size: var(--text-body);
 }
 .app-frame .cal .cal-key span::before {
   border-radius: 0;
@@ -92,7 +100,7 @@
   border: 0;
   border-radius: 0;
   background: none;
-  color: var(--ink);
+  color: var(--pen-ink);
   font-size: var(--text-caption);
   line-height: 19px;
 }
@@ -100,4 +108,20 @@
   position: absolute;
   left: 1px;
   top: 2px;
+}
+/* What is there every week is only pencilled in. What is over fades, and so
+   does what belongs to another month. */
+.app-frame .cal .cal-chip[data-pencil],
+.app-frame .cal :is([data-past], [data-outside]) .cal-chip {
+  color: var(--muted);
+}
+.app-frame .cal :is(.cal-chip, .cal-key span)[data-pencil]::before {
+  width: 3px;
+  opacity: 0.75;
+}
+.app-frame .cal .cal-key [data-pencil] {
+  --mark: var(--muted);
+}
+.app-frame .cal .cal-grid :is([data-past], [data-outside]) .cal-chip::before {
+  opacity: 0.45;
 }
