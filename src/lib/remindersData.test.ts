@@ -113,7 +113,7 @@ describe('saving a change', () => {
       'the day',
       [car],
       [{ ...car, due: later }],
-      [['PATCH', { due_at: later }]],
+      [['PATCH', { due_at: later, done: false }]],
     ],
     ['a tick', [car], [{ ...car, done: true }], [['PATCH', { done: true }]]],
     [
@@ -147,6 +147,12 @@ describe('saving a change', () => {
       { body: 'Book the car', due_at: car.due, done: true },
       { body: vet.title, due_at: later, done: false },
     ])
+  })
+  it('gives an alert at its new time, though the other person just ticked it', async () => {
+    const { client, rows } = database([{ ...rowOf(car), done: true }])
+    const moved = { ...car, due: later }
+    await persistReminders(client, [car], [moved])
+    expect(rows()).toEqual([rowOf(moved)])
   })
   it('does not bring back what the other person has just deleted', async () => {
     const { client, rows } = database([])

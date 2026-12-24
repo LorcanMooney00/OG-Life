@@ -78,6 +78,9 @@ export async function persistReminders(
     const was = before.get(reminder.id) ?? { ...reminder, done: false }
     const changes = changedFields(answers(was), answers(reminder))
     if (!Object.keys(changes).length) continue
+    // Someone else may have ticked it meanwhile, and what is ticked gives no
+    // alert at its new time.
+    if (changes.due_at) changes.done = reminder.done
     const { error } = await client
       .from(TABLE)
       .update(changes)
