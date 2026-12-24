@@ -37,7 +37,6 @@ function decorate(state: EditorState) {
   })
 }
 
-/** What is drawn around the words of a page. */
 export const drawing = new Plugin({
   props: {
     decorations: (state) => DecorationSet.create(state.doc, decorate(state)),

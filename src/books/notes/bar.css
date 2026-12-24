@@ -46,7 +46,6 @@
 .note-bar span {
   position: relative;
 }
-/* What the line is now. */
 .note-bar [aria-pressed='true'] span::after {
   content: '';
   position: absolute;

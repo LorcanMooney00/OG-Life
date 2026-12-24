@@ -43,7 +43,6 @@ export type LinesProps = {
   onContents?: () => void
 }
 
-/** The lines of a page, to read and to write on. */
 export function Lines(props: LinesProps) {
   // Another page starts afresh, with its own pen.
   return <Page key={props.id} {...props} />

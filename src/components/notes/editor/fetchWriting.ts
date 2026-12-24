@@ -28,5 +28,4 @@ export function useWriting() {
 /** How each page was left, with all that can be undone on it. */
 export const leftPages = new Map<string, EditorState>()
 
-/** For when the book is closed: there is nothing to undo any more. */
 export const forgetUndo = () => leftPages.clear()

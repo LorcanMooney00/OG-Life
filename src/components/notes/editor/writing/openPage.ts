@@ -33,7 +33,6 @@ type Options = {
   onSay: (said: Said) => void
 }
 
-/** Makes `paper` a page to write on. */
 export function openPage(
   paper: HTMLElement,
   { id, body, marks, by, mark, onChange, onSay }: Options,
@@ -73,7 +72,6 @@ export function openPage(
     onSay({ ...marksHere(state), canUndo: undoDepth(state) > 0, isFull })
   }
 
-  /** Brings the line with the pen into view. */
   const showPen = () => view.dispatch(view.state.tr.scrollIntoView())
 
   book.received(body, undefined)
@@ -81,7 +79,6 @@ export function openPage(
 
   return {
     received: book.received,
-    /** Puts the pen on the line that waits. */
     addLine() {
       const { tr } = view.state
       view.dispatch(tr.setSelection(TextSelection.atEnd(tr.doc)))
