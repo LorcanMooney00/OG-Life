@@ -76,6 +76,10 @@ Deno.test(
         'no reminder text',
       )
       check(
+        payloads[2].data.url === '/app?screen=upcoming',
+        'reminders are in Upcoming',
+      )
+      check(
         payloads.every(
           (item) => item.include_aliases.external_id.join(',') === user_id,
         ),

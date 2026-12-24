@@ -273,7 +273,7 @@ export async function handlePush(req: Request): Promise<Response> {
         content = names?.length
           ? listNames(names, count)
           : 'Open OG Life to check your reminders.'
-        path = '/app?screen=notes'
+        path = '/app?screen=upcoming'
         break
       case 'notes':
         heading = `${who || 'Your partner'} left ${count > 1 ? `${count} notes` : 'a note'}`
