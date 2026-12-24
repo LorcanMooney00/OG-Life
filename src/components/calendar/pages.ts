@@ -1,7 +1,8 @@
+import type { Reminders } from '../../lib/reminderList'
 import type { CalendarEvent } from '../../types'
 import type { Kept } from '../WritingLine'
 
-/** The two books that hold the plans. */
+/** The two books that hold the plans, and the reminders among them. */
 type PlanBook = 'calendar' | 'upcoming'
 export const isPlanBook = (book: string): book is PlanBook =>
   book === 'calendar' || book === 'upcoming'
@@ -22,6 +23,7 @@ export type PlanPage = {
   forTodos: boolean
   today: Date
   events: CalendarEvent[]
+  reminders: Reminders
   ready: boolean
   loadFailed: boolean
   /** Half-written words, which wait while another page or book is looked at. */

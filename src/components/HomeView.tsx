@@ -1,38 +1,43 @@
 import { Link } from 'react-router-dom'
 import { useMemo, useState } from 'react'
-import { useSpace, attendee } from '../lib/space'
-import { Chapter } from './Chapter'
+import { useSpace } from '../lib/space'
 import { OverviewSetup, EveningPlanner, ActivityFeed } from './SharedHome'
-import { EntryBoard, type Action } from './QuickAdd'
 import { Icon, WeekStrip } from './Design'
-import { PlanLine, PlanText } from './PlanLine'
+import { PlanText } from './PlanLine'
 import { HomeGoals } from './goals/HomeGoals'
+import { OnOverview as NotesOnOverview } from './notes/OnOverview'
+import { ReminderSheet } from './reminders/ReminderSheet'
 import { OnOverview } from './shopping/OnOverview'
 import { ThisWeek } from './ThisWeek'
+import { TodayLines } from './TodayLines'
 import { Upcoming } from './Upcoming'
+import {
+  useOverdueFirst,
+  useRemindersInDays,
+} from '../hooks/useRemindersInDays'
 import { useWritten } from '../hooks/useWritten'
+import { byDay, countOf } from '../lib/byDay'
 import {
   addDays,
   anniversaryCountdownLabel,
-  formatClockTime,
+  parseYmd,
   toYmd,
 } from '../lib/date'
 import { mondayOf } from '../lib/calendarGrid'
-import {
-  collectOccurrencesInRange,
-  findUpcomingAnniversaries,
-} from '../lib/calendarOccurrences'
+import { findUpcomingAnniversaries } from '../lib/calendarOccurrences'
 import type { Goal } from '../lib/goals'
+import type { Reminders } from '../lib/reminderList'
+import { dayOf, type Reminder } from '../lib/reminders'
 import type { CalendarEvent, ShoppingItem } from '../types'
 import type { OpenBook, OpenTodos } from './calendar/pages'
 import type { Kept } from './WritingLine'
 
 type Props = {
   today: Date
-  create: (a: Action) => void
-  /** The goal that was written last from the + menu. */
+  /** The goal or the reminder that was written last from the + menu. */
   added?: string
   events: CalendarEvent[]
+  reminders: Reminders
   calendarReady: boolean
   agendaFailed: boolean
   items: ShoppingItem[]
@@ -64,9 +69,9 @@ function Flourish() {
 
 export function HomeView({
   today,
-  create,
   added,
   events,
+  reminders,
   calendarReady,
   agendaFailed,
   items,
@@ -85,22 +90,21 @@ export function HomeView({
 }: Props) {
   const space = useSpace()
   const [planning, setPlanning] = useState(false)
+  const [reminder, openReminder] = useState<Reminder | null>(null)
   const { written, onWritten } = useWritten(added)
   const key = toYmd(today)
-  const { occurrences, celebrations } = useMemo(
-    () => ({
-      occurrences: collectOccurrencesInRange(
-        events,
-        mondayOf(today),
-        addDays(today, 14),
-      ),
+  const last = toYmd(addDays(today, 14))
+  const first = useOverdueFirst(reminders.all, today)
+  const listed = useRemindersInDays(reminders.all, today, first)
+  const onOwnDay = useRemindersInDays(reminders.all, today)
+  const { days, ownDays, celebrations } = useMemo(() => {
+    const [from, to] = [mondayOf(today), addDays(today, 14)]
+    return {
+      days: byDay(events, listed, from, to),
+      ownDays: byDay(events, onOwnDay, from, to),
       celebrations: findUpcomingAnniversaries(events, today, 7),
-    }),
-    [today, events],
-  )
-  const counts = new Map<string, number>()
-  for (const { ymd } of occurrences) counts.set(ymd, (counts.get(ymd) ?? 0) + 1)
-  const day = occurrences.filter((o) => o.ymd === key)
+    }
+  }, [today, events, listed, onOwnDay])
   const photo = space.prefs.wallpaper
   const artwork = photo.startsWith('data:image/jpeg;')
     ? photo
@@ -128,6 +132,17 @@ export function HomeView({
           onAddEvent={onAddEvent}
         />
       )}
+      {reminder && (
+        <ReminderSheet
+          reminder={reminder}
+          reminders={reminders}
+          onMoved={(moved) => {
+            onWritten(moved.id)
+            if (dayOf(moved) > last) openDay(parseYmd(dayOf(moved)))
+          }}
+          onClose={() => openReminder(null)}
+        />
+      )}
       <div
         className="date-entry"
         data-wallpaper={
@@ -150,44 +165,22 @@ export function HomeView({
           />
         )}
       </div>
-      <WeekStrip date={today} counts={counts} onSelect={openDay} />
-      <section>
-        <Chapter
-          title="Today"
-          meta={
-            !calendarReady
-              ? ''
-              : day.length
-                ? day.length + (day.length === 1 ? ' event' : ' events')
-                : 'No events'
-          }
-          open={() => openDay(today)}
-        />
-        {!calendarReady ? (
-          <p className="writing-line">
-            {agendaFailed
-              ? 'Your agenda couldn’t be loaded.'
-              : 'Loading events…'}
-          </p>
-        ) : (
-          <div className="daily-lines">
-            {day.slice(0, 4).map((o) => (
-              <PlanLine
-                key={o.ymd + o.event.id}
-                plan={o}
-                when={formatClockTime(o.event.eventTime) ?? 'All day'}
-                note={space.partners.length > 0 && attendee(o.event, space)}
-                open={() => openDay(o.date)}
-              />
-            ))}
-            {day.length > 4 && (
-              <button className="ink-link" onClick={() => openDay(today)}>
-                See all {day.length} events
-              </button>
-            )}
-          </div>
-        )}
-      </section>
+      <WeekStrip
+        date={today}
+        counts={new Map([...ownDays].map(([ymd, on]) => [ymd, on.length]))}
+        words={(ymd) => countOf(ownDays.get(ymd) ?? [])}
+        onSelect={openDay}
+      />
+      <TodayLines
+        today={today}
+        things={days.get(key) ?? []}
+        written={written}
+        ready={calendarReady}
+        failed={agendaFailed}
+        reminders={reminders}
+        onOpenReminder={openReminder}
+        openBook={openBook}
+      />
       {calendarReady && (
         <>
           <ThisWeek
@@ -210,8 +203,10 @@ export function HomeView({
           )}
           <Upcoming
             today={today}
-            plans={occurrences.filter((o) => o.ymd > key)}
+            plans={[...days.values()].flat().filter(({ ymd }) => ymd > key)}
             goals={goals}
+            reminders={reminders}
+            onOpenReminder={openReminder}
             written={written}
             onGoalsChange={onGoalsChange}
             onFindEvenings={() => setPlanning(true)}
@@ -256,7 +251,7 @@ export function HomeView({
           open={openShopping}
         />
       )}
-      <EntryBoard now={today} create={create} />
+      <NotesOnOverview />
       {space.prefs.showActivity && <ActivityFeed today={today} />}
       <Link
         className="chapter"

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { useNewAddress } from '../../hooks/useNewAddress'
+import { useRemindersInDays } from '../../hooks/useRemindersInDays'
 import { useTurnBySwipe } from '../../hooks/useTurnBySwipe'
 import { byDay } from '../../lib/byDay'
 import { calendarGrid, inMonth, mondayOf } from '../../lib/calendarGrid'
@@ -12,7 +13,7 @@ import { MonthKey } from './DayMarks'
 import { MonthGrid } from './MonthGrid'
 import { NextDays } from './NextDays'
 import type { PlanPage } from './pages'
-import { AddEvent, Toolbar } from './Toolbar'
+import { AddHere, Toolbar } from './Toolbar'
 import { useDayInView } from './useDayInView'
 import { todoLine, useIntoView } from './useIntoView'
 import { usePlanSheet } from './usePlanSheet'
@@ -30,6 +31,7 @@ export function CalendarBook({
   forTodos,
   today,
   events,
+  reminders,
   ready,
   loadFailed,
   drafts,
@@ -41,13 +43,14 @@ export function CalendarBook({
   const month = date.getMonth()
   const chosen = toYmd(date)
   const now = toYmd(today)
+  const dated = useRemindersInDays(reminders.all, today)
   const days = useMemo(() => {
     const { start, end } = calendarGrid(year, month)
-    return byDay(events, start, end)
-  }, [events, year, month])
+    return byDay(events, dated, start, end)
+  }, [events, dated, year, month])
   const next = useMemo(
-    () => nextDays(events, chosen, now),
-    [events, chosen, now],
+    () => nextDays(events, dated, chosen, now),
+    [events, dated, chosen, now],
   )
   const { day, bring } = useDayInView(chosen, ready, forTodos)
   const bringTodo = useIntoView(root)
@@ -81,7 +84,7 @@ export function CalendarBook({
     bringTodo(todoLine(id))
     if (weekOf(toYmd(to)) !== weekOf(chosen)) choose(to)
   }
-  const plans = usePlanSheet({ events, onChange, show })
+  const plans = usePlanSheet({ events, reminders, onChange, show })
   return (
     <div className="cal" ref={root} data-book="calendar">
       <Toolbar
@@ -89,7 +92,7 @@ export function CalendarBook({
         onTurn={turn}
         onOpen={(to) => (toYmd(to) === now ? pick(to) : openMonth(to))}
       >
-        <AddEvent ready={ready} corner onAdd={() => plans.write(date)} />
+        <AddHere ready={ready} onAdd={() => plans.write(date)} />
       </Toolbar>
       <TurningPage page={year * 12 + month}>
         <div className="cal-layout">
@@ -122,7 +125,9 @@ export function CalendarBook({
               loadFailed={loadFailed}
               drafts={drafts}
               onAdd={plans.add}
-              onEdit={(event) => plans.edit(event, date)}
+              onEdit={plans.edit}
+              onOpenReminder={plans.openReminder}
+              reminders={reminders}
             />
             {(todos.length > 0 || (ready && showTodos !== undefined)) && (
               <WeekLeft

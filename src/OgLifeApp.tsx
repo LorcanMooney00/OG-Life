@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import { AppHeader, type HeaderHandle } from './components/AppHeader'
 import { CalendarBook } from './components/calendar/CalendarBook'
 import { isPlanBook, type PlanPage } from './components/calendar/pages'
@@ -14,9 +14,9 @@ import { useIntoView } from './components/calendar/useIntoView'
 import { GoalsBook } from './components/goals/GoalsBook'
 import { HomeView } from './components/HomeView'
 import { NotesBook } from './components/notes/NotesBook'
-import { useFeed } from './components/notes/useFeed'
 import { PullToRefreshIndicator } from './components/PullToRefreshIndicator'
 import { QuickAdd, type Action } from './components/QuickAdd'
+import { RemindersMoved } from './components/reminders/RemindersMoved'
 import { ShoppingBook } from './components/shopping/ShoppingBook'
 import { ShoppingSkeleton } from './components/shopping/ShoppingSkeleton'
 import { SyncNotice } from './components/SyncNotice'
@@ -24,14 +24,19 @@ import { useUndoSlip } from './components/useUndoSlip'
 import type { Drafts } from './components/WritingLine'
 import { useInstallPrompt } from './contexts/InstallPromptContext'
 import { useArrival } from './hooks/useArrival'
+import { useKeepFresh } from './hooks/useKeepFresh'
 import { useShoppingMotion } from './hooks/useMotion'
 import { useNow } from './hooks/useNow'
 import { usePages } from './hooks/usePages'
 import { usePlannerData } from './hooks/usePlannerData'
 import { usePullToRefresh } from './hooks/usePullToRefresh'
+import { addressOf } from './lib/addresses'
 import { onOverview } from './lib/comingSoon'
+import { addDays, parseYmd, toYmd } from './lib/date'
 import { dayToShow, type Goal } from './lib/goals'
 import type { PlannerChange } from './lib/outbox'
+import { addReminder, type Reminders } from './lib/reminderList'
+import { dayOf } from './lib/reminders'
 import { useSpace } from './lib/space'
 import { leftOver, moveToWeek } from './lib/weekPlans'
 import type { CalendarEvent, ShoppingItem } from './types'
@@ -49,7 +54,7 @@ export default function OgLifeApp() {
   const [action, setAction] = useState<Action | null>(() =>
     searchParams.has('add') ? 'menu' : null,
   )
-  /** The goal that was written last from the + menu. */
+  /** The goal or the reminder that was written last from the + menu. */
   const [added, setAdded] = useState<string>()
   const now = useNow()
   const {
@@ -71,39 +76,11 @@ export default function OgLifeApp() {
     await Promise.all([space.refresh(true), data.refresh()])
   }
 
-  // Pick up a partner's changes when they join or leave, when the app returns
-  // to the foreground, and while a list is being shared in a shop.
-  const reload = useEffectEvent(() => {
-    if (!document.hidden) void data.refresh()
-  })
-  const partnerKey = space.partners
-    .map((p) => p.id)
-    .sort()
-    .join(',')
-  const lastPartners = useRef<string | null>(null)
-  useEffect(() => {
-    if (!space.ready || lastPartners.current === partnerKey) return
-    if (lastPartners.current !== null) reload()
-    lastPartners.current = partnerKey
-  }, [partnerKey, space.ready])
-  const lastLook = useRef(0)
-  const lookAgain = useEffectEvent((every?: number) => {
-    const wait = every ?? (screen === 'shopping' ? 20_000 : 90_000)
-    if (document.hidden || Date.now() - lastLook.current < wait) return
-    lastLook.current = Date.now()
-    reload()
-  })
-  // One clock for every book, so changing books never puts off the next look.
-  useEffect(() => {
-    lastLook.current = Date.now()
-    const visible = () => lookAgain(0)
-    document.addEventListener('visibilitychange', visible)
-    const timer = window.setInterval(() => lookAgain(), 5_000)
-    return () => {
-      document.removeEventListener('visibilitychange', visible)
-      window.clearInterval(timer)
-    }
-  }, [])
+  // More often while a list is being shared in a shop.
+  useKeepFresh(
+    () => void data.refresh(),
+    screen === 'shopping' ? 20_000 : 90_000,
+  )
 
   // The activity feed is written by the server as each change arrives. Wait
   // until a run of ticks is over, then ask once.
@@ -162,6 +139,18 @@ export default function OgLifeApp() {
     else undo.clear()
   }
 
+  const reminders: Reminders = {
+    all: data.reminders,
+    onChange(next, undoWords) {
+      const change = data.changeReminders(next)
+      if (undoWords) undo.offer(undoWords, change)
+      else undo.clear()
+    },
+  }
+  // Each of them was a page of Notes once, and had an address there.
+  const asked = screen === 'notes' && searchParams.get('entry')
+  const askedReminder = data.reminders.find(({ id }) => id === asked)
+
   /** With words for the slip that offers Undo, where a change needs one. */
   const handleShoppingChange = (next: ShoppingItem[], undoWords?: string) => {
     capture()
@@ -183,7 +172,6 @@ export default function OgLifeApp() {
   }, [screen, opened, mainRef])
   const bring = useIntoView(mainRef)
 
-  useFeed()
   const header = useRef<HeaderHandle>(null)
   const [savedNote, setSavedNote] = useState<string>()
 
@@ -195,6 +183,7 @@ export default function OgLifeApp() {
     forTodos,
     today: now,
     events,
+    reminders,
     ready: data.eventsReady,
     loadFailed: !!data.failed.month,
     drafts,
@@ -213,6 +202,7 @@ export default function OgLifeApp() {
         events={data.agenda}
         items={shopping}
         goals={data.goals}
+        reminders={data.reminders}
         onAdd={() => setAction('menu')}
         savedNote={savedNote}
       />
@@ -234,6 +224,17 @@ export default function OgLifeApp() {
           addEvent={(event) => {
             handleEventsChange([...events, event])
             if (isPlanBook(screen)) showAdded(event)
+          }}
+          addReminder={(reminder) => {
+            addReminder(reminders, reminder)
+            const eventDate = dayOf(reminder)
+            if (isPlanBook(screen)) showAdded({ id: reminder.id, eventDate })
+            else {
+              setAdded(reminder.id)
+              bring(`[data-plan='${reminder.id}']`)
+              if (screen !== 'home' || eventDate > toYmd(addDays(now, 14)))
+                openBook('calendar', parseYmd(eventDate))
+            }
           }}
           addGoal={(goal) => {
             handleGoalsChange([...data.goals, goal])
@@ -267,11 +268,7 @@ export default function OgLifeApp() {
           <SyncNotice
             sync={sync}
             failed={data.failed}
-            hasSaved={
-              data.failed.goals
-                ? data.goalsReady
-                : data.agendaReady || data.shoppingReady
-            }
+            hasSaved={data.hasSaved}
             spaceError={space.error}
             retry={() => {
               data.retry()
@@ -304,19 +301,30 @@ export default function OgLifeApp() {
               bring={bring}
               onChange={handleGoalsChange}
             />
-          ) : screen === 'notes' ? (
-            <NotesBook
-              failed={!!space.error}
-              onSaved={setSavedNote}
-              offerPutBack={undo.offerPutBack}
-              lookEverywhere={(words) => header.current!.lookFor(words)}
+          ) : askedReminder ? (
+            <Navigate
+              replace
+              to={addressOf('calendar', { date: dayOf(askedReminder) })}
             />
+          ) : screen === 'notes' ? (
+            <>
+              <RemindersMoved
+                reminders={data.reminders}
+                ready={data.remindersReady}
+              />
+              <NotesBook
+                failed={!!data.failed.notes}
+                onSaved={setSavedNote}
+                offerPutBack={undo.offerPutBack}
+                lookEverywhere={(words) => header.current!.lookFor(words)}
+              />
+            </>
           ) : screen === 'home' ? (
             <HomeView
-              create={setAction}
               added={added}
               today={now}
               events={data.agenda}
+              reminders={reminders}
               calendarReady={data.agendaReady && data.eventsReady}
               agendaFailed={!!data.failed.agenda || !!data.failed.month}
               items={shopping}

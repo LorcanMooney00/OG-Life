@@ -16,6 +16,7 @@ import './books/calendar.css'
 import './books/shopping.css'
 import './books/notes.css'
 import './books/goals.css'
+import './books/reminders.css'
 import './books/settings.css'
 import './motion.css'
 

@@ -70,11 +70,14 @@ export function WeekStrip({
   unit = 'event',
   date,
   counts,
+  words = (_, n) => n + ' ' + unit + (n === 1 ? '' : 's'),
   onSelect,
 }: {
   date: Date
   unit?: string
   counts: Map<string, number>
+  /** What there is on a day, to be read out. */
+  words?: (ymd: string, count: number) => string
   onSelect: (day: Date) => void
 }) {
   const start = new Date(date)
@@ -101,10 +104,7 @@ export function WeekStrip({
                 day: 'numeric',
               }) +
               ', ' +
-              n +
-              ' ' +
-              unit +
-              (n === 1 ? '' : 's')
+              words(key, n)
             }
             onClick={() => onSelect(day)}
           >
