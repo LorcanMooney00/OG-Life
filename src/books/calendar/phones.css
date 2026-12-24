@@ -4,7 +4,7 @@
   .app-frame .cal .cal-grid .cal-day {
     justify-content: flex-start;
     padding: 5px 0 4px;
-    gap: 4px;
+    gap: 2px;
   }
   .app-frame .cal .cal-grid .cal-ring {
     left: calc(50% - 21px);
