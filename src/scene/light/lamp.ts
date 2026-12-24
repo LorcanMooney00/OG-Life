@@ -104,6 +104,8 @@ const float SWEEP_WIDE = 24.;    // The sheen on a cover. Higher is narrower.
 const float SWEEP_LEATHER = .07; // How strong it is on the leather
 const float SWEEP_FOIL = .8;     // and on the gold.
 const float SWEEP_PALE = .3;     // 0 keeps the leather's own colour, 1 is white.
+const float PAPER_FULL = .6;     // How much of the lamp paper takes in full,
+const float PAPER_OVER = .25;    // and the most it ever gets on top of that.
 
 // A cover is flat and rubbed smooth, so it shows the lamp and its shade as one
 // wide sheen, which travels as the book turns. The grain has no part in it, or
@@ -120,15 +122,26 @@ vec3 polished(vec3 leather){
   return mix(leather / most, vec3(1), SWEEP_PALE) * min(sqrt(most) * 2.6, 1.);
 }
 
-// The warmth is the last thing to leave, slowly, as the page comes closer.
+// Paper that is lit until it reaches white turns yellow on the way, so close to
+// the lamp it gets a little less.
+float onPaper(float falloff){
+  float far = 1. - evened(), over = falloff - mix(PAPER_FULL, 1., evened());
+  if (over <= 0. || far <= 0.) return falloff;
+  return falloff - over + PAPER_OVER * far * (1. - exp(-over / (PAPER_OVER * far)));
+}
+
+// The lamp is brighter than the finished page's light, and that goes first. Its
+// warmth is the last thing to leave, slowly, as the page comes closer.
 float cooled(){ return 1. - sqrt(max(1. - settle, 0.)); }
 
-vec3 lampColour(){ return mix(vec3(1.2, .98, .7), vec3(1), cooled()); }
+vec3 lampColour(){
+  return mix(vec3(1., .8167, .5833), vec3(1), cooled()) * mix(1.2, 1., evened());
+}
 
 // The soft light of the room. Paper stays cream in it, or it would look grey.
 vec3 sky(float falloff){
-  vec3 soft = mix(vec3(.98, .8, .66), vec3(.82), isPage() ? 0. : evening.w);
-  float level = evening.y * mix(evening.z, 1., min(falloff, 1.));
+  vec3 soft = mix(vec3(1., .8163, .6735), vec3(.84), isPage() ? 0. : evening.w);
+  float level = .98 * evening.y * mix(evening.z, 1., min(falloff, 1.));
   return mix(soft, vec3(1), cooled()) * mix(level, .28, evened());
 }
 `

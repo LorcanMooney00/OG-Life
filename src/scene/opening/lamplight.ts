@@ -1,4 +1,4 @@
-import { clamp, mix, smooth } from '../easing'
+import { mix } from '../easing'
 import type { Point } from '../geometry'
 import { EVENING, type Evening } from '../light/lamp'
 import type { Light } from '../renderer'
@@ -49,9 +49,7 @@ export function lamplight(
       lean: row.lean.map((n, i) => blend(n, DESK.lean[i])) as Point,
       away:
         1 / (blend(1 / row.away, 1 / DESK.away) - FLIGHT * swing * (1 - swing)),
-      // The shelf passes close by the lamp on its way out, so that stays large
-      // until it is gone.
-      large: mix(row.large, DESK.large, smooth(clamp(2 * swing - 1))),
+      large: blend(row.large, DESK.large),
       squat: blend(row.squat, DESK.squat),
       outside: blend(row.outside, DESK.outside),
       room: blend(row.room, DESK.room),
