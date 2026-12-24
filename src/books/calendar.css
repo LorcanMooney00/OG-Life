@@ -10,7 +10,7 @@
 @import './calendar/top-of-the-page.css';
 @import './calendar/month.css';
 @import './calendar/day-entries.css';
-@import './calendar/day-heading.css';
+@import './calendar/chosen-day.css';
 @import './calendar/upcoming.css';
 @import './calendar/week-to-dos.css';
 @import './calendar/week-and-agenda.css';

@@ -10,7 +10,7 @@
   .cal
   :is(
     .chapter,
-    .cal-detail > .event-line,
+    .cal-chosen > .event-line,
     .cal-todos .event-line,
     .cal-detail > .cal-week-left,
     .cal-search,
