@@ -22,6 +22,13 @@ export const phoneKeyboard = new Plugin({
     tr.getMeta('addToHistory') === false,
   props: {
     domParser: ownLines,
+    // Over several lines ProseMirror stops a Return, which on Android it has left to the
+    // browser. An iPhone's it makes itself, a moment later.
+    handleKeyPress({ state, dispatch }, { key }) {
+      const { $from, $to } = state.selection
+      if (key !== 'Enter' || $from.sameParent($to)) return
+      return /Android/.test(navigator.userAgent) && enter(state, dispatch)
+    },
     handleDOMEvents: {
       beforeinput(view, e) {
         const { inputType, data } = e

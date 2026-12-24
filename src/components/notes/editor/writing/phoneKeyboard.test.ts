@@ -1,20 +1,29 @@
 import type { EditorState } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
-import { expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { open, pageWith, seen, typing } from './forTests'
 import { phoneKeyboard } from './phoneKeyboard'
+
+beforeEach(() => void vi.useFakeTimers())
+afterEach(() => {
+  vi.runAllTimers()
+  vi.unstubAllGlobals()
+})
 
 /** A page, and a phone that asks for something before it does it. */
 function onPhone(state: EditorState) {
   const { page } = open(state)
-  const { beforeinput } = phoneKeyboard.props.handleDOMEvents!
+  const view = page as unknown as EditorView
+  const { handleDOMEvents, handleKeyPress } = phoneKeyboard.props
   const ask = (inputType: string, data?: string) =>
-    beforeinput!.call(
-      phoneKeyboard,
-      page as unknown as EditorView,
-      { inputType, data, preventDefault() {} } as InputEvent,
-    )
-  return { page, ask }
+    handleDOMEvents!.beforeinput!.call(phoneKeyboard, view, {
+      inputType,
+      data,
+      preventDefault() {},
+    } as InputEvent)
+  const press = (key: string) =>
+    handleKeyPress!.call(phoneKeyboard, view, { key } as KeyboardEvent)
+  return { page, ask, press }
 }
 
 test('turns away what a phone does after Backspace all the same', () => {
@@ -37,4 +46,16 @@ test('hears every Backspace of a key that is held down', () => {
   ask('deleteContentBackward')
   ask('deleteContentBackward')
   expect(seen(page.state)).toEqual(['☐ milk|tea', '☐ '])
+})
+
+test('answers to Return over several lines on Android, where nobody else does', () => {
+  const lines = pageWith('☐ mi|lk', '☐ tea', 'plain| words', '')
+  const { page, press } = onPhone(lines)
+  expect(press('Enter')).toBeFalsy()
+  vi.stubGlobal('navigator', { userAgent: 'Android 15; Pixel 8' })
+  expect(press('x')).toBeFalsy()
+  expect(press('Enter')).toBe(true)
+  expect(seen(page.state)).toEqual(['☐ mi', '☐ | words', '☐ '])
+  // Within a line the phone splits it by itself, and that is read.
+  expect(press('Enter')).toBeFalsy()
 })
