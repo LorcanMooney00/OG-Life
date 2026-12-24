@@ -1,12 +1,7 @@
+import { plain } from '../plain'
+
 /** Words that say nothing about a page, unless they are all that is asked for. */
 const small = new Set('a about an and for in is of on that the'.split(' '))
-
-/** Without capitals, accents, apostrophes and dashes: nobody is sure of those. */
-export const plain = (text: string) =>
-  text
-    .toLocaleLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f'’‘–—-]/g, '')
 
 /** Each word that is looked for, on its own. They may stand in any order. */
 export function asked(find: string): string[] {

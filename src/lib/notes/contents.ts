@@ -1,9 +1,10 @@
 import { toYmd } from '../date'
+import { plain } from '../plain'
 import { changesBetween } from './changes'
 import { hasWords, isTick, linesOf, ticksIn, wordsIn, type Line } from './lines'
 import { nameOf } from './names'
 import { writtenAt, type News, type Note, type NotesState } from './note'
-import { asked, cut, plain, type Cut } from './search'
+import { asked, cut, type Cut } from './search'
 import { monthOf, sinceThen } from './when'
 
 /** What a person is called here: "You", or their name. */

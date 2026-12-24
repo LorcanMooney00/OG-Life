@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asked, cut, plain } from './search'
-
-describe('plain', () => {
-  it('leaves out what nobody is sure of', () => {
-    expect(plain('Wi-Fi at Séamus’s Café')).toBe('wifi at seamuss cafe')
-  })
-})
+import { asked, cut } from './search'
 
 describe('asked', () => {
   it('takes each word on its own, without the small ones', () => {

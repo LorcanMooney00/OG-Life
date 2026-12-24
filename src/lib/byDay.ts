@@ -19,27 +19,31 @@ function place(on: Dated) {
   return on.first ? on.ymd : on.ymd + ' ' + on.time
 }
 
-/** What is on each day from one date to another. Empty days are left out. */
-export function byDay(
-  events: CalendarEvent[],
-  reminders: DatedReminder[],
-  from: Date,
-  to: Date,
-) {
-  const all = [
-    ...collectOccurrencesInRange(events, from, to),
-    ...reminders.filter(({ ymd }) => ymd >= toYmd(from) && ymd <= toYmd(to)),
-  ]
+/** All of these by their day, in order. */
+export function intoDays(all: Dated[]) {
+  const days = new Map<string, Dated[]>()
+  const sorted = all
     .map((on) => ({ on, at: place(on) }))
     .sort((a, b) => +(a.at > b.at) - +(a.at < b.at))
-  const days = new Map<string, Dated[]>()
-  for (const { on } of all) {
+  for (const { on } of sorted) {
     const day = days.get(on.ymd)
     if (day) day.push(on)
     else days.set(on.ymd, [on])
   }
   return days
 }
+
+/** What is on each day from one date to another. Empty days are left out. */
+export const byDay = (
+  events: CalendarEvent[],
+  reminders: DatedReminder[],
+  from: Date,
+  to: Date,
+) =>
+  intoDays([
+    ...collectOccurrencesInRange(events, from, to),
+    ...reminders.filter(({ ymd }) => ymd >= toYmd(from) && ymd <= toYmd(to)),
+  ])
 
 /** Room on the Overview for what is overdue, and for the rest of today. */
 const ROOM = [3, 4]

@@ -1,12 +1,17 @@
 import { thingOn, type Dated } from '../../lib/byDay'
-import { dateFormat, formatLongDate, toYmd } from '../../lib/date'
+import {
+  dateFormat,
+  farDateFormat,
+  formatLongDate,
+  toYmd,
+} from '../../lib/date'
 import { everyWeek } from '../../lib/everyWeek'
 import { Icon } from '../Design'
 import { DayRow, type RowActions } from './DayRow'
 import { PenRing } from './PenRing'
 
 const weekday = dateFormat({ weekday: 'short' })
-const month = dateFormat({ month: 'long' })
+const month = farDateFormat({ month: 'long' })
 
 /** One day in a list: its date, which opens it, and what is on it. */
 export function DayGroup({
@@ -49,7 +54,11 @@ export function DayGroup({
           <small>{weekday(date)}</small>
           {date.getDate()}
         </span>
-        {ymd === now ? <span>Today</span> : named && <span>{month(date)}</span>}
+        {ymd === now ? (
+          <span>Today</span>
+        ) : (
+          named && <span>{month(date, today)}</span>
+        )}
       </button>
       {plans.length ? (
         <div>
