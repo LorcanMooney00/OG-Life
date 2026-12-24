@@ -1,13 +1,4 @@
-/* What a list is made of: a count, a circle to tick, search, and what an empty
-   one looks like. */
-.empty-state {
-  display: grid;
-  place-items: center;
-  gap: 12px;
-  padding: 28px 10px;
-  color: var(--muted);
-  font-size: var(--text-small);
-}
+/* What a list is made of: a count, and a circle to tick. */
 .count {
   background: #e9eee4;
   color: #415b43;
@@ -34,7 +25,4 @@
 .check-item.bought span {
   background: var(--pine);
   color: var(--surface);
-}
-.search {
-  margin: 0 0 15px;
 }

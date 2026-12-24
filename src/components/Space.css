@@ -277,7 +277,7 @@
   outline-offset: 2px;
 }
 @media (hover: hover) {
-  .app-frame :is(.primary, .small-primary):hover {
+  .app-frame .primary:hover {
     filter: brightness(0.92);
   }
 }
