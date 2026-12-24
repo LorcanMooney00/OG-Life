@@ -5,37 +5,44 @@
 }
 .studio-books {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px 12px;
 }
 .studio-books button {
-  position: relative;
-  aspect-ratio: 0.78;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 9px;
   min-width: 0;
-  padding: 12px 8px 12px 16px;
-  border-radius: 3px 8px 8px 3px;
-  color: #fff8e8;
+  color: var(--ink);
+  font: 400 var(--text-small)/20px var(--print);
+}
+/* The cover, with its spine on the left. */
+.studio-books i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 0.76;
+  padding-left: 8px;
+  border-radius: 2px 6px 6px 2px;
   background:
-    linear-gradient(90deg, #0003 9px, #0006 10px 11px, #fff1 13px, #0002 100%),
+    linear-gradient(90deg, #0003 7px, #0006 8px 9px, #fff1 11px, #0002 100%),
     var(--cloth);
   box-shadow: 0 3px 8px #1a171340;
 }
 .studio-books svg {
-  width: 38%;
+  width: 56%;
   fill: none;
   stroke: #e9c680;
   stroke-width: 3.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* A long name may use the space between two covers. */
 .studio-books span {
-  max-width: 100%;
-  font: 550 var(--text-small)/20px var(--serif);
+  margin-inline: -5px;
+  max-width: calc(100% + 10px);
 }
 .studio h3 {
   font: 600 var(--text-small)/22px var(--print);
@@ -44,7 +51,7 @@
 
 /* Whatever is chosen has been marked on the page with a pen: a box drawn round
    a book, a ring round a sample or its name. */
-.studio-books button::before,
+.studio-books i::before,
 .studio .swatches button::before,
 .studio-hands span::before,
 .studio-papers span::before {
@@ -57,12 +64,14 @@
   -webkit-mask: var(--mark, var(--pen-ring)) 0 0 / 100% 100%;
   mask: var(--mark, var(--pen-ring)) 0 0 / 100% 100%;
 }
-.studio :is(.studio-books, .swatches) [aria-pressed='true']::before,
+.studio-books [aria-pressed='true'] i::before,
+.studio .swatches [aria-pressed='true']::before,
 .studio [aria-pressed='true'] span::before {
   clip-path: inset(0);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .studio :is(.studio-books, .swatches) [aria-pressed='true']::before,
+  .studio-books [aria-pressed='true'] i::before,
+  .studio .swatches [aria-pressed='true']::before,
   .studio [aria-pressed='true'] span::before {
     transition: clip-path 420ms ease-out;
   }
@@ -97,7 +106,7 @@
   mask: var(--pinked) 0 0 / 100% 100%;
 }
 /* On dark paper the darkest cloths need a light edge to be seen. */
-:root[data-appearance='dark'] .studio .swatches button {
+:root[data-appearance='dark'] .studio :is(.swatches button, .studio-books i) {
   filter: drop-shadow(0 0 0.75px #fff9);
 }
 .studio .swatches + .text-action {
@@ -151,8 +160,8 @@
   .settings-grid > .studio-card {
     grid-column: 1 / -1;
   }
-  .studio-books {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+  .settings-card .studio-books {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
   }
   .settings-card .studio .swatches {
     grid-template-columns: repeat(10, 44px);
@@ -160,16 +169,13 @@
   .settings-card :is(.studio-hands, .studio-papers) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .sheet .studio-books {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 @media (max-width: 370px) {
-  .studio-books button {
-    padding: 10px 3px 10px 12px;
+  .studio-books {
+    column-gap: 9px;
   }
-  .studio-books span {
-    font-size: 14px;
+  .studio-books button {
+    font-size: 15px;
   }
   .studio-hands b {
     font-size: 18px;

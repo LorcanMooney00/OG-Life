@@ -9,7 +9,7 @@ import type { CalendarEvent } from '../../types'
 import { EventSheet } from '../EventSheet'
 import type { PlanPage } from './pages'
 
-type Editor = { date: Date; event?: CalendarEvent }
+type Editor = { date: Date; event?: CalendarEvent; forWeek?: boolean }
 
 /** The form for adding a plan or changing one, on any page of the three books. */
 export function usePlanSheet({
@@ -21,7 +21,7 @@ export function usePlanSheet({
    * Turns to what is new or has moved, or it would seem to be gone. A to-do for
    * any day of a week is told by the Monday of that week.
    */
-  show: (date: Date, forWeek: boolean) => void
+  show: (date: Date, forWeek: boolean, id: string) => void
 }) {
   const space = useSpace()
   const [editor, setEditor] = useState<Editor | null>(null)
@@ -33,7 +33,7 @@ export function usePlanSheet({
     const open = occurrenceNear(shown ?? next, toYmd(date))
     const ymd = shown ? occurrenceNear(next, open) : next.eventDate
     if (!shown || ymd !== open || !!shown.forWeek !== !!next.forWeek)
-      show(parseYmd(ymd), !!next.forWeek)
+      show(parseYmd(ymd), !!next.forWeek, next.id)
     // Saving something that a partner has just deleted puts it back.
     if (!event) return add(next)
     onChange(events.map((ev) => (ev.id === next.id ? next : ev)))
@@ -49,13 +49,14 @@ export function usePlanSheet({
   }
   return {
     add,
-    /** Opens an empty form for that day. */
-    write: (date: Date) => setEditor({ date }),
+    /** Opens an empty form for that day, or for any day of its week. */
+    write: (date: Date, forWeek?: boolean) => setEditor({ date, forWeek }),
     edit: (event: CalendarEvent, date: Date) => setEditor({ event, date }),
     sheet: editor && (
       <EventSheet
         date={toYmd(editor.date)}
         event={editor.event}
+        forWeek={editor.forWeek}
         onClose={() => setEditor(null)}
         onSave={save}
         onDelete={

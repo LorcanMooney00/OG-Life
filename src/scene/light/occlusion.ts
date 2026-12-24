@@ -21,6 +21,7 @@ const DARKEST = 0.3
 
 type Room = {
   k: number
+  stout: number
   deck: number
   top: number
   books: { x: number; z: number }[]
@@ -292,14 +293,14 @@ function darken(
  */
 export function nestle(
   { frame, wall, brass, pot }: Record<'frame' | 'wall' | 'brass' | 'pot', Mesh>,
-  { k, deck, top, books }: Room,
+  { k, stout, deck, top, books }: Room,
   view: number[],
 ) {
   const shelved = bindings.map(({ thick, tall }, i): Block => {
     const { x, z } = books[i]
     return {
-      from: [x - (thick * k) / 2, deck, z - tall * 0.72 * k],
-      to: [x + (thick * k) / 2, deck + tall * k, z - 4 * k],
+      from: [x - (thick * stout) / 2, deck, z - tall * 0.72 * k],
+      to: [x + (thick * stout) / 2, deck + tall * k, z - 4 * k],
       // Only the end ones have any wall in sight beside them.
       quiet: i > 0 && i < bindings.length - 1,
     }
@@ -360,7 +361,7 @@ export function nestle(
  * much all of it counts). The one going `out` leaves more and more room.
  */
 export function beside(
-  { k, deck, books }: Room,
+  { k, stout, deck, books }: Room,
   raised: number[],
   i: number,
   [x, y, z]: Point,
@@ -371,15 +372,15 @@ export function beside(
     const j = i + side
     if (!bindings[j]) {
       // The row ends at a bookend.
-      const edge = side * (bindings[i].thick / 2 + 5.5) * k
+      const edge = side * ((bindings[i].thick * stout) / 2 + 5.5 * k)
       return [books[i].x + x + edge, z - 8 * k, deck + y + 178 * k, 0]
     }
     const { thick, tall } = bindings[j]
     const gone = j === out ? 400 * pull ** 3 : 0
     return [
-      books[j].x + x - side * (thick / 2 - gone) * k,
+      books[j].x + x - side * ((thick * stout) / 2 - gone * k),
       // Spines are round, so they stand proud a little further back.
-      books[j].z + z + (58 * raised[j] - 0.085 * thick) * k,
+      books[j].z + z + 58 * raised[j] * k - 0.085 * thick * stout,
       deck + y + (tall + 15 * raised[j]) * k,
       0,
     ]

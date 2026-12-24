@@ -1,5 +1,5 @@
-/* Week and Agenda: a list of days, each with its plans beside its date. Space
-   sets one day apart from the next. */
+/* This week and Upcoming: a list of days, each with its plans beside its date.
+   Space sets one day apart from the next. */
 .app-frame .cal .cal-group {
   grid-template-columns: 124px minmax(0, 1fr) 44px;
   gap: 0 22px;
@@ -8,6 +8,10 @@
 }
 .app-frame .cal .cal-group + .cal-group {
   margin-top: 16px;
+}
+/* A day with nothing on it is only a line. */
+.app-frame .cal .cal-group[data-empty] + .cal-group {
+  margin-top: 0;
 }
 .app-frame .cal .cal-date {
   flex-direction: row;
@@ -37,9 +41,9 @@
 .app-frame .cal .cal-group[data-past] .cal-event :is(b, .cal-time) {
   color: var(--muted);
 }
-/* A line of a note is enough here. Day has more of it. */
+/* The rest of a long note is on its form, a tap away. */
 .app-frame .cal .cal-group .cal-note {
-  -webkit-line-clamp: 1;
+  -webkit-line-clamp: 2;
 }
 .app-frame .cal .cal-stamp .cal-ring {
   inset: -8px auto auto -14px;

@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react'
+import { useEffect, useRef, type KeyboardEvent } from 'react'
 import { calendarGrid } from '../../lib/calendarGrid'
 import type { EventOccurrence } from '../../lib/calendarOccurrences'
 import { addDays, formatLongDate, toYmd } from '../../lib/date'
@@ -37,18 +37,28 @@ export function MonthGrid({
   const grid = calendarGrid(date.getFullYear(), month)
   const chosen = toYmd(date)
   const now = toYmd(today)
-  const move = (e: KeyboardEvent<HTMLButtonElement>, from: Date) => {
+  const root = useRef<HTMLDivElement>(null)
+  const moved = useRef('')
+  const focus = () => {
+    const to = `[data-day="${moved.current}"]`
+    root.current?.querySelector<HTMLElement>(to)?.focus()
+  }
+  // A day of another month may only be there once the page has turned.
+  useEffect(() => {
+    if (moved.current !== chosen) return
+    focus()
+    moved.current = ''
+  }, [chosen])
+  const move = (e: KeyboardEvent, from: Date) => {
     if (!(e.key in moves)) return
     e.preventDefault()
     const to = addDays(from, moves[e.key])
-    const page = e.currentTarget.closest('.cal')
+    moved.current = toYmd(to)
     onMove(to)
-    requestAnimationFrame(() =>
-      page?.querySelector<HTMLElement>(`[data-day="${toYmd(to)}"]`)?.focus(),
-    )
+    focus()
   }
   return (
-    <div className="cal-grid">
+    <div className="cal-grid" ref={root}>
       {grid.days.slice(0, 7).map((day) => (
         <span className="cal-weekday" key={day.getDay()}>
           {weekday.format(day)}
