@@ -14,9 +14,10 @@ it('is the page before it was rubbed out, all at once or bit by bit', () => {
 it('has what was written since the page was opened', () => {
   const [old, more] = ['Trip\nmilk', 'Trip\nmilk\neggs\nSam: tea']
   expect(after(old, 'Trip\nmilk\neggs', more, '')).toBe(more)
-  // Rubbed out on purpose is not there again, and a new short list is.
+  // Rubbed out on purpose is not there again, and a new list is.
   expect(after('milk\neggs\nbread', 'milk', 'milk\nham', '')).toBe('milk\nham')
-  expect(after('last week’s long list', '', 'jam', '')).toBe('jam')
+  expect(after('milk\neggs\nbread', '', 'jam\nham', '')).toBe('milk\neggs\nbread')
+  expect(after('milk\neggs\nbread', '', 'jam\nham\ntea', '')).toBe('jam\nham\ntea')
   expect(after('', 'Nettle soup', '')).toBe('Nettle soup')
 })
 
@@ -24,7 +25,10 @@ it('has the ticks as they were last', () => {
   expect(after('☐ milk\n☐ eggs', '☑ milk\n☐ eggs', '')).toBe('☑ milk\n☐ eggs')
 })
 
-it('is not taken in by a letter that was hit instead', () => {
+it('is not taken in by a letter or a word written over the page', () => {
   expect(after('Boiler man\nThursdays', 'x', '')).toBe('Boiler man\nThursdays')
+  const packing = '# Packing\n☑ passports\n☐ raincoats\n☐ chargers\nSam: map'
+  expect(after(packing, 'Milk', '')).toBe(packing)
+  expect(after(packing, 'M', 'Milk', 'Milk and eggs', 'Milk', '')).toBe(packing)
   expect(after('', 'M', 'Mi', '')).toBe('')
 })
