@@ -51,23 +51,25 @@ export function GoalList({
         )}
       </div>
       <GoalOrder goals={goals} onChange={onChange}>
-        {goals.map((goal) => (
-          <MovableGoal
-            key={page + goal.id}
-            goal={goal}
-            alone={goals.length === 1}
-          >
-            <GoalLine
+        <div className="goal-rows">
+          {goals.map((goal) => (
+            <MovableGoal
+              key={page + goal.id}
               goal={goal}
-              page={page}
-              note={note(goal)}
-              early={early}
-              fresh={fresh.includes(goal.id)}
-              onChange={onChange}
-              open={() => onOpen(goal)}
-            />
-          </MovableGoal>
-        ))}
+              alone={goals.length === 1}
+            >
+              <GoalLine
+                goal={goal}
+                page={page}
+                note={note(goal)}
+                early={early}
+                fresh={fresh.includes(goal.id)}
+                onChange={onChange}
+                open={() => onOpen(goal)}
+              />
+            </MovableGoal>
+          ))}
+        </div>
       </GoalOrder>
       {children}
     </section>

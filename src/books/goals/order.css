@@ -19,8 +19,18 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.app-frame .goals-book .goal-grip:focus-visible {
+  outline-offset: -3px;
+}
+/* What is being moved is a strip of paper, as wide as its box and its grip. */
 .app-frame .goals-book .goal-row[data-dragging] {
   z-index: 4;
+}
+.app-frame .goals-book .goal-row[data-dragging]::before {
+  position: absolute;
+  inset: 0 -18px 0 -8px;
+  z-index: -1;
   background: var(--slip);
   box-shadow: 0 6px 15px #1a17131c;
+  content: '';
 }

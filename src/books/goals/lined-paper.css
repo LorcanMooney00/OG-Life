@@ -7,9 +7,8 @@
   .app-frame
   .goals-book
   .goal-list
-  :is(.chapter, .event-line, .goal-fold),
+  :is(.chapter, .goal-rows, .event-line, .goal-fold),
 :root[data-paper='lined'] .app-frame .goals-book .coming-up .plan-line {
-  min-height: 44px;
   margin: 0;
   border-image: repeating-linear-gradient(
       0deg,
@@ -18,6 +17,11 @@
       transparent calc(var(--below) + 1px) 44px
     )
     fill 0 / 0 / 0 var(--bleed);
+}
+/* The lines belong to the page, and stay when a goal is moved over them. Only
+   the source, as the build empties `border-image: none`. */
+:root[data-paper='lined'] .app-frame .goals-book .goal-row .event-line {
+  border-image-source: none;
 }
 :root[data-paper='lined'] .app-frame .goals-book .goal-list {
   margin-top: 0;
@@ -48,6 +52,10 @@
 }
 :root[data-paper='lined'] .app-frame .goals-book .plan-text small {
   vertical-align: top;
+}
+/* The date stands a hair higher, which must not make the row any deeper. */
+:root[data-paper='lined'] .app-frame .goals-book .plan-line > small {
+  margin-block: -4px;
 }
 /* What is still blank is ruled as well, on from the last line written on. */
 :root[data-paper='lined'] .app-frame .goals-book .goals-page::after {
