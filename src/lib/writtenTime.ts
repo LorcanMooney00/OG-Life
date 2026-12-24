@@ -86,7 +86,7 @@ export function readTime(words: string): Timed {
       return { ...untimed, eventTime }
     const rest = words.slice(0, at.index) + (at[1] || ' ') + after
     const title = rest
-      .replace(/\(\W*\)/g, ' ')
+      .replace(/\([\s,;:.!?–—-]*\)/g, ' ')
       .replace(/\s+(?=[,;.!?)]|\s)/g, '')
       .replace(/^[\s,;:.–—-]+|[\s,;:–—-]+$/g, '')
     return title ? { title, eventTime, endTime } : untimed

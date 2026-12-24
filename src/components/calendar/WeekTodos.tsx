@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { mondayOf } from '../../lib/calendarGrid'
 import { addDays, toYmd } from '../../lib/date'
 import { useSpace } from '../../lib/space'
@@ -6,7 +5,6 @@ import { countDone, weekDates, weekName } from '../../lib/weekPlans'
 import type { CalendarEvent } from '../../types'
 import { Leftovers } from '../Leftovers'
 import { Count, Tally } from '../Tally'
-import type { Drafts } from '../WritingLine'
 import { TodoLines, type WeekOfTodos } from './TodoLines'
 
 /** What there is to do on any day of a week, and how much of it is done. */
@@ -26,7 +24,6 @@ export function WeekTodos({
 }) {
   const { monday, today, todos, ready } = week
   const { ticks } = useSpace()
-  const drafts = useState<Drafts>({})
   const name = weekName(monday, today)
   const done = countDone(todos, ticks)
   const over = toYmd(monday) < toYmd(mondayOf(today))
@@ -44,7 +41,7 @@ export function WeekTodos({
           </>
         )}
       </div>
-      <TodoLines {...week} kept={drafts} corner>
+      <TodoLines {...week} corner>
         {name === 'this week' && (
           <Leftovers
             count={leftovers.length}

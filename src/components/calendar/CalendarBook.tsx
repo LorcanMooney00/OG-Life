@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { useTurnBySwipe } from '../../hooks/useTurnBySwipe'
 import { byDay } from '../../lib/byDay'
 import { calendarGrid, inMonth, mondayOf } from '../../lib/calendarGrid'
-import { addDays, toYmd } from '../../lib/date'
+import { addDays, dateFormat, toYmd } from '../../lib/date'
 import { nextDays } from '../../lib/nextDays'
 import { weekOf, weekPlans } from '../../lib/weekPlans'
 import { TurningPage } from '../TurningPage'
@@ -18,7 +18,7 @@ import { usePlanSheet } from './usePlanSheet'
 import { WeekLeft } from './WeekLeft'
 import './calendar.css'
 
-const monthName = new Intl.DateTimeFormat(undefined, {
+const monthName = dateFormat({
   month: 'long',
   year: 'numeric',
 })
@@ -30,6 +30,7 @@ export function CalendarBook({
   events,
   ready,
   loadFailed,
+  drafts,
   open,
   onChange,
 }: PlanPage) {
@@ -86,7 +87,7 @@ export function CalendarBook({
         <div className="cal-layout">
           <section
             className="panel cal-month"
-            aria-label={monthName.format(date)}
+            aria-label={monthName(date)}
             {...useTurnBySwipe(turn)}
           >
             <MonthGrid
@@ -111,6 +112,7 @@ export function CalendarBook({
               plans={days.get(chosen) ?? []}
               ready={ready}
               loadFailed={loadFailed}
+              drafts={drafts}
               onAdd={plans.add}
               onEdit={(event) => plans.edit(event, date)}
             />
@@ -119,6 +121,7 @@ export function CalendarBook({
               today={today}
               todos={weekPlans(events, monday)}
               ready={ready}
+              drafts={drafts}
               shown={showTodos}
               onToggle={() => {
                 setShowTodos(!showTodos)

@@ -22,6 +22,7 @@ export function WeekBook({
   events,
   ready,
   loadFailed,
+  drafts,
   leftovers,
   onMoveLeftovers,
   open,
@@ -85,6 +86,7 @@ export function WeekBook({
             today={today}
             todos={plansIn(monday)}
             ready={ready}
+            drafts={drafts}
             leftovers={leftovers}
             onMoveLeftovers={onMoveLeftovers}
             onOpen={openWeek}

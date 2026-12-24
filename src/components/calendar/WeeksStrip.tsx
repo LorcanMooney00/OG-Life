@@ -1,10 +1,10 @@
 import { mondayOf } from '../../lib/calendarGrid'
 import type { EventOccurrence } from '../../lib/calendarOccurrences'
-import { toYmd } from '../../lib/date'
+import { dateFormat, toYmd } from '../../lib/date'
 import { useSpace } from '../../lib/space'
 import { countDone, weekLabel, weeksAround } from '../../lib/weekPlans'
 
-const month = new Intl.DateTimeFormat(undefined, { month: 'short' })
+const month = dateFormat({ month: 'short' })
 
 /** Six weeks in a row, by their Mondays. */
 export function WeeksStrip({
@@ -44,7 +44,7 @@ export function WeeksStrip({
             }
             onClick={() => onOpen(monday)}
           >
-            {newMonth && <small>{month.format(monday)}</small>}
+            {newMonth && <small>{month(monday)}</small>}
             <span>{monday.getDate()}</span>
           </button>
         )

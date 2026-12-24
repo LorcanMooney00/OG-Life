@@ -38,14 +38,20 @@ export function formatShortDayLabel(d: Date): string {
   })
 }
 
-// Kept, because making one takes far longer than using it, and a list asks for
-// hundreds. In UTC, so that they stay right when a phone changes time zone.
-const longDate = new Intl.DateTimeFormat(undefined, {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  timeZone: 'UTC',
-})
+/**
+ * A way to write dates, to be made once: making one takes far longer than using
+ * it, and a list asks for hundreds. It works in UTC, so that it still names the
+ * right day when a phone has changed time zone.
+ */
+export function dateFormat(options: Intl.DateTimeFormatOptions) {
+  const format = new Intl.DateTimeFormat(undefined, {
+    ...options,
+    timeZone: 'UTC',
+  })
+  return (d: Date) =>
+    format.format(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
+}
+
 const clock = new Intl.DateTimeFormat(undefined, {
   hour: 'numeric',
   minute: '2-digit',
@@ -53,9 +59,11 @@ const clock = new Intl.DateTimeFormat(undefined, {
 })
 
 /** “Monday, 11 May” — used for the hero header on Home. */
-export function formatLongDate(d: Date): string {
-  return longDate.format(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
-}
+export const formatLongDate = dateFormat({
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+})
 
 /** “2:30 PM” from a `HH:MM[:SS]` string; passthrough if parsing fails. */
 export function formatClockTime(time: string | null): string | null {

@@ -14,6 +14,7 @@ export type WeekOfTodos = {
   today: Date
   todos: EventOccurrence[]
   ready: boolean
+  drafts: Kept
   onEdit: (event: CalendarEvent) => void
   onAdd: (event: CalendarEvent) => void
 }
@@ -24,14 +25,12 @@ export function TodoLines({
   today,
   todos,
   ready,
+  drafts,
   onEdit,
   onAdd,
-  kept,
   corner,
   children,
 }: WeekOfTodos & {
-  /** Half-written words wait here while another week is looked at. */
-  kept: Kept
   /** The corner of the page puts the pen on this line. */
   corner?: boolean
   /** What goes between the last to-do and the line. */
@@ -54,11 +53,10 @@ export function TodoLines({
         </div>
       )}
       {children}
-      {/* Only hidden, so that half-written words are there on the way back. */}
       <div hidden={!canAdd}>
         <WritingLine
-          page={page}
-          kept={kept}
+          page={'week ' + page}
+          kept={drafts}
           noun="to-do"
           placeholder={'Add something for ' + weekName(monday, today)}
           choices={weekRepeats}

@@ -1,5 +1,5 @@
 import { memo, useMemo } from 'react'
-import { addDays, parseYmd, toYmd } from '../../lib/date'
+import { addDays, dateFormat, parseYmd, toYmd } from '../../lib/date'
 import { findPlans, type Day } from '../../lib/upcoming'
 import { weekDates, weekLabel } from '../../lib/weekPlans'
 import type { CalendarEvent } from '../../types'
@@ -7,7 +7,7 @@ import { DayGroup } from './DayGroup'
 import { EventRow } from './EventRow'
 import type { DayActions } from './UpcomingDays'
 
-const dayAndMonth = new Intl.DateTimeFormat(undefined, {
+const dayAndMonth = dateFormat({
   day: 'numeric',
   month: 'long',
 })
@@ -54,9 +54,9 @@ export const FoundPlans = memo(function FoundPlans({
       <p role="status" className={count ? 'sr-only' : 'cal-end'}>
         {count
           ? count + ' found'
-          : `Nothing found for “${words}” from ${dayAndMonth.format(
+          : `Nothing found for “${words}” from ${dayAndMonth(
               parseYmd(start),
-            )} to ${dayAndMonth.format(parseYmd(end))}.`}
+            )} to ${dayAndMonth(parseYmd(end))}.`}
       </p>
       {list(coming)}
       {anyDay.map(({ monday, plans }) => (

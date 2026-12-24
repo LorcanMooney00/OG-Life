@@ -24,6 +24,8 @@ describe('a time among the words', () => {
     ['Table for 4 at 7:30pm', 'Table for 4', '19:30'],
     ['Train 9:15 to Cork', 'Train to Cork', '09:15'],
     ['Room 4 - 3pm', 'Room 4', '15:00'],
+    ['Party 19:00 (🎂)', 'Party (🎂)', '19:00'],
+    ['Кино 19:00 (Аня)', 'Кино (Аня)', '19:00'],
   ])('%s', (words, title, time) => {
     expect(read(words)).toEqual([title, time, null])
   })

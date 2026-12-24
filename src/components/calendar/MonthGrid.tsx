@@ -1,12 +1,12 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react'
 import { calendarGrid } from '../../lib/calendarGrid'
 import type { EventOccurrence } from '../../lib/calendarOccurrences'
-import { addDays, formatLongDate, toYmd } from '../../lib/date'
+import { addDays, dateFormat, formatLongDate, toYmd } from '../../lib/date'
 import { useSpace } from '../../lib/space'
 import { DayMarks } from './DayMarks'
 import { PenRing } from './PenRing'
 
-const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
+const weekday = dateFormat({ weekday: 'short' })
 const moves: Record<string, number> = {
   ArrowLeft: -1,
   ArrowRight: 1,
@@ -61,7 +61,7 @@ export function MonthGrid({
     <div className="cal-grid" ref={root}>
       {grid.days.slice(0, 7).map((day) => (
         <span className="cal-weekday" key={day.getDay()}>
-          {weekday.format(day)}
+          {weekday(day)}
         </span>
       ))}
       {grid.days.map((day) => {

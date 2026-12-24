@@ -8,7 +8,7 @@ import {
   useState,
 } from 'react'
 import { inMonth } from '../../lib/calendarGrid'
-import { parseYmd, toYmd } from '../../lib/date'
+import { dateFormat, parseYmd, toYmd } from '../../lib/date'
 import { everyDay } from '../../lib/everyWeek'
 import { byMonth, monthOf, type Day } from '../../lib/upcoming'
 import type { CalendarEvent } from '../../types'
@@ -16,12 +16,12 @@ import { Icon } from '../Design'
 import { DayGroup } from './DayGroup'
 import { useDayInList } from './useDayInList'
 
-const monthName = new Intl.DateTimeFormat(undefined, { month: 'long' })
-const monthAndYear = new Intl.DateTimeFormat(undefined, {
+const monthName = dateFormat({ month: 'long' })
+const monthAndYear = dateFormat({
   month: 'long',
   year: 'numeric',
 })
-const dayAndMonth = new Intl.DateTimeFormat(undefined, {
+const dayAndMonth = dateFormat({
   day: 'numeric',
   month: 'long',
 })
@@ -83,7 +83,7 @@ function NextMonth({ month, onShow }: { month: string; onShow: () => void }) {
   }, [month])
   return (
     <button ref={line} className="cal-next-month" onClick={onShow}>
-      Show {monthName.format(firstOf(month))}
+      Show {monthName(firstOf(month))}
     </button>
   )
 }
@@ -122,7 +122,7 @@ export function UpcomingDays({
             // This month starts with today, unless earlier days are shown.
             name={
               (month !== monthOf(now) || days[0].ymd < now) &&
-              monthAndYear.format(firstOf(month))
+              monthAndYear(firstOf(month))
             }
             days={days}
             today={today}
@@ -137,7 +137,7 @@ export function UpcomingDays({
             {days.some(({ ymd }) => ymd >= now)
               ? 'That is everything'
               : 'Nothing planned'}{' '}
-            until {dayAndMonth.format(parseYmd(end))}.
+            until {dayAndMonth(parseYmd(end))}.
           </p>
           <button onClick={() => actions.onOpen(parseYmd(end))}>
             Calendar goes further <Icon name="next" size={15} />

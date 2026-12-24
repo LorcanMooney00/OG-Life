@@ -1,13 +1,13 @@
 import type { EventOccurrence } from '../../lib/calendarOccurrences'
-import { formatLongDate, toYmd } from '../../lib/date'
+import { dateFormat, formatLongDate, toYmd } from '../../lib/date'
 import { everyWeek } from '../../lib/everyWeek'
 import type { CalendarEvent } from '../../types'
 import { Icon } from '../Design'
 import { EventRow } from './EventRow'
 import { PenRing } from './PenRing'
 
-const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
-const month = new Intl.DateTimeFormat(undefined, { month: 'long' })
+const weekday = dateFormat({ weekday: 'short' })
+const month = dateFormat({ month: 'long' })
 
 /** One day in a list: its date, which opens it, and its plans. */
 export function DayGroup({
@@ -48,14 +48,10 @@ export function DayGroup({
       >
         <span className="cal-stamp">
           {ymd === now && <PenRing />}
-          <small>{weekday.format(date)}</small>
+          <small>{weekday(date)}</small>
           {date.getDate()}
         </span>
-        {ymd === now ? (
-          <span>Today</span>
-        ) : (
-          named && <span>{month.format(date)}</span>
-        )}
+        {ymd === now ? <span>Today</span> : named && <span>{month(date)}</span>}
       </button>
       {plans.length ? (
         <div>

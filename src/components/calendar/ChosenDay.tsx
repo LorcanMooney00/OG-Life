@@ -1,10 +1,10 @@
-import { useState, type RefObject } from 'react'
+import type { RefObject } from 'react'
 import type { EventOccurrence } from '../../lib/calendarOccurrences'
 import { addDays, formatClockTime, toYmd } from '../../lib/date'
 import { newEvent } from '../../lib/newEvent'
 import { readTime, timeIn } from '../../lib/writtenTime'
 import type { CalendarEvent } from '../../types'
-import { WritingLine, type Drafts } from '../WritingLine'
+import { WritingLine, type Kept } from '../WritingLine'
 import { DayHeading } from './DayHeading'
 import { EventRow } from './EventRow'
 import { Loading } from './Toolbar'
@@ -25,6 +25,7 @@ export function ChosenDay({
   plans,
   ready,
   loadFailed,
+  drafts,
   onAdd,
   onEdit,
 }: {
@@ -34,11 +35,10 @@ export function ChosenDay({
   plans: EventOccurrence[]
   ready: boolean
   loadFailed: boolean
+  drafts: Kept
   onAdd: (event: CalendarEvent) => void
   onEdit: (event: CalendarEvent) => void
 }) {
-  // Half-written words wait while another day is looked at.
-  const drafts = useState<Drafts>({})
   const ymd = toYmd(date)
   return (
     <div className="cal-chosen" ref={ref}>

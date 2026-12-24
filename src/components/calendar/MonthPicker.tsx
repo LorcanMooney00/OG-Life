@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { inMonth } from '../../lib/calendarGrid'
+import { dateFormat } from '../../lib/date'
 import { Icon, Sheet, SheetClose } from '../Design'
 
-const monthName = new Intl.DateTimeFormat(undefined, { month: 'long' })
+const monthName = dateFormat({ month: 'long' })
 
 /** A slip with the months of a year, for going further than the next page. */
 export function MonthPicker({
@@ -52,7 +53,7 @@ export function MonthPicker({
               onClose()
             }}
           >
-            {monthName.format(new Date(year, i, 1))}
+            {monthName(new Date(year, i, 1))}
           </button>
         ))}
       </div>

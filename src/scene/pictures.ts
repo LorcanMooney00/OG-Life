@@ -38,7 +38,8 @@ export class Pictures {
     this.grain = this.renderer.picture(grain, 'grain')
     this.card = this.renderer.picture(cardArt())
     const { k, stout } = scaleOf(innerWidth, innerHeight)
-    this.girth = stout / k
+    // A window that is still opening has no size. `dress` draws them once it has.
+    this.girth = k ? stout / k : 1
     this.spines = look.covers.map(({ name }, i) => this.spine(i, name))
   }
 

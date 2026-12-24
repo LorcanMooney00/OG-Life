@@ -1,5 +1,5 @@
 import type { EventOccurrence } from '../lib/calendarOccurrences'
-import { addDays, formatClockTime, toYmd } from '../lib/date'
+import { addDays, dateFormat, formatClockTime, toYmd } from '../lib/date'
 import { tickId } from '../lib/eventChecks'
 import { attendee, useSpace } from '../lib/space'
 import type { OpenBook } from './calendar/pages'
@@ -7,7 +7,7 @@ import { Icon } from './Design'
 import { PlanText } from './PlanLine'
 
 const ROOM = 5
-const shortDay = new Intl.DateTimeFormat(undefined, {
+const shortDay = dateFormat({
   weekday: 'short',
   day: 'numeric',
 })
@@ -49,7 +49,7 @@ export function Upcoming({
         </button>
       </div>
       {next.slice(0, ROOM).map(({ event, ymd, date }, i) => {
-        const day = ymd === toYmd(tomorrow) ? 'Tomorrow' : shortDay.format(date)
+        const day = ymd === toYmd(tomorrow) ? 'Tomorrow' : shortDay(date)
         const again = next[i - 1]?.ymd === ymd
         const done = space.ticks.has(tickId(event, ymd))
         return (

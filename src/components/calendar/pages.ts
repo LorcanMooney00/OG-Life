@@ -1,4 +1,5 @@
 import type { CalendarEvent } from '../../types'
+import type { Kept } from '../WritingLine'
 
 /** The three books that hold the plans. */
 type PlanBook = 'week' | 'calendar' | 'upcoming'
@@ -17,6 +18,8 @@ export type PlanPage = {
   events: CalendarEvent[]
   ready: boolean
   loadFailed: boolean
+  /** Half-written words, which wait while another page or book is looked at. */
+  drafts: Kept
   open: OpenBook
   onChange: (events: CalendarEvent[]) => void
 }

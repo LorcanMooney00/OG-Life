@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useArrival } from '../../hooks/useArrival'
 import { slidePage } from '../../lib/slidePage'
@@ -42,8 +42,20 @@ export function useDayInView(chosen: string, ready: boolean) {
     show(el, wanted.place === undefined)
     const to = page.scrollTop
     page.scrollTop = from
-    if (to !== from) slidePage(page, to)
+    slidePage(page, to)
   })
+
+  // Whoever moves the page while the plans are on their way stays where they are.
+  useEffect(() => {
+    const page = pageOf(day.current!)
+    const letGo = () => void (wish.current = null)
+    page.addEventListener('wheel', letGo, { passive: true })
+    page.addEventListener('touchmove', letGo, { passive: true })
+    return () => {
+      page.removeEventListener('wheel', letGo)
+      page.removeEventListener('touchmove', letGo)
+    }
+  }, [])
 
   return {
     day,

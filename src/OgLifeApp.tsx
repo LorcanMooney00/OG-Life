@@ -23,6 +23,7 @@ import { EntryBoard, QuickAdd, type Action } from './components/QuickAdd'
 import { ShoppingListView } from './components/ShoppingListView'
 import { ShoppingSkeleton } from './components/shopping/ShoppingSkeleton'
 import { SyncNotice } from './components/SyncNotice'
+import type { Drafts } from './components/WritingLine'
 import { useInstallPrompt } from './contexts/InstallPromptContext'
 import { useArrival } from './hooks/useArrival'
 import { useShoppingMotion } from './hooks/useMotion'
@@ -256,12 +257,14 @@ export default function OgLifeApp() {
     mainRef.current?.scrollTo(0, 0)
   }, [screen, arrival, mainRef])
 
+  const drafts = useState<Drafts>({})
   const page: PlanPage = {
     date: pageDate,
     today: now,
     events,
     ready: data.eventsReady,
     loadFailed: !!data.failed.month,
+    drafts,
     open: openBook,
     onChange: handleEventsChange,
   }
@@ -388,7 +391,7 @@ export default function OgLifeApp() {
           ) : screen === 'calendar' ? (
             <CalendarBook {...page} />
           ) : screen === 'upcoming' ? (
-            <UpcomingBook {...page} />
+            <UpcomingBook key={arrival} {...page} />
           ) : !data.shoppingReady ? (
             <ShoppingSkeleton />
           ) : (

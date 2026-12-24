@@ -1,12 +1,13 @@
 import type { EventOccurrence } from '../../lib/calendarOccurrences'
+import { dateFormat } from '../../lib/date'
 import { specialFirst } from '../../lib/everyWeek'
 import { Icon } from '../Design'
 
-const shortDay = new Intl.DateTimeFormat(undefined, {
+const shortDay = dateFormat({
   weekday: 'short',
   day: 'numeric',
 })
-const inAnotherMonth = new Intl.DateTimeFormat(undefined, {
+const inAnotherMonth = dateFormat({
   weekday: 'short',
   day: 'numeric',
   month: 'short',
@@ -40,7 +41,7 @@ export function NextDays({
         return (
           <button key={ymd} onClick={() => onOpen(date)}>
             <span className="cal-next-day">
-              {(same ? shortDay : inAnotherMonth).format(date)}
+              {(same ? shortDay : inAnotherMonth)(date)}
             </span>{' '}
             <span className="cal-next-name">
               <b>{event.title}</b>{' '}

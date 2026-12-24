@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { dateFormat } from '../../lib/date'
 import { Icon } from '../Design'
 import { MonthPicker } from './MonthPicker'
 
-const monthName = new Intl.DateTimeFormat(undefined, { month: 'long' })
+const monthName = dateFormat({ month: 'long' })
 
 /**
  * The top of a page that can be turned: the month it is in, which opens a slip
@@ -32,7 +33,7 @@ export function Toolbar({
           title="Jump to month"
           onClick={() => setJump(true)}
         >
-          {monthName.format(date)} <span>{date.getFullYear()}</span>
+          {monthName(date)} <span>{date.getFullYear()}</span>
           <Icon name="down" size={18} />
         </button>
       </h1>
