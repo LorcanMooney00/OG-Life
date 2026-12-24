@@ -4,23 +4,17 @@
   .app-frame .cal .cal-grid .cal-day {
     justify-content: flex-start;
     padding: 5px 0 4px;
-    gap: 1px;
+    gap: 2px;
   }
-  /* Room for the date and its strokes inside the ring. */
   .app-frame .cal .cal-grid .cal-ring {
-    left: calc(50% - min(23px, 50%));
-    top: -1px;
-    width: min(46px, 100%);
-    height: calc(100% + 4px);
+    left: calc(50% - 21px);
+    top: 1px;
+    height: 34px;
   }
   .app-frame .cal .cal-marks {
     gap: 4px;
     height: 14px;
     margin: 0;
-  }
-  .app-frame .cal .cal-day:has(.cal-ring) .cal-marks {
-    gap: 3px;
-    translate: 0 -2px;
   }
   .app-frame .cal .cal-marks .cal-chip.cal-chip {
     display: block;
@@ -34,8 +28,22 @@
     width: 100%;
     height: 100%;
   }
-  .app-frame .cal .cal-marks .cal-chip:nth-child(2)::before {
-    rotate: 7deg;
+  .app-frame .cal .cal-marks .cal-chip[data-pencil]::before {
+    left: 1.5px;
+    width: 3px;
+  }
+  /* One stroke for each person, always in the order of the key. */
+  .app-frame .cal .cal-marks .cal-chip.cal-chip[data-again] {
+    display: none;
+  }
+  .app-frame .cal .cal-chip[data-kind='self'] {
+    order: 1;
+  }
+  .app-frame .cal .cal-chip[data-kind='partner'] {
+    order: 2;
+  }
+  .app-frame .cal .cal-next-day {
+    width: 95px;
   }
 
   /* Week and Agenda: each day is a heading with its plans underneath, laid out
