@@ -16,6 +16,7 @@ import { useKeptPlace, type Kept } from './useKeptPlace'
 import { useLeaving } from './useLeaving'
 import { usePlace } from './usePlace'
 import { usePutAway } from './usePutAway'
+import { useStillRows } from './useStillRows'
 import { useWho } from './useWho'
 
 type Props = {
@@ -54,6 +55,7 @@ export function Contents({
   const field = useRef<HTMLInputElement>(null)
   const search = useRef<HTMLButtonElement>(null)
   useKeptPlace(page, kept, visit, read)
+  const keepStill = useStillRows(page, find)
   /** These have been read in full by now, without being opened. */
   function endNews() {
     const { notes, news } = book.snapshot()
@@ -72,7 +74,12 @@ export function Contents({
   const groups = contentsPage({ notes, torn, news: told }, who, now, words)
   const newlyTorn = torn.filter(({ id }) => news[id])
   return (
-    <section ref={page} className="contents notes-sheet" tabIndex={-1}>
+    <section
+      ref={page}
+      className="contents notes-sheet"
+      tabIndex={-1}
+      onClickCapture={keepStill}
+    >
       {find === null ? (
         <div className="contents-head">
           <h1>Notes</h1>
