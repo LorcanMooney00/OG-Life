@@ -68,6 +68,12 @@
 .app-frame .cal .cal-week-left {
   scroll-margin-bottom: 52px;
 }
+/* Beside the month that takes two lines. */
+@media (min-width: 871px) {
+  .app-frame .cal .cal-week-left {
+    scroll-margin-bottom: 96px;
+  }
+}
 .app-frame .cal .cal-week-left > button {
   display: flex;
   align-items: center;
