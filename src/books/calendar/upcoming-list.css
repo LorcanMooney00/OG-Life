@@ -7,12 +7,21 @@
 .app-frame .cal .cal-ahead > :first-child > h2:first-child {
   margin-top: 0;
 }
-/* Only pencilled in, as in the month, so that what is new stands out. */
+/* Only pencilled in, as in the month, so that what is new stands out. So is the
+   date of a day with nothing else on it. */
 .app-frame .cal[data-book='upcoming'] [data-pencil] :is(b, .cal-time) {
   color: var(--muted);
 }
 .app-frame .cal[data-book='upcoming'] [data-pencil] .cal-description::before {
   width: 4px;
+}
+.app-frame
+  .cal
+  .cal-ahead
+  .cal-group:not(:has([data-kind]:not([data-pencil])))
+  .cal-date:not([aria-current])
+  .cal-stamp.cal-stamp {
+  color: var(--muted);
 }
 .app-frame .cal :is(.cal-next-month, .cal-end) {
   display: flex;

@@ -38,6 +38,9 @@
   }
 }
 /* On a phone the months are only named here, where days stand on their own. */
-.app-frame .cal .cal-found .cal-date > span {
+.app-frame .cal .cal-found .cal-date > span:not(.cal-stamp) {
   display: inline;
+}
+.app-frame .cal .cal-found > p {
+  text-wrap: balance;
 }
