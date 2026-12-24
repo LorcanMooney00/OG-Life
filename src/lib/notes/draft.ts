@@ -17,10 +17,10 @@ export type Draft = {
   /** When it was torn out here, or null when it belongs in the book. */
   tornAt?: string | null
   /**
-   * What was asked last and when, for as long as nobody knows if it got there. It only
-   * has a body if there were words to send.
+   * What was asked last, for as long as nobody knows if it got there. It only has a
+   * body if there were words to send.
    */
-  tried?: { body?: string; at: string }
+  tried?: { body?: string }
   /** What was sent before and was not there when the server was asked. It can still
    * arrive, for as long as the page has not changed. The last one comes first. */
   late?: string[]

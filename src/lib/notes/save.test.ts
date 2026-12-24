@@ -77,6 +77,20 @@ describe('when the other person was first', () => {
     expect(app.snapshot().unsent).toEqual([])
   })
 
+  it('is all there again if it was rubbed out bare as they wrote', async () => {
+    server.add(sam, 'a', 'milk\nbread')
+    const app = open()
+    app.write('a', '')
+    server.change(sam, 'a', 'milk\n6 loaves of bread')
+    app.refresh()
+    expect(app.page('a')!.body).toBe('milk\n6 loaves of bread')
+    // Ticks are no reason to have it back.
+    app.write('a', '')
+    server.change(sam, 'a', '☑ milk\n6 loaves of bread')
+    app.refresh()
+    expect(app.page('a')!.body).toBe('')
+  })
+
   it('goes on for as long as they keep writing', async () => {
     server.add(sam, 'a', 'milk')
     let n = 0
@@ -125,20 +139,6 @@ describe('when the other person was first', () => {
     await wait(3)
     expect(asked).toEqual(['change'])
     expect(server.page('a')!.body).toBe('milk\neggs\nbread')
-  })
-
-  it('sends what a list has left to send of a page rubbed out bare', async () => {
-    server.add(sam, 'a', 'milk')
-    const app = open()
-    app.write('a', '')
-    await wait(3)
-    expect(asked).toEqual([])
-    server.change(sam, 'a', 'milk\nbread')
-    app.refresh()
-    await wait(3)
-    // The empty line that the pen is on stays.
-    expect(server.page('a')!.body).toBe('\nbread')
-    expect(app.snapshot().unsent).toEqual([])
   })
 
   it('does not mind that they moved it to the front', async () => {
@@ -275,7 +275,7 @@ describe('when the other person tore it out', () => {
         },
       })
 
-    it('does not take the signature from before for a new one', async () => {
+    it('has every line once, however it comes back', async () => {
       const app = openUpTo(5)
       app.write('a', 'milk\neggs')
       app.flush()
@@ -437,12 +437,12 @@ describe('when a reply is lost', () => {
     expect(app.snapshot().unsent).toEqual([])
   })
 
-  it('knows its own words again under what they wrote since', async () => {
+  it('knows its own words again beside what they wrote since', async () => {
     server.add(sam, 'a', 'Shop\nbread')
     const app = open({
       fate: once('change', 'unanswered'),
       before: meanwhile('read', () =>
-        server.change(sam, 'a', 'Shop\nbread\n6 eggs\njam'),
+        server.change(sam, 'a', 'Shop\nbread\neggs\njam'),
       ),
     })
     app.write('a', 'Shop\nbread\neggs')
@@ -450,11 +450,25 @@ describe('when a reply is lost', () => {
     app.write('a', 'Shop\nbread\neggs\ntea')
     await wait(20)
     expect(server.page('a')!.body.split('\n').sort()).toEqual(
-      ['Shop', 'bread', '6 eggs', 'jam', 'tea'].sort(),
+      ['Shop', 'bread', 'eggs', 'jam', 'tea'].sort(),
     )
   })
 
-  it('does not bring back what they rubbed out since', async () => {
+  it('would rather have a line twice than not at all', async () => {
+    server.add(sam, 'a', 'Shop')
+    const app = open({
+      fate: once('change', 'unanswered'),
+      before: meanwhile('read', () => server.change(sam, 'a', 'Shop\n6 eggs')),
+    })
+    app.write('a', 'Shop\neggs')
+    await wait(20)
+    // Those can be Sam's own, or Alex's with a number before them.
+    expect(server.page('a')!.body.split('\n').sort()).toEqual(
+      ['Shop', 'eggs', '6 eggs'].sort(),
+    )
+  })
+
+  it('brings back what they rubbed out before the reply was missed', async () => {
     server.add(sam, 'a', 'Shop\nbread')
     const app = open({
       fate: once('change', 'unanswered'),
@@ -462,8 +476,25 @@ describe('when a reply is lost', () => {
     })
     app.write('a', 'Shop\nbread\neggs')
     await wait(20)
-    expect(server.page('a')!.body).toBe('Shop')
-    expect(app.page('a')!.body).toBe('Shop')
+    // For all that can be known here, it never got there.
+    expect(server.page('a')!.body).toBe('Shop\neggs')
+    expect(app.page('a')!.body).toBe('Shop\neggs')
+  })
+
+  it('is not misled by what this person does on another device', async () => {
+    server.add(sam, 'a', 'Shop')
+    let hasSignal = false
+    const phone = open({ fate: () => (hasSignal ? 'ok' : 'lost') })
+    phone.write('a', 'Shop\ncandles')
+    await wait(8)
+    server.change(alex, 'a', 'Shop\nlemons')
+    await wait(4)
+    server.change(sam, 'a', 'Shop\nlemons\ntea')
+    hasSignal = true
+    await wait(60)
+    expect(server.page('a')!.body.split('\n').sort()).toEqual(
+      ['Shop', 'candles', 'lemons', 'tea'].sort(),
+    )
   })
 
   it('knows its own words again when they only got a box since', async () => {
@@ -507,45 +538,21 @@ describe('when a reply is lost', () => {
     expect(again.page('a')!.body).toBe('milk and eggs')
   })
 
-  it('keeps the words of one that is lost when another arrives late', async () => {
-    server.add(sam, 'a', 'milk')
-    const fates: Fate[] = ['lost', 'unanswered']
-    const app = open({
-      fate: (request) =>
-        request === 'change' ? (fates.shift() ?? 'ok') : 'ok',
-      // The first one was nowhere to be found, and gets there after all.
-      before: meanwhile('change', () => {
-        server.change(alex, 'a', 'milk\neggs')
-        server.change(sam, 'a', 'milk\n6 eggs\nbread')
-      }),
-    })
-    app.write('a', 'milk\neggs')
-    await wait(3)
-    app.write('a', 'milk\neggs\ntea')
-    await wait(20)
-    // Whose eggs are whose can't be told any more. Then both stay.
+  it('has no doubts left once the page has changed', async () => {
+    server.add(sam, 'a', '☐ milk')
+    const app = open({ fate: once('change', 'lost') })
+    app.write('a', '☐ milk\ntea')
+    await wait(2.1)
+    server.change(sam, 'a', '☑ milk')
+    app.refresh()
+    // It can't get there any more, so the tea that comes next is Sam's.
+    app.write('a', '☑ milk\nbread')
+    server.change(sam, 'a', '☑ milk\ntea')
+    app.refresh()
+    await wait(5)
     expect(server.page('a')!.body.split('\n').sort()).toEqual(
-      ['milk', 'eggs', '6 eggs', 'bread', 'tea'].sort(),
+      ['☑ milk', 'bread', 'tea'].sort(),
     )
-  })
-
-  it('has no doubts left once the next one got there', async () => {
-    server.add(sam, 'a', 'Shop')
-    const fates: Fate[] = ['lost', 'ok', 'unanswered']
-    const isChanged = meanwhile('read', () =>
-      server.change(sam, 'a', 'Shop\ntea\n6 eggs'),
-    )
-    const app = open({
-      delay: () => 500,
-      fate: (request) =>
-        request === 'change' ? (fates.shift() ?? 'ok') : 'ok',
-      before: (request) => void (fates.length || isChanged(request)),
-    })
-    app.write('a', 'Shop\ntea')
-    while (fates.length > 1) await wait(0.1)
-    app.write('a', 'Shop\ntea\neggs')
-    await wait(30)
-    expect(server.page('a')!.body).toBe('Shop\ntea\n6 eggs')
   })
 
   it('does the rest again, which does no harm', async () => {

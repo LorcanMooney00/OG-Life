@@ -102,7 +102,7 @@ export function createPages(me: string, store: Store) {
               page: draft?.base.version ? draft.base : known.get(id),
               body: shown(id)?.body,
               news: news[id],
-              wroteHere: !!draft && arrived(draft, found, me) !== undefined,
+              wroteHere: !!draft && arrived(draft, found) !== undefined,
             },
             me,
           )
