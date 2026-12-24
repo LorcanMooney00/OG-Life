@@ -12,8 +12,18 @@
     display: grid;
   }
 }
+/* The names of the books don't make room for a word that comes and goes. */
 @media (min-width: 681px) {
-  .app-frame .running-head .page-label[data-saved] {
+  .app-frame:has(.notes-book) .running-head .page-label {
     display: inline;
+    min-width: 50px;
+    text-align: right;
+  }
+  .app-frame .running-head .page-label:not([data-saved]) {
+    visibility: hidden;
+  }
+  .app-frame:has(.notes-book) .header-add {
+    justify-content: flex-end;
+    min-width: 90px;
   }
 }

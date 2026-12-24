@@ -514,7 +514,7 @@
 .app-frame :is(.week-left .ink-link, .goal-start button, .notes-link)::after {
   content: '';
   position: absolute;
-  inset: calc(50% + 9px) 0 auto;
+  inset: calc(50% + 0.54em) 0 auto;
   height: 5px;
   background: currentColor;
   -webkit-mask: var(--pen-under) 0 0 / 100% 100%;
