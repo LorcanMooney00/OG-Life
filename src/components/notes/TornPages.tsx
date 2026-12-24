@@ -8,6 +8,7 @@ import { useSpace } from '../../lib/space'
 import { Icon } from '../Design'
 import { NotesWaiting } from './NotesWaiting'
 import { useLeaving } from './useLeaving'
+import { usePutAway } from './usePutAway'
 import { useWho } from './useWho'
 
 /** What was torn out, to put back for as long as it is kept. */
@@ -23,10 +24,12 @@ export function TornPages({
   const { partners } = useSpace()
   const who = useWho()
   const now = useNow()
-  useLeaving(() => {
+  function endNews() {
     const { torn, news } = book.snapshot()
     book.read(torn.map(({ id }) => id).filter((id) => news[id]))
-  })
+  }
+  useLeaving(endNews)
+  usePutAway(endNews)
   return (
     <section className="torn-pages notes-sheet" tabIndex={-1}>
       <div className="contents-head">

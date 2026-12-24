@@ -15,6 +15,7 @@ import { SearchLine } from './SearchLine'
 import { useKeptPlace, type Kept } from './useKeptPlace'
 import { useLeaving } from './useLeaving'
 import { usePlace } from './usePlace'
+import { usePutAway } from './usePutAway'
 import { useWho } from './useWho'
 
 type Props = {
@@ -53,12 +54,14 @@ export function Contents({
   const field = useRef<HTMLInputElement>(null)
   const search = useRef<HTMLButtonElement>(null)
   useKeptPlace(page, kept, visit, read)
-  // These have been read in full by now, without being opened.
-  useLeaving(() => {
+  /** These have been read in full by now, without being opened. */
+  function endNews() {
     const { notes, news } = book.snapshot()
     const isRead = notes.filter((note) => news[note.id] && isShownWhole(note))
     book.read(isRead.map(({ id }) => id))
-  })
+  }
+  useLeaving(endNews)
+  usePutAway(endNews)
 
   const open = isBeside ? read : undefined
   const told = Object.fromEntries(
