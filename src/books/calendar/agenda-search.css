@@ -4,7 +4,9 @@
 .app-frame .cal[data-view='Agenda'] .cal-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 14px;
+}
+.app-frame .cal .cal-search + div > .cal-earlier {
+  padding-left: 14px;
 }
 .app-frame .cal[data-view='Agenda'] .cal-list > div:not(.cal-search) {
   display: contents;

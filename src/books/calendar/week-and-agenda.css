@@ -37,6 +37,10 @@
 .app-frame .cal .cal-group[data-past] .cal-event :is(b, .cal-time) {
   color: var(--muted);
 }
+/* A line of a note is enough here. Day has more of it. */
+.app-frame .cal .cal-group .cal-note {
+  -webkit-line-clamp: 1;
+}
 .app-frame .cal .cal-stamp .cal-ring {
   inset: -8px auto auto -14px;
   width: calc(100% + 30px);

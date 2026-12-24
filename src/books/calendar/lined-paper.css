@@ -71,10 +71,7 @@
 :root[data-paper='lined'] .app-frame .cal .cal-search + div > .cal-earlier {
   border-image-source: none;
 }
-:root[data-paper='lined']
-  .app-frame
-  .cal
-  :is(.cal-week, .cal-week .chapter, .cal-any-day, .cal-search) {
+:root[data-paper='lined'] .app-frame .cal :is(.cal-week, .cal-any-day) {
   margin-block: 0;
 }
 :root[data-paper='lined'] .app-frame .cal .cal-status {

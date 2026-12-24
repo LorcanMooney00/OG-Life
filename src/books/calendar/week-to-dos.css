@@ -13,6 +13,10 @@
   padding: 8px 0;
   white-space: nowrap;
 }
+.app-frame .cal .cal-weeks [aria-pressed='true']::before {
+  inset: -3px max(0px, 50% - 27px) auto;
+  height: 50px;
+}
 /* The tally drops to a line of its own when it gets too long, and leaves room
    for the loop round "All done". */
 .app-frame .cal .cal-week .chapter {
@@ -71,6 +75,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  width: 100%;
   min-height: 44px;
   color: var(--muted);
   font: 400 var(--text-body) / 24px var(--print);

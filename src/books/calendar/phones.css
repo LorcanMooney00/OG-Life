@@ -52,6 +52,10 @@
   .app-frame .cal .cal-event {
     grid-template-columns: 62px minmax(0, 1fr);
   }
+  /* Room for "12:00 PM" between the tick box and the stroke. */
+  .app-frame .cal .cal-event .cal-time {
+    margin-left: -5px;
+  }
   .app-frame .cal .cal-group .cal-event {
     display: grid;
   }
