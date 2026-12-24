@@ -93,6 +93,10 @@ function Page({
 
   const change = useEffectEvent(onChange)
   const start = useEffectEvent(() => ({ id, body, by, marks: marks() }))
+  const told = useEffectEvent(() => ({
+    was: news?.was === null ? '' : news?.was,
+    by,
+  }))
   useLayoutEffect(() => {
     if (!writing) return
     const open = writing.openPage(paper.current!, {
@@ -100,6 +104,7 @@ function Page({
       mark: mark.current!.firstElementChild!,
       onChange: (now) => change(now),
       onSay: (now) => setSaid((was) => (isSame(was, now) ? was : now)),
+      told: () => told(),
     })
     page.current = open
     if (isAsked.current) open.addLine()
@@ -109,11 +114,7 @@ function Page({
     }
   }, [writing])
 
-  const receive = useEffectEvent(() => {
-    const isTold = news && news.was !== undefined
-    page.current?.received(body, isTold ? (by ?? '') : undefined)
-  })
-  useLayoutEffect(() => receive(), [body])
+  useLayoutEffect(() => page.current?.received(body), [body])
 
   useImperativeHandle(
     ref,
