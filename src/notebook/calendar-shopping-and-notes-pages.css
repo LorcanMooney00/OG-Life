@@ -10,18 +10,6 @@
 .cal-toolbar .cal-nav {
   justify-self: end;
 }
-.app-frame .cal-toolbar .segmented {
-  grid-column: 1/-1;
-  grid-row: 2;
-  margin: 0 108px 0 0;
-  max-width: none;
-  gap: 3px;
-}
-.app-frame .cal-toolbar .segmented button {
-  flex: 1;
-  padding: 5px 4px;
-  min-height: 40px;
-}
 .app-frame .cal-toolbar .cal-add {
   grid-column: 2;
   grid-row: 2;
@@ -79,16 +67,8 @@
   text-transform: uppercase;
 }
 .cal .cal-nav,
-.cal .cal-jump svg,
-.cal .segmented [aria-pressed='true'] {
+.cal .cal-jump svg {
   color: var(--ink);
-}
-.cal[data-view='Day'] .cal-layout {
-  display: block;
-}
-.cal[data-view='Day'] .cal-detail {
-  touch-action: pan-y pinch-zoom;
-  min-height: 50dvh;
 }
 .cal .cal-list {
   padding: 0;

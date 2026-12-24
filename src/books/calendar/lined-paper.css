@@ -115,18 +115,3 @@
 :root[data-paper='lined'] .app-frame .workspace > .cal::after {
   background: var(--blank);
 }
-:root[data-paper='lined'] .app-frame .cal[data-view='Day'] .cal-detail {
-  display: flex;
-  flex-direction: column;
-}
-:root[data-paper='lined'] .app-frame .cal[data-view='Day'] .cal-detail::after {
-  content: '';
-  flex: 1;
-  margin: 0 calc(-1 * var(--right)) -100vh calc(-1 * var(--left));
-  padding-bottom: 100vh;
-  pointer-events: none;
-  background: var(--blank);
-}
-:root[data-paper='lined'] .app-frame .workspace > .cal[data-view='Day']::after {
-  content: none;
-}

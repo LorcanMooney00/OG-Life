@@ -121,7 +121,6 @@
     var(--pencil) 0 100% / 100% 4px no-repeat;
 }
 .app-frame .segmented,
-.app-frame .cal .cal-toolbar .segmented,
 .app-frame .shop-tools .segmented,
 .app-frame .note-tools .segmented {
   border-color: transparent;

@@ -71,24 +71,10 @@
   .app-frame .shopping-layout {
     column-gap: 32px;
   }
-  .app-frame .cal-toolbar .segmented button {
-    flex: 0 1 auto;
-    padding-inline: 20px;
-  }
 }
 @media (max-width: 680px) {
   .app-frame .cal-toolbar h1 {
     font-size: var(--text-title);
-  }
-  .app-frame .cal-toolbar .segmented {
-    margin-right: 62px;
-  }
-  .app-frame .cal-toolbar .cal-add-long {
-    display: none;
-  }
-  .app-frame .cal-toolbar .segmented button {
-    font-size: var(--text-small);
-    padding-inline: 1px;
   }
   .cal .cal-nav button {
     min-width: 30px;
@@ -113,7 +99,6 @@
   }
 }
 @media (max-width: 370px) {
-  .app-frame .cal-toolbar .segmented button,
   .app-frame .shop-tools .segmented button {
     font-size: var(--text-caption);
   }
@@ -177,9 +162,6 @@
   }
   .app-frame .cal .cal-toolbar .cal-nav button svg {
     width: 15px;
-  }
-  .app-frame .cal .cal-toolbar .segmented {
-    margin-right: 48px;
   }
   .app-frame .cal .cal-toolbar .cal-add {
     font-size: var(--text-small);

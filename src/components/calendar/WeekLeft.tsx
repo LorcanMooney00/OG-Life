@@ -1,9 +1,9 @@
-import { mondayOf } from '../lib/calendarGrid'
-import type { EventOccurrence } from '../lib/calendarOccurrences'
-import { addDays, toYmd } from '../lib/date'
-import { useSpace } from '../lib/space'
-import { countDone, weekLabel, whichWeek } from '../lib/weekPlans'
-import { Icon } from './Design'
+import { mondayOf } from '../../lib/calendarGrid'
+import type { EventOccurrence } from '../../lib/calendarOccurrences'
+import { addDays, toYmd } from '../../lib/date'
+import { useSpace } from '../../lib/space'
+import { countDone, weekLabel, whichWeek } from '../../lib/weekPlans'
+import { Icon } from '../Design'
 
 /** What there is left to do in a week, in one line that opens it. */
 export function WeekLeft({

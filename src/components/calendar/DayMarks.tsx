@@ -1,7 +1,7 @@
-import type { EventOccurrence } from '../lib/calendarOccurrences'
-import { carryOver } from '../lib/carryOver'
-import { everyDay, everyWeek, specialFirst } from '../lib/everyWeek'
-import { ownerTone, useSpace } from '../lib/space'
+import type { EventOccurrence } from '../../lib/calendarOccurrences'
+import { carryOver } from '../../lib/carryOver'
+import { everyDay, everyWeek, specialFirst } from '../../lib/everyWeek'
+import { ownerTone, useSpace } from '../../lib/space'
 
 /**
  * What is on a day of the month: two names at the most, what is only on that

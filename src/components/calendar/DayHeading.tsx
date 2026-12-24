@@ -1,7 +1,7 @@
-import { useSlide } from '../hooks/useMotion'
-import { formatLongDate, toYmd } from '../lib/date'
-import { useSpace } from '../lib/space'
-import { Icon } from './Design'
+import { useSlide } from '../../hooks/useMotion'
+import { formatLongDate, toYmd } from '../../lib/date'
+import { useSpace } from '../../lib/space'
+import { Icon } from '../Design'
 
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'long' })
 const dayAndMonth = new Intl.DateTimeFormat(undefined, {

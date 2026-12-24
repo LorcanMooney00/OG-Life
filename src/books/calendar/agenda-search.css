@@ -1,17 +1,17 @@
 /* Searching the agenda, and what it says when there is nothing to list. */
 
 /* On one line with what has been and gone, which makes way for a search. */
-.app-frame .cal[data-view='Agenda'] .cal-list {
+.app-frame .cal[data-book='upcoming'] .cal-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
 }
 .app-frame .cal .cal-search + div > .cal-earlier {
   padding-left: 14px;
 }
-.app-frame .cal[data-view='Agenda'] .cal-list > div:not(.cal-search) {
+.app-frame .cal[data-book='upcoming'] .cal-list > div:not(.cal-search) {
   display: contents;
 }
-.app-frame .cal[data-view='Agenda'] .cal-list > div > :not(.cal-earlier) {
+.app-frame .cal[data-book='upcoming'] .cal-list > div > :not(.cal-earlier) {
   grid-column: 1 / -1;
 }
 .app-frame .cal .cal-search {

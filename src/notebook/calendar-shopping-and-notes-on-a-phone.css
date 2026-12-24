@@ -4,11 +4,6 @@
   .cal .cal-toolbar {
     margin-bottom: 15px;
   }
-  .cal .cal-toolbar .segmented {
-    margin-right: 100px;
-    gap: 0;
-  }
-  .cal .cal-toolbar .segmented button,
   .app-frame .shop-tools .segmented button {
     padding: 6px 8px;
     font-size: var(--text-small);
@@ -65,10 +60,6 @@
   }
 }
 @media (max-width: 380px) {
-  .cal .cal-toolbar .segmented {
-    margin-right: 80px;
-  }
-  .cal .cal-toolbar .segmented button,
   .app-frame .shop-tools .segmented button {
     padding-inline: 4px;
     font-size: var(--text-caption);

@@ -152,7 +152,7 @@ i[data-paper='lined'] {
 /* Side by side, each column keeps to its own lines. */
 @media (min-width: 681px) {
   :root[data-paper='lined']
-    :is(.cal[data-view='Month'] .cal-layout, .shopping-layout) {
+    :is(.cal[data-book='calendar'] .cal-layout, .shopping-layout) {
     --bleed: 0px;
   }
 }

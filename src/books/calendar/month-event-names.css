@@ -23,13 +23,13 @@
 }
 /* Beside the month, the day starts level with it. */
 @media (min-width: 871px) {
-  .app-frame .cal[data-view='Month'] .cal-detail {
+  .app-frame .cal[data-book='calendar'] .cal-detail {
     padding-top: 0;
   }
 }
 /* The month gets the width it needs to write names out. */
 @media (min-width: 981px) {
-  .app-frame .cal[data-view='Month'] .cal-layout {
+  .app-frame .cal[data-book='calendar'] .cal-layout {
     grid-template-columns: minmax(0, 1fr) 280px;
     column-gap: 30px;
   }

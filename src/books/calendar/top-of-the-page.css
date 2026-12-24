@@ -1,10 +1,15 @@
-/* The top of every page: the month's name, the tabs, and the strip of days or
-   weeks. The line under the tabs is the only one the three of them need. */
+/* The top of every page: the name of the month or of the book, the way back and
+   on, and in This week the strip of weeks. */
 .app-frame .cal .cal-toolbar {
-  row-gap: 0;
-  margin-bottom: 10px;
+  display: flex;
+  gap: 0 18px;
+  min-height: 44px;
+  margin-bottom: 6px;
 }
-.app-frame .cal .cal-toolbar :is(.cal-nav, .segmented) button {
+.app-frame .cal .cal-toolbar h1 {
+  margin-right: auto;
+}
+.app-frame .cal .cal-toolbar .cal-nav button {
   min-height: 44px;
   font-size: var(--text-body);
 }

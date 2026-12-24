@@ -2,6 +2,7 @@ import type { EventOccurrence } from '../lib/calendarOccurrences'
 import { addDays, formatClockTime, toYmd } from '../lib/date'
 import { tickId } from '../lib/eventChecks'
 import { attendee, useSpace } from '../lib/space'
+import type { OpenBook } from './calendar/pages'
 import { Icon } from './Design'
 import { PlanText } from './PlanLine'
 
@@ -16,13 +17,13 @@ export function Upcoming({
   today,
   plans,
   onFindEvenings,
-  openCalendar,
+  openBook,
 }: {
   today: Date
   /** Soonest first. */
   plans: EventOccurrence[]
   onFindEvenings: () => void
-  openCalendar: (date: Date, view?: string) => void
+  openBook: OpenBook
 }) {
   const space = useSpace()
   const tomorrow = addDays(today, 1)
@@ -37,7 +38,7 @@ export function Upcoming({
         <h2>
           <button
             className="chapter"
-            onClick={() => openCalendar(tomorrow, 'Agenda')}
+            onClick={() => openBook('upcoming', tomorrow)}
           >
             <span className="underlined">Upcoming</span>{' '}
             <Icon name="next" size={16} />
@@ -59,7 +60,7 @@ export function Upcoming({
           >
             <button
               className="writing-line plan-line"
-              onClick={() => openCalendar(date)}
+              onClick={() => openBook('calendar', date)}
             >
               <small>
                 {again && <i aria-hidden="true">”</i>}
@@ -90,7 +91,7 @@ export function Upcoming({
       {more.length > 0 && (
         <button
           className="ink-link"
-          onClick={() => openCalendar(more[0].date, 'Agenda')}
+          onClick={() => openBook('upcoming', more[0].date)}
         >
           See {more.length} more
         </button>

@@ -32,7 +32,7 @@
 }
 /* Beside the month there is only room for the names. */
 @media (min-width: 871px) {
-  .app-frame .cal[data-view='Month'] .cal-next-day {
+  .app-frame .cal[data-book='calendar'] .cal-next-day {
     width: 48px;
   }
 }
