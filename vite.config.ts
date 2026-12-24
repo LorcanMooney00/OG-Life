@@ -23,6 +23,12 @@ export default defineConfig(({ mode }) => {
                 test: /node_modules[\\/]@supabase[\\/]/,
                 priority: 2,
               },
+              // Only fetched to write in the Notes book.
+              {
+                name: 'writing',
+                test: /node_modules[\\/](prosemirror-|rope-sequence|orderedmap|w3c-keyname)/,
+                priority: 2,
+              },
               { name: 'vendor', test: /node_modules[\\/]/, priority: 1 },
             ],
           },
