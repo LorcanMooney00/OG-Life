@@ -266,7 +266,10 @@ export function createOutbox({
     holds: (id: string) =>
       keys().some((key) => read(key)?.next.some((row) => row.id === id)),
     /** Notice changes queued or sent by another tab. */
-    sync: () => update(),
+    sync() {
+      revision++
+      update()
+    },
     dismiss: () => update({ rejected: null, reason: undefined }),
     clear() {
       clearTimeout(timer)

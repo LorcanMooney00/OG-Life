@@ -159,6 +159,13 @@ describe('outbox', () => {
     expect(sent).toEqual(['a'])
   })
 
+  it('has older lists loaded again after what another tab did', () => {
+    const box = createOutbox({ prefix: 'q:', store, send: async () => {} })
+    const start = box.revision()
+    box.sync()
+    expect(box.revision()).toBeGreaterThan(start)
+  })
+
   it('drops a refused change, reports it and carries on', async () => {
     const sent: string[] = []
     const box = createOutbox({
