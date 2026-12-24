@@ -1,6 +1,7 @@
 import { Plugin } from 'prosemirror-state'
 import { paste } from './clipboard'
 import { backspace, enter } from './keys'
+import { ownLines } from './ownLines'
 
 /** What a keyboard that reads the page takes a box for. */
 const box = /\n+\ufffc\n*/g
@@ -20,6 +21,7 @@ export const phoneKeyboard = new Plugin({
     !(tr.docChanged || tr.selectionSet) ||
     tr.getMeta('addToHistory') === false,
   props: {
+    domParser: ownLines,
     handleDOMEvents: {
       beforeinput(view, e) {
         const { inputType, data } = e
@@ -31,6 +33,12 @@ export const phoneKeyboard = new Plugin({
             if (!text.trim()) enter(view.state, view.dispatch)
             else view.dispatch(paste(view.state, text).scrollIntoView())
           })
+          return true
+        }
+        // That is the same here, and then it is read like any other.
+        if (inputType === 'insertLineBreak') {
+          e.preventDefault()
+          document.execCommand('insertParagraph')
           return true
         }
         if (!/^delete.*Backward$/.test(inputType) || view.composing) return
