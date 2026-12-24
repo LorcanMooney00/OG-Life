@@ -52,8 +52,13 @@ export function usePlace() {
     toPage: (id: string, openAt?: number) => step(pageAt(id), { openAt }),
     toTornPages: () => step(addressOf('notes', { torn: '1' })),
     toNewPage,
-    open: (id: string) => go(step(pageAt(id))),
     takePage: () => go(toNewPage()),
+    /** For what was picked in the index of the shelf, which lies over this book. */
+    pick(to: string) {
+      const isOverContents = at === 'contents' || isOpenBook
+      if (isOverContents && to !== contents) go(step(to))
+      else void navigate(to)
+    },
     /** Goes back over the step from the contents, as the phone's own Back does. */
     leave() {
       if (inside) void navigate(-1)
