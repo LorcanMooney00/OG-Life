@@ -71,6 +71,13 @@ describe('the first day of a goal on its line', () => {
       )
     expect(finish(tuesday, '2026-12-30')).toEqual(['day', '2027-01-12', next])
     expect(finish(next, '2026-12-30')).toEqual(['day', next, '2027-01-12'])
+    // The other week that was offered, without a day of its own.
+    const offered = { text, choice: 'biweekly', start: '2026-12-31' } as const
+    expect(starts(offered, 'day', parseYmd('2026-12-25'))).toEqual([
+      'day',
+      '2026-12-31',
+      '2027-01-07',
+    ])
     // The clocks go forward in between.
     expect(finish('2027-03-23', '2027-03-31')).toEqual([
       'day',

@@ -119,6 +119,15 @@ describe('changing a goal on its slip', () => {
     expect(from('', 1)).toBe('2026-12-29')
   })
 
+  it('leaves two that take turns in their own weeks', () => {
+    const waste = goal({ repeat: 'biweekly' })
+    const compost = goal({ repeat: 'biweekly', start: '2026-12-31' })
+    expect(change(compost, { weekday: 1 }).start).toBe('2026-12-29')
+    expect(change(waste, { weekday: 1 }).start).toBe('2027-01-05')
+    const oven = goal({ kind: 'week', start: '2026-12-21', repeat: 'biweekly' })
+    expect(change(oven, { kind: 'day', weekday: 1 }).start).toBe('2027-01-05')
+  })
+
   it('ends with the open page when it is to come once, whatever day was tapped', () => {
     const done = ['2026-12-10', '2026-12-17', '2026-12-24']
     const thursdays = goal({ start: '2026-09-03', repeat: 'weekly', done })

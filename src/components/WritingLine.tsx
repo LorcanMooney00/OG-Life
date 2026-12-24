@@ -71,7 +71,7 @@ export function WritingLine<R extends string>({
   const { text = '' } = draft
   const choice = draft.choice ?? reads?.(text) ?? options[0]
   // What was picked goes with the words, whether written or rubbed out.
-  // Other words that are on it wait until the pen leaves an empty line.
+  // Other words that are on it wait while the first are written again.
   const keep = (draft: Draft<R>) =>
     setDrafts({
       ...drafts,
@@ -103,11 +103,12 @@ export function WritingLine<R extends string>({
           {...input}
           ref={field}
           placeholder={(writing && example) || placeholder}
-          onFocus={() => setWriting(true)}
-          onBlur={() => {
-            setWriting(false)
+          onFocus={() => {
+            setWriting(true)
+            // Left behind by words that were rubbed out some time ago.
             if (!text.trim() && draft.other) keep({})
           }}
+          onBlur={() => setWriting(false)}
           value={text}
           onChange={(e) => keep({ ...draft, text: e.target.value })}
         />

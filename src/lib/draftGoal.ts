@@ -5,6 +5,7 @@ import {
   hasWeekday,
   newGoal,
   pageOf,
+  weekdayOf,
   weekRhythms,
   type Goal,
   type Rhythm,
@@ -68,8 +69,9 @@ export function goalFromDraft(
   })
   if (!hasWeekday(goal)) return { goal }
 
-  const soonest =
-    weekday === undefined ? goal.start : toYmd(nextWeekday(date, weekday))
+  // The day that was offered counts too, unless the words name another.
+  const day = weekday ?? (picked && !named ? weekdayOf(picked) : undefined)
+  const soonest = day === undefined ? goal.start : toYmd(nextWeekday(date, day))
   if (repeat === 'weekly') return { goal: { ...goal, start: soonest } }
   const weekAfter = toYmd(addDays(parseYmd(soonest), 7))
   // Counted from the week that was picked, as that may be over by now.

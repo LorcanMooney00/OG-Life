@@ -42,15 +42,21 @@ export function readAnswers(answers: Answers, open: Date): Answers {
 
 /**
  * The first day, on another weekday of its week, so that its ticks move along.
- * What is still to come doesn't move to a day that is over. Monday is 0.
+ * What is still to come doesn't move to a day that is over, but to the next of
+ * its weeks. Monday is 0.
  */
-function moveToWeekday(start: string, weekday: number, today: Date) {
+function moveToWeekday(
+  start: string,
+  weekday: number,
+  today: Date,
+  weeks: number,
+) {
   const now = toYmd(today)
   // A date that is only half typed is none.
   const from = start || now
   const day = addDays(mondayOf(parseYmd(from)), weekday)
   const isOver = from >= now && toYmd(day) < now
-  return toYmd(isOver ? addDays(day, 7) : day)
+  return toYmd(isOver ? addDays(day, 7 * weeks) : day)
 }
 
 /** Without the answers that no longer apply, and with a first day that suits. */
@@ -140,8 +146,11 @@ export function changeGoal(
   }
   const { start, repeat, until } = goal
   // Always from the same day, so that a wrong tap can be put right.
-  if (weekday !== undefined && hasWeekday(said))
-    said.start = moveToWeekday(said.start, weekday, today)
+  if (weekday !== undefined && hasWeekday(said)) {
+    // What takes turns with another must not end up in the same weeks.
+    const weeks = goal.repeat === 'biweekly' ? 2 : 1
+    said.start = moveToWeekday(said.start, weekday, today, weeks)
+  }
   if (kind === goal.kind && said.start === start)
     if (said.repeat === repeat && said.until === until) return said
   const now = settle(said)

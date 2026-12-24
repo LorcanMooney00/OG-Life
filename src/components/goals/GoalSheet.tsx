@@ -131,7 +131,7 @@ export function GoalSheet({
         <GoalDates
           often={often}
           goal={next}
-          picked={answers.start}
+          picked={answers.weekday === undefined ? answers.start : undefined}
           today={today}
           answer={answer}
         >
