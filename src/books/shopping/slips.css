@@ -1,0 +1,126 @@
+/* The slips. One is opened from Overview too, so nothing here needs the page. */
+.app-frame :is(.thing-slip, .aisle-order, .rub-out) .text-action {
+  flex: none;
+  min-height: 44px;
+}
+/* Overview underlines the words that act there. On a slip they are plain. */
+.app-frame .thing-slip .text-action:not(:hover) {
+  text-decoration: none;
+}
+.app-frame :is(.thing-foot, .aisle-order li, .rub-out-how) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+/* A thing: its name and how many, each on a pencil line. Writing inks it in. */
+.app-frame .thing-slip .slip-line {
+  position: relative;
+  background: var(--pencil) 0 100% / 100% 4px no-repeat;
+}
+.app-frame .thing-slip .slip-line::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 6px;
+  pointer-events: none;
+  background: var(--pine);
+  clip-path: inset(0 100% 0 0);
+  -webkit-mask: var(--pen-under) 0 0 / 100% 100%;
+  mask: var(--pen-under) 0 0 / 100% 100%;
+}
+.app-frame .thing-slip .slip-line:has(input:focus)::after {
+  clip-path: inset(0);
+}
+.app-frame .thing-slip .slip-line input {
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 0 2px;
+  outline: 0;
+  color: var(--pen-ink);
+  caret-color: var(--pine);
+  font: 400 24px/40px var(--writing);
+  text-overflow: ellipsis;
+}
+.app-frame .thing-slip .thing-top {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 18px;
+}
+.app-frame .thing-slip .thing-top .slip-line {
+  flex: 1;
+}
+
+/* One fewer and one more stand on the line, which is as long without them. */
+.app-frame .thing-slip .thing-amount {
+  display: grid;
+  grid-template-columns: 92px 52px minmax(0, 1fr) 52px;
+  align-items: center;
+  margin-top: 8px;
+}
+.app-frame .thing-slip .thing-amount label {
+  display: contents;
+}
+.app-frame .thing-slip :is(.thing-amount span, legend) {
+  font: 400 var(--text-body)/28px var(--print);
+}
+.app-frame .thing-slip .thing-amount input {
+  grid-area: 1 / 2 / 2 / -1;
+  font-size: 22px;
+  text-align: center;
+}
+.app-frame .thing-slip .thing-amount button {
+  grid-area: 1 / 2;
+  display: grid;
+  place-items: center;
+  height: 52px;
+  color: var(--pine);
+}
+.app-frame .thing-slip .thing-amount button + button {
+  grid-column: 4;
+}
+.app-frame :is(.thing-amount, .aisle-order) svg {
+  width: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+/* Where it is: every aisle, with one of them circled. */
+.app-frame .thing-slip .goal-options {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  margin: 22px 0 0;
+  padding: 0;
+}
+.app-frame .thing-slip .goal-options label {
+  place-items: center start;
+}
+.app-frame .thing-slip .thing-foot {
+  margin-top: 22px;
+}
+.app-frame .thing-slip .primary {
+  min-width: 116px;
+  margin-left: auto;
+}
+.app-frame .thing-slip .thing-past {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin-top: 14px;
+}
+.app-frame :is(.thing-past, .aisle-order > p, .rub-out p):not(.notice) {
+  color: var(--muted);
+  font: 400 var(--text-small)/22px var(--print);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-frame .thing-slip .slip-line::after {
+    transition: clip-path 480ms cubic-bezier(0.3, 0.1, 0.2, 1);
+  }
+}

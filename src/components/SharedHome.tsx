@@ -148,7 +148,8 @@ export function ActivityFeed({ today }: { today: Date }) {
             {person && <Portrait person={person} />}
             <span>
               <b>{person?.id === me.id ? 'You' : person?.name || 'Partner'}</b>{' '}
-              {row.action} {row.subject}
+              {/* It is circled again. A mistake that was put back says the same. */}
+              {row.action === 'put back' ? 'added' : row.action} {row.subject}
             </span>
             <small>{relativeTime(row.created_at, today)}</small>
           </div>

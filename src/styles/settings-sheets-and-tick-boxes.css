@@ -1,5 +1,5 @@
-/* Settings, the sheets that open over a page, and tick boxes with their labels.
-   Also the bars that stand in for a page while it loads. */
+/* Settings, the sheets that open over a page, and tick boxes with their
+   labels. */
 .settings-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -98,15 +98,4 @@
 }
 .toggle-row input:checked::after {
   clip-path: inset(0);
-}
-.loading-card span {
-  display: block;
-  height: 18px;
-  max-width: 500px;
-  background: var(--control);
-  border-radius: 7px;
-  margin: 15px 0;
-}
-.loading-card span:nth-child(odd) {
-  width: 55%;
 }

@@ -4,10 +4,8 @@
 .primary,
 .secondary,
 .danger,
-.small-primary,
 .app-frame .primary,
 .app-frame .secondary,
-.app-frame .small-primary,
 .input-wrap,
 .form-stack label > input:not([type='checkbox']),
 .form-stack select,
@@ -20,7 +18,6 @@
 .primary,
 .secondary,
 .danger,
-.small-primary,
 .text-action,
 .app-frame .segmented button,
 .form-stack label,
@@ -29,8 +26,7 @@
   font-size: var(--text-small);
   font-weight: 600;
 }
-.primary,
-.small-primary {
+.primary {
   box-shadow:
     inset 0 0 0 1px #0001,
     0 2px 2px #1a171315;
@@ -93,10 +89,6 @@
   -webkit-mask-image: var(--clock);
   mask-image: var(--clock);
 }
-.app-frame .form-stack .handwritten,
-.batch-preview span {
-  font: 400 var(--text-entry)/28px var(--writing);
-}
 .app-frame .sheet {
   box-shadow:
     0 28px 80px #190e0955,
@@ -115,7 +107,7 @@
     linear-gradient(transparent 27px, var(--line) 27px) 0 5px / 100% 28px local,
     var(--field);
 }
-.app-frame .sheet textarea:is([rows='5'], [rows='6']) {
+.app-frame .sheet textarea[rows='5'] {
   min-height: 160px;
 }
 .app-frame .round-button,
@@ -138,9 +130,6 @@
   background: none;
   box-shadow: inset 0 -2px var(--pine);
   color: var(--pine);
-}
-.app-frame [data-pill]::before {
-  box-shadow: none;
 }
 .app-frame .cal-nav {
   border: none;

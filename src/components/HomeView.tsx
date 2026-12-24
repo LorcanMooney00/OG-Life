@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
 import { useMemo, useState } from 'react'
 import { useSpace, attendee } from '../lib/space'
+import { Chapter } from './Chapter'
 import { OverviewSetup, EveningPlanner, ActivityFeed } from './SharedHome'
 import { EntryBoard, type Action } from './QuickAdd'
 import { Icon, WeekStrip } from './Design'
 import { PlanLine, PlanText } from './PlanLine'
-import { ShoppingEditSheet } from './shopping/ShoppingEditSheet'
+import { OnOverview } from './shopping/OnOverview'
 import { ThisWeek } from './ThisWeek'
 import { Upcoming } from './Upcoming'
 import {
@@ -30,12 +31,12 @@ type Props = {
   agendaFailed: boolean
   items: ShoppingItem[]
   shoppingReady: boolean
-  inStore: boolean
   /** To-dos that last week ended without. See `Leftovers`. */
   leftovers: CalendarEvent[]
   onMoveLeftovers: () => void
   onAddEvent: (event: CalendarEvent) => void
-  onShoppingChange: (items: ShoppingItem[]) => void
+  /** The words are for the slip that offers Undo. */
+  onShoppingChange: (items: ShoppingItem[], undo?: string) => void
   openBook: OpenBook
   openTodos: OpenTodos
   openShopping: () => void
@@ -51,26 +52,6 @@ function Flourish() {
   )
 }
 
-function Chapter({
-  title,
-  meta,
-  open,
-}: {
-  title: string
-  meta: string
-  open: () => void
-}) {
-  return (
-    <h2>
-      <button className="chapter" onClick={open}>
-        <span className="underlined">{title}</span>
-        <small>{meta}</small>
-        <Icon name="next" size={16} />
-      </button>
-    </h2>
-  )
-}
-
 export function HomeView({
   today,
   create,
@@ -79,7 +60,6 @@ export function HomeView({
   agendaFailed,
   items,
   shoppingReady,
-  inStore,
   leftovers,
   onMoveLeftovers,
   onAddEvent,
@@ -90,8 +70,6 @@ export function HomeView({
 }: Props) {
   const space = useSpace()
   const [planning, setPlanning] = useState(false)
-  const [editingItem, setEditingItem] = useState<ShoppingItem | null>(null)
-  const [expanded, setExpanded] = useState(false)
   const key = toYmd(today)
   const { occurrences, celebrations } = useMemo(
     () => ({
@@ -107,7 +85,6 @@ export function HomeView({
   const counts = new Map<string, number>()
   for (const { ymd } of occurrences) counts.set(ymd, (counts.get(ymd) ?? 0) + 1)
   const day = occurrences.filter((o) => o.ymd === key)
-  const remaining = items.filter((item) => !item.purchased)
   const photo = space.prefs.wallpaper
   const artwork = photo.startsWith('data:image/jpeg;')
     ? photo
@@ -243,79 +220,12 @@ export function HomeView({
         </section>
       )}
       {space.prefs.showShopping && (
-        <section>
-          <div className="shop-summary">
-            <Chapter
-              title={inStore ? 'Resume shop' : 'Shopping'}
-              meta={
-                shoppingReady
-                  ? remaining.length
-                    ? remaining.length + ' left'
-                    : items.length
-                      ? 'All bought'
-                      : 'Empty'
-                  : ''
-              }
-              open={openShopping}
-            />
-            {remaining.length > 0 && (
-              <button
-                className="show-items"
-                aria-expanded={expanded}
-                aria-label={
-                  expanded ? 'Hide shopping items' : 'Show shopping items'
-                }
-                onClick={() => setExpanded(!expanded)}
-              >
-                <Icon name="down" size={18} />
-              </button>
-            )}
-          </div>
-          {shoppingReady && items.length > 0 && (
-            <div
-              className="measure"
-              role="progressbar"
-              aria-label="Items bought"
-              aria-valuenow={items.length - remaining.length}
-              aria-valuemax={items.length}
-            >
-              <span
-                style={{
-                  width:
-                    (100 * (items.length - remaining.length)) / items.length +
-                    '%',
-                }}
-              />
-            </div>
-          )}
-          {expanded &&
-            remaining.map((item) => (
-              <div key={item.id} className="writing-line" data-shop-row="">
-                <button
-                  className="check-item"
-                  aria-label={'Mark ' + item.name + ' as bought'}
-                  onClick={() =>
-                    onShoppingChange(
-                      items.map((row) =>
-                        row.id === item.id ? { ...row, purchased: true } : row,
-                      ),
-                    )
-                  }
-                >
-                  <span />
-                </button>
-                <button
-                  className="list-ink"
-                  onClick={() => setEditingItem(item)}
-                >
-                  {item.name}
-                  {item.quantity && item.quantity !== '1' && (
-                    <small>{item.quantity}</small>
-                  )}
-                </button>
-              </div>
-            ))}
-        </section>
+        <OnOverview
+          items={items}
+          ready={shoppingReady}
+          onChange={onShoppingChange}
+          open={openShopping}
+        />
       )}
       <EntryBoard now={today} create={create} />
       {space.prefs.showActivity && <ActivityFeed today={today} />}
@@ -340,24 +250,6 @@ export function HomeView({
         </small>
         <Icon name="next" size={16} />
       </Link>
-      {editingItem && (
-        <ShoppingEditSheet
-          item={editingItem}
-          onClose={() => setEditingItem(null)}
-          onSave={(changes) => {
-            onShoppingChange(
-              items.map((item) =>
-                item.id === editingItem.id ? { ...item, ...changes } : item,
-              ),
-            )
-            setEditingItem(null)
-          }}
-          onDelete={() => {
-            onShoppingChange(items.filter((item) => item.id !== editingItem.id))
-            setEditingItem(null)
-          }}
-        />
-      )}
     </div>
   )
 }

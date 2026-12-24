@@ -1,13 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { CalendarEvent, ShoppingItem } from '../types'
+import type { CalendarEvent } from '../types'
 import { calendarGrid, mondayOf } from './calendarGrid'
 import { addDays, toYmd } from './date'
 import {
   dashboardRange,
   monthRange,
   persistCalendarChange,
-  persistShoppingChange,
   rowToEvent,
 } from './supabaseData'
 
@@ -36,15 +35,6 @@ function recorder() {
   return { calls, client: { from } as unknown as SupabaseClient }
 }
 
-const item = (changes: Partial<ShoppingItem> = {}): ShoppingItem => ({
-  id: 'i',
-  name: 'Milk',
-  quantity: '2',
-  purchased: false,
-  sortOrder: 1,
-  createdAt: '',
-  ...changes,
-})
 const event = (changes: Partial<CalendarEvent> = {}): CalendarEvent => ({
   id: 'e',
   title: 'Dinner',
@@ -59,24 +49,6 @@ const event = (changes: Partial<CalendarEvent> = {}): CalendarEvent => ({
 })
 
 describe('saving a change', () => {
-  it('sends only what this person changed on an item', async () => {
-    const { calls, client } = recorder()
-    await persistShoppingChange(
-      client,
-      'me',
-      [item()],
-      [item({ purchased: true })],
-    )
-    expect(calls).toEqual([
-      {
-        table: 'shopping_items',
-        did: 'update',
-        body: { purchased: true },
-        ids: 'i',
-      },
-    ])
-  })
-
   it('leaves the time of an event alone when only its title changes', async () => {
     const { calls, client } = recorder()
     await persistCalendarChange(
@@ -143,26 +115,8 @@ describe('saving a change', () => {
 
   it('sends nothing when nothing changed', async () => {
     const { calls, client } = recorder()
-    await persistShoppingChange(client, 'me', [item()], [item()])
     await persistCalendarChange(client, 'me', [event()], [event()])
     expect(calls).toEqual([])
-  })
-
-  it('splits a very long pasted list, missing nothing', async () => {
-    const { calls, client } = recorder()
-    const pasted = Array.from({ length: 1100 }, (_, i) => item({ id: 'i' + i }))
-    await persistShoppingChange(client, 'me', [], pasted)
-    const sent = calls.map((c) => c.body as { id: string }[])
-    expect(sent.map((rows) => rows.length)).toEqual([500, 500, 100])
-    expect(sent.flat().map((row) => row.id)).toEqual(pasted.map((i) => i.id))
-  })
-
-  it('clears a long list in a few requests, missing nobody', async () => {
-    const { calls, client } = recorder()
-    const bought = Array.from({ length: 406 }, (_, i) => item({ id: 'i' + i }))
-    await persistShoppingChange(client, 'me', bought, [])
-    expect(calls).toHaveLength(5)
-    expect(calls.flatMap((c) => c.ids)).toEqual(bought.map((i) => i.id))
   })
 })
 

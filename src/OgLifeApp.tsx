@@ -15,7 +15,7 @@ import { HomeView } from './components/HomeView'
 import { PersonalBook } from './components/PersonalBook'
 import { PullToRefreshIndicator } from './components/PullToRefreshIndicator'
 import { EntryBoard, QuickAdd, type Action } from './components/QuickAdd'
-import { ShoppingListView } from './components/ShoppingListView'
+import { ShoppingBook } from './components/shopping/ShoppingBook'
 import { ShoppingSkeleton } from './components/shopping/ShoppingSkeleton'
 import { SyncNotice } from './components/SyncNotice'
 import type { Drafts } from './components/WritingLine'
@@ -27,7 +27,6 @@ import { usePages } from './hooks/usePages'
 import { usePlannerData } from './hooks/usePlannerData'
 import { usePullToRefresh } from './hooks/usePullToRefresh'
 import { toYmd } from './lib/date'
-import { readCache, writeCache } from './lib/deviceCache'
 import type { PlannerChange } from './lib/outbox'
 import { invertChange } from './lib/planner'
 import { useSpace } from './lib/space'
@@ -169,54 +168,18 @@ export default function OgLifeApp() {
     )
   }
 
-  // Keep the current trip when moving between books or reopening the app.
-  const [beforeTrip, setTrip] = useState<Set<string> | null>(() => {
-    const saved = readCache<string[]>(space.me.id, 'trip')
-    return saved && new Set(saved)
-  })
-  const setBeforeTrip = (trip: Set<string> | null) => {
-    setTrip(trip)
-    writeCache(space.me.id, 'trip', trip && [...trip])
-  }
-
   const { root: mainRef, capture } = useShoppingMotion(shopping)
-  // A shopping trip starts from what was already bought. Anything put back on
-  // the list since then counts towards the trip again.
-  const releaseFromTrip = (next: ShoppingItem[]) => {
-    if (!beforeTrip) return
-    const back = next.filter((i) => !i.purchased && beforeTrip.has(i.id))
-    if (!back.length) return
-    const previous = new Set(beforeTrip)
-    for (const item of back) previous.delete(item.id)
-    setBeforeTrip(previous)
-  }
-  const handleShoppingChange = (next: ShoppingItem[]) => {
-    const activeIds = new Set(
-      shopping.filter((item) => !item.purchased).map((item) => item.id),
-    )
-    const kept = new Set(next.map((item) => item.id))
-    const removed = shopping.filter((item) => !kept.has(item.id))
-    const bought = next.find((item) => item.purchased && activeIds.has(item.id))
-    if (
-      bought ||
-      shopping.length !== next.length ||
-      next.some((item) => !item.purchased && !activeIds.has(item.id))
-    )
-      capture()
+  /** With words for the slip that offers Undo, where a change needs one. */
+  const handleShoppingChange = (next: ShoppingItem[], undoWords?: string) => {
+    capture()
     const change = data.changeShopping(next)
-    if (bought) offerUndo(bought.name + ' checked off', change)
-    else if (removed.length === 1)
-      offerUndo(removed[0].name + ' removed', change)
+    if (undoWords) offerUndo(undoWords, change)
     else setUndo(null)
-    releaseFromTrip(next)
   }
   const undoLast = () => {
     if (!undo) return
     const change = invertChange(undo.change)
-    if (change.kind === 'shopping') {
-      capture()
-      releaseFromTrip(change.next)
-    }
+    if (change.kind === 'shopping') capture()
     data.commit(change)
     if (undo.ticks.length) space.setTicked(undo.ticks, undo.message, true)
     setUndo(null)
@@ -236,7 +199,9 @@ export default function OgLifeApp() {
     mainRef.current?.scrollTo(0, 0)
   }, [screen, arrival, mainRef])
 
+  // Half-written words are kept while other books are looked at.
   const drafts = useState<Drafts>({})
+  const jotted = useState('')
   const page: PlanPage = {
     date: pageDate,
     forTodos,
@@ -273,6 +238,7 @@ export default function OgLifeApp() {
           shoppingReady={data.shoppingReady}
           items={shopping}
           shoppingChange={handleShoppingChange}
+          jotted={jotted}
           addEvent={(event) => {
             handleEventsChange([...events, event])
             if (isPlanBook(screen)) showAdded(event)
@@ -346,7 +312,6 @@ export default function OgLifeApp() {
               agendaFailed={!!data.failed.agenda || !!data.failed.month}
               items={shopping}
               shoppingReady={data.shoppingReady}
-              inStore={beforeTrip !== null}
               leftovers={leftovers}
               onMoveLeftovers={moveLeftovers}
               onAddEvent={(event) => handleEventsChange([...events, event])}
@@ -367,15 +332,15 @@ export default function OgLifeApp() {
           ) : !data.shoppingReady ? (
             <ShoppingSkeleton />
           ) : (
-            <ShoppingListView
-              onCloseIndexed={() =>
+            <ShoppingBook
+              items={shopping}
+              fromServer={data.shoppingFromServer}
+              onChange={handleShoppingChange}
+              openThing={searchParams.get('item')}
+              onThingClosed={() =>
                 setSearchParams({ screen: 'shopping' }, { replace: true })
               }
-              focusItem={searchParams.get('item')}
-              items={shopping}
-              beforeTrip={beforeTrip}
-              onTripChange={setBeforeTrip}
-              onChange={handleShoppingChange}
+              kept={jotted}
             />
           )}
         </div>

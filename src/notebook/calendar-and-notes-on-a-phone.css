@@ -1,0 +1,47 @@
+/* Sheets, the calendar and notes on a phone, then on a small one. */
+
+@media (max-width: 680px) {
+  .cal .cal-toolbar {
+    margin-bottom: 15px;
+  }
+  .cal .cal-nav button:nth-child(2) {
+    font-size: var(--text-small);
+    padding: 0 3px;
+  }
+  .cal .cal-month {
+    padding-inline: 0;
+  }
+  .cal .cal-detail {
+    padding-top: 5px;
+  }
+  .cal .cal-grid .cal-weekday {
+    font-size: var(--text-caption);
+  }
+  .cal .cal-day[data-bookmarked]::after {
+    width: 7px;
+    height: 13px;
+  }
+  .cal-toolbar .cal-add {
+    font-size: var(--text-small);
+    padding-inline: 10px;
+  }
+  .notebook .new-note {
+    padding: 8px 12px;
+  }
+  .notebook .panel-heading h1 {
+    font-size: var(--text-title);
+  }
+  .note-tools .segmented {
+    width: 100%;
+    gap: 0;
+  }
+  .note-tools .segmented button {
+    padding: 7px;
+    font-size: var(--text-small);
+  }
+}
+@media (max-width: 380px) {
+  .cal .cal-nav button {
+    min-width: 27px;
+  }
+}

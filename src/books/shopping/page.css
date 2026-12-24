@@ -1,0 +1,103 @@
+/* The page: aisles in the margin, and what to get beside them. */
+.app-frame .shopping {
+  /* From where writing starts on a page to where it starts past the margin. */
+  --margin: 86px;
+  --row: 48px;
+  --margin-line: color-mix(in srgb, var(--track) 55%, transparent);
+  position: relative;
+  font: 400 var(--text-body)/24px var(--print);
+}
+/* One line down the whole page, trimmed where the paper ends. */
+.app-frame .workspace:has(> .shopping) {
+  position: relative;
+  overflow: clip;
+}
+.app-frame .shopping :is(.shopping-list, .shopping-again) {
+  position: relative;
+}
+.app-frame .shopping .shopping-list::before {
+  content: '';
+  position: absolute;
+  inset: -10px auto -200vh calc(var(--margin) - 9px);
+  width: 1px;
+  pointer-events: none;
+  background: var(--margin-line);
+}
+
+/* Blank paper that keeps a word under the finger that circles it, where the page
+   itself cannot be moved. See useKeepPlace.ts. */
+.app-frame .shopping {
+  margin-bottom: var(--room, 0);
+}
+.app-frame .shopping .shopping-list {
+  padding-bottom: var(--gap, 0);
+}
+
+/* How much there is to get, underlined the way a list starts. */
+.app-frame .shopping .shopping-count {
+  position: relative;
+  width: fit-content;
+  margin: 4px 0 10px var(--margin);
+  font: 400 24px/36px var(--writing);
+}
+/* It takes the focus when the last word on the list has gone. */
+.app-frame .shopping .shopping-count:focus {
+  outline: 0;
+}
+.app-frame .shopping .shopping-count::after {
+  content: '';
+  position: absolute;
+  inset: auto -3px -4px;
+  height: 6px;
+  background: var(--pen-ink);
+  -webkit-mask: var(--pen-under) 0 0 / 100% 100%;
+  mask: var(--pen-under) 0 0 / 100% 100%;
+}
+
+/* What was bought before starts a new part of the page. */
+.app-frame .shopping .shopping-again {
+  margin-top: 26px;
+}
+.app-frame .shopping .shopping-again > h2 {
+  margin-left: var(--margin);
+  font: 400 22px/var(--row) var(--writing);
+}
+.app-frame .shopping .shopping-again > h2 small {
+  margin-left: 6px;
+  color: var(--muted);
+  font: 400 var(--text-small)/24px var(--print);
+  white-space: nowrap;
+}
+.app-frame .shopping .shopping-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin: 10px 0 0 var(--margin);
+}
+.app-frame .shopping .shopping-foot button {
+  min-height: 44px;
+  color: var(--pine);
+  font: 400 var(--text-small)/24px var(--print);
+}
+
+/* Only for someone who has never written here. */
+.app-frame .shopping .shopping-empty {
+  margin: 12px 0 0 var(--margin);
+  color: var(--muted);
+}
+
+/* Until the list is there: a pencil line where each word will stand. */
+.app-frame .shopping .shopping-waiting span {
+  display: block;
+  width: 46%;
+  height: var(--row);
+  margin-left: var(--margin);
+  opacity: 0.55;
+  background: var(--pencil) 0 70% / 100% 4px no-repeat;
+}
+.app-frame .shopping .shopping-waiting span:nth-child(3n) {
+  width: 58%;
+}
+.app-frame .shopping .shopping-waiting span:nth-child(3n + 1) {
+  width: 34%;
+}

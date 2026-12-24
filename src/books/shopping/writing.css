@@ -1,0 +1,84 @@
+/* The line to write on. It never moves, and stays ready for the next thing. */
+.app-frame .shop-line {
+  display: grid;
+  grid-template-columns: var(--margin, 32px) minmax(0, 1fr);
+}
+.app-frame .shop-line > svg {
+  align-self: center;
+  justify-self: end;
+  width: 20px;
+  height: 20px;
+  margin: 6px 21px 0 0;
+  color: var(--pine);
+}
+.app-frame .sheet .shop-line > svg {
+  margin-right: 10px;
+}
+.app-frame .shop-line > div {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 48px;
+  background: var(--pencil) 0 100% / 100% 4px no-repeat;
+}
+/* Starting to write inks it in. */
+.app-frame .shop-line > div::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 6px;
+  pointer-events: none;
+  background: var(--pine);
+  clip-path: inset(0 100% 0 0);
+  -webkit-mask: var(--pen-under) 0 0 / 100% 100%;
+  mask: var(--pen-under) 0 0 / 100% 100%;
+}
+.app-frame .shop-line > div:focus-within::after {
+  clip-path: inset(0);
+}
+.app-frame .shop-line input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding: 6px 0 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--pen-ink);
+  caret-color: var(--pine);
+  font: 400 var(--text-entry)/28px var(--writing);
+}
+.app-frame .shop-line input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.app-frame .shop-line button.shop-add {
+  min-width: 44px;
+  min-height: 46px;
+  padding: 6px 0 0 8px;
+  color: var(--pine);
+  font: 400 var(--text-body)/28px var(--print);
+  text-align: right;
+}
+/* Room for a word back, so the list does not jump when there is one. */
+.app-frame .shop-said {
+  grid-column: 2;
+  min-height: 28px;
+  padding-top: 4px;
+  color: var(--muted);
+  font: 400 var(--text-small)/22px var(--print);
+}
+/* The words offered have two lines, whether there are six of them or none. So
+   the list moves when someone starts to write, and not with every letter. */
+.app-frame .shop-line .shop-words {
+  grid-column: 2;
+  align-content: flex-start;
+  height: calc(2 * var(--row, 48px));
+  /* Past the words, or it would cut off the circle around the first one. */
+  margin-inline: -12px;
+  padding-inline: 12px;
+  overflow: hidden;
+}
+.app-frame .shop-line .shop-word:focus-visible {
+  outline-offset: -3px;
+}

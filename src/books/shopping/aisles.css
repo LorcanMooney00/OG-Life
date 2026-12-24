@@ -1,0 +1,22 @@
+/* An aisle: its name in the margin, beside the first thing that is in it. */
+.app-frame .shopping .aisle {
+  display: grid;
+  grid-template-columns: var(--margin) minmax(0, 1fr);
+}
+.app-frame .shopping .aisle > :is(h2, h3) {
+  /* It stays in sight while a long aisle goes by. */
+  position: sticky;
+  top: 0;
+  align-self: start;
+  /* A name on two lines ends beside the word, so that no rule runs through it. */
+  display: grid;
+  align-content: end;
+  height: var(--row);
+  padding: 0 18px 14px 0;
+  color: var(--pine);
+  font: 400 var(--text-small)/17px var(--print);
+  text-align: right;
+}
+.app-frame .shopping .bought-today > h2 {
+  color: var(--muted);
+}

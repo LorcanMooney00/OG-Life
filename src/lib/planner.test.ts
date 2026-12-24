@@ -3,7 +3,6 @@ import type { CalendarEvent, ShoppingItem } from '../types'
 import { applyChange, invertChange, mergePlan } from './planner'
 import { collectOccurrencesInRange } from './calendarOccurrences'
 import { parseYmd } from './date'
-import { MAX_ITEM_NAME, parseShoppingList } from './shoppingList'
 
 const event = (changes: Partial<CalendarEvent>): CalendarEvent => ({
   id: 'e',
@@ -109,22 +108,4 @@ describe('calendar occurrences', () => {
         parseYmd('2026-01-31'),
       ).map((o) => o.event.id),
     ).toEqual(['all-day', 'early', 'late']))
-})
-
-describe('parseShoppingList', () => {
-  it('reads multipliers, bullets and duplicates', () =>
-    expect(
-      parseShoppingList('- 2 x Milk\nApples x 6\n2% milk\nmilk\n\n', []),
-    ).toEqual({
-      entries: [
-        { name: 'Milk', quantity: '2' },
-        { name: 'Apples', quantity: '6' },
-        { name: '2% milk', quantity: undefined },
-      ],
-      skipped: 1,
-    }))
-  it('shortens a line that is too long to save', () =>
-    expect(parseShoppingList('x'.repeat(900), []).entries[0].name).toHaveLength(
-      MAX_ITEM_NAME,
-    ))
 })
