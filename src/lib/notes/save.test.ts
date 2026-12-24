@@ -466,10 +466,11 @@ describe('when the server refuses', () => {
       kept: true,
     })
     expect(app.page('a')!.body).toBe(long)
-    expect(app.isUnsent('a')).toBe(true)
+    expect(app.snapshot()).toMatchObject({ unsent: ['a'], refused: ['a'] })
     await wait(60)
     expect(asked).toEqual(['change'])
     app.write('a', long.slice(1))
+    expect(app.snapshot()).toMatchObject({ unsent: ['a'], refused: [] })
     await wait(3)
     expect(server.page('a')!.body).toBe(long.slice(1))
     expect(app.snapshot().unsent).toEqual([])

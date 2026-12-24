@@ -39,6 +39,8 @@ export type NotesState = {
   news: Record<string, News>
   /** The ids of pages with something that only this device has. */
   unsent: string[]
+  /** The ones of those that the server would not have as they are. */
+  refused: string[]
 }
 
 type Row = {

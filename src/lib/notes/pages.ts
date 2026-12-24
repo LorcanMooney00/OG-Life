@@ -39,6 +39,10 @@ export function createPages(me: string, store: Store) {
   function look(): NotesState {
     const ids = [...new Set([...known.keys(), ...drafts.keys()])]
     const pages = ids.flatMap((id) => shown(id) ?? [])
+    const unsent = ids.filter((id) => {
+      const draft = draftOn(id)
+      return draft && isUnsent(draft)
+    })
     return {
       ready,
       notes: pages.filter((page) => !isTorn(page)),
@@ -46,10 +50,8 @@ export function createPages(me: string, store: Store) {
         .filter(isTorn)
         .sort((a, b) => Date.parse(b.tornAt) - Date.parse(a.tornAt)),
       news,
-      unsent: ids.filter((id) => {
-        const draft = draftOn(id)
-        return draft && isUnsent(draft)
-      }),
+      unsent,
+      refused: unsent.filter((id) => draftOn(id)?.refused),
     }
   }
   function tell() {
@@ -58,7 +60,10 @@ export function createPages(me: string, store: Store) {
       now.ready === state.ready &&
       areSame(now.notes, state.notes) &&
       areSame(now.torn, state.torn) &&
-      isSame([now.news, now.unsent], [state.news, state.unsent])
+      isSame(
+        [now.news, now.unsent, now.refused],
+        [state.news, state.unsent, state.refused],
+      )
     )
       return
     state = now
