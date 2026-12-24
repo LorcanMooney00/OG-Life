@@ -101,6 +101,7 @@ export function HomeView({
   const [planning, setPlanning] = useState(false)
   const [editingItem, setEditingItem] = useState<ShoppingItem | null>(null)
   const [expanded, setExpanded] = useState(false)
+  const [written, setWritten] = useState<string[]>([])
   const key = toYmd(today)
   const { occurrences, celebrations } = useMemo(
     () => ({
@@ -219,11 +220,14 @@ export function HomeView({
             today={today}
             drafts={drafts}
             onChange={onGoalsChange}
+            onWritten={(id) => setWritten([...written, id])}
             open={(date) => openBook('goals', date)}
           />
           <Upcoming
             today={today}
             plans={occurrences.filter((o) => o.ymd > key)}
+            goals={goals}
+            written={written}
             onFindEvenings={() => setPlanning(true)}
             openBook={openBook}
           />

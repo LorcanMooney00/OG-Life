@@ -64,6 +64,12 @@ describe('addresses from before the books were what they are now', () => {
       '?screen=week&date=2026-11-30',
       '/app?screen=calendar&date=2026-11-30&view=Week',
     ],
+    // Goals was the Personal book.
+    ['?screen=personal', '/app?screen=goals'],
+    [
+      '?screen=personal&date=2026-12-21',
+      '/app?screen=goals&date=2026-12-21',
+    ],
     [
       '?screen=week&date=soon',
       '/app?screen=upcoming&date=2026-12-24&view=Week',

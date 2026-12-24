@@ -46,5 +46,7 @@ export function addressNow(search: string, today = new Date()) {
     return addressOf(todosIn(day, today), todosOn(day))
   }
   if (view === 'Agenda') return addressOf('upcoming', known ? { date } : {})
+  // The Goals book was the Personal one before.
+  if (screen === 'personal') return addressOf('goals', known ? { date } : {})
   return '/app' + search
 }
