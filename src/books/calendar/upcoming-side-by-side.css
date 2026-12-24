@@ -19,9 +19,7 @@
   .app-frame .cal .cal-pages > .cal-ahead {
     grid-area: 1 / 1;
   }
-  /* "Thu 24 Today" */
   .app-frame .cal .cal-pages .cal-group {
-    grid-template-columns: 112px minmax(0, 1fr) 44px;
     column-gap: 8px;
   }
 
