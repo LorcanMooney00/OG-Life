@@ -87,9 +87,10 @@ export function GoalsBook({
     )
     setFresh(left.map(({ id }) => id))
   }
-  const { open, slip } = useGoalSlip({
+  const { open, openBell, slip } = useGoalSlip({
     goals,
     date,
+    today,
     onChange,
     onMoved(goal) {
       follow(goal)
@@ -105,6 +106,7 @@ export function GoalsBook({
     onChange: (...changed: Goal[]) => change(changed),
     onLock: (goal: Goal, undo: string) => change([goal], undo),
     onOpen: open,
+    onBell: openBell,
   }
   const note = (goal: Goal) =>
     goal.repeat !== 'once' && <GoalNote goal={goal} today={today} />

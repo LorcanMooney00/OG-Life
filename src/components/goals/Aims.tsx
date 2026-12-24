@@ -18,6 +18,7 @@ export function Aims({
   onChange,
   onLock,
   onOpen,
+  onBell,
   children,
 }: {
   goals: Goal[]
@@ -26,6 +27,7 @@ export function Aims({
   onChange: (goal: Goal) => void
   onLock: (goal: Goal, undo: string) => void
   onOpen: (goal: Goal) => void
+  onBell: (goal: Goal) => void
   children: ReactNode
 }) {
   const [shown, setShown] = useState(false)
@@ -52,6 +54,7 @@ export function Aims({
       onChange={onChange}
       onLock={onLock}
       onOpen={onOpen}
+      onBell={onBell}
     >
       {children}
       {reached.length > 0 && (
