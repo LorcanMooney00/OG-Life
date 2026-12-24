@@ -37,6 +37,15 @@
   margin-right: auto;
   justify-content: space-between;
 }
+/* Typed letters are wider. */
+@media (max-width: 1080px) {
+  :root[data-hand='typed']
+    .app-frame:has(.notes-book[data-open])
+    .running-head
+    .book-tabs {
+    font-size: 14px;
+  }
+}
 .app-frame .workspace:has(> .notes-book[data-open]) {
   max-width: none;
   height: 100%;

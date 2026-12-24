@@ -93,23 +93,24 @@ export function NotesBook({
     if (place.id) place.leave()
   }
 
-  const contents = !ready && !notes.length ? (
-    <NotesWaiting failed={failed} />
-  ) : place.at === 'torn' ? (
-    <TornPages onContents={isOpenBook ? place.leave : undefined} />
-  ) : (
-    <Contents
-      key={visit}
-      visit={visit}
-      kept={kept}
-      find={find}
-      onFind={setFind}
-      onWrite={write}
-      lookEverywhere={lookEverywhere}
-      read={open}
-      isBeside={isOpenBook}
-    />
-  )
+  const contents =
+    !ready && !notes.length ? (
+      <NotesWaiting failed={failed} />
+    ) : place.at === 'torn' ? (
+      <TornPages onContents={isOpenBook ? place.leave : undefined} />
+    ) : (
+      <Contents
+        key={visit}
+        visit={visit}
+        kept={kept}
+        find={find}
+        onFind={setFind}
+        onWrite={write}
+        lookEverywhere={lookEverywhere}
+        read={open}
+        isBeside={isOpenBook}
+      />
+    )
   const id = isOpenBook ? open : place.id
   const isKnown = place.fresh || isIn(notes) || isIn(torn)
   // A new page needs none of the others, so it doesn't wait for them.
