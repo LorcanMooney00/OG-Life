@@ -75,7 +75,7 @@ export function GoalDates({
           <input
             type="date"
             required
-            value={typing ? picked : start}
+            value={typing ? (picked ?? start) : start}
             onKeyDown={() => setTyping(true)}
             onBlur={() => setTyping(false)}
             onChange={(e) => answer({ start: e.target.value })}
