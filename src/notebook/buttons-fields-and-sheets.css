@@ -65,10 +65,10 @@
   border-color: var(--pine);
   box-shadow: 0 1px var(--pine);
 }
-.goal-draft > div input:focus-visible {
+.goal-draft > :is(div, label) input:focus-visible {
   outline: 2px solid transparent;
 }
-.goal-draft > div:has(input:focus-visible) {
+.goal-draft > :is(div, label):has(input:focus-visible) {
   border-color: var(--pine);
   box-shadow: 0 1px var(--pine);
 }

@@ -16,6 +16,11 @@
   opacity: 0;
 }
 
+/* As far in as the words above and below it. */
+.app-frame .sheet .goal-form .goal-options:has([name='weekday']) {
+  margin: 6px 0 2px;
+}
+
 .app-frame .goal-form .goal-ends {
   display: flex;
   flex-wrap: wrap;

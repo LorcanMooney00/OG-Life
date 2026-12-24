@@ -50,8 +50,9 @@ export function HomeGoals({
   )
   const done = counted.filter(ticked).length
   const openToday = () => open(today)
-  const write = (goal: Goal) => {
-    onChange([...goals, goal])
+  const write = (added: Goal[]) => {
+    const [goal] = added
+    onChange([...goals, ...added])
     onWritten(goal.id)
     // Neither on this page nor in Upcoming, so turn to where it is.
     if (!onOverview(goal, today)) open(dayToShow(goal, today, today))

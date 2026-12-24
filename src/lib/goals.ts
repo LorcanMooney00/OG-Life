@@ -54,6 +54,13 @@ export function newGoal(
   }
 }
 
+/** Whether it has a day of the week to come on. */
+export const hasWeekday = ({ kind, repeat }: Goal) =>
+  kind === 'day' && (repeat === 'weekly' || repeat === 'biweekly')
+
+/** Monday is 0. */
+export const weekdayOf = (ymd: string) => (parseYmd(ymd).getDay() + 6) % 7
+
 /** The page a date is on: the day itself or, for a week, its Monday. */
 export const pageOf = (kind: Goal['kind'], date: Date) =>
   toYmd(kind === 'week' ? mondayOf(date) : date)

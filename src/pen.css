@@ -273,15 +273,16 @@
   background: var(--pencil) 0 0 / 100% 4px no-repeat;
 }
 
-/* The next line on a page, waiting for the pen. */
-.app-frame .goal-draft > div {
+/* The next line on a page, waiting for the pen. What is for the other weeks is
+   written on a label under it. */
+.app-frame .goal-draft > :is(div, label) {
   container-type: inline-size;
   position: relative;
   display: flex;
   align-items: center;
   padding-bottom: 4px;
 }
-.app-frame .goal-draft > div::after {
+.app-frame .goal-draft > :is(div, label)::after {
   content: '';
   position: absolute;
   inset: auto 0 0 34px;
@@ -289,10 +290,10 @@
   background: var(--pencil) 0 0 / 100% 100% no-repeat;
   pointer-events: none;
 }
-.app-frame .goal-draft > div:has(input:focus-visible) {
+.app-frame .goal-draft > :is(div, label):has(input:focus-visible) {
   box-shadow: none;
 }
-.app-frame .goal-draft > div:has(input:focus-visible)::after {
+.app-frame .goal-draft > :is(div, label):has(input:focus-visible)::after {
   height: 7px;
   bottom: -2px;
   background: var(--pine);
@@ -309,7 +310,7 @@
   opacity: 0.6;
   pointer-events: none;
 }
-.app-frame .goal-draft > div input {
+.app-frame .goal-draft > :is(div, label) input {
   flex: 1;
   min-width: 0;
   min-height: 44px;
@@ -326,7 +327,7 @@
 :root[data-hand='typed'] .app-frame {
   --hint: 14.6;
 }
-.app-frame .goal-draft > div input::placeholder {
+.app-frame .goal-draft > :is(div, label) input::placeholder {
   overflow: visible;
   font-size: clamp(13px, (100cqi - 78px) / var(--hint), var(--text-entry));
 }
@@ -381,6 +382,19 @@
 }
 .app-frame .goal-options input:checked + span {
   color: var(--ink);
+}
+/* The seven days of a week keep to one row, on the smallest phone too. */
+.app-frame .goal-options:has([name='weekday']) {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0;
+}
+.app-frame .goal-options:has([name='weekday']) label {
+  min-width: 0;
+}
+.app-frame .goal-options:has([name='weekday']) .pen-loop {
+  inset-inline: -7px;
+  width: calc(100% + 14px);
 }
 /* It is only asked once there are words for it. */
 .app-frame .goal-draft:has(> div input:placeholder-shown) .goal-options {
@@ -532,13 +546,13 @@
     )
     fill 0 / 0 / 0 var(--bleed);
 }
-:root[data-paper='lined'] .app-frame .goal-draft > div::after {
+:root[data-paper='lined'] .app-frame .goal-draft > :is(div, label)::after {
   display: none;
 }
 :root[data-paper='lined']
   .app-frame
   .goal-draft
-  > div:has(input:focus-visible)::after {
+  > :is(div, label):has(input:focus-visible)::after {
   display: block;
   bottom: 2px;
 }

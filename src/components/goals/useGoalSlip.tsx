@@ -33,7 +33,7 @@ export function useGoalSlip({
     }
   }, [id, opened])
 
-  function save(changed: Goal | null, undo?: string) {
+  function save([changed]: Goal[], undo?: string) {
     onChange(
       goals.flatMap((goal) => (goal.id === id ? (changed ?? []) : goal)),
       undo,
@@ -44,16 +44,20 @@ export function useGoalSlip({
     if (when(changed) !== when(opened!)) onMoved(changed)
   }
 
-  const slip = { goal: opened, onChange: save, onClose: () => setSlip({}) }
+  const slip = { goal: opened, onClose: () => setSlip({}) }
   return {
     open: (goal: Goal) => setSlip({ id: goal.id }),
     openBell: (goal: Goal) => setSlip({ id: goal.id, bell: true }),
     slip:
       id &&
       (bell ? (
-        <AlertSheet {...slip} now={today} />
+        <AlertSheet
+          {...slip}
+          now={today}
+          onChange={(goal, undo) => save([goal], undo)}
+        />
       ) : (
-        <GoalSheet {...slip} date={date} />
+        <GoalSheet {...slip} date={date} onChange={save} />
       )),
   }
 }

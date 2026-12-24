@@ -269,7 +269,7 @@
 }
 
 /* The words being written start where the others do. */
-.app-frame .overview .goal-draft > div input {
+.app-frame .overview .goal-draft > :is(div, label) input {
   padding-left: 32px;
 }
 
