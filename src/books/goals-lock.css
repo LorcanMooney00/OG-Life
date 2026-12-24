@@ -38,15 +38,20 @@
 .app-frame .goal-lock [data-open] {
   color: var(--pine);
 }
-/* At the end of a line, clear of the grip in the margin. */
 .app-frame .event-line > .goal-lock {
   justify-content: flex-end;
   width: 44px;
-  margin: 0 22px 0 -8px;
+  margin-left: -8px;
   padding-right: 4px;
 }
-/* Under a line to write on, once there are words for it. */
+/* What a line ends in stays clear of the grip in the margin. */
+.app-frame .goals-book .plan-line ~ :last-child {
+  margin-right: 22px;
+}
+/* Under a line to write on, once there are words for it. It is only as wide as
+   its words, so on lined paper its line has further to go. */
 .app-frame .goal-draft > .goal-lock {
+  --bleed: 100vw 0 100px;
   margin-left: min(34px, max(9px, 100% - 284px));
 }
 .app-frame .goal-draft:has(> div input:placeholder-shown) > .goal-lock {
