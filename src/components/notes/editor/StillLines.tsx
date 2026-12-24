@@ -3,17 +3,21 @@ import { isTick } from '../../../lib/notes/lines'
 import { TickMark } from '../../EventCheck'
 import type { Row } from './rows'
 
-/** The same page to read, for the moment until it can be written on. */
+/** The same page to read, until it can be written on. That is mostly a moment. */
 export function StillLines({
   rows,
+  canOnlyRead,
   ref,
 }: {
   rows: Row[]
+  canOnlyRead: boolean
   ref: Ref<HTMLDivElement>
 }) {
+  // The last one waits for words, which can't come then.
+  const shown = canOnlyRead ? rows.slice(0, -1) : rows
   return (
     <div ref={ref} className="note-lines">
-      {rows.map(({ line, gone, look }, i) => (
+      {shown.map(({ line, gone, look }, i) => (
         <div
           key={i}
           className="note-line"
@@ -41,6 +45,11 @@ export function StillLines({
           </p>
         </div>
       ))}
+      {canOnlyRead && (
+        <p className="notes-quiet" role="status">
+          You can’t write here until you’re back online.
+        </p>
+      )}
     </div>
   )
 }

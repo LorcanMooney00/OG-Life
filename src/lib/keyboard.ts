@@ -5,7 +5,7 @@ let field: HTMLTextAreaElement | undefined
  * a moment later. So a field that nobody sees takes the pen first. Call it in the tap.
  */
 export function openKeyboard() {
-  field?.remove()
+  closeKeyboard()
   field = document.createElement('textarea')
   field.ariaLabel = 'New note'
   field.autocapitalize = 'sentences'
@@ -17,12 +17,19 @@ export function openKeyboard() {
   field.focus({ preventScroll: true })
 }
 
+export function closeKeyboard() {
+  if (!field) return
+  // Or losing the pen would take it away a second time, in the middle of this.
+  field.onblur = null
+  field.remove()
+  field = undefined
+}
+
 /** Hands the pen over with `take`, and gives what was typed before that. */
 export function takeKeyboard(take: () => void) {
   const typed = field?.isConnected ? field.value : ''
   take()
-  field?.remove()
-  field = undefined
+  closeKeyboard()
   return typed
 }
 

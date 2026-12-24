@@ -69,6 +69,11 @@
 .app-frame .note-line + .note-line[data-kind='heading'] {
   margin-top: var(--gap);
 }
+/* Stands where the empty line would, when there is no writing for now. */
+.app-frame .note-lines .notes-quiet {
+  padding-top: 0;
+  line-height: var(--row);
+}
 
 /* All of the margin beside a line ticks it, and a little of the words. Not of those
    while someone writes: a phone can't select from a word that a button lies over. */

@@ -8,7 +8,7 @@ import {
   type Ref,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { openKeyboard } from '../../../lib/keyboard'
+import { closeKeyboard, openKeyboard } from '../../../lib/keyboard'
 import type { News } from '../../../lib/notes/note'
 import { TickMark } from '../../EventCheck'
 import { useWriting } from './fetchWriting'
@@ -69,6 +69,10 @@ function Page({
   const [said, setSaid] = useState<Said>()
   const [isWriting, setWriting] = useState(false)
   const [foot] = useState(() => document.createElement('div'))
+  const canOnlyRead = writing === null
+  useEffect(() => {
+    if (canOnlyRead) closeKeyboard()
+  }, [canOnlyRead])
 
   /** A page that is all new has their name under it, and needs no marks. */
   const marks = () =>
@@ -105,13 +109,14 @@ function Page({
     () => ({
       addLine() {
         if (page.current) return page.current.addLine()
+        if (canOnlyRead) return
         openKeyboard()
         isAsked.current = true
       },
       undo: () => page.current?.undo(),
       untickAll: () => page.current?.untickAll(),
     }),
-    [],
+    [canOnlyRead],
   )
 
   const tellUndo = useEffectEvent(onCanUndo)
@@ -151,6 +156,7 @@ function Page({
           <StillLines
             ref={paper}
             rows={rowsOf(pageOf(body), { ...marks(), by }, false)}
+            canOnlyRead={canOnlyRead}
           />
         )}
       </div>

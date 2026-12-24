@@ -13,6 +13,7 @@ import { UpcomingBook } from './components/calendar/UpcomingBook'
 import { useIntoView } from './components/calendar/useIntoView'
 import { GoalsBook } from './components/goals/GoalsBook'
 import { HomeView } from './components/HomeView'
+import { fetchWritingSoon } from './components/notes/editor/fetchWriting'
 import { NotesBook } from './components/notes/NotesBook'
 import { PullToRefreshIndicator } from './components/PullToRefreshIndicator'
 import { QuickAdd, type Action } from './components/QuickAdd'
@@ -97,6 +98,8 @@ export default function OgLifeApp() {
     const id = window.setTimeout(refreshActivity, 3000)
     return () => window.clearTimeout(id)
   }, [saving])
+
+  useEffect(fetchWritingSoon, [])
 
   const { root: mainRef, capture } = useShoppingMotion(shopping)
   const { commit } = data
