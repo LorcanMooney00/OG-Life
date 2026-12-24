@@ -87,14 +87,14 @@
   line-height: 44px;
 }
 /* What is still blank is ruled as well, on from the last line written on. */
-:root[data-paper='lined'] .app-frame .workspace > .cal {
+:root[data-paper='lined'] .app-frame .cal {
   --blank: repeating-linear-gradient(
     transparent 0 39px,
     var(--rule-ink) 39px 40px,
     transparent 40px 44px
   );
 }
-:root[data-paper='lined'] .app-frame .workspace > .cal::after {
+:root[data-paper='lined'] .app-frame .cal::after {
   background: var(--blank);
 }
 /* The lines on a page that is turning end where it does. */

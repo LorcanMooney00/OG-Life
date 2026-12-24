@@ -15,8 +15,8 @@ import type { PlanPage } from './pages'
 type Editor = { date: Date; event?: CalendarEvent; forWeek?: boolean }
 
 /**
- * The forms for adding something with a day and for changing it, on any page of
- * the two books.
+ * The forms for adding something with a day and for changing it, on both pages of
+ * the Calendar.
  */
 export function usePlanSheet({
   events,

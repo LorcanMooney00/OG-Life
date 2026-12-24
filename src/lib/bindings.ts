@@ -1,8 +1,7 @@
 // In the order of `books`. `thick` and `tall` are the size of the spine on a
 // shelf 800 high, and `out` is how far it stands in front of the row. All of
 // them are slimmer on a phone, which is too narrow for them. `emblem` is drawn
-// in gold foil on a 100 x 100 grid. Calendar and Upcoming are one set, so they
-// are the same size.
+// in gold foil on a 100 x 100 grid.
 export const bindings = [
   {
     thick: 49,
@@ -19,14 +18,6 @@ export const bindings = [
     cloth: '#94672c',
     emblem:
       'M62 14A38 38 0 1 0 86 62A31 31 0 0 1 62 14ZM80 18V34M72 26H88M92 42V50M88 46H96',
-  },
-  {
-    thick: 45,
-    tall: 392,
-    out: -5,
-    cloth: '#29365a',
-    emblem:
-      'M50 3V15M50 38V53M50 75V97M35 97H65M16 18 71 14 90 23.5 73 36.5 18 41ZM84 55 29 51 10 61 27 74 82 78Z',
   },
   {
     thick: 53,

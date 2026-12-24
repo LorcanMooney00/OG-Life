@@ -15,7 +15,7 @@ type Loaded = { start: string; end: string }
 
 export const monthOf = (ymd: string) => ymd.slice(0, 7)
 
-/** Whether Upcoming has that day. Any other can be opened in the Calendar. */
+/** Whether the agenda has that day. Any other can be opened in the month. */
 export const isAhead = (ymd: string, today: string) =>
   ymd >= today && ymd <= dashboardRange().end
 

@@ -27,8 +27,8 @@ export function RemindersMoved({
   return (
     <div className="notice quiet install" role="status">
       <span>
-        Your reminders are in <Link to={addressOf('upcoming')}>Upcoming</Link>{' '}
-        now, on their day.
+        Your reminders are in the Calendar’s{' '}
+        <Link to={addressOf('agenda')}>agenda</Link> now, on their day.
       </span>
       <button onClick={() => setIsShown(false)}>Dismiss</button>
     </div>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { addressOf, todosIn, todosOn } from '../lib/addresses'
+import { addressOf, indexOf, todosIn, todosOn } from '../lib/addresses'
 import { mondayOf } from '../lib/calendarGrid'
 import { collectOccurrencesInRange } from '../lib/calendarOccurrences'
 import { addDays, formatLongDate, parseYmd } from '../lib/date'
@@ -53,6 +53,11 @@ export function ShelfIndex({
       title: covers[i].name,
       url: b.url,
     })),
+    {
+      heading: covers[indexOf('calendar')].name + ' · Upcoming',
+      title: 'Agenda',
+      url: addressOf('agenda'),
+    },
     ...(prefs.markedDay
       ? [
           {

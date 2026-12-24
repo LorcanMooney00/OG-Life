@@ -1,4 +1,4 @@
-/* What can be done on any day of a week, in Calendar and at the top of Upcoming. */
+/* What can be done on any day of a week, in the month and at the top of the agenda. */
 
 /* None of it has a time, so its names start right beside the box. */
 .app-frame .cal .cal-todos .cal-event {
