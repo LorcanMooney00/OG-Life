@@ -67,10 +67,14 @@ function told({ was }: News, body: string, by: string) {
   }
   const { added, changed, gone } = changesBetween(was, body)
   const words = (places: number[]) => inOne(places.map((i) => lines[i]))
+  const crossedOut =
+    gone.length && by + ' crossed out: ' + inOne(gone.map(({ line }) => line))
+  // That nothing is left of it says more than what stands there now.
+  if (crossedOut && gone.length === linesOf(was).filter(hasWords).length)
+    return crossedOut
   if (added.length) return by + ' added: ' + words(added)
   if (changed.length) return by + ' changed: ' + words(changed)
-  if (gone.length)
-    return by + ' crossed out: ' + inOne(gone.map(({ line }) => line))
+  return crossedOut
 }
 
 /** What is left to tick, or how the page goes on. */

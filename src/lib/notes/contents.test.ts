@@ -120,6 +120,11 @@ describe('contentsPage', () => {
       'news',
     )
   })
+  it('tells what was there when nothing is left of it', () => {
+    expect(withNews('key', cork)).toBe(
+      'Sam crossed out: Packing for Cork, Chargers, Boots, For Mam, Mince pies',
+    )
+  })
   it('does not tell of ticks', () => {
     const was = cork.replace('☑ Chargers', '☐ Chargers')
     expect(withNews('cork', was)).toBe('2 left: Boots, Mince pies')
