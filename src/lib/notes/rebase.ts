@@ -8,28 +8,40 @@ import { writerName } from './writers'
 
 /** No two clocks are quite the same, and a request gives up after 15 seconds. */
 const [BEFORE, AFTER] = [-5_000, 20_000]
+/** So many of those that can still arrive are remembered. */
+const LATE = 3
 
-/** Whether what was tried last has reached the page that the server has now. */
-export function gotThere(draft: Draft, found: Page, me: string) {
-  const { base, tried, late } = draft
-  if (!tried) return false
-  const both = merge(base.body, tried.body, found.body)
-  if (both === found.body) return true
-  // The words tell, if there were any. They can have been ticked since.
-  if (hasOtherWords(tried.body, base.body) && sameWords(both, found.body))
-    return true
+/** What was sent and has reached the page that the server has now, if anything has. */
+export function arrived(
+  { base, tried, late = [] }: Draft,
+  found: Page,
+  me: string,
+): string | undefined {
+  function isIn(body: string) {
+    const both = merge(base.body, body, found.body)
+    // The words tell, if there were any. They can have been ticked since.
+    return hasOtherWords(body, base.body)
+      ? sameWords(both, found.body)
+      : both === found.body
+  }
+  const sent = tried ? [tried.body, ...late] : late
+  const known = sent.find(isIn)
+  if (known !== undefined || !tried || late.length) return known
   // Someone can have changed it again since. Then the time of the signature tells,
-  // if it can't be an older one. A page that nobody has seen yet has none.
-  if (late) return false
+  // if it is not the one from before. A page that nobody has seen yet has none.
   const at = found.signed[me]
   const passed = Date.parse(at) - Date.parse(tried.at)
-  return (
+  const isIt =
     (!base.body || isLater(at, base.signed[me])) &&
     passed > BEFORE &&
     passed < AFTER &&
     Object.values(found.signed).some((other) => isLater(other, at))
-  )
+  return isIt ? tried.body : undefined
 }
+
+/** What can still arrive, once a look has not found it. */
+const stillLate = ({ tried, late = [] }: Draft) =>
+  tried ? [...new Set([tried.body, ...late])].slice(0, LATE) : late
 
 /** How the page should be, now that the server turns out to have this. */
 export function rebase(
@@ -38,8 +50,8 @@ export function rebase(
   me: string,
 ): Draft | undefined {
   if (!found) return withoutPage(draft)
-  const { base, body, tried } = draft
-  const common = gotThere(draft, found, me) ? tried!.body : base.body
+  const { base, body } = draft
+  const common = arrived(draft, found, me) ?? base.body
   const isWritten = hasOtherWords(body, common)
   let { tornAt } = draft
   if (isTorn(found)) {
@@ -63,7 +75,7 @@ export function rebase(
     body: isBare ? found.body : both,
     tornAt,
     tried: undefined,
-    late: found.version === base.version ? draft.late || !!tried : undefined,
+    late: found.version === base.version ? stillLate(draft) : undefined,
   })
 }
 
@@ -83,7 +95,7 @@ export function follow(draft: Draft, page: Page, me: string) {
 
 /** For a page that is nowhere any more, neither in the book nor torn out. */
 function withoutPage(draft: Draft): Draft | undefined {
-  const { base, body, tornAt, tried } = draft
+  const { base, body, tornAt } = draft
   if (base.version && tornAt !== null && !hasOtherWords(body, base.body))
     return undefined
   const { id, creator, createdAt, signed, front } = base
@@ -98,6 +110,6 @@ function withoutPage(draft: Draft): Draft | undefined {
     base: again,
     front: draft.front ?? front,
     tried: undefined,
-    late: draft.late || !!tried,
+    late: stillLate(draft),
   })
 }

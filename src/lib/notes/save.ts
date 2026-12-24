@@ -58,7 +58,7 @@ async function take(
   try {
     const page = await ask(step, draft, client, pages.me)
     // Someone was first, so this one certainly did not get there.
-    if (isWriting && !page) pages.remember(id, { tried: undefined, late: true })
+    if (isWriting && !page) pages.remember(id, { tried: undefined })
     const found = page ?? (await findPage(client, id))
     // A list that came in meanwhile can know more than this answer does.
     if (pages.draft(id)?.base.version === version) pages.find(id, found)

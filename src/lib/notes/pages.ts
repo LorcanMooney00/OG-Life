@@ -3,7 +3,7 @@ import { draftOf, newPage, pageOf, tidy, type Draft } from './draft'
 import { newsAfter, newsOf, stillNews } from './news'
 import { isTorn, rowToNote, rowToTorn } from './note'
 import type { News, NoteRow, NotesState, Page, TornRow } from './note'
-import { follow, gotThere, isBefore, rebase } from './rebase'
+import { arrived, follow, isBefore, rebase } from './rebase'
 import { isUnsent, nextStep } from './steps'
 
 const isSame = (a: unknown, b: unknown) =>
@@ -102,7 +102,7 @@ export function createPages(me: string, store: Store) {
               page: draft?.base.version ? draft.base : known.get(id),
               body: shown(id)?.body,
               news: news[id],
-              wroteHere: !!draft && gotThere(draft, found, me),
+              wroteHere: !!draft && arrived(draft, found, me) !== undefined,
             },
             me,
           )
@@ -228,7 +228,7 @@ export function createPages(me: string, store: Store) {
       tell()
     },
     /** What the sending has to remember. */
-    remember(id: string, changes: Pick<Draft, 'tried' | 'late' | 'refused'>) {
+    remember(id: string, changes: Pick<Draft, 'tried' | 'refused'>) {
       const draft = draftOn(id)
       if (!draft) return
       set(id, tidy({ ...draft, ...changes }))
