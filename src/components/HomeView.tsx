@@ -6,9 +6,11 @@ import { OverviewSetup, EveningPlanner, ActivityFeed } from './SharedHome'
 import { EntryBoard, type Action } from './QuickAdd'
 import { Icon, WeekStrip } from './Design'
 import { PlanLine, PlanText } from './PlanLine'
+import { HomeGoals } from './goals/HomeGoals'
 import { OnOverview } from './shopping/OnOverview'
 import { ThisWeek } from './ThisWeek'
 import { Upcoming } from './Upcoming'
+import { useWritten } from '../hooks/useWritten'
 import {
   addDays,
   anniversaryCountdownLabel,
@@ -20,12 +22,16 @@ import {
   collectOccurrencesInRange,
   findUpcomingAnniversaries,
 } from '../lib/calendarOccurrences'
+import type { Goal } from '../lib/goals'
 import type { CalendarEvent, ShoppingItem } from '../types'
 import type { OpenBook, OpenTodos } from './calendar/pages'
+import type { Kept } from './WritingLine'
 
 type Props = {
   today: Date
   create: (a: Action) => void
+  /** The goal that was written last from the + menu. */
+  added?: string
   events: CalendarEvent[]
   calendarReady: boolean
   agendaFailed: boolean
@@ -37,6 +43,10 @@ type Props = {
   onAddEvent: (event: CalendarEvent) => void
   /** The words are for the slip that offers Undo. */
   onShoppingChange: (items: ShoppingItem[], undo?: string) => void
+  goals: Goal[]
+  goalsReady: boolean
+  drafts: Kept
+  onGoalsChange: (goals: Goal[]) => void
   openBook: OpenBook
   openTodos: OpenTodos
   openShopping: () => void
@@ -55,6 +65,7 @@ function Flourish() {
 export function HomeView({
   today,
   create,
+  added,
   events,
   calendarReady,
   agendaFailed,
@@ -64,12 +75,17 @@ export function HomeView({
   onMoveLeftovers,
   onAddEvent,
   onShoppingChange,
+  goals,
+  goalsReady,
+  drafts,
+  onGoalsChange,
   openBook,
   openTodos,
   openShopping,
 }: Props) {
   const space = useSpace()
   const [planning, setPlanning] = useState(false)
+  const { written, onWritten } = useWritten(added)
   const key = toYmd(today)
   const { occurrences, celebrations } = useMemo(
     () => ({
@@ -182,9 +198,21 @@ export function HomeView({
             onAddEvent={onAddEvent}
             openTodos={openTodos}
           />
+          {goalsReady && (
+            <HomeGoals
+              goals={goals}
+              today={today}
+              drafts={drafts}
+              onChange={onGoalsChange}
+              onWritten={onWritten}
+              open={(date) => openBook('goals', date)}
+            />
+          )}
           <Upcoming
             today={today}
             plans={occurrences.filter((o) => o.ymd > key)}
+            goals={goals}
+            written={written}
             onFindEvenings={() => setPlanning(true)}
             openBook={openBook}
           />

@@ -1,0 +1,320 @@
+import { createClient } from '@supabase/supabase-js'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { addDays, parseYmd, toYmd } from './date'
+import { newGoal, tick, without, type Goal } from './goals'
+import { fetchGoals, persistGoals } from './goalsData'
+
+type Row = Record<string, unknown>
+
+/** Whether a row passes a rule such as `kind.eq.aim` or `id.in.(a,b)`. */
+function passes(row: Row, rule: string) {
+  const [, column, how, wanted] = /^(\w+)\.(\w+)\.\(?(.*?)\)?$/.exec(rule)!
+  const has = String(row[column])
+  if (how === 'gte') return has >= wanted
+  return wanted.split(',').includes(has) === (how !== 'neq')
+}
+
+/** Two tables that answer the real client, and all that they were sent. */
+function database() {
+  const tables: Record<string, Row[]> = { goals: [], goal_checks: [] }
+  const sent: [string, string, Row | Row[]][] = []
+  /** Reasons to refuse, by table, and which reply gets lost on the way. */
+  const trouble = { refuse: {} as Record<string, string>, lose: 0 }
+
+  const passesAny = (row: Row, or: string) =>
+    or
+      .slice(1, -1)
+      .split(',')
+      .some((rule) => passes(row, rule))
+  function read({ or, offset, limit, ...checks }: Record<string, string>) {
+    const newest = checks['goal_checks.order'] === 'occurrence.desc' ? -1 : 1
+    return tables.goals
+      .filter((row) => passesAny(row, or))
+      .slice(+offset, +offset + Math.min(1000, +limit))
+      .map((row) => ({
+        ...row,
+        goal_checks: tables.goal_checks
+          .filter(({ goal_id }) => goal_id === row.id)
+          .sort((a, b) => (a.occurrence! < b.occurrence! ? -newest : newest))
+          .slice(0, +checks['goal_checks.limit']),
+      }))
+  }
+  function write(table: string, query: Row, body: Row[], init: RequestInit) {
+    const isMeant = (row: Row) =>
+      Object.entries(query).every(([name, rule]) =>
+        name === 'or'
+          ? passesAny(row, String(rule))
+          : passes(row, name + '.' + rule),
+      )
+    if (init.method === 'DELETE')
+      tables[table] = tables[table].filter((row) => !isMeant(row))
+    if (init.method === 'PATCH')
+      for (const row of tables[table].filter(isMeant)) Object.assign(row, body)
+    if (init.method === 'POST')
+      for (const row of body) {
+        const key = String(query.on_conflict).split(',')
+        const there = tables[table].find((other) =>
+          key.every((name) => other[name] === row[name]),
+        )
+        const prefers = new Headers(init.headers).get('Prefer')!
+        if (!there) tables[table].push({ created_by: 'me', ...row })
+        else if (!prefers.includes('ignore-duplicates'))
+          Object.assign(there, row)
+      }
+  }
+
+  const client = createClient('https://db.test', 'key', {
+    accessToken: async () => 'token',
+    global: {
+      async fetch(input, init) {
+        const { pathname, searchParams } = new URL(String(input))
+        const table = pathname.split('/').at(-1)!
+        const query = Object.fromEntries(searchParams)
+        if (init!.method === 'GET') return Response.json(read(query))
+        const body = init!.body ? JSON.parse(String(init!.body)) : null
+        sent.push([init!.method!, table, body ?? query])
+        const code = trouble.refuse[table]
+        if (code) return Response.json({ code }, { status: 400 })
+        write(table, query, body, init!)
+        if (sent.length === trouble.lose) throw new TypeError('Failed to fetch')
+        return new Response(null, { status: 204 })
+      },
+    },
+  })
+  return { client, sent, trouble }
+}
+
+const day = '2026-12-24'
+const goal = (changes: Partial<Goal> = {}) =>
+  newGoal({
+    id: 'g',
+    title: 'Bins out',
+    creator: 'me',
+    kind: 'day',
+    start: '2026-12-22',
+    repeat: 'daily',
+    position: 1,
+    ...changes,
+  })
+const plain = goal()
+const ticked = tick(plain, day)
+const leftOut = without(plain, day)
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 11, 24, 10, 10))
+})
+afterEach(() => void vi.useRealTimers())
+
+describe('saving a change', () => {
+  const change = (body: Row) => ['PATCH', 'goals', body]
+  const add = (occurrence: string, skipped = false) => [
+    'POST',
+    'goal_checks',
+    [{ goal_id: 'g', occurrence, skipped }],
+  ]
+  const remove = (days: string, skipped = false) => [
+    'DELETE',
+    'goal_checks',
+    { goal_id: 'eq.g', skipped: 'eq.' + skipped, occurrence: `in.(${days})` },
+  ]
+  const when = { kind: 'day', starts_on: '2026-12-22', repeat: 'daily' }
+  const tickedOut = without(ticked, day)
+  it.each<[string, Goal, Goal, unknown[]]>([
+    ['nothing', plain, goal(), []],
+    ['its name', plain, goal({ title: 'Bins' }), [change({ title: 'Bins' })]],
+    ['its place', plain, goal({ position: 2 }), [change({ position: 2 })]],
+    ['who sees it', plain, goal({ shared: true }), [change({ shared: true })]],
+    [
+      'all of when it comes',
+      plain,
+      goal({ until: day }),
+      [change({ ...when, ends_on: day })],
+    ],
+    [
+      'one tick',
+      tick(plain, '2026-12-23'),
+      tick(tick(plain, '2026-12-23'), day),
+      [add(day)],
+    ],
+    ['one tick taken back', ticked, plain, [remove(day)]],
+    ['a page left out', plain, leftOut, [add(day, true)]],
+    ['a page put back', leftOut, plain, [remove(day, true)]],
+    [
+      'a tick making way for that',
+      ticked,
+      tickedOut,
+      [remove(day), add(day, true)],
+    ],
+    [
+      'a tick coming back with Undo',
+      tickedOut,
+      ticked,
+      [remove(day, true), add(day)],
+    ],
+  ])('sends %s and no more', async (_, prev, next, expected) => {
+    const { client, sent } = database()
+    await persistGoals(client, [prev], [next])
+    expect(sent).toEqual(expected)
+  })
+
+  /** Erases one, writes one, and changes the words and the ticks of a third. */
+  const before = [goal({ id: 'old', done: [day] }), ticked]
+  const after = [
+    { ...tick(plain, '2026-12-23'), title: 'Bins' },
+    goal({ id: 'new', done: [day], skipped: ['2026-12-23'] }),
+  ]
+  it('brings an erased goal back with its ticks when that is undone', async () => {
+    const { client } = database()
+    await persistGoals(client, [], before)
+    await persistGoals(client, before, after)
+    await persistGoals(client, after, before)
+    expect(await fetchGoals(client)).toEqual(expect.arrayContaining(before))
+  })
+  it('comes to the same when a reply was lost and it is sent again', async () => {
+    for (let lose = 1; lose <= 5; lose++) {
+      const { client, sent, trouble } = database()
+      await persistGoals(client, [], before)
+      trouble.lose = sent.length + lose
+      await expect(persistGoals(client, before, after)).rejects.toThrow()
+      await persistGoals(client, before, after)
+      expect(await fetchGoals(client)).toEqual(after)
+    }
+  })
+  it('never says who wrote or ticked something, as the database knows', async () => {
+    const { client, sent } = database()
+    await persistGoals(client, [], before)
+    await persistGoals(client, before, after)
+    expect(JSON.stringify(sent)).not.toMatch(/_by/)
+  })
+  it.each([
+    ['lets go of a tick', 'goal_checks', '23503', true],
+    ['lets go of a tick', 'goal_checks', '42501', true],
+    ['reports a tick', 'goal_checks', 'P0001', false],
+    ['reports a change', 'goals', '42501', false],
+  ])('%s when %s answers %s', async (_, table, code, fine) => {
+    const { client, trouble } = database()
+    trouble.refuse = { [table]: code }
+    const saved = persistGoals(client, [plain], [{ ...ticked, title: table }])
+    if (fine) await saved
+    else await expect(saved).rejects.toMatchObject({ code })
+  })
+})
+
+describe('two phones that change the same goal', () => {
+  type Step = [was: Goal, is: Goal]
+  const ticks: Step = [plain, ticked]
+  const earlier: Step = [plain, tick(plain, '2026-12-23')]
+  const renames: Step = [plain, goal({ title: 'Bins' })]
+  const leaves: Step = [plain, leftOut]
+  const weekly = goal({ kind: 'week', start: '2026-12-21', repeat: 'weekly' })
+  const moved = goal({ start: '2026-12-30' })
+  const back = ([was, is]: Step): Step => [is, was]
+  it.each<[string, Step[], Partial<Goal>]>([
+    ['ticks for two days', [earlier, ticks], { done: [day, '2026-12-23'] }],
+    ['the same tick once', [ticks, ticks], { done: [day] }],
+    ['a new name and a tick', [renames, ticks], { title: 'Bins', done: [day] }],
+    [
+      'a tick when a new name is undone',
+      [renames, ticks, back(renames)],
+      { title: 'Bins out', done: [day] },
+    ],
+    [
+      'a tick when leaving that day out is undone',
+      [ticks, leaves, back(leaves)],
+      { done: [day], skipped: [] },
+    ],
+    [
+      'a day left out when a tick there is undone',
+      [leaves, ticks, back(ticks)],
+      { done: [], skipped: [day] },
+    ],
+    [
+      'one whole answer to when it comes',
+      [
+        [plain, weekly],
+        [plain, moved],
+      ],
+      moved,
+    ],
+  ])('keep %s', async (_, steps, expected) => {
+    const { client } = database()
+    await persistGoals(client, [], [plain])
+    for (const [was, is] of steps) await persistGoals(client, [was], [is])
+    expect((await fetchGoals(client))[0]).toMatchObject(expected)
+  })
+})
+
+describe('loading goals', () => {
+  const ids = (goals: Goal[]) => goals.map(({ id }) => id)
+  it('has all of them, however many, and the newest ticks of each', async () => {
+    const { client, sent } = database()
+    const days = Array.from({ length: 600 }, (_, i) =>
+      toYmd(addDays(parseYmd(day), -i)),
+    )
+    const goals = Array.from({ length: 1200 }, (_, i) =>
+      goal({ id: 'g' + i, done: i === 1100 ? days : [] }),
+    )
+    await persistGoals(client, [], goals)
+    expect(sent.map(([, table, rows]) => [table, rows.length])).toEqual([
+      ['goals', 500],
+      ['goals', 500],
+      ['goals', 200],
+      ['goal_checks', 500],
+      ['goal_checks', 100],
+    ])
+    const loaded = await fetchGoals(client)
+    expect(ids(loaded)).toEqual(ids(goals))
+    expect(loaded[1100].done).toEqual(days.slice(0, 400))
+  })
+  it('starts afresh as an aim, also without the ticks that are not loaded', async () => {
+    const { client } = database()
+    const days = Array.from({ length: 450 }, (_, i) =>
+      toYmd(addDays(parseYmd(day), -i)),
+    )
+    await persistGoals(
+      client,
+      [],
+      [goal({ done: days }), goal({ id: 'other', done: [day] })],
+    )
+    const [daily, other] = await fetchGoals(client)
+    const aim: Goal = { ...daily, kind: 'aim', repeat: 'once', done: [] }
+    await persistGoals(client, [daily, other], [aim, other])
+    expect((await fetchGoals(client)).map(({ done }) => done)).toEqual([
+      [],
+      [day],
+    ])
+  })
+  it('keeps what a partner ticked on the only day that is left', async () => {
+    const once: Goal = { ...plain, start: day, repeat: 'once' }
+    const aim: Goal = { ...once, kind: 'aim' }
+    for (const [partners, mine, done] of [
+      [ticked, once, [day]],
+      [ticked, aim, []],
+      [leftOut, once, []],
+    ] as const) {
+      const { client } = database()
+      await persistGoals(client, [], [partners])
+      await persistGoals(client, [plain], [mine])
+      const [goal] = await fetchGoals(client)
+      expect(goal).toMatchObject({ done, skipped: [] })
+    }
+  })
+  it('leaves out only what came once, over a year ago', async () => {
+    const { client } = database()
+    const kept = [
+      goal({ id: 'once this year', repeat: 'once', start: '2025-12-24' }),
+      goal({ id: 'still to come', repeat: 'once', start: '2027-02-01' }),
+      goal({ id: 'comes round', start: '2019-01-01' }),
+      goal({
+        id: 'to aim for',
+        kind: 'aim',
+        repeat: 'once',
+        start: '2019-01-01',
+      }),
+    ]
+    const over = goal({ id: 'over', repeat: 'once', start: '2025-12-23' })
+    await persistGoals(client, [], [over, ...kept])
+    expect(ids(await fetchGoals(client))).toEqual(ids(kept))
+  })
+})

@@ -87,8 +87,7 @@ i[data-paper='lined'] {
     .cal-group,
     .notebook .entry-row,
     .overview .board .entry-row,
-    .activity-row,
-    .goal-line
+    .activity-row
   ) {
   border-image: linear-gradient(
       transparent calc(100% - 1px),
@@ -121,7 +120,7 @@ i[data-paper='lined'] {
 }
 :root[data-paper='lined']
   .workspace
-  > :is(.overview, .cal, .notebook, .personal-book) {
+  > :is(.overview, .cal, .notebook, .goals-book) {
   position: relative;
 }
 :root[data-paper='lined'] .workspace > :is(.overview, .cal, .notebook)::after {
@@ -129,7 +128,7 @@ i[data-paper='lined'] {
 }
 /* A goal page is taller than its writing, so these begin under the last word. */
 :root[data-paper='lined']
-  :is(.workspace > :is(.overview, .cal, .notebook), .personal-page)::after {
+  :is(.workspace > :is(.overview, .cal, .notebook), .goals-page)::after {
   content: '';
   position: absolute;
   /* Exactly as wide as the page, which must never be wider than the screen. */

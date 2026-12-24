@@ -17,6 +17,8 @@ import { WEEKS_KEPT, weekLabel, weekPlans, whichWeek } from '../lib/weekPlans'
 import type { CalendarEvent, ShoppingItem } from '../types'
 import { addressOf, bookAt, indexOf, todosIn, todosOn } from '../lib/addresses'
 import { animateBooks } from '../lib/bookAnimation'
+import { goalIndex } from '../lib/goalIndex'
+import type { Goal } from '../lib/goals'
 import { books, lookOf, type BookId } from '../lib/notebooks'
 import { ONE_PRESS } from '../lib/onePress'
 import {
@@ -33,16 +35,20 @@ import './Bookshelf.css'
 const SEEN = 200
 
 type Section = BookId
-type Contents = { events?: CalendarEvent[]; items?: ShoppingItem[] }
+type Contents = {
+  events?: CalendarEvent[]
+  items?: ShoppingItem[]
+  goals?: Goal[]
+}
 
 const adds: Partial<Record<Section, string>> = {
   calendar: 'Add event',
   upcoming: 'Add event',
   shopping: 'Add item',
-  personal: 'Add goal',
+  goals: 'Add goal',
 }
 /** Their pages have a line to write on, so adding needs no slip of paper. */
-const written: Section[] = ['shopping', 'personal']
+const written: Section[] = ['shopping', 'goals']
 /** These say which week it is, and the others what they are. */
 const undated: Section[] = ['shopping', 'notes', 'settings']
 
@@ -65,6 +71,7 @@ function useCovers() {
 function Index({
   events = [],
   items = [],
+  goals = [],
   back,
   choose,
 }: Contents & { back: () => void; choose: (url: string) => void }) {
@@ -103,6 +110,7 @@ function Index({
       title: item.name,
       url: addressOf('shopping', { item: item.id }),
     })),
+    ...goalIndex(goals, today),
     ...collectOccurrencesInRange(events, today, addDays(today, 90)).map(
       ({ event, date, ymd }) => ({
         heading: formatLongDate(date),
@@ -154,6 +162,7 @@ export function AppHeader({
   date = new Date(),
   events,
   items,
+  goals,
 }: Contents & { screen: Section; onAdd?: () => void; date?: Date }) {
   const { prefs, invites } = useSpace()
   const { covers } = useCovers()
@@ -503,6 +512,7 @@ export function AppHeader({
               <Index
                 items={items}
                 events={events}
+                goals={goals}
                 back={() => setBrowsing(false)}
                 choose={choose}
               />

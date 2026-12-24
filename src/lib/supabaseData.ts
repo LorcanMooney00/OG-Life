@@ -234,7 +234,7 @@ export const MAX_INSERT = 500
 /** One request for up to a hundred rows, rather than one for each. */
 export async function removeRows(
   client: SupabaseClient,
-  table: 'calendar_events' | 'shopping_items',
+  table: 'calendar_events' | 'shopping_items' | 'goals',
   ids: string[],
   /** Leaves out any that are no longer like this. */
   still: Fields = {},

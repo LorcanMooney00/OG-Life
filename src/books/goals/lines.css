@@ -1,0 +1,62 @@
+/* A goal: a box, the words, and in pencil how often it comes. That follows the
+   last word where there is room, and goes under it where there is not. */
+.app-frame .goals-book .event-line {
+  position: relative;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: start;
+}
+.app-frame .goals-book .plan-line {
+  align-items: baseline;
+  min-height: 44px;
+  margin: 0;
+  padding-block: 8px;
+  border: 0;
+  line-height: 28px;
+}
+.app-frame .goals-book .plan-text {
+  flex: 1;
+  min-width: 0;
+  padding-right: 4px;
+  overflow-wrap: anywhere;
+}
+.app-frame .goals-book .plan-clamp {
+  margin-right: 7px;
+}
+.app-frame .goals-book .plan-text small {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0;
+  line-height: 24px;
+  text-align: left;
+}
+.app-frame .goals-book .just-me {
+  white-space: nowrap;
+}
+.app-frame .goals-book span + .just-me {
+  margin-left: 4px;
+}
+.app-frame .goals-book .just-me svg {
+  display: inline;
+  vertical-align: -1px;
+}
+
+/* The pen crosses out the words, one line after the other, and not the note. */
+.app-frame .goals-book .event-line[data-checked] .plan-line > span {
+  text-decoration: none;
+}
+.app-frame .goals-book .plan-name {
+  background: var(--strike) 0 58% / 0 9px no-repeat;
+}
+.app-frame .goals-book [data-checked] .plan-name {
+  color: var(--muted);
+  background-size: 100% 9px;
+}
+
+/* What there was to reach by a day that has gone, in the red pen. */
+.app-frame .goals-book [data-late] {
+  color: var(--warm);
+}
+/* Its day is still to come. */
+.app-frame .goals-book .event-check:disabled {
+  opacity: 0.5;
+}

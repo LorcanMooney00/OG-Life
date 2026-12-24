@@ -1,0 +1,221 @@
+import { mondayOf } from './calendarGrid'
+import { addDays, parseYmd, toYmd } from './date'
+import { createId } from './id'
+
+export const rhythms = {
+  once: 'Once',
+  daily: 'Every day',
+  weekdays: 'Mon–Fri',
+  weekends: 'Weekends',
+  weekly: 'Every week',
+  biweekly: 'Every 2 weeks',
+  monthly: 'Every month',
+}
+export type Rhythm = keyof typeof rhythms
+const { once, weekly, biweekly, monthly } = rhythms
+/** For what can be done on any day of a week. */
+export const weekRhythms = { once, weekly, biweekly, monthly }
+
+export type Goal = {
+  id: string
+  title: string
+  creator: string
+  /** Whether a partner sees it too. Nobody else gets to see any other. */
+  shared: boolean
+  /** To do on a day, to do on any day of a week, or to reach some time. */
+  kind: 'day' | 'week' | 'aim'
+  /** Its first day, the Monday of its first week, or the day an aim was set. */
+  start: string
+  repeat: Rhythm
+  /** The last day it comes round, or the day to reach an aim by. */
+  until: string | null
+  position: number
+  /** The pages it is ticked on, and those it is left out of. See `pageOf`. */
+  done: string[]
+  skipped: string[]
+}
+
+/** Something new, for once and for its writer only unless `changes` says so. */
+export function newGoal(
+  changes: Partial<Goal> & Pick<Goal, 'title' | 'creator' | 'kind' | 'start'>,
+): Goal {
+  return {
+    id: createId(),
+    shared: false,
+    repeat: 'once',
+    until: null,
+    position: Date.now(),
+    done: [],
+    skipped: [],
+    ...changes,
+  }
+}
+
+/** The page a date is on: the day itself or, for a week, its Monday. */
+export const pageOf = (kind: Goal['kind'], date: Date) =>
+  toYmd(kind === 'week' ? mondayOf(date) : date)
+
+const isWeekend = (date: Date) => date.getDay() % 6 === 0
+
+/** The 31st is the last day of a shorter month. */
+function sameDate(start: Date, date: Date) {
+  const last = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
+  return date.getDate() === Math.min(start.getDate(), last)
+}
+
+function comesRound(goal: Goal, page: string) {
+  // Before any reckoning with dates, as most goals are for once and long over.
+  if (goal.repeat === 'once') return page === goal.start
+  const date = parseYmd(page)
+  const start = parseYmd(goal.start)
+  // Rounded, as a day is an hour longer or shorter when the clocks change.
+  const days = Math.round((+date - +start) / 86_400_000)
+  switch (goal.repeat) {
+    case 'daily':
+      return true
+    case 'weekdays':
+      return !isWeekend(date)
+    case 'weekends':
+      return isWeekend(date)
+    case 'weekly':
+      return days % 7 === 0
+    case 'biweekly':
+      return days % 14 === 0
+    case 'monthly': {
+      // For a week, the one that has the date in it.
+      const length = goal.kind === 'week' ? 7 : 1
+      return Array.from({ length }, (_, i) => addDays(date, i)).some((day) =>
+        sameDate(start, day),
+      )
+    }
+  }
+}
+
+/** Whether it is there to do on that day, or in the week of that day. */
+export function isOn(goal: Goal, date: Date) {
+  const page = pageOf(goal.kind, date)
+  return (
+    goal.kind !== 'aim' &&
+    page >= goal.start &&
+    (!goal.until || page <= goal.until) &&
+    !goal.skipped.includes(page) &&
+    comesRound(goal, page)
+  )
+}
+
+export const inOrder = (goals: Goal[]) =>
+  [...goals].sort((a, b) => a.position - b.position || a.id.localeCompare(b.id))
+
+export const goalsOn = (goals: Goal[], kind: 'day' | 'week', date: Date) =>
+  inOrder(goals.filter((goal) => goal.kind === kind && isOn(goal, date)))
+
+/** Once is once, whichever day it was ticked on. */
+export const isDone = ({ repeat, done }: Goal, page: string) =>
+  repeat === 'once' ? done.length > 0 : done.includes(page)
+
+/** The same goal, ticked on that page or no longer ticked. */
+export function tick(goal: Goal, page: string): Goal {
+  const others =
+    goal.repeat === 'once' ? [] : goal.done.filter((day) => day !== page)
+  return { ...goal, done: isDone(goal, page) ? others : [...others, page] }
+}
+
+/** The day an aim was reached on is still a day to see it. */
+export function aimsOn(goals: Goal[], today: Date) {
+  const aims = inOrder(goals.filter(({ kind }) => kind === 'aim'))
+  const isPast = ({ done }: Goal) =>
+    done.length > 0 && !done.includes(toYmd(today))
+  return {
+    open: aims.filter((aim) => !isPast(aim)),
+    reached: aims.filter(isPast),
+  }
+}
+
+/** The first day that suits, as a weekend has no Tuesday in it. */
+export function firstDay(date: Date, repeat: Rhythm) {
+  const weekday = date.getDay()
+  if (repeat === 'weekends' && !isWeekend(date))
+    return addDays(date, 6 - weekday)
+  if (repeat === 'weekdays' && isWeekend(date))
+    return addDays(date, weekday === 6 ? 2 : 1)
+  return date
+}
+
+/** The next page it is on, from that date on. None if it is over. */
+function nextPage(goal: Goal, from: Date) {
+  const page = pageOf(goal.kind, from)
+  const last = goal.repeat === 'once' ? goal.start : goal.until
+  if (last && page > last) return null
+  const first = parseYmd(page > goal.start ? page : goal.start)
+  // Far enough for one that comes every month, however often it is left out.
+  const enough = 35 * (goal.skipped.length + 1)
+  for (let days = 0; days < enough; days += goal.kind === 'week' ? 7 : 1) {
+    const date = addDays(first, days)
+    if (isOn(goal, date)) return date
+  }
+  return null
+}
+
+/** Everything that is not on that day's page, with the next time it comes. */
+export function comingUp(goals: Goal[], date: Date) {
+  return inOrder(goals)
+    .filter((goal) => goal.kind !== 'aim' && !isOn(goal, date))
+    .flatMap((goal) => {
+      const next = nextPage(goal, addDays(date, goal.kind === 'week' ? 7 : 1))
+      return next ? [{ goal, date: next }] : []
+    })
+    .sort((a, b) => +a.date - +b.date)
+}
+
+/**
+ * The day to turn to for a goal: the open one if it is there, its first one if
+ * that is not over, or else the next time it comes.
+ */
+export function dayToShow(goal: Goal, open: Date, today: Date) {
+  if (goal.kind === 'aim' || isOn(goal, open)) return open
+  if (goal.start >= pageOf(goal.kind, today))
+    return isOn(goal, today) ? today : parseYmd(goal.start)
+  return comingUp([goal], open)[0]?.date ?? parseYmd(goal.start)
+}
+
+/** What last week ended without. Repeats come round by themselves. */
+export const leftOver = (goals: Goal[], today: Date) =>
+  goalsOn(goals, 'week', addDays(today, -7)).filter(
+    ({ repeat, done }) => repeat === 'once' && !done.length,
+  )
+
+/** The same goal, left out of one page. */
+export const without = (goal: Goal, page: string): Goal => ({
+  ...goal,
+  done: goal.done.filter((day) => day !== page),
+  skipped: [...goal.skipped, page],
+})
+
+/** The same goal, over before that page. Null if it was on none before it. */
+export function endBefore(goal: Goal, page: string): Goal | null {
+  const ended = { ...goal, until: toYmd(addDays(parseYmd(page), -1)) }
+  return nextPage(ended, parseYmd(goal.start)) && ended
+}
+
+/** The position to give a goal that is put down between two others. */
+function placeBetween(above?: Goal, below?: Goal) {
+  if (above && below) return (above.position + below.position) / 2
+  if (above) return above.position + 1000
+  return below ? below.position - 1000 : Date.now()
+}
+
+/**
+ * A list with the goal at `at` only just put down there. When two are too close
+ * to put one between, those below it make way.
+ */
+export function putDown(list: Goal[], at: number): Goal[] {
+  const placed = [...list]
+  const position = placeBetween(list[at - 1], list[at + 1])
+  placed[at] = { ...list[at], position }
+  for (let i = 1; i < placed.length; i++) {
+    const above = placed[i - 1].position
+    if (placed[i].position <= above)
+      placed[i] = { ...placed[i], position: above + 1000 }
+  }
+  return placed
+}

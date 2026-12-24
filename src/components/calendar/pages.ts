@@ -6,8 +6,8 @@ type PlanBook = 'calendar' | 'upcoming'
 export const isPlanBook = (book: string): book is PlanBook =>
   book === 'calendar' || book === 'upcoming'
 
-/** Turns to a day, in the book that is open or in the other one. */
-export type OpenBook = (book: PlanBook, date: Date) => void
+/** Turns to a day, in the book that is open or in another one. */
+export type OpenBook = (book: PlanBook | 'goals', date: Date) => void
 /**
  * Opens what can be done on any day of the week that a day is in, with one of
  * those to-dos in view if it is named.

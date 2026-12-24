@@ -3,7 +3,7 @@ import { isTemporary } from './outbox'
 
 /** The lists that can be loaded separately. */
 export type Part =
-  'calendar' | 'shopping' | 'notes' | 'ticks' | 'activity' | 'people'
+  'calendar' | 'shopping' | 'goals' | 'notes' | 'ticks' | 'activity' | 'people'
 export type Versions = Partial<Record<Part, string>>
 
 /**

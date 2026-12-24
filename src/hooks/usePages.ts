@@ -49,8 +49,9 @@ export function usePages(now: Date) {
     })
   const openBook: OpenBook = (book, date) => {
     const ymd = toYmd(date)
-    // Upcoming begins with today, and still does if it is loaded again tomorrow.
-    const start = book === 'upcoming' && ymd === toYmd(now)
+    // These two open on today, and still do if they are loaded again tomorrow.
+    const start =
+      (book === 'upcoming' || book === 'goals') && ymd === toYmd(now)
     turnTo(start ? { screen: book } : { screen: book, date: ymd })
   }
   const openTodos: OpenTodos = (date, todo) =>

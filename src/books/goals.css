@@ -1,0 +1,9 @@
+/* Goals: a bullet journal. Strokes and inks come from pen.css. */
+
+/* The order matters: where two rules disagree, the later one wins. */
+@import './goals/page.css';
+@import './goals/lines.css';
+@import './goals/order.css';
+@import './goals/coming-up.css';
+@import './goals/lined-paper.css';
+@import './goals/motion.css';

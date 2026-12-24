@@ -3,17 +3,27 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useSpace, relativeTime, type Entry } from '../lib/space'
 import { mondayOf } from '../lib/calendarGrid'
 import { toYmd, formatShortDayLabel, formatClockTime } from '../lib/date'
+import type { Goal } from '../lib/goals'
 import { weekName } from '../lib/weekPlans'
 import type { CalendarEvent, ShoppingItem } from '../types'
 import { EventSheet } from './EventSheet'
+import { GoalSheet } from './goals/GoalSheet'
 import { ShopLine } from './shopping/ShopLine'
 import { Icon, Sheet, SheetClose } from './Design'
 
 export type Action =
-  'menu' | 'entry' | 'event' | 'todo' | 'shopping' | 'note' | 'reminder'
+  | 'menu'
+  | 'entry'
+  | 'event'
+  | 'todo'
+  | 'goal'
+  | 'shopping'
+  | 'note'
+  | 'reminder'
 const options = [
   ['event', 'calendar', 'Calendar event'],
   ['todo', 'check', 'To-do for '],
+  ['goal', 'ribbon', 'Goal'],
   ['shopping', 'shopping', 'Shopping'],
   ['reminder', 'bell', 'Reminder'],
   ['note', 'note', 'Shared note'],
@@ -182,24 +192,36 @@ export function QuickAdd({
   setAction,
   date,
   addEvent,
+  addGoal,
   items,
   shoppingChange,
   jotted,
   calendarReady,
   shoppingReady,
+  goalsReady,
 }: {
   action: Action
   setAction: (a: Action | null) => void
   date: Date
   addEvent: (event: CalendarEvent) => void
+  addGoal: (goal: Goal) => void
   items: ShoppingItem[]
   shoppingChange: (items: ShoppingItem[]) => void
   /** The half-written words on the line for shopping. */
   jotted: [string, (text: string) => void]
   calendarReady: boolean
   shoppingReady: boolean
+  goalsReady: boolean
 }) {
   const { ready } = useSpace()
+  const isReady = {
+    event: calendarReady,
+    todo: calendarReady,
+    goal: goalsReady,
+    shopping: shoppingReady,
+    reminder: ready,
+    note: ready,
+  }
   const close = () => setAction(null)
   if (action === 'event' || action === 'todo') {
     const forWeek = action === 'todo'
@@ -212,6 +234,14 @@ export function QuickAdd({
       />
     )
   }
+  if (action === 'goal')
+    return (
+      <GoalSheet
+        date={date}
+        onChange={(goal) => goal && addGoal(goal)}
+        onClose={close}
+      />
+    )
   if (action === 'shopping')
     return (
       <Sheet title="Add to shopping" onClose={close}>
@@ -242,17 +272,11 @@ export function QuickAdd({
         <SheetClose>Cancel</SheetClose>
       </div>
       <div className="add-options">
-        {(action === 'entry' ? options.slice(3) : options).map(
+        {(action === 'entry' ? options.slice(4) : options).map(
           ([kind, icon, label]) => (
             <button
               key={kind}
-              disabled={
-                kind === 'event' || kind === 'todo'
-                  ? !calendarReady
-                  : kind === 'shopping'
-                    ? !shoppingReady
-                    : !ready
-              }
+              disabled={!isReady[kind]}
               onClick={() => setAction(kind)}
             >
               <span className="icon-tile">

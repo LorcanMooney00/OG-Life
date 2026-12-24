@@ -1,5 +1,6 @@
 import { createOutbox, type Outbox } from './outbox'
 import { persistTicks } from './eventChecks'
+import { persistGoals } from './goalsData'
 import { supabase } from './supabaseClient'
 import { persistShoppingChange } from './shopping/database'
 import { persistCalendarChange } from './supabaseData'
@@ -24,6 +25,8 @@ export function outboxFor(userId: string): Outbox {
         await persistCalendarChange(client, userId, change.prev, change.next)
       else if (change.kind === 'tick')
         await persistTicks(client, change.prev, change.next)
+      else if (change.kind === 'goals')
+        await persistGoals(client, change.prev, change.next)
       else await persistShoppingChange(client, userId, change.prev, change.next)
     },
     exclusive: (task) =>

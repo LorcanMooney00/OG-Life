@@ -7,7 +7,7 @@ export const books = [
   { id: 'upcoming', label: 'Upcoming', url: '/app?screen=upcoming' },
   { id: 'shopping', label: 'Shopping', url: '/app?screen=shopping' },
   { id: 'notes', label: 'Notes', url: '/app?screen=notes' },
-  { id: 'personal', label: 'Personal', url: '/app?screen=personal' },
+  { id: 'goals', label: 'Goals', url: '/app?screen=goals' },
   { id: 'settings', label: 'Settings', url: '/app/settings' },
 ] as const
 export type BookId = (typeof books)[number]['id']
@@ -64,19 +64,17 @@ export function lookOf(
   me: Pick<Person, 'name'>,
   partners: Pick<Person, 'name'>[],
 ): Look {
-  const everyone = together([me.name, ...partners.map((p) => p.name)])
+  const owner = together([me.name, ...partners.map((p) => p.name)])
   return {
     covers: books.map(({ id, label }, i) => {
       const { name, cloth } = prefs.books?.[id] ?? {}
-      // The Personal book is never shared, so it only carries your own name.
-      const owner = id === 'personal' ? me.name : everyone
       return {
         name: name?.trim() || label,
         cloth:
           cloths.find(([, colour]) => colour === cloth)?.[1] ??
           bindings[i].cloth,
         owner,
-        plate: id === 'personal' ? owner : prefs.title.trim() || owner,
+        plate: prefs.title.trim() || owner,
       }
     }),
     hand:

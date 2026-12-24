@@ -10,9 +10,10 @@ import { AppHeader } from './components/AppHeader'
 import { CalendarBook } from './components/calendar/CalendarBook'
 import { isPlanBook, type PlanPage } from './components/calendar/pages'
 import { UpcomingBook } from './components/calendar/UpcomingBook'
+import { useIntoView } from './components/calendar/useIntoView'
 import { Icon } from './components/Design'
+import { GoalsBook } from './components/goals/GoalsBook'
 import { HomeView } from './components/HomeView'
-import { PersonalBook } from './components/PersonalBook'
 import { PullToRefreshIndicator } from './components/PullToRefreshIndicator'
 import { EntryBoard, QuickAdd, type Action } from './components/QuickAdd'
 import { ShoppingBook } from './components/shopping/ShoppingBook'
@@ -26,7 +27,8 @@ import { useNow } from './hooks/useNow'
 import { usePages } from './hooks/usePages'
 import { usePlannerData } from './hooks/usePlannerData'
 import { usePullToRefresh } from './hooks/usePullToRefresh'
-import { toYmd } from './lib/date'
+import { onOverview } from './lib/comingSoon'
+import { dayToShow, type Goal } from './lib/goals'
 import type { PlannerChange } from './lib/outbox'
 import { invertChange } from './lib/planner'
 import { useSpace } from './lib/space'
@@ -55,6 +57,8 @@ export default function OgLifeApp() {
   const [action, setAction] = useState<Action | null>(() =>
     searchParams.has('add') ? 'menu' : null,
   )
+  /** The goal that was written last from the + menu. */
+  const [added, setAdded] = useState<string>()
   const now = useNow()
   const {
     screen,
@@ -66,7 +70,7 @@ export default function OgLifeApp() {
   } = usePages(now)
   // Upcoming is one list from today on, wherever in it the page is open.
   const calendarDate =
-    screen === 'personal' || screen === 'upcoming' ? new Date() : pageDate
+    screen === 'goals' || screen === 'upcoming' ? new Date() : pageDate
   const year = calendarDate.getFullYear()
   const month = calendarDate.getMonth()
   const data = usePlannerData(space.me.id, year, month)
@@ -168,6 +172,12 @@ export default function OgLifeApp() {
     )
   }
 
+  const handleGoalsChange = (next: Goal[], undo?: string) => {
+    const change = data.changeGoals(next)
+    if (undo) offerUndo(undo, change)
+    else setUndo(null)
+  }
+
   const { root: mainRef, capture } = useShoppingMotion(shopping)
   /** With words for the slip that offers Undo, where a change needs one. */
   const handleShoppingChange = (next: ShoppingItem[], undoWords?: string) => {
@@ -198,6 +208,7 @@ export default function OgLifeApp() {
   useLayoutEffect(() => {
     mainRef.current?.scrollTo(0, 0)
   }, [screen, arrival, mainRef])
+  const bring = useIntoView(mainRef)
 
   // Half-written words are kept while other books are looked at.
   const drafts = useState<Drafts>({})
@@ -223,6 +234,7 @@ export default function OgLifeApp() {
         date={screen === 'upcoming' ? now : pageDate}
         events={data.agenda}
         items={shopping}
+        goals={data.goals}
         onAdd={() => setAction(screen === 'notes' ? 'entry' : 'menu')}
       />
       {action && (
@@ -233,15 +245,27 @@ export default function OgLifeApp() {
             setAction(next)
             if (searchParams.has('add')) setSearchParams({}, { replace: true })
           }}
-          date={calendarDate}
+          date={screen === 'upcoming' ? now : pageDate}
           calendarReady={data.eventsReady}
           shoppingReady={data.shoppingReady}
+          goalsReady={data.goalsReady}
           items={shopping}
           shoppingChange={handleShoppingChange}
           jotted={jotted}
           addEvent={(event) => {
             handleEventsChange([...events, event])
             if (isPlanBook(screen)) showAdded(event)
+          }}
+          addGoal={(goal) => {
+            handleGoalsChange([...data.goals, goal])
+            setAdded(goal.id)
+            bring(`[data-plan='${goal.id}']`)
+            const isHere =
+              screen === 'home'
+                ? onOverview(goal, now)
+                : screen === 'goals' &&
+                  dayToShow(goal, pageDate, now) === pageDate
+            if (!isHere) openBook('goals', dayToShow(goal, now, now))
           }}
         />
       )}
@@ -264,7 +288,11 @@ export default function OgLifeApp() {
           <SyncNotice
             sync={sync}
             failed={data.failed}
-            hasSaved={data.agendaReady || data.shoppingReady}
+            hasSaved={
+              data.failed.goals
+                ? data.goalsReady
+                : data.agendaReady || data.shoppingReady
+            }
             spaceError={space.error}
             retry={() => {
               data.retry()
@@ -285,16 +313,17 @@ export default function OgLifeApp() {
               <button onClick={clearInstallMessage}>Dismiss</button>
             </div>
           )}
-          {screen === 'personal' ? (
-            <PersonalBook
+          {screen === 'goals' ? (
+            <GoalsBook
+              goals={data.goals}
+              ready={data.goalsReady}
+              failed={!!data.failed.goals}
               date={pageDate}
               today={now}
-              select={(date) =>
-                setSearchParams(
-                  { screen: 'personal', date: toYmd(date) },
-                  { replace: true },
-                )
-              }
+              drafts={drafts}
+              select={(date) => openBook('goals', date)}
+              bring={bring}
+              onChange={handleGoalsChange}
             />
           ) : screen === 'notes' ? (
             <EntryBoard
@@ -306,6 +335,7 @@ export default function OgLifeApp() {
           ) : screen === 'home' ? (
             <HomeView
               create={setAction}
+              added={added}
               today={now}
               events={data.agenda}
               calendarReady={data.agendaReady && data.eventsReady}
@@ -316,6 +346,10 @@ export default function OgLifeApp() {
               onMoveLeftovers={moveLeftovers}
               onAddEvent={(event) => handleEventsChange([...events, event])}
               onShoppingChange={handleShoppingChange}
+              goals={data.goals}
+              goalsReady={data.goalsReady}
+              drafts={drafts}
+              onGoalsChange={handleGoalsChange}
               openBook={openBook}
               openTodos={openTodos}
               openShopping={() => setSearchParams({ screen: 'shopping' })}

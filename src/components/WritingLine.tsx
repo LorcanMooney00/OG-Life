@@ -22,15 +22,19 @@ type Props<R extends string> = {
   placeholder: string
   /** How often, with the usual answer first. */
   choices?: Record<R, string>
+  /** How often, if the words say so. It is ringed until another is picked. */
+  reads?: (words: string) => R | undefined
   /** Something to know about the choice that is picked. */
-  note?: (choice: R) => ReactNode
+  note?: ReactNode
   /** Takes the place of the placeholder while the pen is on the line. */
   example?: string
   /** "at 15:30", if the words say so. The button repeats what it understood. */
   when?: (words: string) => string
   /** Return false when it could not be saved, and the words are kept. */
   onWrite: (text: string, choice: R) => boolean | void
-} & Omit<ComponentProps<'input'>, 'ref' | 'value' | 'onChange'>
+  /** Anything else there is to choose, under how often. */
+  children?: ReactNode
+} & Omit<ComponentProps<'input'>, 'ref' | 'value' | 'onChange' | 'children'>
 
 /** The next empty line on a page, with a pencilled box waiting for its tick. */
 export function WritingLine<R extends string>({
@@ -39,10 +43,12 @@ export function WritingLine<R extends string>({
   noun,
   placeholder,
   choices,
+  reads,
   note,
   example,
   when,
   onWrite,
+  children,
   ...input
 }: Props<R>) {
   const own = useState<Drafts>({})
@@ -57,10 +63,10 @@ export function WritingLine<R extends string>({
     place.current = null
   })
   const options = Object.keys(choices ?? {}) as R[]
-  const { text = '', choice = options[0] } = (drafts[page] ?? {}) as Draft<R>
+  const { text = '', choice: picked } = (drafts[page] ?? {}) as Draft<R>
+  const choice = picked ?? reads?.(text) ?? options[0]
   const change = (draft: Draft<R>) =>
-    setDrafts({ ...drafts, [page]: { text, choice, ...draft } })
-  const more = note?.(choice)
+    setDrafts({ ...drafts, [page]: { text, choice: picked, ...draft } })
   const at = when?.(text)
   const [writing, setWriting] = useState(false)
   return (
@@ -122,11 +128,12 @@ export function WritingLine<R extends string>({
           ))}
         </fieldset>
       )}
-      {more && (
+      {note && (
         <p className="goal-start" role="status">
-          {more}
+          {note}
         </p>
       )}
+      {children}
     </form>
   )
 }

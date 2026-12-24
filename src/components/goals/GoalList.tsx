@@ -1,0 +1,77 @@
+import { Fragment, type ReactNode } from 'react'
+import { toYmd } from '../../lib/date'
+import { isDone, pageOf, type Goal } from '../../lib/goals'
+import { Count, Tally } from '../Tally'
+import { GoalLine } from './GoalLine'
+import { GoalOrder } from './GoalOrder'
+import { MovableGoal } from './MovableGoal'
+
+/** A heading, the goals under it, and room for more. */
+export function GoalList({
+  kind,
+  heading,
+  date,
+  today,
+  goals,
+  fresh,
+  note,
+  onChange,
+  onOpen,
+  children,
+}: {
+  kind: Goal['kind']
+  heading: string
+  /** Any day of the page that is open or, for aims, today. */
+  date: Date
+  today: Date
+  goals: Goal[]
+  /** The ids of those that were only just written. */
+  fresh: string[]
+  note: (goal: Goal) => ReactNode
+  onChange: (...goals: Goal[]) => void
+  onOpen: (goal: Goal) => void
+  children: ReactNode
+}) {
+  const page = pageOf(kind, date)
+  const early = page > toYmd(today)
+  const done = goals.filter((goal) => isDone(goal, page)).length
+  return (
+    <section className="goal-list" data-kind={kind}>
+      <div className="chapter">
+        <h2>{heading}</h2>
+        {kind !== 'aim' && !early && goals.length > 0 && (
+          <Fragment key={page}>
+            <Tally
+              done={done}
+              total={goals.length}
+              label={heading + ', done'}
+            />
+            <Count done={done} total={goals.length} />
+          </Fragment>
+        )}
+      </div>
+      <GoalOrder goals={goals} onChange={onChange}>
+        <div className="goal-rows">
+          {goals.map((goal) => (
+            <MovableGoal
+              key={page + goal.id}
+              goal={goal}
+              alone={goals.length === 1}
+            >
+              <GoalLine
+                goal={goal}
+                page={page}
+                note={note(goal)}
+                early={early}
+                fresh={fresh.includes(goal.id)}
+                onChange={onChange}
+                open={() => onOpen(goal)}
+              />
+            </MovableGoal>
+          ))}
+        </div>
+      </GoalOrder>
+      {children}
+    </section>
+  )
+}

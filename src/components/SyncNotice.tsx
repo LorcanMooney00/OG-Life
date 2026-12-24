@@ -24,6 +24,7 @@ export function SyncNotice({
   const broken = [
     (failed.agenda || failed.month) && 'your calendar',
     failed.shopping && 'your shopping list',
+    failed.goals && 'your goals',
   ].filter(Boolean)
   return (
     <>
@@ -43,7 +44,7 @@ export function SyncNotice({
             {sync.pending
               ? changes(sync.pending) +
                 ' saved on this device. We’ll sync when you’re back online.'
-              : 'Calendar and shopping changes will sync when you’re back online.'}
+              : 'Calendar, shopping and goal changes will sync when you’re back online.'}
           </span>
         </div>
       ) : sync.waiting ? (

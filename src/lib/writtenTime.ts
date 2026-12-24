@@ -62,6 +62,13 @@ const isLoose = ({ sign, half }: Clock, joined: string, after: string) =>
   /^\s*(?:[-–—]|to)\s+$/i.test(joined) &&
   /^\s[\p{L}\d]/u.test(after)
 
+/** A name once some of its words have been taken out. */
+export const tidy = (words: string) =>
+  words
+    .replace(/\([\s,;:.!?–—-]*\)/g, ' ')
+    .replace(/\s+(?=[,;.!?)]|\s)|,(?=\s*[,;.!?)])/g, '')
+    .replace(/^[\s,;:.–—-]+|[\s,;:–—-]+$/g, '')
+
 /**
  * Finds the time in "Dentist 15:30" or "Dinner 7-9pm", and takes it out of the
  * name. Words without a clear time in them stay as they are.
@@ -85,10 +92,7 @@ export function readTime(words: string): Timed {
     )
       return { ...untimed, eventTime }
     const rest = words.slice(0, at.index) + (at[1] || ' ') + after
-    const title = rest
-      .replace(/\([\s,;:.!?–—-]*\)/g, ' ')
-      .replace(/\s+(?=[,;.!?)]|\s)/g, '')
-      .replace(/^[\s,;:.–—-]+|[\s,;:–—-]+$/g, '')
+    const title = tidy(rest)
     return title ? { title, eventTime, endTime } : untimed
   }
   return untimed
