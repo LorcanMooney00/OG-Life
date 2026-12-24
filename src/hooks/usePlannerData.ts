@@ -20,6 +20,7 @@ import type { Reminder } from '../lib/reminders'
 import { fetchRemindersAndNotes } from '../lib/remindersData'
 import { fetchShoppingItems } from '../lib/shopping/database'
 import { localPrefs, useSpace } from '../lib/space'
+import { remindersBefore } from '../lib/spaceCache'
 import { supabase } from '../lib/supabaseClient'
 import {
   dashboardRange,
@@ -79,8 +80,8 @@ export function usePlannerData(userId: string, year: number, month: number) {
   const [goals, setGoals] = useState(() =>
     readCache<Saved<Goal>>(userId, 'goals'),
   )
-  const [reminders, setReminders] = useState(() =>
-    readCache<Saved<Reminder>>(userId, 'reminders'),
+  const [reminders, setReminders] = useState<Saved<Reminder> | null>(
+    () => readCache(userId, 'reminders') ?? remindersBefore(userId),
   )
   const [failed, setFailed] = useState<Partial<Record<Resource, boolean>>>({})
 

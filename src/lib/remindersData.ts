@@ -5,7 +5,14 @@ import { addRows, changedFields, everyRow, removeRows } from './supabaseData'
 
 /** Reminders and the pages of the Notes book share a table. */
 const TABLE = 'shared_entries'
-type Row = NoteRow & { due_at: string | null; done: boolean }
+export type Row = NoteRow & { due_at: string | null; done: boolean }
+
+export const reminderOf = ({ id, body, due_at, done }: Row): Reminder => ({
+  id,
+  title: body,
+  due: new Date(due_at!).toISOString(),
+  done,
+})
 
 /** The table for these comes with supabase/notes_book.sql. */
 async function fetchTornPages(client: SupabaseClient): Promise<TornRow[]> {
@@ -36,13 +43,7 @@ export async function fetchRemindersAndNotes(client: SupabaseClient) {
   const reminders: Reminder[] = []
   const notes: NoteRow[] = []
   for (const row of rows)
-    if (row.due_at)
-      reminders.push({
-        id: row.id,
-        title: row.body,
-        due: new Date(row.due_at).toISOString(),
-        done: row.done,
-      })
+    if (row.due_at) reminders.push(reminderOf(row))
     else notes.push(row)
   return { reminders, notes, torn }
 }
