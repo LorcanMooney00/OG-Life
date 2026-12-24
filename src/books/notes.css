@@ -1,3 +1,6 @@
+@import './notes/lines.css';
+@import './notes/bar.css';
+
 /* Notes: a page of jottings. Strokes and inks come from pen.css.
 
    A note is a passage, written from edge to edge and signed at the end by
