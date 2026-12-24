@@ -18,8 +18,10 @@ begin
     cross join lateral unnest(private.who_wants(public.og_household(n.created_by), 'shopping')) p(id)
     -- One that was crossed out by mistake goes back to its old place, and is not news.
     -- Nor is one that was taken off, which leaves it no place, and is put back at once.
+    -- A word that was rubbed out and brought back looks the same, but was not on the list.
     where o.purchased and not n.purchased and n.sort_order is distinct from o.sort_order
-      and not (o.sort_order = 0 and o.updated_at > now() - interval '1 minute')
+      and not (o.sort_order = 0 and o.updated_at > now() - interval '1 minute'
+        and not exists (select 1 from public.og_recently_removed r where r.id = o.id))
       and p.id <> actor
     group by p.id
   loop

@@ -1,3 +1,4 @@
+import { useEffect, useEffectEvent } from 'react'
 import { canMove } from '../../lib/shopping/byAisle'
 import { circle, nameKey, takeOff } from '../../lib/shopping/list'
 import type { ShoppingItem } from '../../types'
@@ -39,23 +40,32 @@ export function Slips({
       />
     )
   const thing = items.find(({ id }) => id === slip.thing)
+  if (!thing) return <Gone onClose={onClose} />
   return (
-    thing && (
-      <ThingSlip
-        key={thing.id}
-        thing={thing}
-        canMove={canMove(items)}
-        onSave={(changes, putOn) => {
-          const next = items.map((item) =>
-            item === thing ? { ...item, ...changes } : item,
-          )
-          onChange(putOn ? circle(next, thing.id) : next)
-        }}
-        onTakeOff={() =>
-          onChange(takeOff(items, thing.id), thing.name + ' taken off the list')
-        }
-        onClose={onClose}
-      />
-    )
+    <ThingSlip
+      key={thing.id}
+      thing={thing}
+      canMove={canMove(items)}
+      onSave={(changes, putOn) => {
+        const next = items.map((item) =>
+          item === thing ? { ...item, ...changes } : item,
+        )
+        onChange(putOn ? circle(next, thing.id) : next)
+      }}
+      onTakeOff={() =>
+        onChange(takeOff(items, thing.id), thing.name + ' taken off the list')
+      }
+      onClose={onClose}
+    />
   )
+}
+
+/**
+ * The other person has taken away what the slip is about. It closes for good, or
+ * it would open by itself when they tap Undo.
+ */
+function Gone({ onClose }: { onClose: () => void }) {
+  const close = useEffectEvent(onClose)
+  useEffect(() => close(), [])
+  return null
 }
