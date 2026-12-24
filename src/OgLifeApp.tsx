@@ -25,6 +25,7 @@ import type { Drafts } from './components/WritingLine'
 import { useInstallPrompt } from './contexts/InstallPromptContext'
 import { useArrival } from './hooks/useArrival'
 import { useKeepFresh } from './hooks/useKeepFresh'
+import { useKeptState } from './hooks/useKeptState'
 import { useShoppingMotion } from './hooks/useMotion'
 import { useNow } from './hooks/useNow'
 import { usePages } from './hooks/usePages'
@@ -175,9 +176,9 @@ export default function OgLifeApp() {
   const header = useRef<HeaderHandle>(null)
   const [savedNote, setSavedNote] = useState<string>()
 
-  // Half-written words are kept while other books are looked at.
-  const drafts = useState<Drafts>({})
-  const jotted = useState('')
+  // Half-written words stay while other books or other apps are looked at.
+  const drafts = useKeptState<Drafts>(space.me.id, 'drafts', {})
+  const jotted = useKeptState(space.me.id, 'jotted', '')
   const page: PlanPage = {
     date: pageDate,
     forTodos,
@@ -276,6 +277,12 @@ export default function OgLifeApp() {
             }}
             dismiss={data.dismissRejected}
           />
+          {screen === 'notes' && !asked && (
+            <RemindersMoved
+              reminders={data.reminders}
+              ready={data.remindersReady}
+            />
+          )}
           {deferred && (
             <div className="notice install">
               <span>Add OG Life to your home screen.</span>
@@ -307,18 +314,12 @@ export default function OgLifeApp() {
               to={addressOf('calendar', { date: dayOf(askedReminder) })}
             />
           ) : screen === 'notes' ? (
-            <>
-              <RemindersMoved
-                reminders={data.reminders}
-                ready={data.remindersReady}
-              />
-              <NotesBook
-                failed={!!data.failed.notes}
-                onSaved={setSavedNote}
-                offerPutBack={undo.offerPutBack}
-                lookEverywhere={(words) => header.current!.lookFor(words)}
-              />
-            </>
+            <NotesBook
+              failed={!!data.failed.notes}
+              onSaved={setSavedNote}
+              offerPutBack={undo.offerPutBack}
+              lookEverywhere={(words) => header.current!.lookFor(words)}
+            />
           ) : screen === 'home' ? (
             <HomeView
               added={added}

@@ -24,6 +24,13 @@
   flex: none;
   color: var(--muted);
 }
+/* "3 events, 4 reminders" fits beside a heading. */
+.overview .chapter small {
+  max-width: none;
+}
+.overview .chapter .underlined {
+  flex: none;
+}
 .overview .chapter small:empty {
   display: none;
 }

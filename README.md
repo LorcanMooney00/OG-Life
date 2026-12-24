@@ -1,6 +1,6 @@
 # OG Life
 
-A shared calendar and shopping list app for couples, kept in notebooks on a bookshelf. Plans are events, which have a day, or to-dos, which can be done on any day of their week. Two of the books hold them: Calendar (a month and the day chosen in it) and Upcoming (the to-dos of this week, then everything with a date from today on). Built with React + TypeScript + Vite, deployed as a PWA on Vercel, with optional Android native app for home screen widgets.
+A shared calendar and shopping list app for couples, kept in notebooks on a bookshelf. Plans are events, which have a day, or to-dos, which can be done on any day of their week. Two of the books hold them: Calendar (a month and the day chosen in it) and Upcoming (the to-dos of this week, then everything with a date from today on). A reminder has a day and a time, when both people get an alert, and stands among the plans of its day. Built with React + TypeScript + Vite, deployed as a PWA on Vercel, with optional Android native app for home screen widgets.
 
 Goals have a book of their own: for a day, for any day of a week, or something to aim for. Only their writer can see them, unless they are shared with the partner.
 
@@ -32,9 +32,9 @@ npm run build
 
 The Shopping book sorts what is written by aisle (`src/lib/shopping/aisleOf.ts`, from the words in `aisleWords.ts`), in the order each person walks their shop. A thing keeps its row for good: crossing it out or circling it only says whether it is on the list, so its amount and aisle are there the next time.
 
-Calendar changes, ticked-off events, goals and shopping changes appear at once and go into a queue on the device (`src/lib/outbox.ts`). The queue is sent in order, retried after a dropped connection, and survives a reload. If the server refuses a change, it is undone on screen and named in a message. The last loaded lists are kept in `localStorage`, so the app opens without a connection. Signing out clears both.
+Calendar changes, ticked-off events, reminders, goals and shopping changes appear at once and go into a queue on the device (`src/lib/outbox.ts`). The queue is sent in order, retried after a dropped connection, and survives a reload. If the server refuses a change, it is undone on screen and named in a message. The last loaded lists are kept in `localStorage`, so the app opens without a connection. Signing out clears both.
 
-Notes, reminders and partner settings can be read offline but need a connection to save.
+Partner settings can be read offline but need a connection to save.
 
 ## Android App with Widgets
 
@@ -132,7 +132,7 @@ To add the pages of the Notes book to a project that already has the rest, run o
 
 The shared space migration keeps existing links and events and removes instant linking by email. In-app invitations require a confirmed OG Life account and expire after seven days. Linked partners can see all plans regardless of assignment, but a goal only while it is shared.
 
-The Home wallpaper, space name, accent colour and widget preferences stay on the device. Only the small profile photo is shared with linked accounts.
+The Home wallpaper, space name, accent colour, widget preferences and half-written words stay on the device. Only the small profile photo is shared with linked accounts.
 
 ### Usage
 
@@ -155,7 +155,7 @@ In Account, enable notifications and choose **Send test notification** to check 
 | Shopping, Notes            | A minute or two after something is added                                 | The other person                     |
 | Reminder due               | At the time set, catching up for 15 minutes                              | Both                                 |
 
-Each person can turn off each kind in Settings; `alert_settings` holds the choices, and no row means the defaults. News from a partner is grouped, and waits from 10 pm to 8 am unless it changes a plan that starts before noon. A to-do is still to come until the Sunday of its week, is left out of the evening summary, and sends nothing when it is moved on from a week that has ended. Reminder text and note text stay out of alerts, except reminder text for people who choose to see it. Alerts name the partner once they have picked a display name, and say “Your partner” until then. Invitations stay in-app. The rules are in `supabase/push_queue.sql`; the repeat rules there must match `src/lib/calendarOccurrences.ts`, and `src/lib/weekPlans.ts` for to-dos.
+Each person can turn off each kind in Settings; `alert_settings` holds the choices, and no row means the defaults. What is ticked off sends nothing; of something that repeats, that is only the day that was ticked. News from a partner is grouped, and waits from 10 pm to 8 am unless it changes a plan that starts before noon. A to-do is still to come until the Sunday of its week, is left out of the evening summary, and sends nothing when it is moved on from a week that has ended. Reminder text and note text stay out of alerts, except reminder text for people who choose to see it. Alerts name the partner once they have picked a display name, and say “Your partner” until then. Invitations stay in-app. The rules are in `supabase/push_queue.sql`; the repeat rules there must match `src/lib/calendarOccurrences.ts`, and `src/lib/weekPlans.ts` for to-dos.
 
 Run `deno test --allow-env supabase/tests/notifications_test.ts` to check the handler with a simulated provider. A secret-authenticated webhook request with `{"type":"health"}` reads aggregate statistics for the last ten API messages without sending a push.
 

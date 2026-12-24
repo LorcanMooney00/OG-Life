@@ -28,9 +28,9 @@ test('writes on in plain words after a heading', () => {
 
 test('ends the list on Return in an empty box', () => {
   expect(seen(after(pageWith('☐ milk', '☐ |'), enter))).toEqual(['☐ milk', '|'])
-  expect(
-    seen(after(pageWith('☐ milk', '☐ |', '☐ eggs', '☐ '), enter)),
-  ).toEqual(['☐ milk', '|', '☐ eggs', '☐ '])
+  expect(seen(after(pageWith('☐ milk', '☐ |', '☐ eggs', '☐ '), enter))).toEqual(
+    ['☐ milk', '|', '☐ eggs', '☐ '],
+  )
 })
 
 test('puts an empty line above on Return at the start of a line', () => {
@@ -67,9 +67,10 @@ test('takes the box away first with Backspace, and then the line', () => {
 })
 
 test('keeps the box of the line above when they become one', () => {
-  expect(
-    seen(after(pageWith('☑ milk', '| and eggs', ''), backspace)),
-  ).toEqual(['☑ milk| and eggs', '☐ '])
+  expect(seen(after(pageWith('☑ milk', '| and eggs', ''), backspace))).toEqual([
+    '☑ milk| and eggs',
+    '☐ ',
+  ])
 })
 
 test('goes up from the line that waits, and leaves it where it is', () => {
@@ -117,9 +118,9 @@ test('rubs out across lines', () => {
     seen(after(pageWith('Shop', '☐ mi|lk', 'eg|gs', ''), backspace)),
   ).toEqual(['Shop', '☐ mi|gs', '☐ '])
   // All of it leaves a page as it was when it was new.
-  expect(
-    seen(after(pageWith('|Shop', '☐ milk', '☐ |'), backspace)),
-  ).toEqual(['|'])
+  expect(seen(after(pageWith('|Shop', '☐ milk', '☐ |'), backspace))).toEqual([
+    '|',
+  ])
 })
 
 test('undoes each line on its own, with the pen where it was', () => {

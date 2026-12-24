@@ -43,7 +43,6 @@ export type LinesProps = {
   onContents?: () => void
 }
 
-/** The lines of a page, to read and to write on. */
 export function Lines(props: LinesProps) {
   // Another page starts afresh, with its own pen.
   return <Page key={props.id} {...props} />
@@ -68,8 +67,8 @@ function Page({
   /** Someone wants to write, and there may be nothing to write on yet. */
   const isAsked = useRef(fresh)
   const [said, setSaid] = useState<Said>()
-  /** Where the bar goes, for as long as someone writes. */
-  const [frame, setFrame] = useState<Element | null>(null)
+  const [isWriting, setWriting] = useState(false)
+  const [foot] = useState(() => document.createElement('div'))
 
   /** A page that is all new has their name under it, and needs no marks. */
   const marks = () =>
@@ -121,35 +120,41 @@ function Page({
 
   const tellWriting = useEffectEvent(onWriting)
   useEffect(() => {
-    if (!frame) return
+    if (!isWriting) return
     tellWriting(true)
     return () => tellWriting(false)
-  }, [frame])
-  /** The bar stays for someone who goes on to it with the Tab key. */
+  }, [isWriting])
   function lookForPen() {
     const at = document.activeElement
-    const isHere = at === paper.current || at?.closest('.note-bar')
-    setFrame((isHere && paper.current?.closest('.app-frame')) || null)
+    setWriting(at === paper.current || foot.contains(at))
   }
   const watch = {
     onFocus: lookForPen,
     onBlur: () => void setTimeout(lookForPen),
   }
 
+  // The bar is drawn at the foot, but the Tab key finds it just before the page.
+  useLayoutEffect(() => {
+    paper.current!.closest('.app-scroll')!.before(foot)
+    return () => foot.remove()
+  }, [foot])
+
   return (
     <>
       <span ref={mark} hidden>
         <TickMark />
       </span>
-      {writing ? (
-        <div key="open" ref={paper} className="note-lines" {...watch} />
-      ) : (
-        <StillLines
-          ref={paper}
-          rows={rowsOf(pageOf(body), { ...marks(), by }, false)}
-        />
-      )}
-      {frame &&
+      <div className="note-paper">
+        {writing ? (
+          <div key="open" ref={paper} className="note-lines" {...watch} />
+        ) : (
+          <StillLines
+            ref={paper}
+            rows={rowsOf(pageOf(body), { ...marks(), by }, false)}
+          />
+        )}
+      </div>
+      {isWriting &&
         said &&
         createPortal(
           <LineBar
@@ -160,7 +165,7 @@ function Page({
             onUndo={() => page.current?.undo()}
             onResize={() => page.current?.showPen()}
           />,
-          frame,
+          foot,
         )}
     </>
   )

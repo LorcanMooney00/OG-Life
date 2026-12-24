@@ -51,7 +51,6 @@ export function exchangeWith(
   }
 
   return {
-    /** The page was changed, here or by `letIn`. */
     changed(changes: readonly Transaction[]) {
       for (const { mapping } of changes)
         waiting = waiting.flatMap((step) => step.map(mapping) ?? [])

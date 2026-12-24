@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useDraftLine } from '../../hooks/useDraftLine'
 import { addDays, dateFormat, parseYmd, toYmd } from '../../lib/date'
 import {
   firstDay,
@@ -48,10 +49,8 @@ export function GoalDraft({
 }) {
   const { me, partners } = useSpace()
   const page = pageOf(kind, date)
-  // Half-written words stay behind on their page. The one for now goes without
-  // its date, so that they are still there in the morning.
-  const line = `goals ${kind} ${page === pageOf(kind, today) ? 'now' : page}`
-  // What was picked stays behind too, so nothing is shared by accident.
+  const line = useDraftLine(kept, 'goals ' + kind, page, pageOf(kind, today))
+  // What was picked stays behind on its line, so nothing is shared by accident.
   const [picked, setPicked] = useState({ line, shared: false, later: false })
   const { shared, later } =
     picked.line === line ? picked : { shared: false, later: false }

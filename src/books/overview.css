@@ -127,6 +127,7 @@
   align-items: center;
   min-height: 44px;
 }
+
 .app-frame .overview > .chapter {
   margin-top: 8px;
   color: var(--muted);

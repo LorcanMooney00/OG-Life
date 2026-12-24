@@ -15,7 +15,6 @@ function drawLine({ kind }: Line) {
   return { dom, words }
 }
 
-/** Its box is a button beside the words, which phones and readers know how to press. */
 function drawBox(mark: Element) {
   const box = document.createElement('button')
   box.type = 'button'

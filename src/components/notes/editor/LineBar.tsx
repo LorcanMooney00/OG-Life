@@ -20,7 +20,6 @@ export function LineBar({
   onContents?: () => void
   onMark: (mark: Mark) => void
   onUndo: () => void
-  /** There is more or less room for the page now. */
   onResize: () => void
   onFocus: () => void
   onBlur: () => void
@@ -28,7 +27,10 @@ export function LineBar({
   const bar = useRef<HTMLElement>(null)
   const resized = useEffectEvent(onResize)
   useLayoutEffect(
-    () => stayAboveKeyboard(bar.current!.parentElement!, () => resized()),
+    () =>
+      stayAboveKeyboard(bar.current!.closest<HTMLElement>('.app-frame')!, () =>
+        resized(),
+      ),
     [],
   )
   return (

@@ -1,4 +1,4 @@
-/* The links at the top of Settings, and the Add button a phone does without. */
+/* The links at the top of Settings, and the Add buttons a phone does without. */
 
 .settings-jump {
   display: flex;
@@ -16,7 +16,7 @@
 .settings-card h2 {
   scroll-margin-top: 16px;
 }
-/* The Add corner already does this on a phone. */
+/* The Add corner already does these on a phone. */
 @media (max-width: 680px) {
   .app-frame .cal-toolbar .cal-add {
     display: none;

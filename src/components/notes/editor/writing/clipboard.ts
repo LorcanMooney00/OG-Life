@@ -93,7 +93,6 @@ export const clipboard: EditorProps = {
       view.dispatch(view.state.tr.deleteSelection().scrollIntoView())
       return true
     },
-    // Words are cut and pasted here, and not dragged about.
     dragstart(_, e) {
       e.preventDefault()
       return true

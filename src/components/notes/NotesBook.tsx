@@ -6,7 +6,6 @@ import { lastWritten } from '../../lib/notes/contents'
 import { linesOf } from '../../lib/notes/lines'
 import { nameOf } from '../../lib/notes/names'
 import { useNotes } from '../../lib/notes/useNotes'
-import { ignoreSecondTap } from '../../lib/onePress'
 import { TurningPage } from '../TurningPage'
 import { Contents } from './Contents'
 import { fetchWriting, forgetUndo } from './editor/fetchWriting'
@@ -78,7 +77,6 @@ export function NotesBook({
 
   function write() {
     openKeyboard()
-    ignoreSecondTap()
     setFind(null)
     place.takePage()
   }

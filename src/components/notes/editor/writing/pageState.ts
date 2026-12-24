@@ -3,7 +3,7 @@ import { EditorState, Selection } from 'prosemirror-state'
 import { pageOf, waitingAfter, written } from '../rows'
 import { drawing } from './drawing'
 import { halfWord } from './halfWord'
-import { keys } from './keys'
+import { backspaceWithoutKey, keys } from './keys'
 import { limit } from './limit'
 import { news, startsOf } from './news'
 import { docOf, linesIn, nodeOf } from './schema'
@@ -15,6 +15,7 @@ const BURST = 900
 const plugins = [
   history({ newGroupDelay: BURST }),
   keys,
+  backspaceWithoutKey,
   waitingLine,
   limit,
   news,

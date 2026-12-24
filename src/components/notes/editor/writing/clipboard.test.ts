@@ -35,11 +35,9 @@ test('reads the boxes of other apps', () => {
 })
 
 test('takes the lines of any computer, without the empty ones at the end', () => {
-  expect(readPasted('a\r\n\r\n  b\tc\r\n\r\n').map(({ text }) => text)).toEqual([
-    'a',
-    '',
-    'b c',
-  ])
+  expect(readPasted('a\r\n\r\n  b\tc\r\n\r\n').map(({ text }) => text)).toEqual(
+    ['a', '', 'b c'],
+  )
 })
 
 test('puts words in at the pen', () => {

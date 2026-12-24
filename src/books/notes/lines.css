@@ -2,9 +2,17 @@
    pen draws around them. They go from edge to edge of the sheet, which says how deep
    a row is and where words start: --row and --words. The page is one place to write
    in, so nothing in here may move when the pen comes or goes. */
+.app-frame .note-paper {
+  display: flow-root;
+  overflow-y: clip;
+}
 .app-frame .note-lines {
   /* The air around a name or a heading, where there are no rules to stand on. */
   --gap: 8px;
+  /* Longer than any screen, and cut off by the paper: what would fit on the screen is
+     moved into view as a whole by Android, again with every tap. */
+  margin-bottom: -100vh;
+  padding-bottom: 100vh;
   outline: 0;
   color: var(--pen-ink);
   caret-color: var(--warm);
@@ -25,7 +33,7 @@
 }
 /* A thumb needs this much. */
 .app-frame .note-line:is([data-kind='open'], [data-kind='ticked']) {
-  --air: calc(22px - var(--row) / 2);
+  --air: max(0px, 22px - var(--row) / 2);
 }
 .app-frame .note-words {
   flex: 1 1 auto;
@@ -36,7 +44,7 @@
   color: var(--muted);
 }
 
-/* A name, underlined once, as wide as its last row at the most. */
+/* A name is underlined once, under its last row. */
 .app-frame .note-line[data-name] {
   margin-bottom: var(--gap);
   font-size: 24px;
@@ -62,7 +70,8 @@
   margin-top: var(--gap);
 }
 
-/* The box. All of the margin beside the line ticks it, and a little of the words. */
+/* All of the margin beside a line ticks it, and a little of the words. Not of those
+   while someone writes: a phone can't select from a word that a button lies over. */
 .app-frame .note-box {
   position: absolute;
   inset: 0 auto 0 0;
@@ -76,6 +85,9 @@
   user-select: none;
   -webkit-user-select: none;
 }
+.app-frame .note-lines:focus .note-box {
+  width: var(--words);
+}
 .app-frame .note-box path:last-child {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
@@ -86,7 +98,7 @@
   opacity: 1;
 }
 /* There is nothing to tick yet. A tap goes to the line, to write on it. */
-.app-frame .note-box:disabled {
+.app-frame .note-box[aria-label=''] {
   opacity: 0.55;
   pointer-events: none;
 }
