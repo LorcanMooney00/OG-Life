@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { changeGoal, eraseFrom, type Answers } from './changeGoal'
+import { changeGoal, type Answers } from './changeGoal'
 import { parseYmd } from './date'
-import { newGoal, without, type Goal } from './goals'
+import { newGoal, type Goal } from './goals'
 
 // Thursday 24 December 2026.
 const today = parseYmd('2026-12-24')
@@ -163,21 +163,5 @@ describe('changing a goal on its slip', () => {
       until: null,
     })
     expect(change(aim, { kind: 'week' }, tuesday).start).toBe('2026-12-28')
-  })
-})
-
-describe('erasing a goal', () => {
-  const weekly = goal({ start: '2026-12-10', repeat: 'weekly' })
-
-  it('keeps the pages before the one that is open', () => {
-    expect(eraseFrom(weekly, '2026-12-24')?.until).toBe('2026-12-23')
-    const weeks = goal({ kind: 'week', start: '2026-12-07', repeat: 'weekly' })
-    expect(eraseFrom(weeks, '2026-12-21')?.until).toBe('2026-12-20')
-  })
-
-  it('removes it if it has been on none', () => {
-    expect(eraseFrom(goal(), '2026-12-24')).toBeNull()
-    expect(eraseFrom(weekly, '2026-12-10')).toBeNull()
-    expect(eraseFrom(without(weekly, '2026-12-10'), '2026-12-17')).toBeNull()
   })
 })

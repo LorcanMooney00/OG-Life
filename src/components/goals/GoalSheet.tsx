@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react'
-import {
-  changeGoal,
-  eraseFrom,
-  readAnswers,
-  type Answers,
-} from '../../lib/changeGoal'
+import { changeGoal, readAnswers, type Answers } from '../../lib/changeGoal'
 import { toYmd } from '../../lib/date'
-import { isOn, newGoal, pageOf, without, type Goal } from '../../lib/goals'
+import {
+  endBefore,
+  isOn,
+  newGoal,
+  pageOf,
+  without,
+  type Goal,
+} from '../../lib/goals'
 import { useSpace } from '../../lib/space'
 import { Sheet, SheetClose } from '../Design'
 import { GoalDates } from './GoalDates'
@@ -67,7 +69,7 @@ export function GoalSheet({
     onChange(goal, undo)
     onClose()
   }
-  const ended = eraseFrom(now, pageOf(now.kind, date))
+  const ended = endBefore(now, pageOf(now.kind, date))
   const comesAgain = now.repeat !== 'once'
   return (
     <Sheet title={title} onClose={onClose} unsaved={unsaved}>
