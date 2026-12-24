@@ -29,28 +29,24 @@ export function countDone(
 }
 
 /**
- * What there still is to do of them. Once their week is over, what repeats has
- * come round again and is not left from that one.
+ * What last week ended without. It is offered for a week and then let go, and
+ * repeats come round by themselves.
  */
-export function stillToDo(
-  plans: EventOccurrence[],
-  ticks: ReadonlySet<string>,
-  over = false,
-) {
-  return plans.filter(
-    ({ event, ymd }) =>
-      !ticks.has(tickId(event, ymd)) && !(over && event.recurrence !== 'none'),
-  )
-}
-
-/** What last week ended without. It is offered for a week and then let go. */
 export function leftOver(
   events: CalendarEvent[],
   today: Date,
   ticks: ReadonlySet<string>,
 ): CalendarEvent[] {
-  const lastWeek = weekPlans(events, addDays(today, -7))
-  return stillToDo(lastWeek, ticks, true).map(({ event }) => event)
+  const monday = mondayOf(today)
+  const from = toYmd(addDays(monday, -7))
+  return events.filter(
+    ({ id, forWeek, recurrence, eventDate }) =>
+      forWeek &&
+      recurrence === 'none' &&
+      eventDate >= from &&
+      eventDate < toYmd(monday) &&
+      !ticks.has(id),
+  )
 }
 
 /** The same things, to be done in that week instead. */

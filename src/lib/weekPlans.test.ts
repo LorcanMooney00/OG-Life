@@ -13,7 +13,6 @@ import {
   forAnyDay,
   leftOver,
   moveToWeek,
-  stillToDo,
   weekDates,
   weekLabel,
   weekName,
@@ -242,17 +241,6 @@ describe('what is left over', () => {
     expect(leftOver(list, today, new Set(['ticked'])).map((e) => e.id)).toEqual(
       ['last week'],
     )
-  })
-  it('does not count what comes round again once the week is over', () => {
-    const list = [plan('hoover', { recurrence: 'weekly' }), plan('gate')]
-    const left = (over: boolean, ...ticked: string[]) =>
-      stillToDo(weekPlans(list, today), new Set(ticked), over).map(
-        ({ event }) => event.id,
-      )
-    expect(left(false)).toEqual(['hoover', 'gate'])
-    expect(left(false, 'hoover:2026-12-21')).toEqual(['gate'])
-    expect(left(true)).toEqual(['gate'])
-    expect(left(true, 'gate')).toEqual([])
   })
   it('moves to the Monday and keeps everything else', () => {
     const late = plan('late', { eventDate: '2026-12-14', notes: 'In the shed' })
