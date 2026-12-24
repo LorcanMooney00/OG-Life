@@ -1,13 +1,23 @@
 import { mondayOf } from '../../lib/calendarGrid'
-import { addDays, dateFormat, parseYmd, toYmd } from '../../lib/date'
+import {
+  addDays,
+  dateFormat,
+  farDateFormat,
+  formatClockTime,
+  parseYmd,
+  toYmd,
+} from '../../lib/date'
+import { alertTime, nextAlert } from '../../lib/goalAlert'
 import type { Goal } from '../../lib/goals'
 import { weekDates, whichWeek } from '../../lib/weekPlans'
 
-const shortDay = dateFormat({
+const weekdayAndDate = {
   weekday: 'short',
   day: 'numeric',
   month: 'short',
-})
+} as const
+const shortDay = dateFormat(weekdayAndDate)
+const farDay = farDateFormat(weekdayAndDate)
 
 /** "this week", "next week" or, for any other, "4 – 10 Jan". */
 function weekWords(date: Date, today: Date) {
@@ -30,4 +40,17 @@ export function weekChoices(start: string, today: Date) {
     const name = weekWords(parseYmd(monday), today)
     return [monday, name[0].toUpperCase() + name.slice(1)] as const
   })
+}
+
+/** What comes of a goal's alert: "Next alert: Mon 28 Dec at 19:00". */
+export function alertWords(goal: Goal, now: Date) {
+  const at = nextAlert(goal, now)
+  if (at) {
+    const day = toYmd(at) === toYmd(now) ? 'today' : farDay(at, now)
+    const { time } = alertTime(goal.alert!)
+    return `Next alert: ${day} at ${formatClockTime(time)}`
+  }
+  return goal.repeat === 'once' && goal.done.length
+    ? 'It is ticked, so there is no alert to come.'
+    : 'This time has already passed.'
 }

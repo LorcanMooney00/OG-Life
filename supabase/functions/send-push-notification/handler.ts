@@ -26,6 +26,8 @@ type Plan = {
   for_week?: boolean
   /** Given to the person who is being told. */
   for_you?: boolean
+  /** A goal to reach by that day, and not one to do on it. */
+  aim?: boolean
 }
 
 function short(name: string): string {
@@ -85,6 +87,18 @@ function planName({ title, is_anniversary }: Plan): string {
 function planAtTime(plan: Plan): string {
   const time = formatClock(plan.time)
   return planName(plan) + (time && ` at ${time}`)
+}
+
+const goalDays: Record<string, string> = {
+  today: 'Today',
+  tomorrow: 'Tomorrow',
+  this_week: 'This week',
+}
+
+/** "Bins", or "last day for Run 10 km" for something to reach by then. */
+function goalName({ title, aim }: Plan, place: number): string {
+  const name = short(title || 'A goal')
+  return aim ? `${place ? 'last' : 'Last'} day for ${name}` : name
 }
 
 const repeats: Record<string, string> = {
@@ -182,6 +196,10 @@ export async function handlePush(req: Request): Promise<Response> {
       to_dos: toDos,
       this_week: thisWeek,
       week_left: weekLeft,
+      // Which day or week the goals are for, unless they differ, and the seconds
+      // left of today.
+      when,
+      day_left: dayLeft = 14400,
       date,
       title: singleTitle,
       item_name,
@@ -311,6 +329,20 @@ export async function handlePush(req: Request): Promise<Response> {
         path = '/app?screen=calendar'
         if (/^\d{4}-\d{2}-\d{2}$/.test(date)) path += '&date=' + date
         break
+      case 'goals': {
+        const day = goalDays[when]
+        heading = day
+          ? day + (count > 1 ? `: ${count} goals` : '')
+          : 'Your goals'
+        // One that is private has no name here, unless its writer chose to see it.
+        content = plans.length
+          ? listNames(plans.map(goalName), count)
+          : `Open OG Life to see ${count > 1 ? 'them' : 'it'}.`
+        path = '/app?screen=goals'
+        if (count === 1 && /^\d{4}-\d{2}-\d{2}$/.test(date))
+          path += '&date=' + date
+        break
+      }
       case 'test':
         heading = 'Notifications are working'
         content = 'This is your OG Life test notification.'
@@ -420,8 +452,8 @@ export async function handlePush(req: Request): Promise<Response> {
       ...(type === 'soon' ||
       (reminderKind ?? (reminder === true ? '30min' : '')) === '30min'
         ? { ttl: 1800 }
-        : type === 'tomorrow'
-          ? { ttl: 14400 }
+        : type === 'tomorrow' || type === 'goals'
+          ? { ttl: Math.min(dayLeft, 14400) }
           : count === 1 && plans[0]?.for_week
             ? { ttl: weekLeft }
             : {}),

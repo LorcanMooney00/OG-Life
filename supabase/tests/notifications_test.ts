@@ -319,6 +319,48 @@ Deno.test('Grouped alerts, wording and retries', async () => {
       'Starting soon / Dinner at 7 pm',
     )
     check(sent!.ttl === 1800, 'too late to be useful after half an hour')
+    // Goals. The database leaves out what is private, and only counts it.
+    const goals = {
+      type: 'goals',
+      when: 'tomorrow',
+      date: '2027-01-12',
+      count: 1,
+      items: [{ title: 'Bins' }],
+    }
+    await says(goals, 'Tomorrow / Bins')
+    check(
+      sent!.data.url === '/app?screen=goals&date=2027-01-12' &&
+        sent!.web_url === 'https://example.test' + sent!.data.url,
+      'opens the page of the goal',
+    )
+    check(sent!.ttl === 14400, 'too late to be useful after four hours')
+    await says({ ...goals, day_left: 9000 }, 'Tomorrow / Bins')
+    check(sent!.ttl === 9000, 'does not say "Tomorrow" after midnight')
+    await says({ ...goals, when: 'today' }, 'Today / Bins')
+    await says({ ...goals, when: 'this_week' }, 'This week / Bins')
+    await says({ ...goals, when: null }, 'Your goals / Bins')
+    const run = { title: 'Run 10 km', aim: true }
+    await says({ ...goals, items: [run] }, 'Tomorrow / Last day for Run 10 km')
+    await says(
+      { ...goals, count: 2, items: [{ title: 'last bits' }, run] },
+      'Tomorrow: 2 goals / last bits and last day for Run 10 km',
+    )
+    check(
+      sent!.data.url === '/app?screen=goals',
+      'opens the book when there are several',
+    )
+    await says(
+      { ...goals, when: null, date: null, count: 5, items: [run, run, run] },
+      'Your goals / Last day for Run 10 km, last day for Run 10 km, last day for Run 10 km and 2 more',
+    )
+    await says({ ...goals, items: [] }, 'Tomorrow / Open OG Life to see it.')
+    await says(
+      { ...goals, count: 2, items: [] },
+      'Tomorrow: 2 goals / Open OG Life to see them.',
+    )
+    await says({ ...goals, count: 2 }, 'Tomorrow: 2 goals / Bins and 1 more')
+    await send({ ...goals, date: null })
+    check(sent!.data.url === '/app?screen=goals', 'no link to a day it lacks')
     await says(
       { type: 'shopping', by: 'Sam', names: ['Milk'], count: 1 },
       'Sam added to the shopping list / Milk',
