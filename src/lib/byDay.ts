@@ -5,12 +5,17 @@ import {
 } from './calendarOccurrences'
 import { toYmd } from './date'
 import type { DatedReminder } from './reminders'
+import { asTitleAndNotes } from './reminderWords'
 
 /** What there can be on a day. */
 export type Dated = EventOccurrence | DatedReminder
 
 /** The plan itself, or the reminder itself. */
 export const thingOn = (on: Dated) => ('event' in on ? on.event : on.reminder)
+
+/** What it is called. The notes of a reminder are under its first line. */
+export const nameOn = (on: Dated) =>
+  'event' in on ? on.event.title : asTitleAndNotes(on.reminder.title).title
 
 /** Its day and time, for sorting. What has no time comes before what has. */
 function place(on: Dated) {

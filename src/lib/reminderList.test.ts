@@ -61,7 +61,7 @@ describe('the list', () => {
   })
   it('offers Undo by name once one is deleted', () => {
     const reminders = list([vet, car])
-    removeReminder(reminders, vet)
+    removeReminder(reminders, { ...vet, title: 'Ring the vet\n087 123' })
     expect(reminders.changes).toEqual([[[car], 'Ring the vet']])
   })
   it('gets one back that was deleted while its form was open', () => {
