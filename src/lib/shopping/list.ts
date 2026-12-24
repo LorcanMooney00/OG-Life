@@ -32,18 +32,6 @@ export const toGet = (
     .filter((item) => !item.purchased || still?.has(item.id))
     .sort((a, b) => a.sortOrder - b.sortOrder)
 
-/** Crossed out today, the last one first. What has no place was taken off. */
-export function boughtToday(items: ShoppingItem[], now = new Date()) {
-  const today = toYmd(now)
-  const when = (item: ShoppingItem) => new Date(item.boughtAt ?? 0)
-  return items
-    .filter(
-      (item) =>
-        item.purchased && item.sortOrder > 0 && toYmd(when(item)) === today,
-    )
-    .sort((a, b) => +when(b) - +when(a))
-}
-
 /**
  * Every name once, with what is on the list and then what was bought last in
  * front. A name can have two rows if both people wrote it at the same time.
@@ -59,6 +47,21 @@ export function eachOnce(items: ShoppingItem[]) {
     if (key && !names.has(key)) names.set(key, item)
   }
   return [...names.values()]
+}
+
+/**
+ * Crossed out today, the last one first, and not on the list again. What has no
+ * place was taken off.
+ */
+export function boughtToday(items: ShoppingItem[], now = new Date()) {
+  const today = toYmd(now)
+  const isToday = ({ boughtAt }: ShoppingItem) =>
+    toYmd(new Date(boughtAt ?? 0)) === today
+  return eachOnce(
+    items.filter(
+      (item) => !item.purchased || (item.sortOrder > 0 && isToday(item)),
+    ),
+  ).filter((item) => item.purchased)
 }
 
 const nameOf = (items: ShoppingItem[], id: string) =>

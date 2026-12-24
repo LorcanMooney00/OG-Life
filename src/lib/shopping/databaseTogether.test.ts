@@ -6,7 +6,14 @@ import { circle, crossOut, uncircle, write } from './list'
 
 const long = '2026-01-01T10:00:00Z'
 const old = (name: string, changes?: Partial<ShoppingItem>) =>
-  item({ id: name, name, purchased: true, boughtAt: long, ...changes })
+  item({
+    id: name,
+    name,
+    purchased: true,
+    createdAt: long,
+    boughtAt: long,
+    ...changes,
+  })
 const here = [old('Rice'), old('Oil'), old('Carrots')]
 const without = (...ids: string[]) => here.filter(({ id }) => !ids.includes(id))
 
@@ -57,10 +64,10 @@ describe('when the other person was quicker, and this phone has not heard', () =
   })
 })
 
-it('does not take an old word that Undo brings back for bought today', async () => {
+it('takes an old word that Undo brings back for neither bought nor written today', async () => {
   const { client, row } = fakeDatabase([])
   const [today] = crossOut([item({ id: 'Milk' })], 'Milk')
   await persistShoppingChange(client, 'me', [], [old('Rice'), today])
-  expect(row('Rice')).toMatchObject({ purchased: true, sort_order: 0 })
+  expect(row('Rice')).toMatchObject({ sort_order: 0, created_at: long })
   expect(row('Milk')).toMatchObject({ purchased: true, sort_order: 1 })
 })

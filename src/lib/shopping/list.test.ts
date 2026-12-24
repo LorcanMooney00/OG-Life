@@ -75,6 +75,18 @@ describe('what was bought today', () => {
     ]
     expect(boughtToday(list, now)).toEqual([])
   })
+  it('has a name once that both people wrote, and not if it is on the list', () => {
+    const early = bought('mine', '2026-12-24T09:00:00Z')
+    const late = bought('theirs', '2026-12-24T10:00:00Z')
+    for (const row of [early, late]) row.name = 'Milk'
+    expect(ids(boughtToday([early, late], now))).toEqual(['theirs'])
+    const back = { ...late, purchased: false }
+    expect(boughtToday([early, back], now)).toEqual([])
+    // One that was only taken off says nothing about the one that was bought.
+    const off = thing('off', { name: 'Milk', purchased: true, sortOrder: 0 })
+    off.createdAt = now.toISOString()
+    expect(ids(boughtToday([early, off], now))).toEqual(['mine'])
+  })
 })
 
 describe('every name once', () => {

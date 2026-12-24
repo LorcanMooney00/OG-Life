@@ -82,6 +82,9 @@ function newRow(item: ShoppingItem, userId: string) {
     id: item.id,
     created_by: userId,
     ...always,
+    // As old as it is, also when an Undo writes it anew. Every row in a request has
+    // this, as the database refuses a list in which it is missing from one of them.
+    created_at: item.createdAt,
     // An old word that Undo brings back was not bought today. Its having no place
     // says so where there is no `bought_at`.
     ...(item.purchased && !wasJustBought(item) && { sort_order: 0 }),

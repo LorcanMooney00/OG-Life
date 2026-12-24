@@ -17,7 +17,9 @@ begin
     from was o join added n on n.id = o.id
     cross join lateral unnest(private.who_wants(public.og_household(n.created_by), 'shopping')) p(id)
     -- One that was crossed out by mistake goes back to its old place, and is not news.
+    -- Nor is one that was taken off, which leaves it no place, and is put back at once.
     where o.purchased and not n.purchased and n.sort_order is distinct from o.sort_order
+      and not (o.sort_order = 0 and o.updated_at > now() - interval '1 minute')
       and p.id <> actor
     group by p.id
   loop

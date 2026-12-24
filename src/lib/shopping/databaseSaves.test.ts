@@ -80,15 +80,18 @@ describe('a database without the day or the aisle', () => {
     expect(calls).toHaveLength(missing.length + 2)
   })
 
-  it('takes a whole list that Undo brings back', async () => {
+  it('takes a whole list that Undo brings back, as old as it was', async () => {
     const { calls, client } = fakeDatabase([], 'bought_at', 'aisle')
-    const list = [bread, item({ id: 'f', aisle: 'frozen' }), crossed(milk)]
+    const createdAt = '2026-12-02T09:00:00Z'
+    const peas = item({ id: 'f', aisle: 'frozen', createdAt })
+    const list = [bread, peas, crossed(milk)]
     await app.persistShoppingChange(client, 'me', [], list)
     expect(calls).toHaveLength(3)
     expect(calls[2]).toEqual(
-      list.map(({ id, name, purchased }) => ({
+      list.map(({ id, name, purchased, createdAt }) => ({
         id,
         created_by: 'me',
+        created_at: createdAt,
         item_name: name,
         quantity: '2',
         purchased,

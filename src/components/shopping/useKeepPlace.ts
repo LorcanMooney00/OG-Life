@@ -9,10 +9,15 @@ export function isAbove(el: Element) {
 }
 
 /** The first thing in view that stays on the page, to hold the page by. */
-export const firstInView = (page: Element, leaving?: ReadonlySet<Element>) =>
-  [...page.querySelectorAll('.thing, .bought-today, .shopping-again > *')].find(
-    (el) => !leaving?.has(el) && !isAbove(el),
-  )
+export const firstInView = (
+  page: Element,
+  isLeaving: (el: HTMLElement) => boolean,
+) =>
+  [
+    ...page.querySelectorAll<HTMLElement>(
+      '.thing, .bought-today, .shopping-again > *',
+    ),
+  ].find((el) => !isLeaving(el) && !isAbove(el))
 
 /**
  * Holds something where it is on the screen while the list above it grows or

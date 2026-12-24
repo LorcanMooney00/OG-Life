@@ -28,12 +28,12 @@ export function useWhenCalm(
   least = 0,
 ) {
   const calm = useEffectEvent(then)
-  const last = useRef({ touch: -CALM, isHeld: false })
+  const last = useRef<{ touch: number; held?: Element }>({ touch: -CALM })
   useEffect(() => {
     const touched = (e: Event) => {
       last.current.touch = performance.now()
       if ('touches' in e)
-        last.current.isHeld = (e as TouchEvent).touches.length > 0
+        last.current.held = (e as TouchEvent).touches[0]?.target as Element
     }
     const always = { capture: true, passive: true }
     for (const kind of touches) document.addEventListener(kind, touched, always)
@@ -46,7 +46,9 @@ export function useWhenCalm(
     if (!wanted) return
     const from = performance.now() + least
     const look = () => {
-      const { touch, isHeld } = last.current
+      const { touch, held } = last.current
+      // If it goes from under a finger, nobody hears that finger being lifted.
+      const isHeld = held?.isConnected
       const rest = Math.max(from, touch + CALM) - performance.now()
       const isCalm = !isHeld && rest <= 0
       timer = window.setTimeout(look, isHeld || isCalm ? CALM : rest)

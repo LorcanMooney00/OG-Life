@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ShoppingItem } from '../../types'
-import { asShown, holdBack, type Held } from './heldBack'
-import { circle, crossOut, takeOff } from './list'
+import { asShown, holdBack, withTapped, type Held } from './heldBack'
+import { circle, crossOut, putBack, takeOff, uncircle } from './list'
 
 const thing = (id: string, more?: Partial<ShoppingItem>): ShoppingItem => ({
   id,
@@ -58,6 +58,29 @@ describe('what the other person changes', () => {
     const eggs = [...items, thing('Eggs')]
     const again = eggs.map((item) => ({ ...item }))
     expect(after(['sam', eggs], ['sam', again])).toEqual(items)
+  })
+})
+
+describe('a tap on what the page still shows', () => {
+  it('writes it again if they have rubbed it out', () => {
+    const [again] = circle(withTapped([], bread), 'Bread')
+    expect(again).toMatchObject({ name: 'Bread', purchased: false })
+    const [struck] = crossOut(withTapped([], milk), 'Milk')
+    expect(struck).toMatchObject({ purchased: true, sortOrder: 1 })
+  })
+
+  it('crosses it out where it stands if they have taken it off', () => {
+    const milk = thing('Milk', { sortOrder: 7 })
+    const off = uncircle([milk, bread], 'Milk')
+    expect(off[0].sortOrder).toBe(0)
+    const next = crossOut(withTapped(off, milk), 'Milk')
+    expect(next[0]).toMatchObject({ purchased: true, sortOrder: 7 })
+    expect(next[1]).toBe(bread)
+  })
+
+  it('leaves alone what they have done with it otherwise', () => {
+    const now = putBack(crossOut(items, 'Milk'), 'Milk')
+    expect(withTapped(now, milk)).toBe(now)
   })
 })
 

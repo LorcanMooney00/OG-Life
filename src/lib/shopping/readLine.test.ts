@@ -46,6 +46,7 @@ describe('how many there are to get', () => {
     ['half a pound of rashers', 'Rashers: ½ pound'],
     ['2 tins of tomatoes', 'Tinned tomatoes: 2'],
     ['4 x 400g tins of Tomatoes', 'Tinned tomatoes: 4 × 400g'],
+    ['2 tins of San Marzano tomatoes', 'Tinned San Marzano tomatoes: 2'],
     ['jar of peppers', 'Jarred peppers: 1'],
     ['2 cans of coke', 'Coke: 2 cans'],
     ['jar of honey', 'Honey: 1 jar'],
@@ -101,6 +102,8 @@ describe('several things at once', () => {
     ['milk, 2 Milk, MILK', 'Milk: 2'],
     ['2 milk, 3 milk', 'Milk: 2'],
     ['mince, 500g, eggs, a dozen', 'Mince: 500g|Eggs: 12'],
+    ['2 milk, milk, 3', 'Milk: 2'],
+    ['tomatoes, 2 tins, 6 tomatoes', 'Tinned tomatoes: 2|Tomatoes: 6'],
     ['Dairy:\n- Milk\n- Eggs: 6\nBakery:\nBread', 'Milk|Eggs: 6|Bread'],
   ])('%s', (line, things) => expect(read(line).join('|')).toBe(things))
 

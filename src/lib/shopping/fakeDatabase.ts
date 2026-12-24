@@ -9,7 +9,7 @@ export const item = (changes: Partial<ShoppingItem> = {}): ShoppingItem => ({
   quantity: '2',
   purchased: false,
   sortOrder: 1,
-  createdAt: '',
+  createdAt: '2026-12-24T09:00:00Z',
   ...changes,
 })
 

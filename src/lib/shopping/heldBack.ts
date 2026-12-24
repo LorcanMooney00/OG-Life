@@ -32,6 +32,19 @@ export function holdBack(
   return still
 }
 
+/**
+ * The list with a thing that is tapped where the page shows it, though the other
+ * person has rubbed it out since, or taken it off and so taken away its place.
+ */
+export function withTapped(items: ShoppingItem[], thing: ShoppingItem) {
+  const now = items.find(({ id }) => id === thing.id)
+  if (!now) return [...items, thing]
+  const { sortOrder } = thing
+  return now.sortOrder
+    ? items
+    : items.map((item) => (item === now ? { ...item, sortOrder } : item))
+}
+
 /** The list with what is held back as it was. */
 export const asShown = (items: ShoppingItem[], held: Held) =>
   held.size

@@ -6,7 +6,7 @@ import { useWhenCalm } from './useWhenCalm'
 
 /**
  * The list as the page shows it. What the other person changes is let onto the
- * page once nobody has touched that for a moment.
+ * page once nobody has touched that for a moment, or once the thing is tapped.
  */
 export function useHeldBack(
   items: ShoppingItem[],
@@ -28,9 +28,14 @@ export function useHeldBack(
   useWhenCalm(held.size > 0 && !waiting, () => {
     // At the top of the page, what is new can simply be seen to come.
     const isScrolled = page.current!.closest('.app-scroll')!.scrollTop > 0
-    const inView = isScrolled && firstInView(page.current!)
+    // Not by a row that goes or moves now, or the page would go with it.
+    const isLeaving = (el: HTMLElement) => held.has(el.dataset.id ?? '')
+    const inView = isScrolled && firstInView(page.current!, isLeaving)
     if (inView) keep(inView)
     setHeld(new Map())
   })
-  return useMemo(() => asShown(items, held), [items, held])
+  const shown = useMemo(() => asShown(items, held), [items, held])
+  const letIn = (id: string) =>
+    setHeld((held) => new Map([...held].filter(([other]) => other !== id)))
+  return { shown, letIn }
 }

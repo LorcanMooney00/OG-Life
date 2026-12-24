@@ -56,7 +56,8 @@ function read(piece: string): Written {
 export function outOfTin({ name, quantity }: Written): Written {
   const [, many, holder] = /^(.+) (tin|can|jar)s?$/.exec(quantity ?? '') ?? []
   if (!holder || !/produce|meat/.test(aisleOf(name))) return { name, quantity }
-  const small = name.replace(/^\p{Lu}(?=\p{Ll})/u, (letter) =>
+  // "Tomatoes", but not "San Marzano tomatoes" or "BBQ beans".
+  const small = name.replace(/^\p{Lu}(?=[^\p{Lu}]*$)/u, (letter) =>
     letter.toLowerCase(),
   )
   return {
@@ -93,22 +94,25 @@ const cut = (text: string, most: number) =>
 
 /** What is on a written line or a pasted list, each thing once. */
 export function readLine(text: string): Written[] {
-  const list = new Map<string, Written>()
-  let last: Written | undefined
+  const things: Written[] = []
   for (const piece of pieces(text)) {
+    const last = things.at(-1)
     // "Mince, 500g" is one thing.
     const alone = last && !last.quantity ? readAmount(piece) : null
-    if (last && alone) {
-      Object.assign(last, outOfTin({ ...last, quantity: alone }))
-      continue
-    }
-    const { name: said, quantity: many } = outOfTin(read(piece))
-    const name = cut(capital(said), MAX_ITEM_NAME)
-    const quantity = many && cut(many, MAX_QUANTITY)
-    const twin = list.get(name.toLowerCase())
-    last = twin ?? { name, quantity }
-    last.quantity ??= quantity
-    list.set(name.toLowerCase(), last)
+    if (last && alone) things.pop()
+    const { name, quantity } = outOfTin(
+      last && alone ? { name: last.name, quantity: alone } : read(piece),
+    )
+    things.push({
+      name: cut(capital(name), MAX_ITEM_NAME),
+      quantity: quantity && cut(quantity, MAX_QUANTITY),
+    })
+  }
+  const list = new Map<string, Written>()
+  for (const thing of things) {
+    const twin = list.get(thing.name.toLowerCase())
+    if (twin) twin.quantity ??= thing.quantity
+    else list.set(thing.name.toLowerCase(), thing)
   }
   return [...list.values()]
 }

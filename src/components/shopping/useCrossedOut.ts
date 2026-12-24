@@ -58,7 +58,7 @@ export function useCrossedOut(
       )
       if (!leaving.size) return
       passFocusOn(rows, leaving)
-      const inView = firstInView(page.current!, leaving)
+      const inView = firstInView(page.current!, (row) => leaving.has(row))
       if (inView) keep(inView)
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches
       const gone = new Set(

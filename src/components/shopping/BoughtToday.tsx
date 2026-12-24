@@ -10,7 +10,7 @@ const FIRST = 6
 type Props = {
   /** The last one first. */
   things: ShoppingItem[]
-  onPutBack: (id: string) => void
+  onPutBack: (thing: ShoppingItem) => void
 }
 
 /** What is in the trolley. Whatever is not, goes back on the list with a tap. */
@@ -25,16 +25,16 @@ export const BoughtToday = memo(function BoughtToday({
   return (
     <Aisle name="Bought today" className="bought-today">
       <p className="shop-words">
-        {things.slice(0, shown).map(({ id, name, quantity }) => {
-          const note = noted(quantity)
+        {things.slice(0, shown).map((thing) => {
+          const note = noted(thing.quantity)
           return (
             <Word
-              key={id}
-              name={name}
+              key={thing.id}
+              name={thing.name}
               note={isLong(note) ? '' : note}
               struck
-              aria-label={`Put ${name} back on the list`}
-              onClick={() => onPutBack(id)}
+              aria-label={`Put ${thing.name} back on the list`}
+              onClick={() => onPutBack(thing)}
             />
           )
         })}
