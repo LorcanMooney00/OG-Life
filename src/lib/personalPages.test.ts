@@ -39,7 +39,12 @@ describe('the old Personal book', () => {
     }
     const swim = entry(2, 'Swim', { repeat: 'biweekly', done: ['2026-12-21'] })
     keep({ ...list([entry(1, 'Stretch', stretch)]), week: list([swim]) })
-    const mine = { creator: 'me', shared: false, start: '2026-12-21' }
+    const mine = {
+      creator: 'me',
+      shared: false,
+      start: '2026-12-21',
+      alert: null,
+    }
     expect(oldPages('me')).toEqual([
       {
         id: id(1),
