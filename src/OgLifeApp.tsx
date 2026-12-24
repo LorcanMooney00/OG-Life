@@ -333,6 +333,7 @@ export default function OgLifeApp() {
           ) : (
             <ShoppingBook
               items={shopping}
+              fromServer={data.shoppingFromServer}
               onChange={handleShoppingChange}
               openThing={searchParams.get('item')}
               onThingClosed={() =>

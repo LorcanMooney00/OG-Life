@@ -227,6 +227,8 @@ export function usePlannerData(userId: string, year: number, month: number) {
     agenda: agenda?.rows ?? none,
     agendaReady: agenda !== null,
     shopping: shopping?.rows ?? none,
+    /** Nothing was changed here since it was read. */
+    shoppingFromServer: shopping?.version !== undefined,
     shoppingReady: shopping !== null,
     failed: nearby ? { ...failed, month: failed.agenda } : failed,
     sync,

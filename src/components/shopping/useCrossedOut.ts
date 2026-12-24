@@ -1,11 +1,10 @@
-import { useEffect, useEffectEvent, useState, type RefObject } from 'react'
+import { useState, type RefObject } from 'react'
 import { toGet } from '../../lib/shopping/list'
 import type { ShoppingItem } from '../../types'
-import { topOf } from './useKeepPlace'
+import { firstInView, isAbove } from './useKeepPlace'
+import { CALM, useWhenCalm } from './useWhenCalm'
 
-/** How long the page is left alone before the list closes up. */
-const CALM = 3_000
-/** How long that takes in motion.css. */
+/** How long it takes the list to close up in motion.css. */
 const CLOSE = 320
 
 /** Each word that is crossed out where it stands, and whether it is leaving. */
@@ -43,87 +42,43 @@ export function useCrossedOut(
   waiting: boolean,
 ): Crossed {
   const [was, setWas] = useState(items)
-  const [crossed, setCrossed] = useState<Crossed>(new Map())
+  const [known, setCrossed] = useState<Crossed>(new Map())
+  const crossed = was === items ? known : standing(known, was, items)
   if (was !== items) {
     setWas(items)
-    setCrossed(standing(crossed, was, items))
+    setCrossed(crossed)
   }
 
-  const closeUp = useEffectEvent(() => {
-    const rows = [...page.current!.querySelectorAll<HTMLElement>('.thing')]
-    const leaving = new Set(
-      rows.filter((row) => crossed.get(row.dataset.id!) === false),
-    )
-    if (!leaving.size) return
-    passFocusOn(rows, leaving)
-    const top = topOf(page.current!.closest('.app-scroll')!)
-    // More than half of it is above what can be seen, and so nobody sees it go.
-    const isAbove = (row: Element) => {
-      const { top: from, bottom } = row.getBoundingClientRect()
-      return (from + bottom) / 2 < top
-    }
-    const inView = [
-      ...rows.filter((row) => !leaving.has(row)),
-      ...page.current!.querySelectorAll('.bought-today, .shopping-again > *'),
-    ].find((el) => !isAbove(el))
-    if (inView) keep(inView)
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-    const gone = new Set(
-      [...leaving].filter((row) => still || isAbove(row)).map(idOf),
-    )
-    const closing = new Set([...leaving].map(idOf))
-    setCrossed((now) => {
-      const next = [...now].filter(([id]) => !gone.has(id))
-      return new Map(next.map(([id, on]) => [id, on || closing.has(id)]))
-    })
-    window.setTimeout(
-      () => setCrossed((now) => new Map([...now].filter(([, on]) => !on))),
-      CLOSE,
-    )
-  })
-
-  const any = crossed.size > 0
-  useEffect(() => {
-    if (!any || waiting) return
-    let last = performance.now()
-    let held = false
-    const touched = (e: Event) => {
-      last = performance.now()
-      if ('touches' in e) held = (e as TouchEvent).touches.length > 0
-    }
-    const look = () => {
-      const rest = held ? CALM : last + CALM - performance.now()
-      if (rest <= 0) {
-        closeUp()
-        last = performance.now()
-      }
-      timer = window.setTimeout(look, rest > 0 ? rest : CALM)
-    }
-    let timer = window.setTimeout(look, CALM)
-    const always = { capture: true, passive: true }
-    for (const kind of touches) document.addEventListener(kind, touched, always)
-    return () => {
-      window.clearTimeout(timer)
-      for (const kind of touches)
-        document.removeEventListener(kind, touched, always)
-    }
-  }, [any, waiting])
+  useWhenCalm(
+    crossed.size > 0 && !waiting,
+    () => {
+      const rows = [...page.current!.querySelectorAll<HTMLElement>('.thing')]
+      const leaving = new Set(
+        rows.filter((row) => crossed.get(row.dataset.id!) === false),
+      )
+      if (!leaving.size) return
+      passFocusOn(rows, leaving)
+      const inView = firstInView(page.current!, leaving)
+      if (inView) keep(inView)
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+      const gone = new Set(
+        [...leaving].filter((row) => still || isAbove(row)).map(idOf),
+      )
+      const closing = new Set([...leaving].map(idOf))
+      setCrossed((now) => {
+        const next = [...now].filter(([id]) => !gone.has(id))
+        return new Map(next.map(([id, on]) => [id, on || closing.has(id)]))
+      })
+      window.setTimeout(
+        () => setCrossed((now) => new Map([...now].filter(([, on]) => !on))),
+        CLOSE,
+      )
+    },
+    CALM,
+  )
 
   return crossed
 }
-
-const touches = [
-  'touchstart',
-  'touchmove',
-  'touchend',
-  'touchcancel',
-  'pointerdown',
-  'pointermove',
-  'pointerup',
-  'keydown',
-  'wheel',
-  'scroll',
-]
 
 const idOf = (row: HTMLElement) => row.dataset.id!
 

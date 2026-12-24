@@ -14,7 +14,7 @@ type Props = {
   /** What needs no "just added", once the page has settled. */
   seen: ReadonlySet<string> | null
   order?: AisleId[]
-  onTap: (id: string) => void
+  onTap: (thing: ShoppingItem) => void
   onOpen: (id: string) => void
 }
 

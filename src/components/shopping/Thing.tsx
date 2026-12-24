@@ -13,7 +13,7 @@ type Props = {
   closing?: boolean
   /** The other person has only just written it. */
   isNew?: boolean
-  onTap: (id: string) => void
+  onTap: (thing: ShoppingItem) => void
   onOpen: (id: string) => void
 }
 
@@ -23,12 +23,13 @@ type Props = {
  * or a long list would keep up with neither the pen nor the thumb.
  */
 export const Thing = memo(function Thing({
-  thing: { id, name, quantity, purchased },
+  thing,
   closing,
   isNew,
   onTap,
   onOpen,
 }: Props) {
+  const { id, name, quantity, purchased } = thing
   const note = noted(quantity)
   const under = isLong(note)
   const news = isNew && 'just added'
@@ -46,7 +47,7 @@ export const Thing = memo(function Thing({
           role="checkbox"
           aria-checked={purchased}
           aria-label={[name, note, news].filter(Boolean).join(', ')}
-          onClick={() => onTap(id)}
+          onClick={() => onTap(thing)}
         >
           <span className="thing-box">
             {purchased && <Icon name="check" size={14} />}

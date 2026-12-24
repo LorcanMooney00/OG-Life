@@ -2,6 +2,18 @@ import { useLayoutEffect, useRef, type RefObject } from 'react'
 
 export const topOf = (el: Element) => el.getBoundingClientRect().top
 
+/** More than half of it is above what can be seen, so nobody sees it go. */
+export function isAbove(el: Element) {
+  const { top, bottom } = el.getBoundingClientRect()
+  return (top + bottom) / 2 < topOf(el.closest('.app-scroll')!)
+}
+
+/** The first thing in view that stays on the page, to hold the page by. */
+export const firstInView = (page: Element, leaving?: ReadonlySet<Element>) =>
+  [...page.querySelectorAll('.thing, .bought-today, .shopping-again > *')].find(
+    (el) => !leaving?.has(el) && !isAbove(el),
+  )
+
 /**
  * Holds something where it is on the screen while the list above it grows or
  * shrinks. Call what this returns just before the change.

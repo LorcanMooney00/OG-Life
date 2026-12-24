@@ -16,6 +16,7 @@ import { ShopLine } from './ShopLine'
 import { Slips, type Slip } from './Slips'
 import { ToGet } from './ToGet'
 import { useCrossedOut } from './useCrossedOut'
+import { useHeldBack } from './useHeldBack'
 import { useInShop } from './useInShop'
 import { useJustAdded } from './useJustAdded'
 import { topOf, useKeepPlace } from './useKeepPlace'
@@ -23,6 +24,8 @@ import { oldWords, useWords } from './useWords'
 
 type Props = {
   items: ShoppingItem[]
+  /** They were just read, so what is new in them was not done here. */
+  fromServer: boolean
   /** The words are for the slip that offers Undo. */
   onChange: (next: ShoppingItem[], undo?: string) => void
   /** Found on the shelf, so its slip opens with the page. */
@@ -35,6 +38,7 @@ type Props = {
 /** The shopping list, and under it what was bought before to circle again. */
 export function ShoppingBook({
   items,
+  fromServer,
   onChange,
   openThing,
   onThingClosed,
@@ -45,9 +49,14 @@ export function ShoppingBook({
   const [picked, setPicked] = useState<Slip | null>(null)
   const slip = picked ?? (openThing ? { thing: openThing } : null)
   const keep = useKeepPlace(page)
-  const crossed = useCrossedOut(items, page, keep, !!slip)
+  // Its thing can be gone, and then there is no slip on the page after all.
+  const waiting =
+    slip !== null &&
+    (typeof slip === 'string' || items.some(({ id }) => id === slip.thing))
+  const shown = useHeldBack(items, fromServer, page, keep, waiting)
+  const crossed = useCrossedOut(shown, page, keep, waiting)
   const { seen, mine } = useJustAdded(items, crossed)
-  const { words, all, unfold } = useWords(items)
+  const { words, all, unfold } = useWords(shown)
   const buying = useInShop()
 
   const change = (next: ShoppingItem[], undo?: string) => {
@@ -61,10 +70,9 @@ export function ShoppingBook({
     latest.current = { items, change, keep, buying }
   })
   const [taps] = useState(() => ({
-    cross(id: string) {
+    cross({ id, purchased }: ShoppingItem) {
       const { items, change, buying } = latest.current
-      const thing = items.find((item) => item.id === id)
-      change(thing?.purchased ? putBack(items, id) : crossOut(items, id))
+      change(purchased ? putBack(items, id) : crossOut(items, id))
       buying()
       haptic()
     },
@@ -94,8 +102,8 @@ export function ShoppingBook({
 
   const left = toGet(items).length
   const today = useMemo(
-    () => boughtToday(items).filter(({ id }) => !crossed.has(id)),
-    [items, crossed],
+    () => boughtToday(shown).filter(({ id }) => !crossed.has(id)),
+    [shown, crossed],
   )
   // With nothing but circles in it, it would say nothing. Once it is there it
   // stays, also when the last word is circled.
@@ -125,7 +133,7 @@ export function ShoppingBook({
           </h1>
           <ShopLine items={items} onChange={change} kept={kept} />
           <ToGet
-            items={items}
+            items={shown}
             crossed={crossed}
             seen={seen}
             order={aisleOrder}
