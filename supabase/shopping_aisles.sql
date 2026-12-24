@@ -15,8 +15,10 @@ alter table public.shopping_items
   add column if not exists bought_at timestamptz;
 
 -- What was bought before gets the day it last changed. Otherwise it would look as if
--- it was never bought, and "Take it off the list" would forget it. What has no place
--- on the list (sort_order 0) was taken off, so the day it was bought is not known.
+-- it was never bought, and "Take it off the list" would forget it. What was taken off
+-- has no place on the list (sort_order 0), and the day it was bought is not known. But
+-- only the book of 24 December 2026 can take things off. What an older one crossed out
+-- was bought, also if it never had a place.
 --
 -- This is harmless. It moves updated_at to now, but bought_at has the old one by then,
 -- and the app only reads updated_at where bought_at is empty. The activity log leaves
@@ -24,6 +26,7 @@ alter table public.shopping_items
 -- sends no alert. Running it again only fills in what an older copy of the app has
 -- crossed out since.
 update public.shopping_items set bought_at = updated_at
-  where purchased and bought_at is null and sort_order > 0;
+  where purchased and bought_at is null
+    and (sort_order > 0 or updated_at < '2026-12-24 07:26 Europe/Dublin');
 
 notify pgrst, 'reload schema';
