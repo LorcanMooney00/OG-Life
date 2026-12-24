@@ -1,7 +1,4 @@
 /* The bar of words for the line that is being written, in place of the foot. */
-.app-frame > :has(> .note-bar) {
-  display: contents;
-}
 .app-frame .note-bar {
   position: relative;
   order: 1;
@@ -90,5 +87,9 @@
     position: absolute;
     inset: auto var(--right) 0 calc(50% + 96px);
     margin: 0;
+  }
+  /* It stands between the two pages, and these would keep it off the foot. */
+  .app-frame :is(.app-scroll, .workspace):has(.note-bar) {
+    position: static;
   }
 }

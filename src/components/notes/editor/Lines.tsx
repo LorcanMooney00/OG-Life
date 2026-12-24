@@ -70,7 +70,11 @@ function Page({
   const isAsked = useRef(fresh)
   const [said, setSaid] = useState<Said>()
   const [isWriting, setWriting] = useState(false)
-  const [foot] = useState(() => document.createElement('div'))
+  const [foot] = useState(() => {
+    const foot = document.createElement('div')
+    foot.style.display = 'contents'
+    return foot
+  })
 
   /** What was typed before there is anything to write on. */
   function keepTyped() {
@@ -153,7 +157,7 @@ function Page({
 
   // The bar is drawn at the foot, but the Tab key finds it just before the page.
   useLayoutEffect(() => {
-    paper.current!.closest('.app-scroll')!.before(foot)
+    paper.current!.closest('[data-scrolls], .app-scroll')!.before(foot)
     return () => foot.remove()
   }, [foot])
 
