@@ -17,6 +17,9 @@ export type Store = Pick<
   'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'
 >
 
+/** What the server has as well. On a full device it goes, the largest first. */
+const LISTS = ['notes', 'agenda', 'month', 'reminders', 'shopping', 'goals']
+
 /**
  * Where one account's pages are kept on this device. The list can be loaded again.
  * Nobody else has what is in the drafts, so each has a key of its own that is written
@@ -52,6 +55,10 @@ export function createDevice(me: string, store: Store) {
     store.setItem(key, text)
     seen.set(key, text)
   }
+  function remove(key: string) {
+    store.removeItem(key)
+    seen.delete(key)
+  }
 
   return {
     isIn: (key: string) => key === listKey || key.startsWith(prefix),
@@ -68,21 +75,15 @@ export function createDevice(me: string, store: Store) {
       }
     },
     keepDraft(id: string, kept: Kept) {
-      try {
-        write(prefix + id, kept)
-      } catch {
+      for (const list of ['', ...LISTS])
         try {
-          for (const key of keysWith(cacheKey(me))) store.removeItem(key)
-          write(prefix + id, kept)
+          if (list) remove(cacheKey(me, list))
+          return write(prefix + id, kept)
         } catch {
-          /* It stays in memory, and is sent from there. */
+          /* There is no room yet. In the end it stays in memory and is sent from there. */
         }
-      }
     },
-    forget: (id: string) => store.removeItem(prefix + id),
-    clear() {
-      for (const key of [listKey, ...keysWith(prefix)]) store.removeItem(key)
-      seen.clear()
-    },
+    forget: (id: string) => remove(prefix + id),
+    clear: () => [listKey, ...keysWith(prefix)].forEach(remove),
   }
 }

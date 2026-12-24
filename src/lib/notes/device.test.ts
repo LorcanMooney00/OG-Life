@@ -151,15 +151,34 @@ describe('two tabs of the same person', () => {
 })
 
 describe('a device that is full', () => {
-  it('gives up its lists before a letter is lost', async () => {
+  it('gives up lists before a letter is lost, and no more than it must', () => {
     const app = open()
     app.refresh()
-    device.rows.set('og:cache:alex:agenda', 'x'.repeat(1000))
-    device.room = 1500
+    // Half-written words are kept beside them, and nobody else has those.
+    for (const name of ['jotted', 'agenda', 'month'])
+      device.rows.set('og:cache:alex:' + name, 'x'.repeat(1000))
+    device.room = 3500
     app.write('a', 'milk\n' + 'y'.repeat(700))
-    expect([...device.rows.keys()]).toEqual(['og:draft:alex:a'])
+    expect([...device.rows.keys()]).toEqual([
+      'og:cache:alex:jotted',
+      'og:cache:alex:month',
+      'og:draft:alex:a',
+    ])
     app.close()
     expect(open().page('a')!.body).toHaveLength(705)
+  })
+
+  it('has its list again once there is room', async () => {
+    const app = open()
+    app.refresh()
+    const list = device.rows.get('og:cache:alex:notes')!
+    device.room = 700
+    app.write('a', 'milk\n' + 'y'.repeat(300))
+    expect(device.rows.has('og:cache:alex:notes')).toBe(false)
+    device.room = Infinity
+    app.write('a', 'milk')
+    app.refresh()
+    expect(device.rows.get('og:cache:alex:notes')).toBe(list)
   })
 
   it('still sends what it has no room for', async () => {
