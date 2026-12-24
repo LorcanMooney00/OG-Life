@@ -1,0 +1,183 @@
+import { describe, expect, it } from 'vitest'
+import { changeGoal, eraseFrom, type Answers } from './changeGoal'
+import { parseYmd } from './date'
+import { newGoal, without, type Goal } from './goals'
+
+// Thursday 24 December 2026.
+const today = parseYmd('2026-12-24')
+const goal = (changes: Partial<Goal> = {}) =>
+  newGoal({
+    title: 'Swim',
+    creator: 'me',
+    kind: 'day',
+    start: '2026-12-24',
+    ...changes,
+  })
+const change = (from: Goal, answers: Answers, open = today) =>
+  changeGoal(from, answers, open, today)
+
+describe('changing a goal on its slip', () => {
+  it('touches nothing but the words when only they are changed', () => {
+    const swim = goal({ repeat: 'weekdays', done: ['2026-12-19'] })
+    const next = change(swim, { title: ' Swim far ' })
+    expect(next).toEqual({ ...swim, title: 'Swim far' })
+    expect(next.done).toBe(swim.done)
+  })
+
+  it('keeps the old words when the new ones are blank', () => {
+    expect(change(goal(), { title: '  ' }).title).toBe('Swim')
+  })
+
+  it('starts on a day that suits how often it comes', () => {
+    expect(change(goal(), { repeat: 'weekends' }).start).toBe('2026-12-26')
+    const saturday = goal({ start: '2026-12-26' })
+    expect(change(saturday, { repeat: 'weekdays' }).start).toBe('2026-12-28')
+  })
+
+  it('leaves a half-typed date alone', () => {
+    expect(change(goal(), { start: '' }).start).toBe('')
+  })
+
+  it('takes the ticks of a day along to its week, and back', () => {
+    const thursdays = goal({
+      start: '2026-12-03',
+      repeat: 'weekly',
+      done: ['2026-12-10', '2026-12-24'],
+      skipped: ['2026-12-17'],
+    })
+    const weeks = change(thursdays, { kind: 'week' })
+    expect(weeks).toMatchObject({
+      kind: 'week',
+      start: '2026-11-30',
+      repeat: 'weekly',
+      done: ['2026-12-07', '2026-12-21'],
+      skipped: ['2026-12-14'],
+    })
+    expect(change(weeks, { kind: 'day' })).toEqual(thursdays)
+  })
+
+  it('makes something for every day come every week', () => {
+    const daily = goal({
+      start: '2026-12-01',
+      repeat: 'daily',
+      done: ['2026-12-22', '2026-12-23'],
+      skipped: ['2026-12-21', '2026-12-15'],
+    })
+    expect(change(daily, { kind: 'week' })).toMatchObject({
+      start: '2026-11-30',
+      repeat: 'weekly',
+      done: ['2026-12-21'],
+      skipped: [],
+    })
+  })
+
+  it('moves ticks within their week when the day changes', () => {
+    const tuesdays = goal({
+      start: '2026-12-01',
+      repeat: 'weekly',
+      done: ['2026-12-15', '2026-12-22'],
+    })
+    expect(change(tuesdays, { start: '2026-12-02' }).done).toEqual([
+      '2026-12-16',
+      '2026-12-23',
+    ])
+    // Nothing comes before the first day, so there is nowhere to move them to.
+    expect(change(tuesdays, { start: '2026-12-23' }).done).toEqual([
+      '2026-12-15',
+      '2026-12-23',
+    ])
+  })
+
+  it('never ticks another day of something that comes more than once', () => {
+    const daily = goal({ repeat: 'daily', done: ['2026-12-26'] })
+    expect(change(daily, { repeat: 'weekdays' }).done).toEqual(['2026-12-26'])
+  })
+
+  it('finds ticks again when how often is put back', () => {
+    const weekly = goal({
+      start: '2026-12-03',
+      repeat: 'weekly',
+      done: ['2026-12-03', '2026-12-10'],
+    })
+    const biweekly = change(weekly, { repeat: 'biweekly' })
+    expect(change(biweekly, { repeat: 'weekly' })).toEqual(weekly)
+  })
+
+  it('ends what comes again with the open page when it is to come once', () => {
+    const daily = goal({
+      start: '2026-12-01',
+      repeat: 'daily',
+      done: ['2026-12-22'],
+    })
+    expect(change(daily, { repeat: 'once' })).toEqual({
+      ...daily,
+      until: '2026-12-24',
+    })
+    const weekly = goal({ kind: 'week', start: '2026-12-07', repeat: 'weekly' })
+    expect(change(weekly, { repeat: 'once' }).until).toBe('2026-12-27')
+  })
+
+  it('comes once if it has been nowhere yet, or is given another day', () => {
+    const weekly = goal({
+      repeat: 'weekly',
+      until: '2027-03-01',
+      done: ['2026-12-24', '2026-12-31'],
+      skipped: ['2027-01-07'],
+    })
+    expect(change(weekly, { repeat: 'once' })).toMatchObject({
+      start: '2026-12-24',
+      repeat: 'once',
+      until: null,
+      done: ['2026-12-24'],
+      skipped: [],
+    })
+    const old = goal({ start: '2026-12-01', repeat: 'daily' })
+    const once = change(old, { repeat: 'once', start: '2026-12-30' })
+    expect(once).toMatchObject({ start: '2026-12-30', repeat: 'once' })
+  })
+
+  it('is still done when it comes again', () => {
+    const done = goal({ done: ['2026-12-24'] })
+    expect(change(done, { repeat: 'biweekly' }).done).toEqual(['2026-12-24'])
+  })
+
+  it('has reached an aim only if it was done, not if it was ticked daily', () => {
+    const done = goal({ done: ['2026-12-24'] })
+    expect(change(done, { kind: 'aim' })).toMatchObject({
+      start: '2026-12-24',
+      done: ['2026-12-24'],
+    })
+    const daily = goal({ repeat: 'daily', done: ['2026-12-24'] })
+    expect(change(daily, { kind: 'aim' })).toMatchObject({
+      repeat: 'once',
+      done: [],
+    })
+  })
+
+  it('puts an aim on the page that is open, and keeps when it was set', () => {
+    const aim = goal({ kind: 'aim', start: '2026-11-02', until: '2027-03-01' })
+    const tuesday = parseYmd('2026-12-29')
+    expect(change(aim, { until: null })).toEqual({ ...aim, until: null })
+    expect(change(aim, { kind: 'day' }, tuesday)).toMatchObject({
+      start: '2026-12-29',
+      until: null,
+    })
+    expect(change(aim, { kind: 'week' }, tuesday).start).toBe('2026-12-28')
+  })
+})
+
+describe('erasing a goal', () => {
+  const weekly = goal({ start: '2026-12-10', repeat: 'weekly' })
+
+  it('keeps the pages before the one that is open', () => {
+    expect(eraseFrom(weekly, '2026-12-24')?.until).toBe('2026-12-23')
+    const weeks = goal({ kind: 'week', start: '2026-12-07', repeat: 'weekly' })
+    expect(eraseFrom(weeks, '2026-12-21')?.until).toBe('2026-12-20')
+  })
+
+  it('removes it if it has been on none', () => {
+    expect(eraseFrom(goal(), '2026-12-24')).toBeNull()
+    expect(eraseFrom(weekly, '2026-12-10')).toBeNull()
+    expect(eraseFrom(without(weekly, '2026-12-10'), '2026-12-17')).toBeNull()
+  })
+})

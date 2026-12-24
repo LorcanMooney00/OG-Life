@@ -1,29 +1,14 @@
 import { useState } from 'react'
-import { changeGoal, type Answers } from '../../lib/changeGoal'
+import { changeGoal, eraseFrom, type Answers } from '../../lib/changeGoal'
 import { toYmd } from '../../lib/date'
-import {
-  endBefore,
-  isOn,
-  newGoal,
-  pageOf,
-  rhythms,
-  weekRhythms,
-  without,
-  type Goal,
-  type Rhythm,
-} from '../../lib/goals'
+import { isOn, newGoal, pageOf, without, type Goal } from '../../lib/goals'
 import { useSpace } from '../../lib/space'
 import { Sheet, SheetClose } from '../Design'
-import { Choices } from './Choices'
+import { GoalDates } from './GoalDates'
+import { GoalKind } from './GoalKind'
 import { SharedWith } from './SharedWith'
-import { skipName, weekChoices } from './slipWords'
+import { pageName } from './slipWords'
 import '../../books/goals-sheet.css'
-
-const kinds = {
-  day: 'On a day',
-  week: 'Any day of a week',
-  aim: 'To aim for',
-}
 
 /** The slip of paper a goal is written or changed on. */
 export function GoalSheet({
@@ -42,32 +27,39 @@ export function GoalSheet({
 }) {
   const { me } = useSpace()
   const [today] = useState(() => new Date())
-  const [blank] = useState(() =>
-    newGoal({ title: '', creator: me.id, kind: 'day', start: toYmd(date) }),
+  const [isNew] = useState(!goal)
+  const [first] = useState(
+    () =>
+      goal ??
+      newGoal({ title: '', creator: me.id, kind: 'day', start: toYmd(date) }),
   )
-  const now = goal ?? blank
-  // Only what is changed here is saved, whatever a partner changes meanwhile.
+  const now = goal ?? first
+  // Only these are changed, or it would undo what a partner does meanwhile.
   const [answers, setAnswers] = useState<Answers>({})
   const answer = (more: Answers) => setAnswers({ ...answers, ...more })
-  const draft = { ...now, ...answers }
-  const next = changeGoal(now, answers, date, today)
-  const repeats = draft.kind === 'week' ? weekRhythms : rhythms
-  const title = goal ? 'Edit goal' : 'New goal'
-  const page = pageOf(now.kind, date)
   const unsaved = (Object.keys(answers) as (keyof Answers)[]).some(
     (key) => answers[key] !== now[key],
   )
-  // A date that is being typed only settles once it is finished.
-  const [typing, setTyping] = useState(false)
-  const start = typing ? draft.start : next.start
+  const next = changeGoal(now, answers, date, today)
+  const words = answers.title ?? now.title
+  const stops = answers.repeat === 'once' && next.repeat !== 'once'
+  const often = stops ? 'once' : next.repeat
+  const gone = !goal && !isNew
+
+  const title = isNew ? 'New goal' : 'Edit goal'
+  const finish = (goal: Goal | null, undo?: string) => {
+    onChange(goal, undo)
+    onClose()
+  }
+  const ended = eraseFrom(now, pageOf(now.kind, date))
+  const comesAgain = now.repeat !== 'once'
   return (
     <Sheet title={title} onClose={onClose} unsaved={unsaved}>
       <form
         className="form-stack event-form goal-form"
         onSubmit={(e) => {
           e.preventDefault()
-          onChange(next)
-          onClose()
+          finish(next)
         }}
       >
         <div className="event-header">
@@ -76,7 +68,7 @@ export function GoalSheet({
           <button
             className="primary"
             aria-label="Save goal"
-            disabled={!next.title}
+            disabled={!words.trim() || gone}
           >
             Save
           </button>
@@ -84,120 +76,74 @@ export function GoalSheet({
         <label className="event-title">
           <span className="sr-only">Goal</span>
           <input
+            // The slip puts the pen here, so a new one starts with its words.
+            ref={(field) => {
+              if (isNew) field?.setAttribute('autofocus', '')
+            }}
             required
-            value={draft.title}
+            value={words}
             maxLength={240}
             placeholder="What do you want to do?"
             onChange={(e) => answer({ title: e.target.value })}
           />
         </label>
-        <Choices
-          legend="When"
-          name="kind"
-          choices={kinds}
-          value={draft.kind}
-          onChange={(kind) => answer({ kind })}
+        <GoalKind kind={next.kind} onChange={(kind) => answer({ kind })} />
+        <GoalDates
+          often={often}
+          goal={next}
+          picked={answers.start}
+          today={today}
+          answer={answer}
         />
-        <div className="event-schedule">
-          {draft.kind !== 'aim' && (
-            <>
-              <label>
-                How often
-                <select
-                  value={draft.repeat}
-                  onChange={(e) => answer({ repeat: e.target.value as Rhythm })}
-                >
-                  {Object.entries(repeats).map(([rhythm, name]) => (
-                    <option key={rhythm} value={rhythm}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                {next.repeat !== 'once'
-                  ? 'Starts'
-                  : draft.kind === 'week'
-                    ? 'Week'
-                    : 'Date'}
-                {draft.kind === 'week' ? (
-                  <select
-                    value={next.start}
-                    onChange={(e) => answer({ start: e.target.value })}
-                  >
-                    {weekChoices(next.start, today).map(([monday, name]) => (
-                      <option key={monday} value={monday}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <input
-                    type="date"
-                    required
-                    value={start}
-                    onKeyDown={() => setTyping(true)}
-                    onBlur={() => setTyping(false)}
-                    onChange={(e) => answer({ start: e.target.value })}
-                  />
-                )}
-              </label>
-            </>
-          )}
-          {next.kind === 'aim' ? (
-            <label>
-              Reach it by
-              <input
-                type="date"
-                min={next.start}
-                value={draft.until ?? ''}
-                onChange={(e) => answer({ until: e.target.value || null })}
-              />
-            </label>
-          ) : (
-            next.repeat !== 'once' && (
-              <label>
-                Ends
-                <input
-                  type="date"
-                  min={next.start}
-                  value={next.until ?? ''}
-                  onChange={(e) => answer({ until: e.target.value || null })}
-                />
-              </label>
-            )
-          )}
-        </div>
+        {(stops || (comesAgain && next.kind === 'aim')) && (
+          <p className="series-note" role="status">
+            {stops
+              ? 'It stops after ' + pageName(next.kind, date, today) + '.'
+              : 'The days it has been on will go, ticks too.'}
+          </p>
+        )}
         <SharedWith
-          goal={goal}
-          shared={draft.shared}
+          goal={isNew ? undefined : now}
+          shared={next.shared}
           onChange={(shared) => answer({ shared })}
         />
-        {goal && (
-          <div className="field-pair">
-            {goal.repeat !== 'once' && isOn(goal, date) && (
+        {gone ? (
+          <p className="field-error" role="alert">
+            This has been erased in the meantime.
+          </p>
+        ) : (
+          !isNew && (
+            <div className="goal-ends">
+              {comesAgain && often !== 'once' && isOn(next, date) && (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() =>
+                    finish(
+                      without(next, pageOf(next.kind, date)),
+                      next.title + ' skipped',
+                    )
+                  }
+                >
+                  Skip {pageName(next.kind, date, today)}
+                </button>
+              )}
               <button
                 type="button"
-                className="secondary"
-                onClick={() => {
-                  onChange(without(goal, page), goal.title + ' skipped')
-                  onClose()
-                }}
+                className="danger"
+                aria-describedby={ended ? 'goal-erase' : undefined}
+                onClick={() => finish(ended, now.title + ' erased')}
               >
-                {'Skip ' + skipName(goal.kind, date, today)}
+                Erase
               </button>
-            )}
-            <button
-              type="button"
-              className="danger"
-              onClick={() => {
-                onChange(endBefore(goal, page), goal.title + ' erased')
-                onClose()
-              }}
-            >
-              Erase
-            </button>
-          </div>
+              {ended && (
+                <p className="series-note" id="goal-erase">
+                  Erasing leaves it on the {now.kind}s before{' '}
+                  {pageName(now.kind, date, today)}.
+                </p>
+              )}
+            </div>
+          )
         )}
       </form>
     </Sheet>

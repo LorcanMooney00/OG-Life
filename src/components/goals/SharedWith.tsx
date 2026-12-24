@@ -16,14 +16,15 @@ export function SharedWith({
   const { me, partners } = useSpace()
   if (!partners.length) return null
   const names = partners.map(({ name }) => name).join(' and ')
-  const writer = partners.find(({ id }) => id === goal?.creator)
-  if (goal && goal.creator !== me.id)
+  if (goal && goal.creator !== me.id) {
+    const writer = partners.find(({ id }) => id === goal.creator)
     return (
       <p className="series-note">
         {writer?.name ?? 'Your partner'} wrote this. You can both see, change
         and tick it.
       </p>
     )
+  }
   return (
     <div className="goal-seen">
       <WhoSees shared={shared} onChange={onChange} />

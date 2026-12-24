@@ -1,20 +1,28 @@
 import { mondayOf } from './calendarGrid'
 import { addDays, parseYmd, toYmd } from './date'
-import { firstDay, isOn, pageOf, weekRhythms, type Goal } from './goals'
+import {
+  comingUp,
+  endBefore,
+  firstDay,
+  isOn,
+  pageOf,
+  weekRhythms,
+  type Goal,
+} from './goals'
 
-/** What there is to answer on the slip of a goal. */
+/** What was answered on a goal's slip. The rest is as it was. */
 export type Answers = Partial<
   Pick<Goal, 'title' | 'shared' | 'kind' | 'start' | 'repeat' | 'until'>
 >
 
-/** At most once in any week, so that a week says which time was meant. */
+/** At most once in any week, so that the week says which time is meant. */
 const isWeekly = ({ repeat }: Goal) => repeat in weekRhythms
 
 /** Without the answers that no longer apply, and with a first day that suits. */
-function settle(goal: Goal, today: Date): Goal {
-  const { kind, start, until } = goal
-  if (kind === 'aim') return { ...goal, start: toYmd(today), repeat: 'once' }
-  const repeat = kind === 'day' || isWeekly(goal) ? goal.repeat : 'weekly'
+function settle(goal: Goal): Goal {
+  const { kind, start, repeat: said, until } = goal
+  if (kind === 'aim') return { ...goal, repeat: 'once' }
+  const repeat = kind === 'day' || isWeekly(goal) ? said : 'weekly'
   return {
     ...goal,
     // A date that is only half typed is left alone.
@@ -24,41 +32,56 @@ function settle(goal: Goal, today: Date): Goal {
   }
 }
 
-/** Where the ticks of `was` are to be found now. */
+/** Where to start, if nobody picks a day. `open` is the page that is open. */
+function startOf(goal: Goal, kind: Goal['kind'], open: Date, today: Date) {
+  if (kind === goal.kind) return goal.start
+  if (kind === 'aim') return toYmd(today)
+  if (goal.kind === 'aim') return toYmd(open)
+  if (kind === 'week') return goal.start
+  return toYmd(addDays(parseYmd(goal.start), (open.getDay() + 6) % 7))
+}
+
+/** Where something that was ticked on that page is to be found now. */
 function follow(was: Goal, now: Goal, page: string) {
   const day = parseYmd(page)
   if (now.kind === 'week') return pageOf('week', day)
   if (!isWeekly(was) || !isWeekly(now)) return page
-  const monday = mondayOf(day)
-  const week = [day, ...Array.from({ length: 7 }, (_, i) => addDays(monday, i))]
-  const on = week.find((date) => isOn({ ...now, skipped: [] }, date))
+  const week = Array.from({ length: 7 }, (_, i) => addDays(mondayOf(day), i))
+  const on = [day, ...week].find((day) => isOn({ ...now, skipped: [] }, day))
   return on ? toYmd(on) : page
 }
 
-/** What was ticked stays ticked, unless that would tick what nobody has done. */
-function carry(was: Goal, now: Goal): Goal {
-  if (now.kind === 'aim')
-    return { ...now, done: was.repeat === 'once' ? was.done : [], skipped: [] }
+/** The ticks move along within their week, or nobody has done what they say. */
+function carryTicks(was: Goal, now: Goal): Goal {
+  const once = now.repeat === 'once'
+  // Doing something every week is not the same as having reached it.
+  if (once && was.repeat !== 'once' && now.kind === 'aim')
+    return { ...now, done: [], skipped: [] }
+  if (now.kind === 'aim') return { ...now, skipped: [] }
   const moved = (pages: string[]) => [
     ...new Set(pages.map((page) => follow(was, now, page))),
   ]
   const done = moved(was.done)
-  if (now.repeat === 'once')
+  if (once)
     return {
       ...now,
-      done:
-        was.repeat === 'once' ? done : done.filter((page) => page === now.start),
+      done: was.repeat === 'once' ? done : done.filter((d) => d === now.start),
       skipped: [],
     }
-  // A day that was left out does not leave out all of its week.
-  const skipped = now.kind === was.kind || isWeekly(was) ? moved(was.skipped) : []
-  return { ...now, done, skipped: skipped.filter((day) => !done.includes(day)) }
+  return {
+    ...now,
+    done,
+    // Leaving out a day does not leave out the week it was in.
+    skipped:
+      now.kind === was.kind || isWeekly(was)
+        ? moved(was.skipped).filter((page) => !done.includes(page))
+        : [],
+  }
 }
 
 /**
- * A goal with what was changed on its slip. `open` is the day of the page it was
- * opened on: something that is told to come only once stays on the pages it has
- * been on, and ends with that one.
+ * The goal as its slip leaves it. Something that is told to come only once stays
+ * on the pages it has been on, and ends with the one that is `open`.
  */
 export function changeGoal(
   goal: Goal,
@@ -66,22 +89,33 @@ export function changeGoal(
   open: Date,
   today: Date,
 ): Goal {
-  const said = { ...goal, ...answers, title: (answers.title ?? goal.title).trim() }
-  const when = ['kind', 'start', 'repeat', 'until'] as const
-  if (when.every((key) => said[key] === goal[key])) return said
-  const now = settle(said, today)
-  const page = pageOf(now.kind, open)
-  const before = settle({ ...said, repeat: goal.repeat, until: null }, today)
-  if (
-    goal.repeat !== 'once' &&
-    now.kind !== 'aim' &&
+  const kind = answers.kind ?? goal.kind
+  const said: Goal = {
+    ...goal,
+    ...answers,
+    title: answers.title?.trim() || goal.title,
+    start: answers.start ?? startOf(goal, kind, open, today),
+  }
+  const { start, repeat, until } = goal
+  if (kind === goal.kind && said.start === start)
+    if (said.repeat === repeat && said.until === until) return said
+  const now = settle(said)
+  const series = settle({ ...said, repeat, until: null })
+  const page = pageOf(kind, open)
+  const stops =
+    repeat !== 'once' &&
+    kind !== 'aim' &&
     now.repeat === 'once' &&
-    now.start === settle({ ...now, start: goal.start }, today).start &&
-    page > before.start
-  )
-    return carry(goal, {
-      ...before,
-      until: toYmd(addDays(parseYmd(page), now.kind === 'week' ? 6 : 0)),
-    })
-  return carry(goal, now)
+    answers.start === undefined &&
+    page > series.start
+  if (!stops) return carryTicks(goal, now)
+  const last = addDays(parseYmd(page), kind === 'week' ? 6 : 0)
+  return carryTicks(goal, { ...series, until: toYmd(last) })
+}
+
+/** The goal on the pages it was on before that one. Null if there are none. */
+export function eraseFrom(goal: Goal, page: string) {
+  const ended = endBefore(goal, page)
+  const before = addDays(parseYmd(goal.start), -1)
+  return ended && comingUp([ended], before).length ? ended : null
 }

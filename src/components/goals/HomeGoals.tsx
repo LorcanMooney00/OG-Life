@@ -3,13 +3,7 @@ import { useLeftFirst } from '../../hooks/useLeftFirst'
 import { onOverview } from '../../lib/comingSoon'
 import { parseYmd, toYmd } from '../../lib/date'
 import { aimedAt } from '../../lib/goalIndex'
-import {
-  aimsOn,
-  goalsOn,
-  isDone,
-  pageOf,
-  type Goal,
-} from '../../lib/goals'
+import { aimsOn, goalsOn, isDone, pageOf, type Goal } from '../../lib/goals'
 import { Icon } from '../Design'
 import { Count, Tally } from '../Tally'
 import type { Kept } from '../WritingLine'
