@@ -26,6 +26,8 @@ import { useNow } from './hooks/useNow'
 import { usePages } from './hooks/usePages'
 import { usePlannerData } from './hooks/usePlannerData'
 import { usePullToRefresh } from './hooks/usePullToRefresh'
+import { onOverview } from './lib/comingSoon'
+import { parseYmd } from './lib/date'
 import { readCache, writeCache } from './lib/deviceCache'
 import type { Goal } from './lib/goals'
 import type { PlannerChange } from './lib/outbox'
@@ -283,6 +285,11 @@ export default function OgLifeApp() {
           addEvent={(event) => {
             handleEventsChange([...events, event])
             if (isPlanBook(screen)) showAdded(event)
+          }}
+          addGoal={(goal) => {
+            handleGoalsChange([...data.goals, goal])
+            if (screen !== 'home' || !onOverview(goal, now))
+              openBook('goals', parseYmd(goal.start))
           }}
         />
       )}

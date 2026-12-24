@@ -1,5 +1,5 @@
 import { addDays } from './date'
-import { comingUp, type Goal } from './goals'
+import { comingUp, isOn, type Goal } from './goals'
 
 /**
  * The goals that have a day in the next two weeks, each the next time it comes.
@@ -15,3 +15,9 @@ export function comingSoon(goals: Goal[], today: Date) {
       date <= last,
   )
 }
+
+/** Whether the Overview shows it, for now or among what is coming. */
+export const onOverview = (goal: Goal, today: Date) =>
+  goal.kind === 'aim' ||
+  isOn(goal, today) ||
+  comingSoon([goal], today).length > 0

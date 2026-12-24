@@ -1,13 +1,12 @@
 import { Fragment } from 'react'
 import { useLeftFirst } from '../../hooks/useLeftFirst'
-import { comingSoon } from '../../lib/comingSoon'
+import { onOverview } from '../../lib/comingSoon'
 import { parseYmd, toYmd } from '../../lib/date'
 import { aimedAt } from '../../lib/goalIndex'
 import {
   aimsOn,
   goalsOn,
   isDone,
-  isOn,
   pageOf,
   type Goal,
 } from '../../lib/goals'
@@ -55,8 +54,7 @@ export function HomeGoals({
     onChange([...goals, goal])
     onWritten(goal.id)
     // Neither on this page nor in Upcoming, so turn to where it is.
-    if (!isOn(goal, today) && !comingSoon([goal], today).length)
-      open(parseYmd(goal.start))
+    if (!onOverview(goal, today)) open(parseYmd(goal.start))
   }
 
   return (

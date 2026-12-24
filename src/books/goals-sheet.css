@@ -1,0 +1,6 @@
+/* The slip a goal is written on. It is the event form's sibling, so most of its
+   looks are in calendar/event-form.css. */
+.app-frame .goal-form .goal-options {
+  margin-left: 10px;
+  padding: 0;
+}
