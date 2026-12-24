@@ -1,4 +1,5 @@
-import type { EditorState } from 'prosemirror-state'
+import { undo } from 'prosemirror-history'
+import { TextSelection, type EditorState } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { open, pageWith, seen, typing } from './forTests'
@@ -44,6 +45,40 @@ test('also when the phone asks for more in the same breath', async () => {
   page.dispatch(page.state.tr.delete(4, 7))
   await asked
   expect(seen(page.state)).toEqual(['☐ milk', '☐ TEA', '☐ JAM|', '☐ '])
+})
+
+test('takes back no more than what the phone has emptied', async () => {
+  const { page, ask } = onPhone(pageWith('☐ milk|', '☐ '))
+  typing('s')(page.state, page.dispatch)
+  const { doc, tr } = page.state
+  page.dispatch(tr.setSelection(TextSelection.create(doc, 1, 6)))
+  ask('deleteContentBackward')
+  ask('insertText', 'Milks\nJam')
+  await asked
+  expect(seen(page.state)).toEqual(['☐ Milks', '☐ Jam|', '☐ '])
+  undo(page.state, page.dispatch)
+  expect(seen(page.state)).toEqual(['☐ |milks|', '☐ '])
+})
+
+test('takes nothing back that someone rubbed out themselves', async () => {
+  const lines = pageWith('Shop', '☐ |milk', '☑ tea|', '☐ ')
+  const { page, ask } = onPhone(lines)
+  ask('deleteContentBackward')
+  vi.advanceTimersByTime(1000)
+  ask('insertText', 'jam\neggs')
+  await asked
+  expect(seen(page.state)).toEqual(['Shop', '☐ jam', '☐ eggs|', '☐ '])
+})
+
+test('nor once something else was written', async () => {
+  const { page, ask } = onPhone(pageWith('☐ |milk|', '☐ '))
+  ask('deleteContentBackward')
+  ask('insertText', 'x')
+  await asked
+  typing('x')(page.state, page.dispatch)
+  ask('insertText', '\ntea')
+  await asked
+  expect(seen(page.state)).toEqual(['☐ x', '☐ tea|', '☐ '])
 })
 
 test('keeps a letter that comes straight after Backspace', async () => {

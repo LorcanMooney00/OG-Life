@@ -1,10 +1,7 @@
 import { Plugin } from 'prosemirror-state'
-import { paste } from './clipboard'
+import { empty, handIn } from './handedIn'
 import { backspace, enter } from './keys'
 import { ownLines } from './ownLines'
-
-/** What a keyboard that reads the page takes a box for. */
-const box = /\n+\ufffc\n*/g
 
 /** Backspace has just been dealt with here, and the phone is still at it. */
 let isDone = false
@@ -34,11 +31,11 @@ export const phoneKeyboard = new Plugin({
         const { inputType, data } = e
         if (/^delete.*Backward$/.test(inputType) && !view.composing) {
           isDone = false
-          if (backspace(view.state, view.dispatch)) {
-            e.preventDefault()
-            isDone = true
-            setTimeout(() => (isDone = false))
-          }
+          if (!view.state.selection.empty) empty(view)
+          else if (!backspace(view.state, view.dispatch)) return true
+          e.preventDefault()
+          isDone = true
+          setTimeout(() => (isDone = false))
           return true
         }
         // This is new, and on a busy phone it comes before that timer. What the phone did
@@ -46,11 +43,7 @@ export const phoneKeyboard = new Plugin({
         queueMicrotask(() => (isDone = false))
         if (inputType === 'insertText' && data?.includes('\n')) {
           e.preventDefault()
-          const text = data.replace(box, '\n☐ ')
-          queueMicrotask(() => {
-            if (!text.trim()) enter(view.state, view.dispatch)
-            else view.dispatch(paste(view.state, text).scrollIntoView())
-          })
+          queueMicrotask(() => handIn(view, data))
           return true
         }
         // That is the same here, and then it is read like any other.
