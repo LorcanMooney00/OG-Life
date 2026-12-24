@@ -1,0 +1,78 @@
+/* On lined paper the contents are ruled every 30px and a note every 44px, from
+   edge to edge and down to the foot of the page. Every row takes up whole lines.
+   The red line stands further in than in other books, past the days and boxes. */
+:root[data-paper='lined'] .app-frame:has(.notes-book) .page-stock::after {
+  display: none;
+}
+:root[data-paper='lined'] .app-frame .notes-sheet::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--left) + 30px);
+  width: 1px;
+  background: color-mix(in srgb, var(--warm) 70%, transparent);
+}
+:root[data-paper='lined'] .app-frame .contents-list {
+  --row: 30px;
+  background: linear-gradient(
+      transparent calc(var(--row) - 1px),
+      var(--rule-ink) calc(var(--row) - 1px)
+    )
+    0 0 / 100% var(--row);
+}
+:root[data-paper='lined'] .app-frame .note-page {
+  --row: 44px;
+  padding-top: 6px;
+  background: linear-gradient(
+      transparent calc(var(--row) - 1px),
+      var(--rule-ink) calc(var(--row) - 1px)
+    )
+    0 2px / 100% var(--row);
+}
+
+:root[data-paper='lined'] .app-frame .contents-write {
+  min-height: 30px;
+}
+/* The blank line under it belongs to it for a thumb. */
+:root[data-paper='lined'] .app-frame .contents-write::after {
+  inset: 0 0 -14px;
+  height: auto;
+  background: none;
+}
+:root[data-paper='lined'] .app-frame .notes-book .contents h2 {
+  padding-top: 34px;
+}
+:root[data-paper='lined'] .app-frame .contents-row {
+  min-height: 60px;
+  padding-block: 0;
+}
+:root[data-paper='lined']
+  .app-frame
+  :is(.contents-under, .contents-torn small) {
+  line-height: 30px;
+}
+:root[data-paper='lined'] .app-frame :is(.notes-quiet, .contents-nothing) {
+  padding-top: 0;
+}
+:root[data-paper='lined'] .app-frame .torn-page {
+  align-items: flex-end;
+  margin-top: 30px;
+}
+:root[data-paper='lined'] .app-frame .contents-torn {
+  padding-top: 30px;
+}
+:root[data-paper='lined'] .app-frame .contents-list .notes-link {
+  min-height: 30px;
+  line-height: 30px;
+}
+:root[data-paper='lined'] .app-frame .contents-list button.notes-link::before {
+  content: '';
+  position: absolute;
+  inset: -7px 0;
+}
+:root[data-paper='lined'] .app-frame .note-foot {
+  padding-top: 0;
+}
+:root[data-paper='lined'] .app-frame .notes-waiting span {
+  height: 60px;
+}

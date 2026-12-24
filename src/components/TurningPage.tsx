@@ -1,7 +1,15 @@
 import { animateBooks } from '../lib/bookAnimation'
 import { Component, createRef, type ReactNode } from 'react'
 
-type Props = { page: number; children: ReactNode }
+type Props = {
+  page: number
+  /** This page is there at once, without a turn. */
+  still?: boolean
+  children: ReactNode
+}
+type Outgoing = { copy: HTMLElement; scrolled: number }
+
+const scrollerOf = (el: Element) => el.closest('.app-scroll')!
 
 // Capture the ink before React replaces it. The live page underneath stays
 // interactive and retains focus. Only a disposable, inert impression turns.
@@ -10,10 +18,11 @@ export class TurningPage extends Component<Props> {
   private outgoing: HTMLElement | null = null
   private turn: Animation | null = null
 
-  getSnapshotBeforeUpdate(prev: Props) {
+  getSnapshotBeforeUpdate(prev: Props): Outgoing | null {
     const el = this.sheet.current
     if (
       !el ||
+      this.props.still ||
       !Number.isFinite(prev.page) ||
       !Number.isFinite(this.props.page) ||
       prev.page === this.props.page ||
@@ -28,11 +37,12 @@ export class TurningPage extends Component<Props> {
       .forEach((node) =>
         node.tagName === 'DIALOG' ? node.remove() : node.removeAttribute('id'),
       )
-    return copy
+    return { copy, scrolled: scrollerOf(el).scrollTop }
   }
-  componentDidUpdate(prev: Props, _state: unknown, copy: HTMLElement | null) {
+  componentDidUpdate(prev: Props, _state: unknown, left: Outgoing | null) {
     const sheet = this.sheet.current
-    if (!copy || !sheet) return
+    if (!left || !sheet) return
+    const { copy, scrolled } = left
     this.turn?.cancel()
     this.outgoing?.remove()
     const frame = document.createElement('div')
@@ -49,8 +59,14 @@ export class TurningPage extends Component<Props> {
         '--paper-from',
         `${page.left - at.left}px ${page.top - at.top}px`,
       )
+    // The next page may begin somewhere else. The old one stays under the eyes.
+    const view = scrollerOf(sheet)
+    copy.style.marginTop = view.scrollTop - scrolled + 'px'
     const forward = prev.page < this.props.page
     const front = forward ? copy : sheet
+    const { top, height } = view.getBoundingClientRect()
+    const middle = top + height / 2 - front.getBoundingClientRect().top
+    const transformOrigin = `left ${middle}px`
     if (!forward) frame.classList.add('reverse')
     const extra = Math.min(
       3,
@@ -79,12 +95,12 @@ export class TurningPage extends Component<Props> {
       // A projected fold on phones avoids repainting a changing clip mask.
       if (mobile)
         return {
-          transformOrigin: 'left center',
+          transformOrigin,
           transform: `skewY(${-3 * arch}deg) scaleX(${edges[i]})`,
           opacity: p === 1 ? 0 : 1,
         }
       return {
-        transformOrigin: 'left center',
+        transformOrigin,
         transform:
           'perspective(1200px) rotateY(' +
           -48 * p +
