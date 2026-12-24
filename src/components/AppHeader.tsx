@@ -1,11 +1,13 @@
 import {
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
   type PointerEvent,
   type ReactNode,
+  type Ref,
 } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useSpace } from '../lib/space'
@@ -20,7 +22,11 @@ import { animateBooks } from '../lib/bookAnimation'
 import { goalIndex } from '../lib/goalIndex'
 import type { Goal } from '../lib/goals'
 import { books, lookOf, type BookId } from '../lib/notebooks'
-import { ONE_PRESS } from '../lib/onePress'
+import { linesOf, wordsIn } from '../lib/notes/lines'
+import { nameOf } from '../lib/notes/names'
+import { asked, plain } from '../lib/notes/search'
+import { useNotes } from '../lib/notes/useNotes'
+import { ignoreSecondTap, ONE_PRESS } from '../lib/onePress'
 import { reminderIndex } from '../lib/reminderIndex'
 import type { Reminder } from '../lib/reminders'
 import {
@@ -31,6 +37,8 @@ import {
 } from '../scene/library'
 import { Icon } from './Design'
 import { FullscreenShortcut } from './FullscreenShortcut'
+import { NotesLabel } from './notes/NotesLabel'
+import { useFeet } from './notes/useFeet'
 import './Bookshelf.css'
 
 /** Nobody can aim at a book before they have seen the shelf. */
@@ -48,10 +56,10 @@ const adds: Partial<Record<Section, string>> = {
   shopping: 'Add item',
   goals: 'Add goal',
 }
-/** Their pages have a line to write on, so adding needs no slip of paper. */
-const written: Section[] = ['shopping', 'goals']
+/** Their pages are written on, so adding needs no slip of paper. */
+const written: Section[] = ['shopping', 'goals', 'notes']
 /** These say which week it is, and the others what they are. */
-const undated: Section[] = ['shopping', 'notes', 'settings']
+const undated: Section[] = ['shopping', 'settings']
 
 /** Uses the page's own way of adding, or asks what to add if it has none. */
 function addHere(ask: () => void) {
@@ -74,14 +82,21 @@ function Index({
   items = [],
   goals = [],
   reminders = [],
+  find,
   back,
   choose,
-}: Contents & { back: () => void; choose: (url: string) => void }) {
+}: Contents & {
+  /** What was looked for in a book, and is not in there. */
+  find: string
+  back: () => void
+  choose: (url: string) => void
+}) {
   const { prefs } = useSpace()
+  const { notes } = useNotes()
   const { covers } = useCovers()
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(find)
   const today = new Date()
-  const q = query.toLocaleLowerCase().trim()
+  const words = asked(query)
   const matches = [
     ...books.map((b, i) => ({
       // A renamed book can still be found by what it is.
@@ -98,6 +113,12 @@ function Index({
           },
         ]
       : []),
+    ...notes.map(({ id, body }) => ({
+      heading: 'Note',
+      title: nameOf(linesOf(body)),
+      url: addressOf('notes', { entry: id }),
+      all: wordsIn(body),
+    })),
     ...reminderIndex(reminders, today),
     ...items.map((item) => ({
       heading: item.purchased ? 'Buy again' : 'Shopping',
@@ -124,7 +145,10 @@ function Index({
         url: addressOf(todosIn(monday, today), todosOn(monday)),
       }))
     }),
-  ].filter((x) => (x.title + ' ' + x.heading).toLocaleLowerCase().includes(q))
+  ].filter((x) => {
+    const text = plain(('all' in x ? x.all : x.title) + ' ' + x.heading)
+    return words.every((word) => text.includes(word))
+  })
   return (
     <section className="shelf-index">
       <div>
@@ -150,7 +174,13 @@ function Index({
   )
 }
 
+export type HeaderHandle = {
+  /** Opens the index of all books, with these words already in it. */
+  lookFor: (words: string) => void
+}
+
 export function AppHeader({
+  ref,
   screen,
   onAdd,
   date = new Date(),
@@ -158,7 +188,15 @@ export function AppHeader({
   items,
   goals,
   reminders,
-}: Contents & { screen: Section; onAdd?: () => void; date?: Date }) {
+  savedNote,
+}: Contents & {
+  ref?: Ref<HeaderHandle>
+  screen: Section
+  onAdd?: () => void
+  date?: Date
+  /** The page of Notes that was written on since it was opened. */
+  savedNote?: string
+}) {
   const { prefs, invites } = useSpace()
   const { covers } = useCovers()
   const current = books.find((book) => book.id === screen)!
@@ -169,6 +207,7 @@ export function AppHeader({
   const [spots, setSpots] = useState<ShelfSpots | null>(null)
   const row = useRef<HTMLDivElement>(null)
   const [browsing, setBrowsing] = useState(false)
+  const [find, setFind] = useState('')
   const [lifted, setLifted] = useState(-1)
   const [open, setOpen] = useState(false)
   const hold = useRef<number | undefined>(undefined)
@@ -183,10 +222,13 @@ export function AppHeader({
   useEffect(() => {
     document.title = name + ' · OG Life'
   }, [name])
+  const feet = useFeet()
+  const inNotes = screen === 'notes'
   function reset() {
     setOpen(false)
     setLifted(-1)
     setBrowsing(false)
+    setFind('')
     setSpots(null)
   }
   useLayoutEffect(() => {
@@ -260,6 +302,13 @@ export function AppHeader({
     setOpen(true)
     haptic()
   }
+  useImperativeHandle(ref, () => ({
+    lookFor(words) {
+      setFind(words)
+      setBrowsing(true)
+      reveal()
+    },
+  }))
   function choose(url: string) {
     const destination = books.findIndex(
       (book) => url === book.url || url.startsWith(book.url + '&'),
@@ -348,16 +397,22 @@ export function AppHeader({
             </Link>
           ))}
         </nav>
-        {undated.includes(screen) ? (
+        {inNotes ? (
+          <NotesLabel name={name} saved={savedNote} />
+        ) : undated.includes(screen) ? (
           <span className="page-label">{name}</span>
         ) : (
           <span className="folio">{'Week ' + weekNumber(date)}</span>
         )}
         <FullscreenShortcut />
         {onAdd && (
-          <button className="header-add" aria-haspopup="dialog" onClick={onAdd}>
+          <button
+            className="header-add"
+            aria-haspopup={inNotes ? undefined : 'dialog'}
+            onClick={inNotes ? () => addHere(onAdd) : onAdd}
+          >
             <Icon name="plus" size={18} />
-            <span>Add</span>
+            <span>{inNotes ? feet.add : 'Add'}</span>
           </button>
         )}
       </header>
@@ -384,15 +439,28 @@ export function AppHeader({
       </button>
       {/* On a phone the two corners never move: out on the left, add on the
           right. Wider screens have the links and Add at the top. */}
-      <Link
-        className="corner corner-home"
-        to={screen === 'home' ? '/app/settings' : '/app'}
-      >
-        <Icon name={screen === 'home' ? 'sliders' : 'home'} />
-        <span>
-          {covers[indexOf(screen === 'home' ? 'settings' : 'home')].name}
-        </span>
-      </Link>
+      {inNotes && feet.toContents ? (
+        <button
+          className="corner corner-home"
+          onClick={() => {
+            ignoreSecondTap()
+            feet.toContents!()
+          }}
+        >
+          <Icon name="prev" />
+          <span>Contents</span>
+        </button>
+      ) : (
+        <Link
+          className="corner corner-home"
+          to={screen === 'home' ? '/app/settings' : '/app'}
+        >
+          <Icon name={screen === 'home' ? 'sliders' : 'home'} />
+          <span>
+            {covers[indexOf(screen === 'home' ? 'settings' : 'home')].name}
+          </span>
+        </Link>
+      )}
       {onAdd && (
         <button
           className="corner corner-add"
@@ -400,7 +468,7 @@ export function AppHeader({
           onClick={() => addHere(onAdd)}
         >
           <Icon name="plus" />
-          <span>{adds[screen] ?? 'Add'}</span>
+          <span>{inNotes ? feet.add : (adds[screen] ?? 'Add')}</span>
         </button>
       )}
       <dialog
@@ -509,6 +577,7 @@ export function AppHeader({
                 events={events}
                 goals={goals}
                 reminders={reminders}
+                find={find}
                 back={() => setBrowsing(false)}
                 choose={choose}
               />

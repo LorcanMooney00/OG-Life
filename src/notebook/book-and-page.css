@@ -32,8 +32,7 @@
     0 10px 40px #1a171392,
     0 0 0 5px color-mix(in srgb, var(--binding, #523322) 82%, black);
 }
-.bound-volume:has(.overview),
-.bound-volume:has(.notebook) {
+.bound-volume:has(.overview, .notes-book) {
   max-width: 720px;
 }
 .app-frame {

@@ -1,0 +1,66 @@
+/* A page of the book: as wide as the screen, with a margin for days, boxes and
+   the other person. */
+.app-frame .workspace:has(> .notes-book) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+.app-frame .workspace > :not(.notes-book):has(~ .notes-book) {
+  margin: 10px var(--right) 15px var(--left);
+}
+.app-frame .notes-book {
+  /* The heading of the contents and the name of a page stand on one height. */
+  --text-title: 24px;
+  /* For words on more than one row, which a mask can't follow. */
+  --underline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath fill='%2322304f' d='M0 2.67Q14.29 3.33 21.43 3.33Q28.57 3.32 35.71 3.44Q42.86 3.55 50 2.74Q57.14 1.92 64.29 2.1Q71.43 2.27 78.57 2.77Q85.71 3.27 92.86 3.75L100 4.23L100 4.83Q85.71 5.24 78.57 4.56Q71.43 3.87 64.29 3.9Q57.14 3.92 50 4.76Q42.86 5.59 35.71 5.98Q28.57 6.37 21.43 6.37Q14.29 6.36 7.14 5.05L0 3.74Z'/%3E%3C/svg%3E");
+  flex: 1;
+  display: grid;
+  min-width: 0;
+  font: 400 var(--text-body) / 24px var(--print);
+}
+:root[data-appearance='dark'] .app-frame .notes-book {
+  --underline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath fill='%23dbe3f3' d='M0 2.67Q14.29 3.33 21.43 3.33Q28.57 3.32 35.71 3.44Q42.86 3.55 50 2.74Q57.14 1.92 64.29 2.1Q71.43 2.27 78.57 2.77Q85.71 3.27 92.86 3.75L100 4.23L100 4.83Q85.71 5.24 78.57 4.56Q71.43 3.87 64.29 3.9Q57.14 3.92 50 4.76Q42.86 5.59 35.71 5.98Q28.57 6.37 21.43 6.37Q14.29 6.36 7.14 5.05L0 3.74Z'/%3E%3C/svg%3E");
+}
+.app-frame .notes-book :is(.leaf-stack, .leaf-ink) {
+  display: grid;
+}
+.app-frame .notes-sheet {
+  /* Where words start, past the margin. */
+  --words: calc(var(--left) + 36px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* This is only somewhere to carry on from. */
+.app-frame .notes-sheet:focus {
+  outline: none;
+}
+
+.app-frame .notes-quiet {
+  margin: 0;
+  padding: 4px var(--right) 0 var(--words, var(--left));
+  color: var(--muted);
+  font: 400 var(--text-body) / 30px var(--print);
+}
+/* Underlined in pen.css. */
+.app-frame .notes-link {
+  min-height: 44px;
+  font: 400 var(--text-body) / 24px var(--print);
+  white-space: nowrap;
+}
+
+/* Cut from the same cloth as the bookmark in Calendar, and stitched. */
+.app-frame .notes-ribbon {
+  --stitches: repeating-linear-gradient(#fff4 0 2.4px, transparent 2.4px 4.4px);
+  position: absolute;
+  top: 0;
+  left: calc(var(--left) + 4px);
+  width: 14px;
+  height: 31px;
+  clip-path: var(--notch);
+  background:
+    var(--stitches) 2px 0 / 1px 25px no-repeat,
+    var(--stitches) calc(100% - 2px) 0 / 1px 25px no-repeat,
+    var(--ribbon);
+}
