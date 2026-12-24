@@ -19,7 +19,6 @@ import { Aims } from './Aims'
 import { ComingUp } from './ComingUp'
 import { GoalDraft } from './GoalDraft'
 import { GoalList } from './GoalList'
-import { GoalNote } from './GoalNote'
 import { GoalsHeading } from './GoalsHeading'
 import { OldPages } from './OldPages'
 import { useGoalSlip } from './useGoalSlip'
@@ -108,8 +107,6 @@ export function GoalsBook({
     onOpen: open,
     onBell: openBell,
   }
-  const note = (goal: Goal) =>
-    goal.repeat !== 'once' && <GoalNote goal={goal} today={today} />
   return (
     <div className="goals-book">
       <TurningPage page={Date.parse(day) / 86400000}>
@@ -151,7 +148,6 @@ export function GoalsBook({
                 heading="For the day"
                 date={date}
                 goals={goalsOn(goals, 'day', date)}
-                note={note}
               >
                 <GoalDraft
                   data-add-here=""
@@ -174,7 +170,6 @@ export function GoalsBook({
                 heading={'For ' + (week === 'this week' ? 'the week' : week)}
                 date={date}
                 goals={goalsOn(goals, 'week', date)}
-                note={note}
               >
                 <Leftovers
                   count={left.length}

@@ -31,7 +31,8 @@ export function GoalList({
   goals: Goal[]
   /** The ids of those that were only just written. */
   fresh: string[]
-  note: (goal: Goal) => ReactNode
+  /** What an aim has to say. How often a goal comes is on its slip only. */
+  note?: (goal: Goal) => ReactNode
   onChange: (...goals: Goal[]) => void
   onLock: (goal: Goal, undo: string) => void
   onOpen: (goal: Goal) => void
@@ -68,7 +69,7 @@ export function GoalList({
               <GoalLine
                 goal={goal}
                 page={page}
-                note={note(goal)}
+                note={note?.(goal)}
                 fresh={fresh.includes(goal.id)}
                 onChange={onChange}
                 open={() => onOpen(goal)}

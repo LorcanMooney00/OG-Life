@@ -1,4 +1,4 @@
-/* A goal: a box, the words, and in pencil how often it comes. That follows the
+/* A goal: a box, the words, and in pencil when to reach an aim. That follows the
    last word where there is room, and goes under it where there is not. */
 .app-frame .goals-book .event-line {
   position: relative;
