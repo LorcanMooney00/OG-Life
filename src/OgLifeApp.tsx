@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { AppHeader } from './components/AppHeader'
 import { CalendarBook } from './components/calendar/CalendarBook'
 import { isPlanBook, type PlanPage } from './components/calendar/pages'
@@ -14,6 +14,7 @@ import { useIntoView } from './components/calendar/useIntoView'
 import { Icon } from './components/Design'
 import { GoalsBook } from './components/goals/GoalsBook'
 import { HomeView } from './components/HomeView'
+import { PracticePage } from './components/notes/PracticePage'
 import { PullToRefreshIndicator } from './components/PullToRefreshIndicator'
 import { EntryBoard, QuickAdd, type Action } from './components/QuickAdd'
 import { ShoppingBook } from './components/shopping/ShoppingBook'
@@ -326,13 +327,26 @@ export default function OgLifeApp() {
               bring={bring}
               onChange={handleGoalsChange}
             />
+          ) : screen === 'notes' && searchParams.get('entry') === 'practice' ? (
+            <PracticePage />
           ) : screen === 'notes' ? (
-            <EntryBoard
-              key={searchParams.get('entry')}
-              now={now}
-              create={setAction}
-              full
-            />
+            <>
+              <p className="notice">
+                A new Notes book is on its way.{' '}
+                <Link
+                  className="ink-link"
+                  to="/app?screen=notes&entry=practice"
+                >
+                  Try one of its pages
+                </Link>
+              </p>
+              <EntryBoard
+                key={searchParams.get('entry')}
+                now={now}
+                create={setAction}
+                full
+              />
+            </>
           ) : screen === 'home' ? (
             <HomeView
               create={setAction}
