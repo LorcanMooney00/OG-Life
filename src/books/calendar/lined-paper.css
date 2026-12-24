@@ -12,8 +12,6 @@
     .cal-chosen > .event-line,
     .cal-todos .event-line,
     .cal-left-line,
-    .cal-search,
-    .cal-earlier,
     .cal-group,
     :is(.cal-ahead, .cal-found) h2,
     .cal-next-month,
@@ -57,14 +55,7 @@
 :root[data-paper='lined'] .app-frame .cal .cal-event .cal-description::before {
   top: 11px;
 }
-/* These two share a line, so only the first of them draws it. */
-:root[data-paper='lined'] .app-frame .cal .cal-search {
-  --bleed: 260px;
-}
-:root[data-paper='lined'] .app-frame .cal .cal-search + .cal-earlier {
-  border-image-source: none;
-}
-:root[data-paper='lined'] .app-frame .cal .cal-pages > .cal-week-left {
+:root[data-paper='lined'] .app-frame .cal .cal-list .cal-week-left {
   margin-bottom: 0;
 }
 :root[data-paper='lined'] .app-frame .cal .cal-status {

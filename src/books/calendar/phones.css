@@ -8,10 +8,7 @@
   /* In the agenda each day is a heading with its plans underneath, laid out like the
      chosen day in the month. */
   .app-frame .cal .cal-group {
-    grid-template-columns: minmax(0, 1fr) 44px;
-  }
-  .app-frame .cal .cal-group > div {
-    grid-area: 2 / 1 / auto / -1;
+    grid-template-columns: minmax(0, 1fr);
   }
   .app-frame .cal .cal-date[aria-current] > span:not(.cal-stamp) {
     display: inline;

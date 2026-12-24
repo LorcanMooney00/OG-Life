@@ -118,7 +118,7 @@ export default function OgLifeApp() {
     else undo.clear()
   }
 
-  // What last week ended without, offered wherever this week is shown.
+  // What last week ended without, offered on the Overview.
   // A new phone waits for the ticks, or it would offer what is already done.
   const leftovers = space.ticksShared
     ? leftOver(data.agenda, now, space.ticks)
@@ -352,8 +352,6 @@ export default function OgLifeApp() {
               isAgenda={isAgenda}
               arrival={arrival}
               turnPage={turnPage}
-              leftovers={leftovers}
-              onMoveLeftovers={moveLeftovers}
               {...page}
             />
           ) : !data.shoppingReady ? (

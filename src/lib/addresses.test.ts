@@ -33,11 +33,10 @@ describe('the to-dos of a week', () => {
   const today = parseYmd('2026-12-24')
 
   it.each([
-    ['2026-12-13', 'calendar'],
-    ['2026-12-14', 'agenda'],
-    ['2026-12-24', 'agenda'],
-    ['2027-01-03', 'agenda'],
-    ['2027-01-04', 'calendar'],
+    ['2026-12-20', 'calendar'],
+    ['2026-12-21', 'agenda'],
+    ['2026-12-27', 'agenda'],
+    ['2026-12-28', 'calendar'],
   ])('of %s are in %s', (day, book) =>
     expect(todosIn(parseYmd(day), today)).toBe(book),
   )
@@ -68,8 +67,12 @@ describe('addresses from before the books were what they are now', () => {
       '/app?screen=calendar&page=agenda&date=2027-01-09',
     ],
     [
+      '?screen=upcoming&date=2026-12-20',
+      '/app?screen=calendar&date=2026-12-20',
+    ],
+    [
       '?screen=upcoming&date=2026-12-28&view=Week',
-      '/app?screen=calendar&page=agenda&date=2026-12-28&view=Week',
+      '/app?screen=calendar&date=2026-12-28&view=Week',
     ],
     [
       '?screen=upcoming&date=2026-11-02&view=Week',
@@ -82,7 +85,7 @@ describe('addresses from before the books were what they are now', () => {
     ],
     [
       '?screen=week&date=2027-01-01',
-      '/app?screen=calendar&page=agenda&date=2027-01-01&view=Week',
+      '/app?screen=calendar&date=2027-01-01&view=Week',
     ],
     [
       '?screen=week&date=2026-11-30',

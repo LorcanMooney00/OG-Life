@@ -6,8 +6,6 @@
 }
 .app-frame .cal .cal-ahead > :first-child > h2:first-child {
   margin-top: 0;
-  /* Earlier days are unfolded with room for some of them to be seen. */
-  scroll-margin-bottom: 45vh;
 }
 /* Only pencilled in, as in the month, so that what is new stands out. So is the
    date of a day with nothing else on it. */
@@ -58,11 +56,12 @@
 :root[data-paper='lined'] .app-frame .cal .cal-end {
   line-height: 44px;
 }
-/* So is there before the first day, which sets it apart from the to-dos. */
+/* So is there between the to-dos and the first day. */
 :root[data-paper='lined']
   .app-frame
   .cal
-  .cal-ahead
+  .cal-week-left
+  + .cal-ahead
   > section:first-child
   > :first-child {
   padding-top: 44px;

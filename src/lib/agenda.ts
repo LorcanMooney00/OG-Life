@@ -9,7 +9,12 @@ import type { DatedReminder } from './reminders'
 import { dashboardRange } from './supabaseData'
 import { weekPlans } from './weekPlans'
 
-export type Day = { ymd: string; plans: Dated[] }
+export type Day = {
+  ymd: string
+  plans: Dated[]
+  /** For any day of the week that starts here. */
+  anyDay?: boolean
+}
 /** The first and last day of what is loaded. */
 type Loaded = { start: string; end: string }
 
@@ -22,25 +27,44 @@ export const isAhead = (ymd: string, today: string) =>
 const filled = <T extends { plans: Dated[] }>(rows: T[]) =>
   rows.filter(({ plans }) => plans.length)
 
+/** The Mondays from this one on, until that day. */
+function weeksUntil(end: string, monday: Date) {
+  const weeks: Date[] = []
+  for (let week = monday; toYmd(week) <= end; week = addDays(week, 7))
+    weeks.push(week)
+  return weeks
+}
+
 /**
- * Every day with something on it. What is there every day is written out today,
- * or on the day it starts, under the rest. There it says so, once for all.
+ * Every day from today on with something on it. What is there every day is written out
+ * today, or on the day it starts, under the rest. There it says so, once for all. What
+ * can be done on any day of a later week comes before its days, the first time only.
  */
 export function listDays(
   events: CalendarEvent[],
   reminders: DatedReminder[],
-  { start, end }: Loaded,
   today: string,
+  end: string,
 ): Day[] {
-  const days = byDay(events, reminders, parseYmd(start), parseYmd(end))
-  return filled(
-    [...days].map(([ymd, plans]) => ({
+  const days = byDay(events, reminders, parseYmd(today), parseYmd(end))
+  const thisWeek = mondayOf(parseYmd(today))
+  const listed = new Set(weekPlans(events, thisWeek).map((o) => o.event.id))
+  const weeks: Day[] = weeksUntil(end, addDays(thisWeek, 7)).map((monday) => ({
+    ymd: toYmd(monday),
+    anyDay: true,
+    plans: weekPlans(events, monday).filter(
+      ({ event: { id } }) => !listed.has(id) && !!listed.add(id),
+    ),
+  }))
+  return filled([
+    ...weeks,
+    ...[...days].map(([ymd, plans]) => ({
       ymd,
       plans: plans
         .filter((plan) => !everyDay(plan) || ymd === today || isStart(plan))
         .sort((a, b) => +everyDay(a) - +everyDay(b)),
     })),
-  )
+  ]).sort((a, b) => a.ymd.localeCompare(b.ymd))
 }
 
 export function byMonth(days: Day[]) {
@@ -90,9 +114,7 @@ export function findPlans(
     filled(days.map(([ymd, plans]) => ({ ymd, plans: plans.filter(once) })))
 
   const thisWeek = mondayOf(parseYmd(today))
-  const weeks: Date[] = []
-  for (let week = thisWeek; toYmd(week) <= end; week = addDays(week, 7))
-    weeks.push(week)
+  const weeks = weeksUntil(end, thisWeek)
   for (
     let week = addDays(thisWeek, -7);
     toYmd(week) >= start;

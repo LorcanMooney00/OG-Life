@@ -1,11 +1,11 @@
 import { useMemo, useRef, useState } from 'react'
+import { useHeld } from '../../hooks/useHeld'
 import { useNewAddress } from '../../hooks/useNewAddress'
 import { useRemindersInDays } from '../../hooks/useRemindersInDays'
 import { useTurnBySwipe } from '../../hooks/useTurnBySwipe'
 import { byDay } from '../../lib/byDay'
 import { calendarGrid, inMonth, mondayOf } from '../../lib/calendarGrid'
 import { addDays, dateFormat, toYmd } from '../../lib/date'
-import { draftLine, isBegun } from '../../lib/draftLine'
 import { nextDays } from '../../lib/nextDays'
 import { weekOf, weekPlans } from '../../lib/weekPlans'
 import { TurningPage } from '../TurningPage'
@@ -14,6 +14,7 @@ import { MonthKey } from './DayMarks'
 import { MonthGrid } from './MonthGrid'
 import { NextDays } from './NextDays'
 import type { PlanPage } from './pages'
+import { TodoLine } from './TodoLine'
 import { AddHere, Toolbar } from './Toolbar'
 import { useDayInView } from './useDayInView'
 import { todoLine, useIntoView } from './useIntoView'
@@ -56,8 +57,6 @@ export function MonthPage({
   )
   const { day, bring } = useDayInView(chosen, ready, forTodos)
   const bringTodo = useIntoView(root)
-  // Until somebody unfolds them, a week without to-dos does not mention any,
-  // unless one has been begun.
   const [showTodos, setShowTodos] = useState<boolean | undefined>(
     forTodos || undefined,
   )
@@ -66,8 +65,9 @@ export function MonthPage({
   })
   const monday = mondayOf(date)
   const todos = weekPlans(events, monday)
-  const line = draftLine(drafts[0], 'week', weekOf(chosen), weekOf(now))
-  const mentioned = showTodos !== undefined || isBegun(drafts[0], line)
+  // Where there were none, a partner's first one does not fold the line away.
+  const hadNone = useHeld(weekOf(chosen) + ready, () => !todos.length)
+  const unfolded = showTodos ?? hadNone
   const choose = (to: Date) => open('calendar', to)
   const pick = (to: Date) => {
     bring(toYmd(to))
@@ -135,21 +135,28 @@ export function MonthPage({
               onOpenReminder={plans.openReminder}
               reminders={reminders}
             />
-            {(todos.length > 0 || (ready && mentioned)) && (
+            {(todos.length > 0 || (ready && weekOf(chosen) >= weekOf(now))) && (
               <WeekLeft
                 monday={monday}
                 today={today}
                 todos={todos}
-                ready={ready}
-                drafts={drafts}
-                shown={!!showTodos}
+                shown={unfolded}
                 onToggle={() => {
-                  setShowTodos(!showTodos)
-                  if (!showTodos) bringTodo('.cal-week-left')
+                  setShowTodos(!unfolded)
+                  if (!unfolded) bringTodo('.cal-week-left')
                 }}
                 onEdit={(event) => plans.edit(event, monday)}
-                onAdd={plans.add}
-              />
+              >
+                <TodoLine
+                  monday={monday}
+                  today={today}
+                  drafts={drafts}
+                  onAdd={(todo) => {
+                    setShowTodos(true)
+                    plans.add(todo)
+                  }}
+                />
+              </WeekLeft>
             )}
             <NextDays
               after={date}

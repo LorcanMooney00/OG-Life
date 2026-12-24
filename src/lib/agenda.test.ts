@@ -29,8 +29,8 @@ describe('the list of days', () => {
         plan('Visit Dad', '2026-12-27'),
       ],
       [],
-      loaded,
       today,
+      loaded.end,
     )
     expect(names(days)).toEqual([
       [today, 'Dentist', 'Vitamins'],
@@ -43,12 +43,35 @@ describe('the list of days', () => {
       recurrence: 'daily',
       recurrenceEndDate: '2026-12-31',
     })
-    expect(listDays([away], [], loaded, today)).toHaveLength(3)
+    expect(listDays([away], [], today, loaded.end)).toHaveLength(3)
+  })
+  it('leaves out what has been', () => {
+    const gone = plan('Visit Dad', '2026-12-23')
+    expect(listDays([gone], [], today, loaded.end)).toEqual([])
+  })
+  it('puts what a later week is for before its days, the first time', () => {
+    const everyWeek = { forWeek: true, recurrence: 'weekly' } as const
+    const days = listDays(
+      [
+        plan('Hoover', '2026-12-14', everyWeek),
+        plan('Water the plants', '2027-01-04', everyWeek),
+        plan('Clean the oven', '2026-12-28', { forWeek: true }),
+        plan('Train to Cork', '2026-12-28'),
+      ],
+      [],
+      today,
+      loaded.end,
+    )
+    expect(names(days)).toEqual([
+      ['2026-12-28', 'Clean the oven'],
+      ['2026-12-28', 'Train to Cork'],
+      ['2027-01-04', 'Water the plants'],
+    ])
+    expect(days.map(({ anyDay }) => !!anyDay)).toEqual([true, false, true])
   })
   it('goes from one month into the next', () => {
     const rent = plan('Rent', '2026-12-31', { recurrence: 'monthly' })
-    const end = '2027-03-01'
-    const months = byMonth(listDays([rent], [], { ...loaded, end }, today))
+    const months = byMonth(listDays([rent], [], today, '2027-03-01'))
     expect(months.map(({ month, days }) => [month, days[0].ymd])).toEqual([
       ['2026-12', '2026-12-31'],
       ['2027-01', '2027-01-31'],
@@ -60,7 +83,7 @@ describe('the list of days', () => {
 describe('reminders in the list of days', () => {
   it('are at the top of today while they are overdue', () => {
     const vitamins = plan('Vitamins', '2026-11-03', { recurrence: 'daily' })
-    const days = listDays([vitamins], overdue, loaded, today)
+    const days = listDays([vitamins], overdue, today, loaded.end)
     expect(names(days)).toEqual([[today, 'Book the car service', 'Vitamins']])
   })
 })

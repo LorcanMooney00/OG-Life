@@ -1,5 +1,5 @@
-/* The top of both pages: the names of the two, the month with the way back and on,
-   and the way to add something. */
+/* The top of both pages: the names of the two. The month has the way back and on
+   there and the way to add something, and the agenda a place to search. */
 .app-frame .cal .cal-toolbar {
   display: flex;
   gap: 0 18px;
@@ -13,8 +13,8 @@
   min-height: 44px;
   font-size: var(--text-body);
 }
-/* The two pages, the open one underlined in pen. On a phone they have the first line
-   to themselves, and say what is open. */
+/* The two pages, the open one underlined in pen. On a phone they are on the first line,
+   and say what is open. */
 .app-frame .cal .cal-tabs {
   display: flex;
   gap: 26px;
@@ -54,6 +54,9 @@
     order: -1;
     flex: 1 0 100%;
     margin: -10px 0 0;
+  }
+  .app-frame .cal[data-page='agenda'] .cal-tabs {
+    flex: none;
   }
   .app-frame .cal[data-page='agenda'] .cal-toolbar h1 {
     position: absolute;

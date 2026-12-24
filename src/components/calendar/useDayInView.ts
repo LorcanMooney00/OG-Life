@@ -44,7 +44,9 @@ export function useDayInView(
     wish.current = null
     // The app puts a page that is opened at its top, right after this.
     if (!wanted.moves) {
-      const opened = wanted.forTodos ? el.nextElementSibling : el
+      const todos =
+        wanted.forTodos && el.parentElement!.querySelector('.cal-week-left')
+      const opened = todos || el
       return queueMicrotask(() => void openAt(opened as HTMLElement))
     }
     const from = page.scrollTop

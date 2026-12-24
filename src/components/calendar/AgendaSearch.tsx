@@ -3,50 +3,65 @@ import { useNewAddress } from '../../hooks/useNewAddress'
 import { Icon } from '../Design'
 
 /**
- * A line to search on, over the list. The list only steps aside for what is
- * found, so it is there again at once.
+ * The top of the agenda, with a place to search beside the names of the pages, which
+ * it takes the place of while it is in use, and the list. That only steps aside for
+ * what is found, so it is there again at once.
  */
 export function AgendaSearch({
-  beside,
+  tabs,
   found,
   children,
 }: {
-  /** Shares the line until something is written on it. */
-  beside: ReactNode
+  tabs: ReactNode
   found: (words: string) => ReactNode
   children: ReactNode
 }) {
   const [query, setQuery] = useState('')
+  const [isOpen, setIsOpen] = useState(false)
   // Looking a page up can take a phone longer than typing a letter.
   const typed = query.trim()
   const lately = useDeferredValue(typed)
   const words = typed && lately
+  const close = () => {
+    setQuery('')
+    setIsOpen(false)
+  }
   // A day that is asked for is in the list, not in what was found.
-  useNewAddress(() => setQuery(''))
+  useNewAddress(close)
   return (
-    <section className="panel cal-list">
-      <div className="cal-find">
-        <div className="cal-search">
+    <>
+      <div className="cal-toolbar">
+        <h1>Agenda</h1>
+        {!isOpen && tabs}
+        <label className="cal-search">
           <Icon name="search" size={18} />
           <input
             type="search"
+            enterKeyHint="search"
             aria-label="Search plans"
             placeholder="Search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onFocus={() => setIsOpen(true)}
+            onBlur={() => setIsOpen(!!typed)}
+            onKeyDown={(e) => {
+              // What was found is there already. This puts the keyboard away.
+              if (e.key === 'Enter' || e.key === 'Escape')
+                e.currentTarget.blur()
+              if (e.key === 'Escape') close()
+            }}
           />
-          {typed && (
-            <button className="text-action" onClick={() => setQuery('')}>
-              Clear
+          {isOpen && (
+            <button className="text-action" onClick={close}>
+              Close
             </button>
           )}
-        </div>
-        {!typed && beside}
+        </label>
       </div>
-      <div className="cal-pages" hidden={!!words}>
-        {children}
-      </div>
-      {words && found(words)}
-    </section>
+      <section className="panel cal-list">
+        <div hidden={!!words}>{children}</div>
+        {words && found(words)}
+      </section>
+    </>
   )
 }
