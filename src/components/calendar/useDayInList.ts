@@ -19,9 +19,9 @@ export function useDayInList(ymd: string, today: string) {
     last.current = { key, arrival }
     // Every book opens at the top, and today is near enough to it.
     if (opened && (!ymd || ymd === today)) return
-    if (!ymd) return list.current!.closest('.app-scroll')!.scrollTo(0, 0)
     // The app puts a page that is opened at its top, right after this.
-    queueMicrotask(() => list.current && bring(list.current, ymd))
+    if (ymd) queueMicrotask(() => list.current && bring(list.current, ymd))
+    else list.current!.closest('.app-scroll')!.scrollTop = 0
   }, [ymd, today, key, arrival])
   return list
 }

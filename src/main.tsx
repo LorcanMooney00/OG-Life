@@ -23,7 +23,7 @@ initAppearance()
 // Settled before anything is drawn, so that no other book opens first.
 const { pathname, search } = location
 const address = addressNow(search)
-if (pathname === '/app' && address !== pathname + search)
+if (['/', '/app'].includes(pathname) && address !== '/app' + search)
   history.replaceState(history.state, '', address)
 
 createRoot(document.getElementById('root')!).render(
