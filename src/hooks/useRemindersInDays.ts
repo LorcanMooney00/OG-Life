@@ -7,8 +7,8 @@ const idsOf = (reminders: Reminder[]) => reminders.map(({ id }) => id)
 
 /**
  * The reminders for the top of today: those that were overdue when the page was
- * opened. They stay there when they are ticked, and one that becomes overdue
- * later does so in its own place, so nothing moves away from under a thumb.
+ * opened, also if they got here later. They stay there when they are ticked. One
+ * that becomes overdue while the page is open does so in its own place.
  */
 export function useOverdueFirst(reminders: Reminder[], now: Date) {
   const [opened, setOpened] = useState({

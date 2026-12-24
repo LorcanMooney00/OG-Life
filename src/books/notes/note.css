@@ -12,10 +12,15 @@
   padding: 0 var(--right) 0 var(--words);
   color: var(--muted);
   font: 400 var(--text-body) / var(--row) var(--print);
+  white-space: nowrap;
 }
+/* Only a long name takes a second row, never the time beside it. */
 .app-frame .note-signed span {
   color: var(--pen-ink);
   font: 400 var(--text-entry) / var(--row) var(--writing);
+  text-align: right;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .app-frame .note-foot {
   display: flex;
@@ -32,6 +37,7 @@
   padding-block: 10px;
   text-align: left;
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 .app-frame .note-foot > :first-child::after {
   inset: auto 0 8px;

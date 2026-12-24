@@ -14,7 +14,7 @@ export type SpaceData = {
   /** What the server called each list when it was loaded. */
   versions?: Versions
 }
-/** The version of the app before this one kept notes and reminders in here. */
+/** The version of the app before this one kept notes and reminders here as well. */
 type Before = { entries?: Row[] }
 
 export function savedSpace(userId: string) {
@@ -24,8 +24,8 @@ export function savedSpace(userId: string) {
 }
 
 /**
- * That version can't open without a list of them, if this phone ever goes back
- * to it. Not knowing which version of the list it is, it loads it then.
+ * A phone that goes back to the version before this one can't open it without
+ * `entries`. They are empty and have no version, so that it loads them then.
  */
 export const saveSpace = (userId: string, data: SpaceData) =>
   writeCache(userId, 'space', {
@@ -34,7 +34,7 @@ export const saveSpace = (userId: string, data: SpaceData) =>
     versions: { ...data.versions, notes: undefined },
   })
 
-/** What it knew of them, for when this one first starts without a signal. */
+/** What the version before knew, for a first start of this one without a signal. */
 export function remindersBefore(userId: string) {
   const rows = readCache<Before>(userId, 'space')?.entries
   if (!rows?.length) return null

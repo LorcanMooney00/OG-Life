@@ -131,6 +131,29 @@ describe('outbox', () => {
     expect(box.snapshot()).toMatchObject({ pending: 0, waiting: false })
   })
 
+  it('pauses when a page that is being left gets no lock', async () => {
+    let isLeft = true
+    let asked = 0
+    const sent: string[] = []
+    const box = createOutbox({
+      prefix: 'q:',
+      store,
+      send: async (change) => void sent.push(idOf(change)),
+      exclusive(task) {
+        // Going round without a pause would never end here either.
+        if (++asked > 50) return new Promise(() => {})
+        return isLeft ? Promise.reject(new Error('Not active')) : task()
+      },
+    })
+    box.push(add('a'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(asked).toBe(1)
+    expect(box.snapshot()).toMatchObject({ pending: 1, waiting: true })
+    isLeft = false
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(sent).toEqual(['a'])
+  })
+
   it('never gives up on a connection failure', async () => {
     const send = vi.fn().mockRejectedValue(network())
     const box = createOutbox({ prefix: 'q:', store, send })

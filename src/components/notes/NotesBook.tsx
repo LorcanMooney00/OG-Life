@@ -94,12 +94,14 @@ export function NotesBook({
   }
 
   const contents =
-    !ready && !notes.length ? (
-      <NotesWaiting failed={failed} />
-    ) : place.at === 'torn' ? (
-      <TornPages onContents={isOpenBook ? place.leave : undefined} />
+    place.at === 'torn' ? (
+      <TornPages
+        failed={failed}
+        onContents={isOpenBook ? place.leave : undefined}
+      />
     ) : (
       <Contents
+        failed={failed}
         key={visit}
         visit={visit}
         kept={kept}
@@ -127,11 +129,15 @@ export function NotesBook({
       tearOut={(sheet) => tearOut(id, sheet)}
     />
   )
-  const gone = ready && id && !isKnown && (
+  const missing = id && !isKnown && (
     <section className="notes-sheet" tabIndex={-1}>
-      <p className="notes-quiet notes-gone" role="status">
-        That page isn’t in the book any more.
-      </p>
+      {ready ? (
+        <p className="notes-quiet notes-gone" role="status">
+          That page isn’t in the book any more.
+        </p>
+      ) : (
+        <NotesWaiting failed={failed} />
+      )}
     </section>
   )
   return (
@@ -139,7 +145,7 @@ export function NotesBook({
       {isOpenBook ? (
         <>
           <div data-scrolls="">{contents}</div>
-          <div data-scrolls="">{page || gone}</div>
+          <div data-scrolls="">{page || missing}</div>
         </>
       ) : (
         <TurningPage
@@ -147,7 +153,7 @@ export function NotesBook({
           // A new page is there at once, and one that was torn out has fallen.
           still={place.fresh || (place.at === 'contents' && isIn(torn))}
         >
-          {page || gone || contents}
+          {page || missing || contents}
         </TurningPage>
       )}
       {/* What adds here, for the corner at the foot. See addHere in AppHeader. */}

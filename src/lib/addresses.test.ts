@@ -67,6 +67,8 @@ describe('addresses from before the books were what they are now', () => {
     // Reminders had pages of their own in Notes.
     ['?screen=notes&filter=Reminders', '/app?screen=upcoming'],
     ['?screen=notes&filter=Done', '/app?screen=upcoming'],
+    // Their alerts still say so, for whoever has that version of the app.
+    ['?screen=notes&view=Reminders', '/app?screen=upcoming'],
     // Goals was the Personal book.
     ['?screen=personal', '/app?screen=goals'],
     ['?screen=personal&date=2026-12-21', '/app?screen=goals&date=2026-12-21'],

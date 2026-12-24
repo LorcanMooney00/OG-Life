@@ -1,7 +1,7 @@
-import { useEver } from '../../hooks/useEver'
+import { useAtOpening } from '../../hooks/useAtOpening'
 import { tickReminder, type Reminders } from '../../lib/reminderList'
 import type { DatedReminder, Reminder } from '../../lib/reminders'
-import { whenDue } from '../../lib/reminderWords'
+import { asTitleAndNotes, whenDue } from '../../lib/reminderWords'
 import { Icon } from '../Design'
 import { TickLine } from '../EventCheck'
 
@@ -15,12 +15,12 @@ export function ReminderRow({
   reminders: Reminders
   onOpen: (reminder: Reminder) => void
 }) {
-  const { reminder, overdue } = on
-  // Its room is kept once it is ticked, or what is under it might move up.
-  const wasOverdue = useEver(overdue)
+  const { reminder, overdue, first } = on
+  const { title, notes } = asTitleAndNotes(reminder.title)
+  const saysSo = useAtOpening(overdue) || first
   return (
     <TickLine
-      name={reminder.title}
+      name={title}
       checked={reminder.done}
       onTick={() => tickReminder(reminders, reminder)}
     >
@@ -36,8 +36,8 @@ export function ReminderRow({
         <span className="cal-description">
           <Icon name="bell" size={15} />
           <span className="sr-only">Reminder: </span>
-          <b>{reminder.title}</b>{' '}
-          {wasOverdue && <small className="overdue">Overdue</small>}
+          <b>{title}</b> {saysSo && <small className="overdue">Overdue</small>}
+          {notes && <span className="cal-note">{notes}</span>}
         </span>
       </button>
     </TickLine>

@@ -1,8 +1,10 @@
 import type { CalendarEvent } from '../types'
-import { byDay, thingOn, type Dated } from './byDay'
+import { byDay, intoDays, thingOn, type Dated } from './byDay'
 import { mondayOf } from './calendarGrid'
+import { collectOccurrencesInRange } from './calendarOccurrences'
 import { addDays, parseYmd, toYmd } from './date'
 import { everyDay, isStart } from './everyWeek'
+import { plain } from './plain'
 import type { DatedReminder } from './reminders'
 import { dashboardRange } from './supabaseData'
 import { weekPlans } from './weekPlans'
@@ -51,14 +53,6 @@ export function byMonth(days: Day[]) {
   return months
 }
 
-/** Without accents, so that "oisin" finds Oisín, and with one kind of quote. */
-const plain = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .replace(/[‘’]/g, "'")
-    .toLocaleLowerCase()
-
 /**
  * Plans and reminders with all of those words in their name or their note, each
  * of them once: the next time it comes, or else the last time it did. What is
@@ -71,10 +65,10 @@ export function findPlans(
   { start, end }: Loaded,
   today: string,
 ) {
-  const words = plain(asked).split(/\s+/)
+  const words = plain(asked).split(/\s+/).filter(Boolean)
   const matches = (text: string) => {
     const said = plain(text)
-    return words.every((word) => said.includes(word))
+    return words.length > 0 && words.every((word) => said.includes(word))
   }
   const matching = events.filter(({ title, notes }) =>
     matches(title + ' ' + notes),
@@ -86,12 +80,11 @@ export function findPlans(
   }
 
   const all = [
-    ...byDay(
-      matching,
-      reminders.filter(({ reminder }) => matches(reminder.title)),
-      parseYmd(start),
-      parseYmd(end),
-    ),
+    ...intoDays([
+      ...collectOccurrencesInRange(matching, parseYmd(start), parseYmd(end)),
+      // Every reminder is loaded, however far away it is.
+      ...reminders.filter(({ reminder }) => matches(reminder.title)),
+    ]),
   ]
   const daysOf = (days: typeof all): Day[] =>
     filled(days.map(([ymd, plans]) => ({ ymd, plans: plans.filter(once) })))

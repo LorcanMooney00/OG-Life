@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
-import { useEver } from '../../hooks/useEver'
+import { useAtOpening } from '../../hooks/useAtOpening'
 import { formatClockTime } from '../../lib/date'
 import { tickReminder, type Reminders } from '../../lib/reminderList'
 import type { DatedReminder, Reminder } from '../../lib/reminders'
-import { whenDue } from '../../lib/reminderWords'
+import { asTitleAndNotes, whenDue } from '../../lib/reminderWords'
 import { Icon } from '../Design'
 import { TickLine } from '../EventCheck'
 import { PlanText } from '../PlanLine'
@@ -24,11 +24,12 @@ export function ReminderLine({
   reminders: Reminders
   onOpen: (reminder: Reminder) => void
 }) {
-  const { reminder, time, overdue } = on
-  const wasOverdue = useEver(overdue)
+  const { reminder, time, overdue, first } = on
+  const { title } = asTitleAndNotes(reminder.title)
+  const saysSo = useAtOpening(overdue) || first
   return (
     <TickLine
-      name={reminder.title}
+      name={title}
       checked={reminder.done}
       onTick={() => tickReminder(reminders, reminder)}
     >
@@ -47,11 +48,11 @@ export function ReminderLine({
               <span className="sr-only">Reminder </span>
               {when
                 ? formatClockTime(time)
-                : wasOverdue && <span className="overdue">Overdue</span>}
+                : saysSo && <span className="overdue">Overdue</span>}
             </>
           }
         >
-          {reminder.title}
+          {title}
         </PlanText>
       </button>
     </TickLine>

@@ -1,4 +1,4 @@
-import { thingOn, type Dated } from '../../lib/byDay'
+import { nameOn, thingOn, type Dated } from '../../lib/byDay'
 import { carryOver } from '../../lib/carryOver'
 import { everyDay, everyWeek, isStart, specialFirst } from '../../lib/everyWeek'
 import { ownerTone, useSpace } from '../../lib/space'
@@ -25,7 +25,7 @@ export function DayMarks({ plans }: { plans: Dated[] }) {
           data-pencil={everyWeek(plan) || undefined}
           key={thingOn(plan).id}
         >
-          {carryOver(thingOn(plan).title)}
+          {carryOver(nameOn(plan))}
         </span>
       ))}
       {named.length > 2 && (
@@ -39,9 +39,7 @@ export function DayMarks({ plans }: { plans: Dated[] }) {
 export function MonthKey({ days }: { days: Map<string, Dated[]> }) {
   const { partners } = useSpace()
   const plans = [...days.values()].flat()
-  const daily = new Set(
-    plans.filter(everyDay).map((plan) => thingOn(plan).title),
-  )
+  const daily = new Set(plans.filter(everyDay).map(nameOn))
   return (
     <>
       <div className="cal-key">
