@@ -22,6 +22,18 @@
     <meta name="apple-mobile-web-app-title" content="OG Life" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>OG Life</title>
+    <script>
+      // A new version can take the files of this one away while the page opens. Loaded
+      // again it is the new one. Once is enough, whatever else may be wrong.
+      function openAgain({ target }) {
+        const isOurs = ['SCRIPT', 'LINK'].includes(target.tagName)
+        if (!isOurs || document.querySelector('#root > *')) return
+        if (Date.now() - sessionStorage.getItem('og:again') < 20000) return
+        sessionStorage.setItem('og:again', Date.now())
+        location.reload()
+      }
+      addEventListener('error', openAgain, true)
+    </script>
   </head>
   <body>
     <div id="root"></div>
