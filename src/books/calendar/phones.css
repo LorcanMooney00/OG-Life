@@ -1,12 +1,12 @@
-/* What changes on a phone: Week and Agenda put each day's plans under its date.
+/* What changes on a phone: a list of days puts each day's plans under its date.
    The month has a file of its own. */
 @media (max-width: 680px) {
   .app-frame .cal .cal-next-day {
     width: 95px;
   }
 
-  /* Week and Agenda: each day is a heading with its plans underneath, laid out
-     like Day, so every time on the page sits in the same column. */
+  /* In This week and Upcoming each day is a heading with its plans underneath,
+     laid out like the chosen day in Calendar. */
   .app-frame .cal .cal-group {
     grid-template-columns: minmax(0, 1fr) 44px;
   }

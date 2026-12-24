@@ -72,7 +72,7 @@
 :root[data-paper='lined'] .app-frame .cal .cal-search + .cal-earlier {
   border-image-source: none;
 }
-:root[data-paper='lined'] .app-frame .cal :is(.cal-week, .cal-any-day) {
+:root[data-paper='lined'] .app-frame .cal .cal-week {
   margin-block: 0;
 }
 :root[data-paper='lined'] .app-frame .cal .cal-status {
@@ -84,10 +84,7 @@
 :root[data-paper='lined'] .app-frame .cal .cal-later {
   margin-top: 0;
 }
-:root[data-paper='lined']
-  .app-frame
-  .cal
-  :is(.cal-any-day .chapter, .cal-later h3) {
+:root[data-paper='lined'] .app-frame .cal .cal-later h3 {
   padding-top: 44px;
 }
 :root[data-paper='lined'] .app-frame .cal .cal-later button {

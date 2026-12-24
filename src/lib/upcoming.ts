@@ -9,7 +9,7 @@ import { weekPlans } from './weekPlans'
 
 export type Day = { ymd: string; plans: EventOccurrence[] }
 /** The first and last day of what is loaded. */
-export type Loaded = { start: string; end: string }
+type Loaded = { start: string; end: string }
 
 export const monthOf = (ymd: string) => ymd.slice(0, 7)
 
