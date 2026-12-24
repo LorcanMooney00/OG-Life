@@ -77,7 +77,6 @@ export function NotePage({
       className="note-page notes-sheet"
       tabIndex={-1}
       aria-label={nameOf(written) || 'A new note'}
-      data-writing={isWriting || undefined}
     >
       {front && !isTick(written[0]) && <i className="notes-ribbon" />}
       <Lines
@@ -87,7 +86,6 @@ export function NotePage({
         news={news[id]}
         by={news[id] && who(news[id].by)}
         fresh={fresh && !note}
-        openAt={openAt}
         onChange={write}
         onWriting={setWriting}
         onCanUndo={setCanUndo}
