@@ -28,8 +28,6 @@ class MainActivity : BridgeActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = goBack()
         })
-
-        handleIntent(intent)
     }
 
     override fun onResume() {
@@ -42,6 +40,7 @@ class MainActivity : BridgeActivity() {
         if (hasFocus) OgDisplayPlugin.restore(this)
     }
 
+    /** Also called for the intent that started the app. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent)
@@ -56,15 +55,12 @@ class MainActivity : BridgeActivity() {
         }
     }
 
-    private fun handleIntent(intent: Intent?) {
-        val screen = intent?.getStringExtra("screen")
-        if (screen == "calendar" || screen == "shopping") {
-            // Pass the screen param to the web app via URL
-            bridge?.let { b ->
-                b.webView?.post {
-                    b.webView?.loadUrl("javascript:window.location.href='/?screen=$screen'")
-                }
-            }
-        }
+    /** A widget opens its book, unless that is open already. */
+    private fun handleIntent(intent: Intent) {
+        val screen = intent.getStringExtra("screen")
+        if (screen != "calendar" && screen != "shopping") return
+        val web = bridge?.webView ?: return
+        val address = "${bridge.localUrl}/app?screen=$screen"
+        if (web.url != address) web.loadUrl(address)
     }
 }
