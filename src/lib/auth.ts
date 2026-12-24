@@ -3,6 +3,7 @@ import type { User } from '@supabase/supabase-js'
 import { unlinkOneSignalUserForSignOut } from './onesignal'
 import { supabase } from './supabaseClient'
 import { clearCache } from './deviceCache'
+import { pagesFor } from './notes/pages'
 import { outboxFor } from './sync'
 import { clearWidgetSession } from './widgetBridge'
 
@@ -77,7 +78,9 @@ export async function signOut() {
   await clearWidgetSession()
   const result = await supabase.auth.signOut({ scope: 'local' })
   if (uid && !result.error) {
-    // Leave nothing shared behind for the next person who uses this device.
+    // Leave nothing shared behind for the next person who uses this device. The pages
+    // go first, or they would ask the outbox to send them after all.
+    pagesFor(uid).clear()
     outboxFor(uid).clear()
     clearCache(uid)
   }

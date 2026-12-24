@@ -12,8 +12,12 @@ export type PlannerChange =
   | { kind: 'shopping'; prev: ShoppingItem[]; next: ShoppingItem[] }
   | { kind: 'goals'; prev: Goal[]; next: Goal[] }
   | { kind: 'reminders'; prev: Reminder[]; next: Reminder[] }
+/** Only says that this page has something to send. See notes/save.ts. */
+type PageToSend = { id: string; name: string }
 export type Change =
-  PlannerChange | { kind: 'tick'; prev: EventTick[]; next: EventTick[] }
+  | PlannerChange
+  | { kind: 'tick'; prev: EventTick[]; next: EventTick[] }
+  | { kind: 'note'; prev: PageToSend[]; next: PageToSend[] }
 
 export type OutboxState = {
   pending: number
@@ -23,6 +27,8 @@ export type OutboxState = {
   rejected: string | null
   /** What the database said, when it was written for the person to read. */
   reason?: string
+  /** What was written is still here, and is sent when more is written. */
+  kept?: boolean
 }
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key'> & {
@@ -155,7 +161,8 @@ export function createOutbox({
       next.pending === state.pending &&
       next.waiting === state.waiting &&
       next.rejected === state.rejected &&
-      next.reason === state.reason
+      next.reason === state.reason &&
+      next.kept === state.kept
     )
       return
     state = next
@@ -198,7 +205,11 @@ export function createOutbox({
           attempts = strikes = 0
           drop(key)
           revision++
-          update({ rejected: describeChange(change), reason: reasonFor(error) })
+          update({
+            rejected: describeChange(change),
+            reason: reasonFor(error),
+            kept: change.kind === 'note',
+          })
           continue
         }
       }
@@ -253,8 +264,14 @@ export function createOutbox({
     flush,
     /** Changes whenever a fetched list could be out of date. */
     revision: () => revision,
+    /** Whether something about this row is waiting or on its way. */
+    holds: (id: string) =>
+      keys().some((key) => read(key)?.next.some((row) => row.id === id)),
     /** Notice changes queued or sent by another tab. */
-    sync: () => update(),
+    sync() {
+      revision++
+      update()
+    },
     dismiss: () => update({ rejected: null, reason: undefined }),
     clear() {
       clearTimeout(timer)

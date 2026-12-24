@@ -21,6 +21,7 @@ import {
   type Preferences,
 } from '../lib/space'
 import { lookOf } from '../lib/notebooks'
+import { rememberWriters } from '../lib/notes/writers'
 import '../components/Space.css'
 
 type Data = {
@@ -258,6 +259,7 @@ export function SpaceProvider({
       delete document.documentElement.dataset.accent
     }
   }, [prefs.accent])
+  useEffect(() => rememberWriters([me, ...data.partners]))
   const { hand, paper } = lookOf(prefs, me, data.partners)
   useEffect(() => {
     const page = document.documentElement.dataset
