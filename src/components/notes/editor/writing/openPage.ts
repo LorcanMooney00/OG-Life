@@ -55,7 +55,8 @@ export function openPage(
         spellcheck: 'false',
       }),
       nodeViews: { line: lineView(mark) },
-      scrollMargin: { top: 44, right: 0, bottom: 24, left: 0 },
+      // On a phone that lies on its side there is room for little more than a row.
+      scrollMargin: { top: 10, right: 0, bottom: 16, left: 0 },
       dispatchTransaction(tr) {
         const { state, transactions } = view.state.applyTransaction(tr)
         view.updateState(state)
