@@ -1,30 +1,172 @@
-/* A stand-in, for as long as the lines can only be read: the editor brings its own. */
-.app-frame .note-line {
-  padding: 0 var(--right) 0 var(--words);
+/* The lines of a note's page: words, a box in the margin beside them, and what the
+   pen draws around them. The page is one place to write in, so nothing in here may
+   move when the pen comes or goes.
+
+     --note-row  how far apart the lines are, which the ruling has to follow
+     --note-gap  the air around a name or a heading, where no rules are in the way
+     --note-out  how far the margin goes out, if it isn't to the edge of the frame */
+.app-frame {
+  --note-row: 36px;
+  --note-gap: 8px;
+}
+:root[data-paper='lined'] .app-frame {
+  --note-row: 44px;
+  --note-gap: 0px;
+}
+.app-frame .note-lines {
+  --out: var(--note-out, var(--left));
+  --margin: 36px;
+  outline: 0;
   color: var(--pen-ink);
-  font: 400 var(--text-entry) / var(--row) var(--writing);
+  caret-color: var(--warm);
+  font: 400 var(--text-entry) / var(--note-row) var(--writing);
+  /* Every space counts, or the pen would stand still at the end of a row. */
+  white-space: break-spaces;
+  font-variant-ligatures: none;
 }
-.app-frame .note-line[data-name] {
-  font-size: var(--text-title);
-}
-.app-frame .note-line[data-kind='heading'] {
-  font-weight: 700;
-}
-.app-frame .note-line:is([data-kind='open'], [data-kind='ticked']) {
+.app-frame .note-line {
+  --air: 0px;
   position: relative;
-  line-height: 44px;
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: calc(-1 * var(--out));
+  padding: var(--air) 0 var(--air) calc(var(--out) + var(--margin));
 }
-.app-frame .note-line:is([data-kind='open'], [data-kind='ticked'])::before {
+/* A thumb needs this much. */
+.app-frame .note-line:is([data-kind='open'], [data-kind='ticked']) {
+  --air: calc(22px - var(--note-row) / 2);
+}
+.app-frame .note-words {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.app-frame .note-line .struck {
+  color: var(--muted);
+}
+
+/* A name, underlined once, as wide as its last row at the most. */
+.app-frame .note-line[data-name] {
+  margin-bottom: var(--note-gap);
+  font-size: 24px;
+}
+.app-frame .note-line[data-name] .note-words {
+  flex-grow: 0;
+  position: relative;
+}
+.app-frame .note-line[data-name] .note-words::after {
   content: '';
   position: absolute;
-  inset: 13px auto auto calc(var(--left) + 2px);
-  width: 17px;
-  height: 17px;
-  background: var(--muted);
-  -webkit-mask: var(--pen-box) 0 0 / 100% 100%;
-  mask: var(--pen-box) 0 0 / 100% 100%;
+  inset: auto 0 -3px;
+  height: 7px;
+  pointer-events: none;
+  background: currentColor;
+  -webkit-mask: var(--pen-under) 0 0 / 100% 100%;
+  mask: var(--pen-under) 0 0 / 100% 100%;
 }
-.app-frame .note-line[data-kind='ticked'] {
+.app-frame .note-line[data-kind='heading']:not([data-name]) {
+  font-weight: 700;
+}
+.app-frame .note-line + .note-line[data-kind='heading'] {
+  margin-top: var(--note-gap);
+}
+
+/* The box. All of the margin beside the line ticks it, and a little of the words. */
+.app-frame .note-box {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  width: calc(var(--out) + var(--margin) + 10px);
+  padding: calc(var(--air) + (1lh - 24px) / 2) 0 0 calc(var(--out) + 1px);
+  font: inherit;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.app-frame .note-box path:last-child {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+.app-frame .note-box[aria-checked='true'] path:last-child {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+/* There is nothing to tick yet. A tap goes to the line, to write on it. */
+.app-frame .note-box:disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}
+.app-frame .note-box:focus-visible {
+  outline: 0;
+}
+.app-frame .note-box:focus-visible svg {
+  outline: 3px solid #588c7c;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* What is only drawn is not read out. The first `content` is for browsers that don't
+   know about that. */
+.app-frame .note-line[data-hint]::before {
+  content: attr(data-hint);
+  content: attr(data-hint) / '';
+  position: absolute;
   color: var(--muted);
-  text-decoration: line-through;
+  pointer-events: none;
+}
+/* What is left to tick, or who wrote it. It goes on a row of its own where the words
+   need the room. */
+.app-frame .note-line:is([data-count], [data-by])::after {
+  margin-left: auto;
+  padding-left: 12px;
+  color: var(--pine);
+  font: 400 var(--text-body) / var(--note-row) var(--print);
+  content: attr(data-by);
+  content: attr(data-by) / '';
+}
+.app-frame .note-line[data-count]::after {
+  color: var(--muted);
+  content: attr(data-count);
+  content: attr(data-count) / '';
+}
+
+/* Someone else wrote here: one stroke down the margin for lines that stand together. */
+.app-frame .note-line[data-news]::before {
+  content: '';
+  position: absolute;
+  inset: 9px auto 0 calc(var(--out) - 7px);
+  width: 3px;
+  border-radius: 2px;
+  background: var(--pine);
+}
+.app-frame .note-line[data-news='last']::before {
+  bottom: 9px;
+}
+.app-frame .note-line[data-news] + .note-line[data-news]::before {
+  top: calc(-2px - var(--note-gap));
+}
+
+/* A line that was looked for is not right under the top of the page. */
+.app-frame .note-line {
+  scroll-margin-top: 130px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-frame .note-box path:last-child {
+    transition:
+      stroke-dashoffset 300ms cubic-bezier(0.3, 0.1, 0.2, 1),
+      opacity 100ms;
+  }
+  .app-frame .note-line[data-now] .struck {
+    animation: note-strike 520ms cubic-bezier(0.4, 0.1, 0.25, 1) 60ms backwards;
+  }
+}
+@keyframes note-strike {
+  from {
+    color: var(--pen-ink);
+    background-size: 0 9px;
+  }
 }
