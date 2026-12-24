@@ -115,12 +115,15 @@ Run these in order in the Supabase SQL Editor:
 9. `supabase/usage_limits.sql` — faster access rules, the "has anything changed?" check, limits on what one account can add, and a nightly tidy-up
 10. `supabase/week_plans.sql` — to-dos, for any day of a week
 11. `supabase/push_queue.sql` — which alerts are sent, to whom and when; also groups and retries them. Set `time_zone` in `og_push_config` to the clock your events use
+12. `supabase/goals.sql` — goals and their ticks, private to the person who wrote them unless shared
 
-To run any of 3 to 11 again, start at 3 and carry on through 11. The later scripts replace parts of the earlier ones.
+To run any of 3 to 12 again, start at 3 and carry on through 12. The later scripts replace parts of the earlier ones.
 
 To add to-dos to a project that already has the rest, deploy `send-push-notification` again, run 10 and then 11, and only then publish the app. The app that is already out works with all three. The new one cannot save a to-do, or change when anything is, until 10 has been run.
 
-The shared space migration keeps existing links and events and removes instant linking by email. In-app invitations require a confirmed OG Life account and expire after seven days. Linked partners can see all plans regardless of assignment.
+To add goals to a project that already has the rest, run only 12, before the new app is published. Without it, goals can be neither loaded nor saved.
+
+The shared space migration keeps existing links and events and removes instant linking by email. In-app invitations require a confirmed OG Life account and expire after seven days. Linked partners can see all plans regardless of assignment, but a goal only while it is shared.
 
 The Home wallpaper, space name, accent colour and widget preferences stay on the device. Only the small profile photo is shared with linked accounts.
 

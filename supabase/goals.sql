@@ -68,17 +68,17 @@ create policy goals_remove on public.goals for delete to authenticated
   using (created_by = any ((select private.my_people())::uuid[])
     and (shared or created_by = (select auth.uid())));
 
--- Whoever can see a goal can read, add and remove its ticks. The inner query is
--- itself filtered by the rules above, and runs once. It is in order because Postgres
--- would otherwise sort it again for every goal that is loaded.
+-- Whoever can see a goal can read, add and remove its ticks: the inner query is itself
+-- filtered by the rules above. A list of all the goals, as checks_read has for events,
+-- would be gone through again for every goal that is loaded.
 drop policy if exists goal_checks_follow on public.goal_checks;
 create policy goal_checks_follow on public.goal_checks for all to authenticated
-  using (goal_id = any (array(select g.id from public.goals g order by g.id)));
+  using (exists (select 1 from public.goals g where g.id = goal_checks.goal_id));
 
 drop trigger if exists og_cap_rows on public.goals;
 create trigger og_cap_rows after insert on public.goals
   referencing new table as added for each statement execute function
-  public.og_cap_rows('created_by', '2000', 'You have 2,000 goals. Erase some old ones, then try again.');
+  public.og_cap_rows('created_by', '10000', 'You have 10,000 goals. Erase some old ones, then try again.');
 drop trigger if exists og_cap_rows on public.goal_checks;
 create trigger og_cap_rows after insert on public.goal_checks
   referencing new table as added for each statement execute function
