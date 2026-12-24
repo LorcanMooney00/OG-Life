@@ -62,9 +62,10 @@ export function GoalsBook({
     ),
   )
   const [fresh, setFresh] = useState<string[]>([])
-  const change = (...changed: Goal[]) =>
+  const change = (changed: Goal[], undo?: string) =>
     onChange(
       goals.map((goal) => changed.find(({ id }) => id === goal.id) ?? goal),
+      undo,
     )
   /** Turns to where it is now, or it would seem to be gone. */
   const follow = (goal: Goal) => {
@@ -98,8 +99,15 @@ export function GoalsBook({
     },
   })
 
-  const list = { today, fresh, onChange: change, onOpen: open }
-  const note = (goal: Goal) => <GoalNote goal={goal} today={today} />
+  const list = {
+    today,
+    fresh,
+    onChange: (...changed: Goal[]) => change(changed),
+    onLock: (goal: Goal, undo: string) => change([goal], undo),
+    onOpen: open,
+  }
+  const note = (goal: Goal) =>
+    goal.repeat !== 'once' && <GoalNote goal={goal} today={today} />
   return (
     <div className="goals-book">
       <TurningPage page={Date.parse(day) / 86400000}>

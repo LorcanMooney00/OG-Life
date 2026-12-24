@@ -1,0 +1,77 @@
+/* The lock on a goal. Closed, it is shaded in and only its writer sees the goal.
+   Open, its bow stands to the side and a partner sees it too. */
+.app-frame .pen-lock {
+  flex: none;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pen-lock > path:first-child {
+  fill: currentColor;
+  fill-opacity: 0.17;
+}
+.pen-lock[data-open] > path:first-child {
+  fill-opacity: 0;
+}
+/* It turns on the leg that stays in. */
+.lock-bow {
+  transform-origin: 7.85px 9.83px;
+}
+.pen-lock[data-open] > .lock-bow {
+  translate: 0 -1.3px;
+  scale: -1 1;
+}
+
+.app-frame .goal-lock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--muted);
+  font: 500 var(--text-small)/20px var(--print);
+  text-align: left;
+}
+.app-frame .goal-lock [data-open] {
+  color: var(--pine);
+}
+.app-frame .event-line > .goal-lock {
+  justify-content: flex-end;
+  width: 44px;
+  margin-left: -8px;
+  padding-right: 4px;
+}
+/* What a line ends in stays clear of the grip in the margin. */
+.app-frame .goals-book .event-line > .plan-line ~ :last-child {
+  margin-right: 22px;
+}
+/* Under a line to write on, once there are words for it. It is only as wide as
+   its words, so on lined paper its line has further to go. */
+.app-frame .goal-draft > .goal-lock {
+  --bleed: 100vw 0 100px;
+  margin-left: min(34px, max(9px, 100% - 284px));
+}
+.app-frame .goal-draft:has(> div input:placeholder-shown) > .goal-lock {
+  display: none;
+}
+
+/* The bow is pulled up and then turned aside. To close, it is turned back and
+   pressed down. */
+@media (prefers-reduced-motion: no-preference) {
+  .lock-bow {
+    transition:
+      scale 320ms cubic-bezier(0.4, 0.1, 0.3, 1),
+      translate 130ms ease-in 270ms;
+  }
+  .pen-lock[data-open] > .lock-bow {
+    transition:
+      translate 150ms ease-out,
+      scale 340ms cubic-bezier(0.4, 0.1, 0.3, 1) 110ms;
+  }
+  .pen-lock > path:first-child {
+    transition: fill-opacity 220ms ease-out 200ms;
+  }
+}
