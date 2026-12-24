@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
 } from 'react'
-import { useDayInView } from '../../hooks/useDayInView'
 import { inMonth } from '../../lib/calendarGrid'
 import { parseYmd, toYmd } from '../../lib/date'
 import { everyDay } from '../../lib/everyWeek'
@@ -15,6 +14,7 @@ import { byMonth, monthOf, type Day } from '../../lib/upcoming'
 import type { CalendarEvent } from '../../types'
 import { Icon } from '../Design'
 import { DayGroup } from './DayGroup'
+import { useDayInList } from './useDayInList'
 
 const monthName = new Intl.DateTimeFormat(undefined, { month: 'long' })
 const monthAndYear = new Intl.DateTimeFormat(undefined, {
@@ -111,7 +111,7 @@ export function UpcomingDays({
     .sort()
     .at(-1)!
   const next = months.find(({ month }) => month > until)?.month
-  const list = useDayInView(asked, now)
+  const list = useDayInList(asked, now)
   return (
     <div ref={list} className="cal-ahead">
       {months
