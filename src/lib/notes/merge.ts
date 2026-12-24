@@ -1,9 +1,22 @@
 import { pair } from './changes'
-import { holds, shareAWord } from './likeness'
+import { holds, isLike, shareAWord } from './likeness'
 import { bodyOf, hasWords, linesOf, type Line } from './lines'
 
 /** A line as it was, and what became of it on either side. */
 export type Row = { was?: Line; mine?: Line; theirs?: Line }
+
+/** Who wrote the two pages. Without this, both can be by the same person. */
+export type Writers = { mine: string; theirs: string }
+
+/** The name that a merge has put before a line is not part of its words. */
+function read({ kind, text }: Line, writers?: Writers) {
+  const name = writers
+    ? [writers.mine, writers.theirs].find((n) => text.startsWith(n + ': '))
+    : undefined
+  return name === undefined
+    ? { kind, name: '', words: text }
+    : { kind, name: name + ': ', words: text.slice(name.length + 2) }
+}
 
 /** Lines that were not there before. One that both of them wrote is one line. */
 function newRows(mine: Line[], theirs: Line[]): Row[] {
@@ -35,9 +48,34 @@ function sharedEnd(
   return end
 }
 
+/** Whether one of them has all the words of the other. */
+function fit(a: Line, b: Line, writers?: Writers): boolean {
+  const [one, other] = [read(a, writers).words, read(b, writers).words]
+  return holds(one, other) || holds(other, one)
+}
+
 /** A page as it was, and the two that came of it, with each line beside itself. */
-export function sideBySide(was: Line[], mine: Line[], theirs: Line[]): Row[] {
+export function sideBySide(
+  was: Line[],
+  mine: Line[],
+  theirs: Line[],
+  writers?: Writers,
+): Row[] {
   const [inMine, inTheirs] = [pair(was, mine), pair(was, theirs)]
+  // A merge can have made two of a line that both had changed. If the first one does
+  // not fit what the other side has, the next one is the one to go on with.
+  function goOn(i: number, places: number[], lines: Line[], other?: Line) {
+    const [first, next] = [lines[places[i]], lines[places[i] + 1]]
+    if (!first || !next || !other) return
+    const isClash = first.text !== was[i].text && other.text !== was[i].text
+    if (!isClash || fit(first, other, writers)) return
+    const isIt = fit(next, other, writers) && isLike(was[i], next)
+    if (isIt && !places.includes(places[i] + 1)) places[i]++
+  }
+  was.forEach((_, i) => {
+    goOn(i, inMine, mine, theirs[inTheirs[i]])
+    goOn(i, inTheirs, theirs, mine[inMine[i]])
+  })
   const [myPlaces, theirPlaces] = [new Set(inMine), new Set(inTheirs)]
   const rows: Row[] = []
   let [m, t] = [0, 0]
@@ -59,19 +97,6 @@ export function sideBySide(was: Line[], mine: Line[], theirs: Line[]): Row[] {
   })
   upTo(mine.length, theirs.length)
   return rows
-}
-
-/** Who wrote the two pages. Without this, both can be by the same person. */
-export type Writers = { mine: string; theirs: string }
-
-/** The name that a merge has put before a line is not part of its words. */
-function read({ kind, text }: Line, writers?: Writers) {
-  const name = writers
-    ? [writers.mine, writers.theirs].find((n) => text.startsWith(n + ': '))
-    : undefined
-  return name === undefined
-    ? { kind, name: '', words: text }
-    : { kind, name: name + ': ', words: text.slice(name.length + 2) }
 }
 
 /**
@@ -124,7 +149,8 @@ export function merge(
 ): string {
   if (mine === was || mine === theirs) return theirs
   if (theirs === was) return mine
-  const rows = sideBySide(linesOf(was), linesOf(mine), linesOf(theirs))
+  const [before, one, other] = [was, mine, theirs].map(linesOf)
+  const rows = sideBySide(before, one, other, writers)
   const twins = new Set<Row>()
   rows
     .filter((row) => row.was)
