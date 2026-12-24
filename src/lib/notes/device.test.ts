@@ -1,0 +1,210 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { FakeDevice, openApp } from './fakeApp'
+import { fakeServer, type FakeServer } from './fakeServer'
+
+const [alex, sam] = ['alex', 'sam']
+const wait = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1000)
+
+let server: FakeServer
+let device: FakeDevice
+const open = () => openApp(server, alex, { device })
+beforeEach(() => {
+  vi.useFakeTimers({ now: Date.parse('2026-12-24T09:00:00Z') })
+  server = fakeServer()
+  device = new FakeDevice()
+  server.add(sam, 'a', 'milk')
+})
+afterEach(() => void vi.useRealTimers())
+
+describe('closing the app and opening it again', () => {
+  it('has every letter, and sends it without a page being opened', async () => {
+    const app = open()
+    app.refresh()
+    app.write('a', 'milk\neggs')
+    app.write('b', 'tea')
+    app.close()
+    const again = open()
+    expect(again.page('a')!.body).toBe('milk\neggs')
+    expect(again.page('b')!.body).toBe('tea')
+    await wait(1)
+    expect(server.page('a')!.body).toBe('milk\neggs')
+    expect(server.page('b')!.body).toBe('tea')
+  })
+
+  it('has the newest words with no signal, also right after a save', async () => {
+    const app = open()
+    app.refresh()
+    app.write('a', 'milk\neggs')
+    await wait(3)
+    app.close()
+    const again = open()
+    expect(again.page('a')).toMatchObject({ body: 'milk\neggs', version: 2 })
+    expect(again.snapshot()).toMatchObject({ ready: true, unsent: [] })
+    expect(again.version()).toBeUndefined()
+  })
+
+  it('knows what got there while it was closed', async () => {
+    const app = open()
+    app.refresh()
+    app.write('a', 'milk\neggs')
+    app.write('b', 'tea')
+    await wait(2.03)
+    app.close()
+    await wait(60)
+    server.change(sam, 'a', server.page('a')!.body + '\n6 jars')
+    const again = open()
+    await wait(10)
+    expect(server.page('a')!.body).toBe('milk\neggs\n6 jars')
+    expect(server.page('b')).toMatchObject({ body: 'tea', version: 1 })
+    expect(again.snapshot().unsent).toEqual([])
+  })
+
+  it('tears out a page that was left bare, with the words it had', async () => {
+    const app = open()
+    app.refresh()
+    app.write('a', '')
+    app.write('b', 'x')
+    app.write('b', '')
+    app.close()
+    const again = open()
+    await wait(1)
+    expect(again.snapshot()).toMatchObject({ notes: [], unsent: [] })
+    expect(server.torn()).toMatchObject([{ id: 'a', body: 'milk' }])
+    expect(server.page('b')).toBeUndefined()
+  })
+
+  it('leaves no more behind than the list', async () => {
+    const app = open()
+    app.refresh()
+    app.write('a', 'milk\neggs')
+    await wait(3)
+    app.close()
+    open().close()
+    expect([...device.rows.keys()]).toEqual(['og:cache:alex:notes'])
+  })
+})
+
+describe('two tabs of the same person', () => {
+  it('show the same page, whichever is written in', async () => {
+    const [one, two] = [open(), open()]
+    one.refresh()
+    expect(two.snapshot()).toEqual(one.snapshot())
+    one.write('a', 'milk\neggs')
+    expect(two.page('a')!.body).toBe('milk\neggs')
+    two.write('a', 'milk\neggs\ntea')
+    expect(one.page('a')!.body).toBe('milk\neggs\ntea')
+    await wait(5)
+    expect(server.page('a')!.body).toBe('milk\neggs\ntea')
+    for (const tab of [one, two]) {
+      expect(tab.snapshot()).toMatchObject({ unsent: [], news: {} })
+      expect(tab.page('a')!.version).toBe(server.page('a')!.version)
+    }
+    server.change(sam, 'a', 'milk\neggs\ntea\njam')
+    one.refresh()
+    expect(two.news('a')).toEqual({ by: sam, was: 'milk\neggs\ntea' })
+    two.read(['a'])
+    expect(one.snapshot().news).toEqual({})
+  })
+
+  it('lose nothing when one sends what is still written in the other', async () => {
+    const [one, two] = [open(), open()]
+    one.refresh()
+    one.network.delay = two.network.delay = () => 1000
+    one.write('a', 'milk\neg')
+    // The other tab sends it, as it has the connection first.
+    one.flush()
+    await wait(0.5)
+    one.write('a', 'milk\neggs')
+    two.write('b', 'tea')
+    await wait(30)
+    expect(server.page('a')!.body).toBe('milk\neggs')
+    expect(server.page('b')!.body).toBe('tea')
+    expect(one.snapshot().unsent).toEqual([])
+    expect(two.snapshot().unsent).toEqual([])
+  })
+
+  it('do not go back to a list from before the other one saved', async () => {
+    const [one, two] = [open(), open()]
+    one.refresh()
+    const [rows, torn] = [server.rows(), server.torn()]
+    one.write('a', 'milk\neggs')
+    await wait(3)
+    two.receive(rows, torn, 'before')
+    expect(one.page('a')!.body).toBe('milk\neggs')
+    expect(two.page('a')!.body).toBe('milk\neggs')
+  })
+
+  it('stand by what was written last, when the other did not know of it', async () => {
+    const [one, two] = [open(), open()]
+    one.refresh()
+    one.write('a', 'milk\neg')
+    const key = 'og:draft:alex:a'
+    const early = device.rows.get(key)!
+    one.write('a', 'milk\neggs')
+    // Browsers tell each other a moment later. Here comes what is too old.
+    two.write('b', 'tea')
+    device.write(key, early)
+    expect(one.page('a')!.body).toBe('milk\neggs')
+    expect(JSON.parse(device.rows.get(key)!).body).toBe('milk\neggs')
+    expect(two.page('a')!.body).toBe('milk\neggs')
+  })
+})
+
+describe('a device that is full', () => {
+  it('gives up lists before a letter is lost, and no more than it must', () => {
+    const app = open()
+    app.refresh()
+    // Half-written words are kept beside them, and nobody else has those.
+    for (const name of ['jotted', 'agenda', 'month'])
+      device.rows.set('og:cache:alex:' + name, 'x'.repeat(1000))
+    device.room = 3500
+    app.write('a', 'milk\n' + 'y'.repeat(700))
+    expect([...device.rows.keys()]).toEqual([
+      'og:cache:alex:jotted',
+      'og:cache:alex:month',
+      'og:draft:alex:a',
+    ])
+    app.close()
+    expect(open().page('a')!.body).toHaveLength(705)
+  })
+
+  it('has its list again once there is room', async () => {
+    const app = open()
+    app.refresh()
+    const list = device.rows.get('og:cache:alex:notes')!
+    device.room = 700
+    app.write('a', 'milk\n' + 'y'.repeat(300))
+    expect(device.rows.has('og:cache:alex:notes')).toBe(false)
+    device.room = Infinity
+    app.write('a', 'milk')
+    app.refresh()
+    expect(device.rows.get('og:cache:alex:notes')).toBe(list)
+  })
+
+  it('still sends what it has no room for', async () => {
+    const app = open()
+    app.refresh()
+    device.room = 100
+    app.write('a', 'milk\neggs')
+    expect(app.page('a')!.body).toBe('milk\neggs')
+    await wait(3)
+    expect(server.page('a')!.body).toBe('milk\neggs')
+    expect(app.page('a')!.body).toBe('milk\neggs')
+    expect(app.snapshot().unsent).toEqual([])
+  })
+})
+
+it('forgets everything when someone signs out', async () => {
+  const app = open()
+  app.refresh()
+  app.network.delay = () => 1000
+  app.write('a', 'milk\neggs')
+  app.flush()
+  await wait(1)
+  app.pages.clear()
+  app.outbox.clear()
+  expect(app.snapshot()).toMatchObject({ ready: false, notes: [], unsent: [] })
+  await wait(10)
+  expect([...device.rows.keys()]).toEqual([])
+  expect(app.snapshot().notes).toEqual([])
+})

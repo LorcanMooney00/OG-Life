@@ -16,7 +16,7 @@ export function Leftovers({
   // Either way the offer goes, so carry on from the heading of the list.
   const taking = (take: () => void) => (e: MouseEvent<HTMLElement>) => {
     take()
-    ignoreSecondTap()
+    ignoreSecondTap(e)
     const list = e.currentTarget.closest('.week-left')!.parentElement!
     const heading = list.querySelector<HTMLElement>('h2')!
     heading.tabIndex = -1

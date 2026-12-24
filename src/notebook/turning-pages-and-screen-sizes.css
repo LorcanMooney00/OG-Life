@@ -82,16 +82,10 @@
   .cal .cal-day[aria-pressed='true'] {
     box-shadow: none;
   }
-  .app-frame .notebook .panel-heading h1 {
-    font-size: var(--text-heading);
-  }
 }
 @media (max-width: 370px) {
   .app-frame .cal-toolbar h1 {
     font-size: var(--text-entry);
-  }
-  .app-frame .notebook .panel-heading h1 {
-    font-size: var(--text-heading);
   }
   .app-frame .cal-nav button {
     min-width: 24px;

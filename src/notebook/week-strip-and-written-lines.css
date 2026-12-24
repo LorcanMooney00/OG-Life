@@ -1,5 +1,5 @@
-/* The strip of seven days, the lines written on a page, the bar for how much is
-   done, and the notes on Overview. */
+/* The strip of seven days, the lines written on a page, and the bar for how
+   much is done. */
 
 .page-strip {
   display: grid;
@@ -119,21 +119,6 @@
   display: block;
   background: var(--pine);
   height: 100%;
-}
-.overview .board .entry-row {
-  border: 0;
-  padding-block: 7px;
-  min-height: 44px;
-}
-.overview .entry-row button:last-child {
-  font-family: var(--writing);
-}
-.overview .board .empty-line {
-  font: 400 var(--text-entry)/28px var(--writing);
-  padding: 8px 0;
-  margin: 0;
-  border: 0;
-  border-bottom: 1px solid var(--line);
 }
 .overview button:active,
 .overview a:active,

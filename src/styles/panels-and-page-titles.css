@@ -17,9 +17,6 @@
   min-width: 0;
   padding: 25px;
 }
-.panel-heading {
-  justify-content: flex-start;
-}
 .icon-tile,
 .round-button {
   display: inline-grid;

@@ -46,9 +46,6 @@
 .partner-tools > .partner-row:first-child {
   border: 0;
 }
-.note-tools ~ .entry-row:not(.entry-row ~ .entry-row) {
-  border-top: 0;
-}
 /* Leave room for event dots only where a week has some. */
 .page-strip:not(:has(.ink-marks i)) .ink-marks {
   display: none;
@@ -93,9 +90,5 @@
 @media (max-width: 370px) {
   :root {
     --text-title: 21px;
-  }
-  .app-frame .notebook .new-note {
-    min-width: 44px;
-    justify-content: flex-end;
   }
 }

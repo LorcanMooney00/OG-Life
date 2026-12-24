@@ -187,6 +187,7 @@ export function HomeView({
             today={today}
             events={events}
             leftovers={leftovers}
+            drafts={drafts}
             onMoveLeftovers={onMoveLeftovers}
             onAddEvent={onAddEvent}
             openTodos={openTodos}

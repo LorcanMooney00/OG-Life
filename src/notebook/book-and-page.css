@@ -64,12 +64,10 @@
 }
 .overview,
 .page-strip,
-.app-frame .cal,
-.app-frame .notebook {
+.app-frame .cal {
   font: 400 var(--text-body)/24px var(--print);
 }
-.app-frame
-  :is(h1, .page-title h1, .cal-toolbar h1, .notebook .panel-heading h1) {
+.app-frame :is(h1, .page-title h1, .cal-toolbar h1) {
   font: 400 var(--text-title)/36px var(--writing);
   letter-spacing: normal;
 }

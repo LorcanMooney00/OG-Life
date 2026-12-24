@@ -53,9 +53,9 @@ export function TornPages({
               <button
                 className="notes-link"
                 aria-label={'Put back ' + name}
-                onClick={() => {
+                onClick={(e) => {
                   // The next one comes to stand here.
-                  ignoreSecondTap()
+                  ignoreSecondTap(e)
                   book.putBack(page.id)
                 }}
               >
