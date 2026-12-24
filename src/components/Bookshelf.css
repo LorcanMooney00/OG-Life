@@ -350,7 +350,7 @@
     flex: 1 0 auto;
     max-width: calc(100% - 100px);
     justify-content: space-evenly;
-    gap: 6px;
+    gap: 4px;
     font: 500 var(--text-small)/20px var(--print);
     letter-spacing: 0;
   }
@@ -378,6 +378,10 @@
     .running-head .folio {
       display: none;
     }
+    /* Typed letters are wider. */
+    :root[data-hand='typed'] .running-head .book-tabs {
+      font-size: 15px;
+    }
   }
   /* The title leads to the same page as the first book. */
   @container (max-width: 700px) {
@@ -385,8 +389,10 @@
       display: none;
     }
     .running-head .book-tabs {
-      gap: 4px;
       font-size: 15px;
+    }
+    :root[data-hand='typed'] .running-head .book-tabs {
+      font-size: 14px;
     }
   }
 }
