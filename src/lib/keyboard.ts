@@ -29,7 +29,7 @@ export function takeKeyboard(take: () => void) {
 /** The bars of a browser come and go as well, but are never this high. */
 const KEYBOARD = 120
 /** In this time another keyboard takes its place, or the phone has been turned. */
-const STEADY = 400
+const REALLY_GONE = 400
 
 /**
  * Keeps `frame` within what can be seen above a phone's keyboard, until the function
@@ -41,42 +41,38 @@ export function stayAboveKeyboard(frame: HTMLElement, onResize: () => void) {
   const seen = window.visualViewport
   if (!seen) return () => {}
   const page = document.documentElement
-  let height = 0
-  let steady = { width: 0, height }
-  let settling: number | undefined
+  let [width, height, lowest] = [0, 0, 0]
+  let gone: number | undefined
 
-  function settle() {
-    const now = { width: page.clientWidth, height }
-    const hasGrown =
-      now.width === steady.width && now.height - steady.height > KEYBOARD
-    steady = now
-    if (hasGrown && document.hasFocus())
+  function leave() {
+    if (height - lowest > KEYBOARD && document.hasFocus())
       (document.activeElement as HTMLElement).blur()
   }
   function fit() {
     const was = height
     // Pinching makes what is seen smaller too, and then nothing is in the way.
     height = Math.round(seen!.height * seen!.scale)
+    lowest = page.clientWidth === width ? Math.min(lowest, height) : height
+    width = page.clientWidth
     if (scrollY) scrollTo(0, 0)
     frame.style.translate = ''
     const { top } = frame.getBoundingClientRect()
     frame.style.maxHeight = height - top + 'px'
     if (seen!.scale < 1.05 && seen!.offsetTop)
       frame.style.translate = `0 ${seen!.offsetTop}px`
-    frame.toggleAttribute(
-      'data-keyboard',
-      page.clientHeight - height > KEYBOARD,
-    )
-    if (height !== was) onResize()
-    clearTimeout(settling)
-    settling = window.setTimeout(settle, STEADY)
+    const isCovered = page.clientHeight - height > KEYBOARD
+    frame.toggleAttribute('data-keyboard', isCovered)
+    // The first time, the pen may be too new for the page to know where it is.
+    if (was ? height !== was : isCovered) onResize()
+    clearTimeout(gone)
+    gone = window.setTimeout(leave, REALLY_GONE)
   }
   fit()
   seen.addEventListener('resize', fit)
   seen.addEventListener('scroll', fit)
   window.addEventListener('focus', fit)
   return () => {
-    clearTimeout(settling)
+    clearTimeout(gone)
     seen.removeEventListener('resize', fit)
     seen.removeEventListener('scroll', fit)
     window.removeEventListener('focus', fit)

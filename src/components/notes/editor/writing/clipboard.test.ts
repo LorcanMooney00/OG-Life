@@ -40,6 +40,12 @@ test('takes the lines of any computer, without the empty ones at the end', () =>
   )
 })
 
+test('leaves nothing where a picture was among the words', () => {
+  expect(readPasted('a \ufffc b\n\ufffc').map(({ text }) => text)).toEqual([
+    'a b',
+  ])
+})
+
 test('puts words in at the pen', () => {
   expect(pasted(pageWith('☐ mi|', '☐ '), 'lk')).toEqual(['☐ milk|', '☐ '])
   expect(pasted(pageWith('Pat: |home|', ''), '01 555 0142')).toEqual([
