@@ -8,7 +8,7 @@ import {
   type PointerEvent,
   type Ref,
 } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { addressOf, indexOf } from '../lib/addresses'
 import { animateBooks } from '../lib/bookAnimation'
 import { weekNumber } from '../lib/calendarGrid'
@@ -106,6 +106,7 @@ export function AppHeader({
   }, [name])
   const feet = useFeet()
   const { pick } = usePlace()
+  const here = useLocation()
   const inNotes = screen === 'notes'
   function reset() {
     setOpen(false)
@@ -201,7 +202,10 @@ export function AppHeader({
     // commits. Closing it before navigate() exposes a frame of the old page.
     if (books[destination] === current) {
       close()
-      if (inNotes) pick(url)
+      // What was open already is no step to go back over.
+      if (url === here.pathname + here.search)
+        navigate(url, { replace: true, state: here.state })
+      else if (inNotes) pick(url)
       else navigate(url)
       return
     }
