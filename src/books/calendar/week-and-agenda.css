@@ -1,78 +1,61 @@
-/* Week and Agenda: a list of days, each with its plans beside its date. */
-
-/* Dates written beside the week and the agenda. */
+/* Week and Agenda: a list of days, each with its plans beside its date. Space
+   sets one day apart from the next. */
+.app-frame .cal .cal-group {
+  grid-template-columns: 124px minmax(0, 1fr) 44px;
+  gap: 0 22px;
+  border: 0;
+  padding: 0;
+}
+.app-frame .cal .cal-group + .cal-group {
+  margin-top: 16px;
+}
+.app-frame .cal .cal-date {
+  flex-direction: row;
+  gap: 18px;
+  min-height: 44px;
+  padding: 0;
+  font: 400 var(--text-body) / 24px var(--print);
+}
 .app-frame .cal .cal-stamp.cal-stamp {
   position: relative;
-  color: var(--pen-ink);
-  font: 400 23px/26px var(--print);
-}
-.app-frame .cal .cal-date[aria-current] .cal-stamp.cal-stamp {
+  grid-auto-flow: column;
+  align-items: baseline;
+  gap: 7px;
   background: none;
   box-shadow: none;
   color: var(--pen-ink);
-  font-weight: 400;
+  font: 400 var(--text-heading) / 26px var(--print);
 }
 .app-frame .cal .cal-stamp.cal-stamp small {
   margin: 0;
   color: var(--muted);
-  font: 400 var(--text-small) / 20px var(--print);
+  font: 400 var(--text-body) / 20px var(--print);
   letter-spacing: 0;
   text-transform: none;
 }
-.app-frame .cal .cal-group {
-  position: relative;
-  border: 0;
-  padding: 8px 0 10px;
-  grid-template-columns: 124px minmax(0, 1fr) 44px;
-}
-.app-frame .cal .cal-group[data-past] .cal-stamp.cal-stamp {
+.app-frame .cal .cal-group:is([data-past], [data-empty]) .cal-stamp.cal-stamp,
+.app-frame .cal .cal-group[data-past] .cal-event :is(b, .cal-time) {
   color: var(--muted);
 }
-.app-frame .cal .cal-group::before {
-  inset: -2px -6px auto -7px;
-  height: 4px;
-}
-.app-frame .cal .cal-group:nth-child(even)::before {
-  inset-inline: -8px -4px;
-  scale: -1 1;
-}
-.app-frame .cal .cal-date {
-  padding-block: 0;
-  min-height: 52px;
-}
-/* Written clear of the printed line beside it. */
-@media (min-width: 681px) {
-  .app-frame .cal .cal-date {
-    min-height: 46px;
-  }
-}
 .app-frame .cal .cal-stamp .cal-ring {
-  left: calc(50% - 28px);
-  top: calc(50% - 37px);
-  width: 56px;
-  height: 72px;
+  inset: -8px auto auto -14px;
+  width: calc(100% + 30px);
+  height: calc(100% + 15px);
   stroke-width: 1.4;
 }
 .app-frame .cal .cal-group-add {
   width: 44px;
   height: 44px;
   margin: 0;
+  grid-column: -2;
+  color: var(--muted);
 }
-.app-frame .cal .cal-group .cal-free {
-  min-height: 48px;
-}
-.app-frame .cal .cal-list > div {
-  position: relative;
-}
-.app-frame .cal .cal-list > div:has(> .cal-group)::after {
-  inset: -8px auto -10px var(--line-at);
-  width: 4px;
-  -webkit-mask-image: var(--cal-down);
-  mask-image: var(--cal-down);
-}
-.app-frame .cal .cal-list {
-  --line-at: 250px;
-}
-.app-frame .cal .cal-group .cal-free {
-  padding-left: 121px;
+/* What has been and gone, folded away. */
+.app-frame .cal .cal-earlier {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  color: var(--muted);
+  font: 400 var(--text-body) / 24px var(--print);
+  text-align: left;
 }

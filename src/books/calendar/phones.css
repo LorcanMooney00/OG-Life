@@ -40,69 +40,20 @@
 
   /* Week and Agenda: each day is a heading with its plans underneath, laid out
      like Day, so every time on the page sits in the same column. */
-  .app-frame .cal .cal-list > div:has(> .cal-group)::after {
-    content: none;
-  }
   .app-frame .cal .cal-group {
-    grid-template-columns: auto minmax(0, 1fr) 44px;
-    align-items: center;
-    gap: 0 14px;
-    padding: 3px 0;
-  }
-  .app-frame .cal .cal-group:not([data-empty]) {
-    padding-bottom: 10px;
+    grid-template-columns: minmax(0, 1fr) 44px;
   }
   .app-frame .cal .cal-group > div {
-    grid-area: 1 / 2;
-  }
-  .app-frame .cal .cal-group:not([data-empty]) > div {
     grid-area: 2 / 1 / auto / -1;
-  }
-  .app-frame .cal .cal-group > .cal-group-add {
-    grid-area: 1 / 3;
-  }
-  /* The heading is slimmer than its buttons, which reach into the space below. */
-  .app-frame .cal .cal-group:not([data-empty]) > .cal-date,
-  .app-frame .cal .cal-group:not([data-empty]) > .cal-group-add {
-    margin-bottom: -7px;
-  }
-  .app-frame .cal .cal-date {
-    flex-direction: row;
-    gap: 18px;
-    min-height: 44px;
-    padding: 0;
-    font-size: var(--text-body);
   }
   .app-frame .cal .cal-date[aria-current] > span:not(.cal-stamp) {
     display: inline;
   }
-  .app-frame .cal .cal-group[data-week] .cal-date {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 10px;
-  }
-  .app-frame .cal .cal-date .cal-stamp.cal-stamp {
-    grid-auto-flow: column;
-    align-items: baseline;
-    gap: 7px;
-  }
-  .app-frame .cal .cal-date .cal-stamp .cal-ring {
-    inset: -8px auto auto -14px;
-    width: calc(100% + 30px);
-    height: calc(100% + 15px);
-  }
-  .app-frame .cal .cal-group .cal-free {
-    min-height: 44px;
-    padding: 0;
-  }
-  .app-frame .cal .cal-group .cal-event {
-    display: grid;
-  }
   .app-frame .cal .cal-event {
     grid-template-columns: 62px minmax(0, 1fr);
   }
-  .app-frame .cal .event-line::before {
-    left: 92px;
+  .app-frame .cal .cal-group .cal-event {
+    display: grid;
   }
   .app-frame .cal .cal-group .cal-event .cal-description {
     position: relative;

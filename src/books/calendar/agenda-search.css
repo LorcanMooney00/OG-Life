@@ -1,16 +1,26 @@
 /* Searching the agenda, and what it says when there is nothing to list. */
 
-/* The agenda is searched on a line of its own. */
+/* On one line with what has been and gone, which makes way for a search. */
+.app-frame .cal[data-view='Agenda'] .cal-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 14px;
+}
+.app-frame .cal[data-view='Agenda'] .cal-list > div:not(.cal-search) {
+  display: contents;
+}
+.app-frame .cal[data-view='Agenda'] .cal-list > div > :not(.cal-earlier) {
+  grid-column: 1 / -1;
+}
 .app-frame .cal .cal-search {
+  grid-row: 1;
   position: relative;
+  margin: 0;
   border: 0;
   box-shadow: none;
 }
-.app-frame .cal .cal-search::after {
-  inset: auto -5px -2px -7px;
-  height: 4px;
-}
 .app-frame .cal .cal-search:focus-within::after {
+  inset: auto 0 0;
   height: 7px;
   background: var(--pine);
   -webkit-mask-image: var(--pen-under);
@@ -18,9 +28,6 @@
 }
 .app-frame .cal .cal-search input {
   font: 400 var(--text-body) / 24px var(--print);
-}
-.app-frame .cal .cal-search + div > .cal-group:first-child::before {
-  content: none;
 }
 .app-frame .cal .empty-state {
   place-items: start;

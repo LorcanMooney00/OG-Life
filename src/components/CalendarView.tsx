@@ -560,13 +560,11 @@ export function CalendarView({
                 <input
                   type="search"
                   aria-label="Search events this month"
-                  placeholder={
-                    'Search ' + monthName.format(selected) + ' events'
-                  }
+                  placeholder={'Search ' + monthName.format(selected)}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
-                {query && (
+                {query.trim() && (
                   <button className="text-action" onClick={() => setQuery('')}>
                     Clear
                   </button>
