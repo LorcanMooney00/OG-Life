@@ -23,6 +23,7 @@ export function EventRow({
     <EventCheck event={event} ymd={ymd}>
       <button
         className="cal-event"
+        data-plan={event.id}
         data-kind={ownerTone(event, space)}
         onClick={() => onEdit(event)}
       >

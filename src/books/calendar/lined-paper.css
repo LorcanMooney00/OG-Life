@@ -55,11 +55,11 @@
 :root[data-paper='lined'] .app-frame .cal .cal-event .cal-description::before {
   top: 11px;
 }
-/* A blank line sets the days apart from what is above them. */
-:root[data-paper='lined'] .app-frame .cal .cal-week + div > :first-child {
+/* A blank line sets the days of a week apart from what is above them. */
+:root[data-paper='lined'] .app-frame .cal .cal-days > h2 + * {
   padding-top: 44px;
 }
-:root[data-paper='lined'] .app-frame .cal .cal-week + div > .cal-earlier {
+:root[data-paper='lined'] .app-frame .cal .cal-days > .cal-earlier {
   min-height: 88px;
 }
 /* These two share a line, so only the first of them draws it. */

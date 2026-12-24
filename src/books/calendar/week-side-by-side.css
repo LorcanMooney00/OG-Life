@@ -1,0 +1,57 @@
+/* This week on a wide screen is an open notebook: what there is to do on the
+   left, and the days on the right, each as it is on a phone. */
+@media (min-width: 871px) {
+  .app-frame .cal[data-book='week'] .cal-list {
+    position: relative;
+    display: grid;
+    grid-template: auto 1fr / repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: clamp(36px, 5vw, 60px);
+  }
+  /* From here on the rows of both pages are level. */
+  .app-frame .cal .cal-days,
+  .app-frame .cal[data-book='week'] .cal-status {
+    grid-area: 1 / 2 / span 2;
+    margin-top: 12px;
+  }
+  .app-frame .cal .cal-days .cal-group {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  .app-frame .cal .cal-days .cal-group > div {
+    grid-area: 2 / 1 / auto / -1;
+  }
+  .app-frame .cal .cal-days .cal-event {
+    grid-template-columns: 62px minmax(0, 1fr);
+  }
+
+  /* Lined paper is ruled once, right across both and on to the foot. */
+  :root[data-paper='lined'] .app-frame .cal[data-book='week'] .cal-list * {
+    border-image-source: none;
+  }
+  :root[data-paper='lined']
+    .app-frame
+    .workspace
+    > .cal[data-book='week']::after {
+    display: none;
+  }
+  :root[data-paper='lined']
+    .app-frame
+    .cal[data-book='week']
+    .cal-list::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 12px calc(-1 * var(--bleed)) -100vh;
+    background: repeating-linear-gradient(
+      transparent 0 38px,
+      var(--rule-ink) 38px 39px,
+      transparent 39px 44px
+    );
+  }
+  :root[data-paper='lined'] .app-frame .cal .cal-days > h2 + * {
+    padding-top: 0;
+  }
+  :root[data-paper='lined'] .app-frame .cal .cal-days > .cal-earlier {
+    min-height: 44px;
+  }
+}
