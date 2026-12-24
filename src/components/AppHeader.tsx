@@ -6,52 +6,31 @@ import {
   useState,
   type CSSProperties,
   type PointerEvent,
-  type ReactNode,
   type Ref,
 } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { useSpace } from '../lib/space'
-import { haptic } from '../lib/haptics'
-import { addDays, formatLongDate, parseYmd } from '../lib/date'
-import { mondayOf, weekNumber } from '../lib/calendarGrid'
-import { collectOccurrencesInRange } from '../lib/calendarOccurrences'
-import { WEEKS_KEPT, weekLabel, weekPlans, whichWeek } from '../lib/weekPlans'
-import type { CalendarEvent, ShoppingItem } from '../types'
-import { addressOf, bookAt, indexOf, todosIn, todosOn } from '../lib/addresses'
+import { Link, useNavigate } from 'react-router-dom'
+import { addressOf, indexOf } from '../lib/addresses'
 import { animateBooks } from '../lib/bookAnimation'
-import { goalIndex } from '../lib/goalIndex'
-import type { Goal } from '../lib/goals'
-import { books, lookOf, type BookId } from '../lib/notebooks'
-import { linesOf, wordsIn } from '../lib/notes/lines'
-import { nameOf } from '../lib/notes/names'
-import { asked } from '../lib/notes/search'
-import { useNotes } from '../lib/notes/useNotes'
+import { weekNumber } from '../lib/calendarGrid'
+import { formatLongDate, parseYmd } from '../lib/date'
+import { haptic } from '../lib/haptics'
+import { books, type BookId } from '../lib/notebooks'
 import { ignoreSecondTap, ONE_PRESS, type Tap } from '../lib/onePress'
-import { plain } from '../lib/plain'
-import { reminderIndex } from '../lib/reminderIndex'
-import type { Reminder } from '../lib/reminders'
-import {
-  dressLibrary,
-  prepareLibrary,
-  readyLibrary,
-  type ShelfSpots,
-} from '../scene/library'
+import { useSpace } from '../lib/space'
+import { prepareLibrary, readyLibrary, type ShelfSpots } from '../scene/library'
 import { Icon } from './Design'
 import { FullscreenShortcut } from './FullscreenShortcut'
 import { NotesLabel } from './notes/NotesLabel'
 import { useFeet } from './notes/useFeet'
+import { usePlace } from './notes/usePlace'
+import { ShelfIndex, type ShelfContents } from './ShelfIndex'
+import { useCovers } from './useCovers'
 import './Bookshelf.css'
 
 /** Nobody can aim at a book before they have seen the shelf. */
 const SEEN = 200
 
 type Section = BookId
-type Contents = {
-  events?: CalendarEvent[]
-  items?: ShoppingItem[]
-  goals?: Goal[]
-  reminders?: Reminder[]
-}
 
 const adds: Partial<Record<Section, string>> = {
   shopping: 'Add item',
@@ -77,108 +56,6 @@ function addHere(tap: Tap, ask: () => void) {
   }
 }
 
-function useCovers() {
-  const { prefs, me, partners } = useSpace()
-  return lookOf(prefs, me, partners)
-}
-
-function Index({
-  events = [],
-  items = [],
-  goals = [],
-  reminders = [],
-  find,
-  back,
-  choose,
-}: Contents & {
-  /** What was looked for in a book, and is not in there. */
-  find: string
-  back: () => void
-  choose: (url: string) => void
-}) {
-  const { prefs } = useSpace()
-  const { notes } = useNotes()
-  const { covers } = useCovers()
-  const [query, setQuery] = useState(find)
-  const today = new Date()
-  const words = asked(query)
-  const matches = [
-    ...books.map((b, i) => ({
-      // A renamed book can still be found by what it is.
-      heading: covers[i].name === b.label ? 'Book' : 'Book · ' + b.label,
-      title: covers[i].name,
-      url: b.url,
-    })),
-    ...(prefs.markedDay
-      ? [
-          {
-            heading: 'Bookmark',
-            title: formatLongDate(parseYmd(prefs.markedDay)),
-            url: addressOf('calendar', { date: prefs.markedDay }),
-          },
-        ]
-      : []),
-    ...notes.map(({ id, body }) => ({
-      heading: 'Note',
-      title: nameOf(linesOf(body)),
-      url: addressOf('notes', { entry: id }),
-      all: wordsIn(body),
-    })),
-    ...reminderIndex(reminders, today),
-    ...items.map((item) => ({
-      heading: item.purchased ? 'Buy again' : 'Shopping',
-      title: item.name,
-      url: addressOf('shopping', { item: item.id }),
-    })),
-    ...goalIndex(goals, today),
-    ...collectOccurrencesInRange(events, today, addDays(today, 90)).map(
-      ({ event, date, ymd }) => ({
-        heading: formatLongDate(date),
-        title: event.title,
-        url: addressOf('calendar', { date: ymd }),
-      }),
-    ),
-    // Three months of weeks, then the last few, most recent first.
-    ...Array.from({ length: 13 + WEEKS_KEPT }, (_, i) =>
-      addDays(mondayOf(today), 7 * (i < 13 ? i : 12 - i)),
-    ).flatMap((monday) => {
-      const week = whichWeek(monday, today)
-      return weekPlans(events, monday).map(({ event }) => ({
-        heading:
-          week === 'that week' ? 'In ' + weekLabel(monday) : 'Any day ' + week,
-        title: event.title,
-        url: addressOf(todosIn(monday, today), todosOn(monday)),
-      }))
-    }),
-  ].filter((x) => {
-    const text = plain(('all' in x ? x.all : x.title) + ' ' + x.heading)
-    return words.every((word) => text.includes(word))
-  })
-  return (
-    <section className="shelf-index">
-      <div>
-        <h2>Shelf index</h2>
-        <button onClick={back}>Back to shelf</button>
-      </div>
-      <input
-        type="search"
-        autoFocus
-        aria-label="Search the shelf"
-        placeholder="Find a page…"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
-      {!matches.length && <p>No matching pages</p>}
-      {matches.slice(0, 100).map(({ title, heading, url }, i) => (
-        <button key={url + i} onClick={() => choose(url)}>
-          <small>{heading}</small>
-          <span>{title}</span>
-        </button>
-      ))}
-    </section>
-  )
-}
-
 export type HeaderHandle = {
   /** Opens the index of all books, with these words already in it. */
   lookFor: (words: string) => void
@@ -194,7 +71,7 @@ export function AppHeader({
   goals,
   reminders,
   savedNote,
-}: Contents & {
+}: ShelfContents & {
   ref?: Ref<HeaderHandle>
   screen: Section
   onAdd?: () => void
@@ -228,6 +105,7 @@ export function AppHeader({
     document.title = name + ' · OG Life'
   }, [name])
   const feet = useFeet()
+  const { pick } = usePlace()
   const inNotes = screen === 'notes'
   function reset() {
     setOpen(false)
@@ -323,7 +201,8 @@ export function AppHeader({
     // commits. Closing it before navigate() exposes a frame of the old page.
     if (books[destination] === current) {
       close()
-      navigate(url)
+      if (inNotes) pick(url)
+      else navigate(url)
       return
     }
     const leave = () => {
@@ -577,7 +456,7 @@ export function AppHeader({
               {notch(covers[lifted]?.name ?? name, 'Close')}
             </button>
             {browsing && (
-              <Index
+              <ShelfIndex
                 items={items}
                 events={events}
                 goals={goals}
@@ -591,119 +470,5 @@ export function AppHeader({
         )}
       </dialog>
     </>
-  )
-}
-
-/** Ignores the click that belongs to the press happening now, and no other. */
-function dropClick(root: HTMLElement) {
-  function drop(e: MouseEvent) {
-    if (!e.detail) return
-    e.preventDefault()
-    e.stopPropagation()
-  }
-  root.addEventListener('click', drop, true)
-  window.addEventListener(
-    'pointerdown',
-    () => root.removeEventListener('click', drop, true),
-    { capture: true, once: true },
-  )
-}
-
-// Keep the camera and the binding mounted when the route changes. A turn is
-// purely visual: navigation and data loading never wait on an animation.
-export function BookStage({ children }: { children: ReactNode }) {
-  const { pathname, search } = useLocation()
-  const index = indexOf(
-    pathname === '/app/settings' ? 'settings' : bookAt(search),
-  )
-  const look = useCovers()
-  const cover = look.covers[index]
-  const dressed = JSON.stringify(look)
-  // Before the opening below, so the book that opens is the one they made.
-  useLayoutEffect(() => dressLibrary(JSON.parse(dressed)), [dressed])
-  const previous = useRef(index)
-  const stage = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const root = stage.current
-    const from = previous.current
-    previous.current = index
-    if (!root) return
-    if (!animateBooks()) {
-      // The shelf still needs its artwork, but nothing has to wait for it.
-      const later = window.setTimeout(() => void prepareLibrary(), 600)
-      return () => clearTimeout(later)
-    }
-    let stop: ((gently?: boolean) => void) | undefined
-    let began = -Infinity
-    function skip(e: Event) {
-      // The second tap on a chosen book is not a wish to skip it.
-      const echo = performance.now() - began < ONE_PRESS
-      // The links between books are always in the same place. Nobody means to
-      // press anything else on a page they cannot see yet.
-      const known = (e.target as Element).closest('.running-head, .hold-notch')
-      if (echo || (readyLibrary()?.covering && !known)) dropClick(root!)
-      if (echo) return
-      stop?.(true)
-      finish()
-    }
-    function finish() {
-      stop?.()
-      root!.classList.remove('opening-book')
-      root!.removeEventListener('pointerdown', skip, true)
-      window.removeEventListener('keydown', finish)
-      document.removeEventListener('visibilitychange', finish)
-      clearTimeout(waiting)
-      cancelled = true
-    }
-    let cancelled = false
-    function play() {
-      const library = readyLibrary()
-      if (cancelled) return
-      if (!library) return finish()
-      clearTimeout(waiting)
-      root!.toggleAttribute('data-picked', library.picked)
-      if (library.picked) began = performance.now()
-      const style = getComputedStyle(root!)
-      const colour = (name: string) => style.getPropertyValue(name).trim()
-      stop = library.openBook(
-        root!,
-        root!.querySelector('.bound-volume')!.getBoundingClientRect(),
-        index,
-        {
-          launch: from === index,
-          side: Math.sign(index - from),
-          stock: {
-            leaf: colour('--leaf'),
-            ink: colour('--ink'),
-            rule: colour('--track'),
-            margin: colour('--warm'),
-          },
-        },
-        finish,
-      )
-    }
-    root.classList.add('opening-book')
-    root.addEventListener('pointerdown', skip, true)
-    window.addEventListener('keydown', finish)
-    document.addEventListener('visibilitychange', finish)
-    // Show the page rather than wait for artwork on a slow connection.
-    const waiting = window.setTimeout(finish, 1500)
-    if (readyLibrary()) play()
-    else void prepareLibrary().then(play)
-    return finish
-  }, [index])
-  return (
-    <div
-      ref={stage}
-      className="book-stage desk"
-      style={{ '--binding': cover.cloth } as CSSProperties}
-    >
-      <div className="bound-volume">{children}</div>
-      <div className="hold-notch leaving-notch" aria-hidden="true">
-        <i />
-        <span>{cover.name}</span>
-        <small>Close</small>
-      </div>
-    </div>
   )
 }

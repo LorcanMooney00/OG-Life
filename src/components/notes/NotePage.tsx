@@ -8,6 +8,7 @@ import { Lines, type LinesHandle } from './editor/Lines'
 import { NoteFoot } from './NoteFoot'
 import { useLeaving } from './useLeaving'
 import { usePageStart } from './usePageStart'
+import { usePutAway } from './usePutAway'
 import { useWho } from './useWho'
 
 type Props = {
@@ -51,6 +52,8 @@ export function NotePage({
     full.current = fullest(full.current, body)
   }, [body])
   usePageStart(page, openAt)
+  // Its marks stay on the page for as long as it is open.
+  usePutAway(() => book.read([id]))
 
   useLeaving(() => {
     onSaved()

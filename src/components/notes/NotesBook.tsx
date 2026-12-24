@@ -6,6 +6,7 @@ import { lastWritten } from '../../lib/notes/contents'
 import { linesOf } from '../../lib/notes/lines'
 import { nameOf } from '../../lib/notes/names'
 import { useNotes } from '../../lib/notes/useNotes'
+import { useSpace } from '../../lib/space'
 import { TurningPage } from '../TurningPage'
 import { Contents } from './Contents'
 import { fetchWriting, forgetUndo } from './editor/fetchWriting'
@@ -40,6 +41,7 @@ export function NotesBook({
   lookEverywhere,
 }: Props) {
   const { ready, notes, torn, book } = useNotes()
+  const { me } = useSpace()
   const place = usePlace()
   const isOpenBook = useOpenBook()
   const pages = useRef<HTMLDivElement>(null)
@@ -60,18 +62,21 @@ export function NotesBook({
   // Picked from the shelf or found in its index, the book starts over.
   const how = useNavigationType()
   useNewAddress(() => {
-    if (how !== 'PUSH' || place.inside) return
+    const isFromOutside = how === 'PUSH' && !place.inside
+    if (how === 'POP' || !(isFromOutside || place.startsOver)) return
     setVisit(visit + 1)
     setFind(null)
     setOpen(undefined)
   })
 
   const isIn = (pages: { id: string }[]) => pages.some(({ id }) => id === open)
-  const besideContents = isIn(notes) ? open : lastWritten(notes)
+  // One that someone else tears out stays open, as the pen may be on it.
+  const others = torn.filter(({ tornBy }) => tornBy !== me.id)
+  const besideContents = isIn([...notes, ...others]) ? open : lastWritten(notes)
   const last = place.at === 'contents' ? open : undefined
   const now = place.id ?? (isOpenBook ? besideContents : last)
   if (now !== open) setOpen(now)
-  useCarryOn(pages, place.at + place.id, open)
+  useCarryOn(pages, place, open)
 
   if (place.id === 'new') return <Navigate {...place.toNewPage()} />
 

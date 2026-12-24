@@ -1,5 +1,4 @@
 import { Plugin, type Transaction } from 'prosemirror-state'
-import type { Mapping } from 'prosemirror-transform'
 import type { Node } from 'prosemirror-model'
 import type { Line } from '../../../../lib/notes/lines'
 import type { Marks } from '../rows'
@@ -19,12 +18,12 @@ export function startsOf(doc: Node) {
   return starts
 }
 
-function follow({ marked, gone, by }: News, mapping: Mapping): News {
+function follow({ marked, gone, by }: News, { mapping, doc }: Transaction) {
   return {
     by,
-    marked: marked.flatMap((pos) => {
-      const now = mapping.mapResult(pos)
-      return now.deletedAfter ? [] : [now.pos]
+    marked: marked.flatMap((was) => {
+      const { pos, deletedAfter } = mapping.mapResult(was)
+      return deletedAfter || !doc.nodeAt(pos)!.content.size ? [] : [pos]
     }),
     gone: gone.map(({ line, pos }) => ({ line, pos: mapping.map(pos) })),
   }
@@ -35,7 +34,7 @@ export const news: Plugin<News> = new Plugin<News>({
   state: {
     init: () => none,
     apply(tr, was) {
-      const now = tr.docChanged ? follow(was, tr.mapping) : was
+      const now = tr.docChanged ? follow(was, tr) : was
       const change = tr.getMeta(news) as ((now: News) => News) | undefined
       return change ? change(now) : now
     },

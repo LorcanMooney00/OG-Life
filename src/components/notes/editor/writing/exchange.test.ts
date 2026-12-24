@@ -1,6 +1,11 @@
 import { undo, undoDepth } from 'prosemirror-history'
-import type { EditorState, Transaction } from 'prosemirror-state'
+import {
+  TextSelection,
+  type EditorState,
+  type Transaction,
+} from 'prosemirror-state'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { paste } from './clipboard'
 import { exchangeWith } from './exchange'
 import { after, pageWith, seen, typing } from './forTests'
 import { enter } from './keys'
@@ -16,6 +21,7 @@ function open(state: EditorState) {
   const page = {
     state,
     composing: false,
+    hasFocus: () => true,
     dispatch(tr: Transaction) {
       const next = page.state.applyTransaction(tr)
       page.state = next.state
@@ -90,6 +96,29 @@ test('waits for the end of a word, and loses neither side meanwhile', () => {
   expect(sent).toHaveLength(1)
 })
 
+test('keeps a line that waits in a stretch that is taken away', () => {
+  const { page, book, sent } = open(pageWith('Shop|', ''))
+  page.dispatch(paste(page.state, '\n☐ milk\n☐ tea'))
+  page.composing = true
+  book.received('Shop\n☐ milk\n☐ jam\n☐ tea', undefined)
+  undo(page.state, page.dispatch)
+  expect(sent.at(-1)).toBe('Shop\n☐ jam')
+  page.composing = false
+  vi.advanceTimersByTime(1000)
+  expect(seen(page.state)).toEqual(['Shop|', '☐ jam', '☐ '])
+})
+
+test('keeps a line that is being written on while someone rubs it out', () => {
+  const { page, book, sent } = open(pageWith('Shop', '☐ mi|', '☐ tea', '☐ '))
+  page.composing = true
+  book.received('Shop\n☐ tea', undefined)
+  typing('lk')(page.state, page.dispatch)
+  expect(sent.at(-1)).toBe('Shop\n☐ milk\n☐ tea')
+  page.composing = false
+  vi.advanceTimersByTime(1000)
+  expect(seen(page.state)).toEqual(['Shop', '☐ milk|', '☐ tea', '☐ '])
+})
+
 test('takes in a second change that comes before the word is finished', () => {
   const { page, book, sent } = open(pageWith('Shop', '☐ mi|', '☐ tea', '☐ '))
   page.composing = true
@@ -101,6 +130,53 @@ test('takes in a second change that comes before the word is finished', () => {
   page.composing = false
   vi.advanceTimersByTime(1000)
   expect(seen(page.state)).toEqual(['Shop', '☐ jam', '☐ milk|', '☐ '])
+})
+
+test('leaves the pen where it is when its line is rubbed out', () => {
+  const { page, book, sent } = open(pageWith('Shop', '☐ mi|lk', '☐ tea', '☐ '))
+  book.received('Shop\n☐ oat milk\n☐ tea', 'Sam')
+  book.received('Shop\n☐ tea', 'Sam')
+  expect(seen(page.state)).toEqual(['Shop', '☐ |', '☐ tea', '☐ '])
+  expect(news.getState(page.state)!.marked).toEqual([])
+  // Only here, or it would come back to whoever rubbed it out.
+  expect(sent).toEqual([])
+  typing('rice')(page.state, page.dispatch)
+  expect(sent).toEqual(['Shop\n☐ rice\n☐ tea'])
+})
+
+test('does the same when another line takes its place', () => {
+  const { page, book, sent } = open(pageWith('Shop', '☐ milk|', '☐ tea', '☐ '))
+  book.received('Shop\n☐ bread\n☐ tea', undefined)
+  expect(seen(page.state)).toEqual(['Shop', '☐ bread', '☐ |', '☐ tea', '☐ '])
+  // More comes in, and a gap that was there is not mistaken for this line.
+  book.received('Shop\n☐ bread\n\n☐ tea', undefined)
+  book.received('Shop\n☐ bread\n\n☐ jam', undefined)
+  expect(seen(page.state)).toEqual([
+    'Shop',
+    '☐ bread',
+    '☐ |',
+    '',
+    '☐ jam',
+    '☐ ',
+  ])
+  expect(sent).toEqual([])
+})
+
+test('takes the empty line away when the pen leaves it', () => {
+  const { page, book, sent } = open(pageWith('Shop', '☐ milk|', '☐ tea', '☐ '))
+  book.received('Shop\n☐ tea', undefined)
+  const { tr } = page.state
+  page.dispatch(tr.setSelection(TextSelection.atEnd(tr.doc)))
+  expect(seen(page.state)).toEqual(['Shop', '☐ tea', '☐ |'])
+  expect(sent).toEqual([])
+  expect(undoDepth(page.state)).toBe(0)
+})
+
+test('leaves no empty line for someone who only reads', () => {
+  const { page, book } = open(pageWith('Shop', '☐ milk|', '☐ tea', '☐ '))
+  page.hasFocus = () => false
+  book.received('Shop\n☐ tea', undefined)
+  expect(seen(page.state)).toEqual(['Shop', '☐ |tea', '☐ '])
 })
 
 test('marks what someone else did, and not what is written here', () => {
