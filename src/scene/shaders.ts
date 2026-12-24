@@ -161,8 +161,8 @@ void main(){
   vec3 seen = kind == PAPER ? vec3(0) : around(reflect(-v, s.n), way, s.rough);
   vec3 sheen = seen * falloff * dusk * (s.gloss * .7 + .4 * (1. - s.rough) * pow(1. - nv, 5.));
   vec3 sweep = vec3(0);
-  if (isCover()) {
-    sweep = bulb * sweeping(dot(s.flat_, half_), toLamp) * lit;
+  if (kind == LEATHER) {
+    if (isCover()) sweep = bulb * sweeping(dot(s.flat_, half_), toLamp) * lit;
     vec3 wax = polished(s.base);
     shine = (shine + sweep * SWEEP_LEATHER) * wax;
     sheen *= wax;
