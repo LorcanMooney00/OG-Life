@@ -2,7 +2,20 @@ package com.oglife.app
 
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.OnBackPressedCallback
 import com.getcapacitor.BridgeActivity
+
+/**
+ * Closes the form or the bookshelf on top as Escape does, so it asks before typed words are
+ * thrown away, and tells whether there was one. What is fading out already no longer counts.
+ */
+private const val CLOSE_TOP = """
+    (() => {
+        const top = [...document.querySelectorAll('dialog[open]:not([inert])')].pop()
+        top?.dispatchEvent(new Event('cancel', { cancelable: true }))
+        return !!top
+    })()
+"""
 
 class MainActivity : BridgeActivity() {
 
@@ -12,8 +25,9 @@ class MainActivity : BridgeActivity() {
         registerPlugin(OgPushPlugin::class.java)
         super.onCreate(savedInstanceState)
         OgDisplayPlugin.keep(this)
-        
-        handleIntent(intent)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = goBack()
+        })
     }
 
     override fun onResume() {
@@ -26,20 +40,27 @@ class MainActivity : BridgeActivity() {
         if (hasFocus) OgDisplayPlugin.restore(this)
     }
 
+    /** Also called for the intent that started the app. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent)
     }
 
-    private fun handleIntent(intent: Intent?) {
-        val screen = intent?.getStringExtra("screen")
-        if (screen == "calendar" || screen == "shopping") {
-            // Pass the screen param to the web app via URL
-            bridge?.let { b ->
-                b.webView?.post {
-                    b.webView?.loadUrl("javascript:window.location.href='/?screen=$screen'")
-                }
-            }
+    /** The phone's Back: out of what is open, then one page back, then out of the app. */
+    private fun goBack() {
+        val web = bridge?.webView ?: return finish()
+        web.evaluateJavascript(CLOSE_TOP) { closed ->
+            if (closed == "true") return@evaluateJavascript
+            if (web.canGoBack()) web.goBack() else moveTaskToBack(true)
         }
+    }
+
+    /** A widget opens its book, unless that is open already. */
+    private fun handleIntent(intent: Intent) {
+        val screen = intent.getStringExtra("screen")
+        if (screen != "calendar" && screen != "shopping") return
+        val web = bridge?.webView ?: return
+        val address = "${bridge.localUrl}/app?screen=$screen"
+        if (web.url != address) web.loadUrl(address)
     }
 }
