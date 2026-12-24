@@ -1,4 +1,4 @@
-import { countOf, thingOn, type Dated } from '../lib/byDay'
+import { countOf, shortDay, thingOn, type Dated } from '../lib/byDay'
 import { formatClockTime, toYmd } from '../lib/date'
 import type { Reminders } from '../lib/reminderList'
 import { dayOf, type Reminder } from '../lib/reminders'
@@ -7,9 +7,6 @@ import type { OpenBook } from './calendar/pages'
 import { Chapter } from './Chapter'
 import { PlanLine } from './PlanLine'
 import { ReminderLine } from './reminders/ReminderLine'
-
-/** Room for what is overdue, and then for what is on today. */
-const ROOM = [3, 4]
 
 /** What there is today on the Overview, after what is still to be done. */
 export function TodayLines({
@@ -33,13 +30,7 @@ export function TodayLines({
   openBook: OpenBook
 }) {
   const space = useSpace()
-  const isFirst = (on: Dated) => 'first' in on && on.first
-  const shown = [
-    ...things.filter(isFirst).slice(0, ROOM[0]),
-    ...things
-      .filter((on) => !isFirst(on))
-      .filter((on, i) => i < ROOM[1] || written.includes(thingOn(on).id)),
-  ]
+  const shown = shortDay(things, written)
   // The calendar has every reminder on its own day, so not all of these.
   const isMixed = things.some(
     (on) => 'reminder' in on && dayOf(on.reminder) !== toYmd(today),
