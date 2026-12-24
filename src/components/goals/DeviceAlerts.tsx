@@ -8,7 +8,10 @@ import {
 } from '../../lib/onesignal'
 import { useSpace } from '../../lib/space'
 
-const focus = (words: HTMLElement | null) => words?.focus()
+/** The button that was pressed is gone, and the focus with it. */
+const catchFocus = (words: HTMLElement | null) => {
+  if (document.activeElement === document.body) words?.focus()
+}
 
 /** Says so when alerts don't get through to this device, and what to do. */
 export function DeviceAlerts() {
@@ -45,7 +48,7 @@ export function DeviceAlerts() {
 
   if (status === 'off' || status === 'blocked' || status === 'unsupported')
     return (
-      <p>
+      <p key={status} tabIndex={-1} ref={asked ? catchFocus : undefined}>
         {status === 'unsupported'
           ? 'Alerts can’t be shown in this browser.'
           : 'Alerts are off on this device.'}{' '}
@@ -71,7 +74,7 @@ export function DeviceAlerts() {
     )
   if (!asked) return null
   return (
-    <p role="status" tabIndex={-1} ref={focus}>
+    <p role="status" tabIndex={-1} ref={catchFocus}>
       {status === 'on' ? 'Alerts are on for this device.' : 'Turning them on…'}
     </p>
   )

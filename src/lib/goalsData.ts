@@ -74,6 +74,8 @@ function changedRow(was: Goal, goal: Goal) {
   return {
     ...changedFields(details(was), details(goal)),
     ...(moved && when(goal)),
+    // The server may still have one for a day that this kind doesn't have.
+    ...(was.kind !== goal.kind && { alert_minutes: goal.alert }),
   }
 }
 
