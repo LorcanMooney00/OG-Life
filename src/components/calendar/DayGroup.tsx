@@ -1,17 +1,21 @@
 import type { EventOccurrence } from '../../lib/calendarOccurrences'
 import { formatLongDate, toYmd } from '../../lib/date'
+import { everyWeek } from '../../lib/everyWeek'
 import type { CalendarEvent } from '../../types'
 import { Icon } from '../Design'
 import { EventRow } from './EventRow'
 import { PenRing } from './PenRing'
 
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
+const month = new Intl.DateTimeFormat(undefined, { month: 'long' })
 
 /** One day in a list: its date, which opens it, and its plans. */
 export function DayGroup({
   date,
   today,
   plans = [],
+  named,
+  often,
   onOpen,
   onAdd,
   onEdit,
@@ -19,6 +23,10 @@ export function DayGroup({
   date: Date
   today: Date
   plans?: EventOccurrence[]
+  /** With its month, for a day that is not among the others of it. */
+  named?: boolean
+  /** The plans that say how often they come. */
+  often?: (plan: EventOccurrence) => boolean
   onOpen: (date: Date) => void
   onAdd: (date: Date) => void
   onEdit: (event: CalendarEvent, date: Date) => void
@@ -43,16 +51,22 @@ export function DayGroup({
           <small>{weekday.format(date)}</small>
           {date.getDate()}
         </span>
-        {ymd === now && <span>Today</span>}
+        {ymd === now ? (
+          <span>Today</span>
+        ) : (
+          named && <span>{month.format(date)}</span>
+        )}
       </button>
       {plans.length ? (
         <div>
-          {plans.map(({ event }) => (
+          {plans.map((plan) => (
             <EventRow
-              key={event.id}
-              event={event}
+              key={plan.event.id}
+              event={plan.event}
               ymd={ymd}
-              onEdit={() => onEdit(event, date)}
+              pencil={everyWeek(plan)}
+              often={often?.(plan)}
+              onEdit={() => onEdit(plan.event, date)}
             />
           ))}
         </div>

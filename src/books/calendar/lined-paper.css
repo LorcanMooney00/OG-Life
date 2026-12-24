@@ -16,6 +16,9 @@
     .cal-search,
     .cal-earlier,
     .cal-group,
+    :is(.cal-ahead, .cal-found) h2,
+    .cal-next-month,
+    .cal-end,
     .cal-status,
     .cal-later :is(h3, button)
   ) {
@@ -66,7 +69,7 @@
 :root[data-paper='lined'] .app-frame .cal .cal-search {
   --bleed: 260px;
 }
-:root[data-paper='lined'] .app-frame .cal .cal-search + div > .cal-earlier {
+:root[data-paper='lined'] .app-frame .cal .cal-search + .cal-earlier {
   border-image-source: none;
 }
 :root[data-paper='lined'] .app-frame .cal :is(.cal-week, .cal-any-day) {
