@@ -13,6 +13,9 @@
 -- plan is for. News from a partner waits from 10 pm until 8 am, unless it changes
 -- something that starts before noon.
 --
+-- What is ticked off needs no alert. Of something that repeats, that is only the day
+-- that was ticked.
+--
 -- A to-do is for a whole week and not for a day, so only "plans" mentions it. It is
 -- still to come until that Sunday, and carrying it over afterwards is not news.
 --
@@ -125,6 +128,13 @@ language sql stable set search_path='' as $$
     else (select min(greatest(start.day, e.event_date) + n) from generate_series(0, 366) n
       where private.occurs_on(e, greatest(start.day, e.event_date) + n)) end as day) found
 $$;
+-- Ticked off for that day. What does not repeat is ticked without one, as in tickId
+-- in src/lib/eventChecks.ts.
+create or replace function private.ticked_off(e public.calendar_events, d date) returns boolean
+language sql stable set search_path='' as $$
+  select exists (select 1 from public.event_checks t where t.event_id = e.id
+    and t.occurrence = case when coalesce(e.recurrence, 'none') = 'none' then '' else to_char(d, 'YYYY-MM-DD') end)
+$$;
 -- Null for an all-day plan, and for a time that cannot be read.
 create or replace function private.starts_at(d date, clock text) returns timestamp
 language sql stable set search_path='' as $$
@@ -132,7 +142,8 @@ language sql stable set search_path='' as $$
 $$;
 revoke all on function private.who_wants(uuid[], text), private.plan_people(public.calendar_events),
   private.occurs_on(public.calendar_events, date), private.for_week(public.calendar_events),
-  private.next_date(public.calendar_events, date), private.starts_at(date, text)
+  private.next_date(public.calendar_events, date), private.ticked_off(public.calendar_events, date),
+  private.starts_at(date, text)
   from public, anon, authenticated;
 
 -- What was deleted in the last ten minutes. Pressing Undo adds the same row again,
@@ -338,13 +349,13 @@ begin
             case when o.id is not null then private.next_date(o, clock::date) end as old_day) nxt
           -- Leaves out what is over, what never lasted, and what is back as it was. A to-do
           -- has moved only if its week has, and not if it was left over from one that ended.
-          -- One ticked off while this waited is no longer news either.
+          -- One ticked off while this waited is no longer news either, unless it repeats.
           where (nxt.new_day is not null or nxt.old_day is not null)
             and q.recipients <@ public.og_household(coalesce(n.created_by, o.created_by))
             and (o.id is null or n.id is null or case when nxt.was_to_do and nxt.is_to_do
               then nxt.old_day is not null and nxt.old_day is distinct from nxt.new_day
               else (nxt.was_to_do, o.event_date, o.event_time) is distinct from (nxt.is_to_do, n.event_date, n.event_time) end)
-            and not (nxt.is_to_do and exists (select 1 from public.event_checks t where t.event_id = n.id and t.occurrence = ''))
+            and not (coalesce(n.recurrence, 'none') = 'none' and private.ticked_off(n, n.event_date))
         ) x;
         -- Only the database knows the couple's own clock, so it says which week this is,
         -- and how many seconds are left of it.
@@ -431,7 +442,7 @@ begin
     from public.calendar_events e
     cross join lateral unnest(private.who_wants(private.plan_people(e), 'tomorrow')) p(id)
     where e.event_date <= tomorrow and e.recurrence is distinct from 'daily' and private.occurs_on(e, tomorrow)
-      and not private.for_week(e)
+      and not private.for_week(e) and not private.ticked_off(e, tomorrow)
     group by p.id) d
   group by d.items, d.total;
 end $$;
@@ -452,7 +463,7 @@ begin
     where e.event_date <= d.day and e.created_at < now() - interval '10 minutes'
       and private.starts_at(d.day, e.event_time) at time zone zone
         between now() + interval '5 minutes' and now() + interval '35 minutes'
-      and private.occurs_on(e, d.day)
+      and private.occurs_on(e, d.day) and not private.ticked_off(e, d.day)
     on conflict do nothing returning event_id, occurrence_date)
   insert into public.og_push_queue(recipients, body)
   select array_agg(d.person order by d.person), jsonb_build_object('type', 'soon', 'date', d.day,
@@ -487,7 +498,7 @@ begin
   with due as (
     insert into public.calendar_event_reminder_log(event_id, occurrence_date, kind)
     select e.id, day, 'week_before' from public.calendar_events e
-    where e.recurrence = 'yearly' and private.occurs_on(e, day)
+    where e.recurrence = 'yearly' and private.occurs_on(e, day) and not private.ticked_off(e, day)
     on conflict do nothing returning event_id)
   insert into public.og_push_queue(recipients, body)
   select w.people, jsonb_build_object('type', 'event', 'reminder_kind', 'week_before', 'title', e.title,
