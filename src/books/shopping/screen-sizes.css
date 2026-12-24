@@ -1,0 +1,38 @@
+/* Small phones: a slightly narrower margin leaves more room for the words. */
+@media (max-width: 370px) {
+  .app-frame .shopping {
+    --margin: 78px;
+  }
+  .app-frame .shopping .aisle > :is(h2, h3) {
+    padding-right: 15px;
+  }
+  /* Or the example would end in the middle of a word. */
+  .app-frame .shop-line input::placeholder {
+    font-size: 17px;
+  }
+}
+/* A wide screen is an open notebook: the list on the left, and on the right what
+   was bought before, to circle from. */
+@media (min-width: 681px) {
+  .app-frame .shopping .shopping-count {
+    font-size: 28px;
+  }
+}
+@media (min-width: 871px) {
+  .app-frame .shopping {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(36px, 5vw, 60px);
+    align-items: start;
+  }
+  .app-frame .shopping .shopping-again {
+    margin-top: 0;
+  }
+  .app-frame .shopping .shopping-again::before {
+    content: '';
+    position: absolute;
+    inset: -10px auto -200vh calc(var(--margin) - 9px);
+    width: 1px;
+    background: var(--margin-line);
+  }
+}

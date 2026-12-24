@@ -6,7 +6,7 @@ import { toYmd, formatShortDayLabel, formatClockTime } from '../lib/date'
 import { weekName } from '../lib/weekPlans'
 import type { CalendarEvent, ShoppingItem } from '../types'
 import { EventSheet } from './EventSheet'
-import { ShoppingComposer } from './shopping/ShoppingComposer'
+import { ShopLine } from './shopping/ShopLine'
 import { Icon, Sheet, SheetClose } from './Design'
 
 export type Action =
@@ -14,7 +14,7 @@ export type Action =
 const options = [
   ['event', 'calendar', 'Calendar event'],
   ['todo', 'check', 'To-do for '],
-  ['shopping', 'shopping', 'Shopping item'],
+  ['shopping', 'shopping', 'Shopping'],
   ['reminder', 'bell', 'Reminder'],
   ['note', 'note', 'Shared note'],
 ] as const
@@ -216,7 +216,7 @@ export function QuickAdd({
           <h2>Add to shopping</h2>
           <SheetClose>Cancel</SheetClose>
         </div>
-        <ShoppingComposer
+        <ShopLine
           items={items}
           onChange={(next) => {
             shoppingChange(next)

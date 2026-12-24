@@ -1,0 +1,39 @@
+/* Boxes drawn by hand: three of them, so no two neighbours look stamped. */
+.app-frame .shopping {
+  --box-0: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.6 4.7Q9 3.7 13 4.1Q17 4.4 20.7 3.6Q20 9 20.3 13Q20.6 17 20 20.6Q14.6 20.2 11 20.7Q7 21 3.7 20.2Q4.3 15 3.9 11Q3.6 7 4.2 2.9'/%3E%3C/svg%3E");
+  --box-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.3 3.9Q8 4.4 12.6 3.9Q17 3.4 20.3 4.2Q20.9 9 20.4 13Q20 17 20.6 20.2Q15 19.7 11.4 20.3Q7 20.9 3.9 20.4Q3.3 15.6 3.8 11.6Q4.2 8 3.7 5.4'/%3E%3C/svg%3E");
+  --box-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.4 3.5Q9.6 3.4 13 4Q17 4.5 21.2 4Q20.2 9 20.1 13Q20 17 20.4 21Q15 20.3 11 20.1Q7 20 4 20.8Q4.4 16 4.1 12Q3.8 8 4.3 4.1'/%3E%3C/svg%3E");
+}
+.app-frame .shopping .thing-box {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  margin-top: 4px;
+  color: var(--pine);
+}
+.app-frame .shopping .thing-box::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--pen-ink);
+  -webkit-mask: var(--box-0) 0 0 / 100% 100%;
+  mask: var(--box-0) 0 0 / 100% 100%;
+}
+.app-frame .shopping [data-pen='1'] .thing-box::before {
+  -webkit-mask-image: var(--box-1);
+  mask-image: var(--box-1);
+}
+.app-frame .shopping [data-pen='2'] .thing-box::before {
+  -webkit-mask-image: var(--box-2);
+  mask-image: var(--box-2);
+}
+.app-frame .shopping .thing-box svg {
+  scale: 1.65;
+  translate: 2px -3px;
+}
+.app-frame .shopping .thing-box path {
+  stroke-width: 2.4;
+}

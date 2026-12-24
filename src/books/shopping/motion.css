@@ -1,0 +1,47 @@
+/* What moves on the page: the stroke through a word, the circle around one, and
+   the list closing up. None of it for people who asked for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  /* A word is crossed out, its ink pales, and its box gets a tick. */
+  .app-frame .shopping .thing .struck {
+    animation:
+      shop-strike 520ms cubic-bezier(0.4, 0.1, 0.25, 1) 60ms backwards,
+      shop-pales 420ms ease-out 260ms backwards;
+  }
+  .app-frame .shopping .thing-box path {
+    stroke-dasharray: 26;
+    animation: tick 340ms ease-out backwards;
+  }
+  /* Then its line closes, and its aisle if that was the last word in it. */
+  .app-frame .shopping .thing {
+    transition: grid-template-rows 320ms ease-out;
+  }
+  .app-frame .shopping .thing > div {
+    transition: opacity 200ms ease-out;
+  }
+  .app-frame .shopping .aisle > h2 {
+    transition:
+      height 320ms ease-out,
+      padding 320ms ease-out,
+      opacity 200ms ease-out;
+  }
+  /* A circle is drawn from left to right, and rubbed out at once. */
+  .app-frame .shop-word[aria-pressed='true'] > span::after {
+    transition: clip-path 420ms cubic-bezier(0.3, 0.1, 0.2, 1);
+  }
+  .app-frame .shop-word[aria-pressed] {
+    transition: color 200ms ease-out;
+  }
+  .app-frame .shop-line > div::after {
+    transition: clip-path 480ms cubic-bezier(0.3, 0.1, 0.2, 1);
+  }
+}
+@keyframes shop-strike {
+  from {
+    background-size: 0 11px;
+  }
+}
+@keyframes shop-pales {
+  from {
+    color: var(--pen-ink);
+  }
+}

@@ -1,0 +1,52 @@
+import { memo, useState } from 'react'
+import { isLong, noted } from '../../lib/shopping/amount'
+import type { ShoppingItem } from '../../types'
+import { Aisle } from './Aisle'
+import { Word } from './Word'
+
+const FIRST = 6
+
+type Props = {
+  /** The last one first. */
+  things: ShoppingItem[]
+  onPutBack: (id: string) => void
+}
+
+/** What is in the trolley. Whatever is not, goes back on the list with a tap. */
+export const BoughtToday = memo(function BoughtToday({
+  things,
+  onPutBack,
+}: Props) {
+  const [all, setAll] = useState(false)
+  if (!things.length) return null
+  // "1 more" would take as much room as the word itself.
+  const shown = all || things.length === FIRST + 1 ? things.length : FIRST
+  return (
+    <Aisle name="Bought today" className="bought-today">
+      <p className="shop-words">
+        {things.slice(0, shown).map(({ id, name, quantity }) => {
+          const note = noted(quantity)
+          return (
+            <Word
+              key={id}
+              name={name}
+              note={isLong(note) ? '' : note}
+              struck
+              aria-label={`Put ${name} back on the list`}
+              onClick={() => onPutBack(id)}
+            />
+          )
+        })}
+        {things.length > shown && (
+          <button
+            type="button"
+            className="shop-rest"
+            onClick={() => setAll(true)}
+          >
+            {things.length - shown} more
+          </button>
+        )}
+      </p>
+    </Aisle>
+  )
+})
