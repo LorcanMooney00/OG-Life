@@ -27,7 +27,11 @@ export function GoalLine({
 }) {
   const checked = isDone(goal, page)
   return (
-    <div className="event-line" data-checked={checked || undefined}>
+    <div
+      className="event-line"
+      data-plan={goal.id}
+      data-checked={checked || undefined}
+    >
       <button
         type="button"
         className="event-check"

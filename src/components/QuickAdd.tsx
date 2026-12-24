@@ -3,17 +3,27 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useSpace, relativeTime, type Entry } from '../lib/space'
 import { mondayOf } from '../lib/calendarGrid'
 import { toYmd, formatShortDayLabel, formatClockTime } from '../lib/date'
+import type { Goal } from '../lib/goals'
 import { weekName } from '../lib/weekPlans'
 import type { CalendarEvent, ShoppingItem } from '../types'
 import { EventSheet } from './EventSheet'
+import { GoalSheet } from './goals/GoalSheet'
 import { ShoppingComposer } from './shopping/ShoppingComposer'
 import { Icon, Sheet, SheetClose } from './Design'
 
 export type Action =
-  'menu' | 'entry' | 'event' | 'todo' | 'shopping' | 'note' | 'reminder'
+  | 'menu'
+  | 'entry'
+  | 'event'
+  | 'todo'
+  | 'goal'
+  | 'shopping'
+  | 'note'
+  | 'reminder'
 const options = [
   ['event', 'calendar', 'Calendar event'],
   ['todo', 'check', 'To-do for '],
+  ['goal', 'ribbon', 'Goal'],
   ['shopping', 'shopping', 'Shopping item'],
   ['reminder', 'bell', 'Reminder'],
   ['note', 'note', 'Shared note'],
@@ -182,6 +192,7 @@ export function QuickAdd({
   setAction,
   date,
   addEvent,
+  addGoal,
   items,
   shoppingChange,
   calendarReady,
@@ -191,6 +202,7 @@ export function QuickAdd({
   setAction: (a: Action | null) => void
   date: Date
   addEvent: (event: CalendarEvent) => void
+  addGoal: (goal: Goal) => void
   items: ShoppingItem[]
   shoppingChange: (items: ShoppingItem[]) => void
   calendarReady: boolean
@@ -209,6 +221,14 @@ export function QuickAdd({
       />
     )
   }
+  if (action === 'goal')
+    return (
+      <GoalSheet
+        date={date}
+        onChange={(goal) => goal && addGoal(goal)}
+        onClose={close}
+      />
+    )
   if (action === 'shopping')
     return (
       <Sheet title="Add to shopping" onClose={close}>
@@ -238,7 +258,7 @@ export function QuickAdd({
         <SheetClose>Cancel</SheetClose>
       </div>
       <div className="add-options">
-        {(action === 'entry' ? options.slice(3) : options).map(
+        {(action === 'entry' ? options.slice(4) : options).map(
           ([kind, icon, label]) => (
             <button
               key={kind}

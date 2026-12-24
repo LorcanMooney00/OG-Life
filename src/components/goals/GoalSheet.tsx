@@ -1,7 +1,27 @@
-import type { Goal } from '../../lib/goals'
+import { useState } from 'react'
+import {
+  changeGoal,
+  eraseFrom,
+  readAnswers,
+  type Answers,
+} from '../../lib/changeGoal'
+import { toYmd } from '../../lib/date'
+import { isOn, newGoal, pageOf, without, type Goal } from '../../lib/goals'
+import { useSpace } from '../../lib/space'
+import { Sheet, SheetClose } from '../Design'
+import { GoalDates } from './GoalDates'
+import { GoalKind } from './GoalKind'
+import { SharedWith } from './SharedWith'
+import { pageName } from './slipWords'
+import '../../books/goals-sheet.css'
 
 /** The slip of paper a goal is written or changed on. */
-export function GoalSheet(_props: {
+export function GoalSheet({
+  goal,
+  date,
+  onChange,
+  onClose,
+}: {
   /** Left out to write a new one. */
   goal?: Goal
   /** The page it was opened on. */
@@ -10,5 +30,132 @@ export function GoalSheet(_props: {
   onChange: (goal: Goal | null, undo?: string) => void
   onClose: () => void
 }) {
-  return null
+  const { me } = useSpace()
+  const [today] = useState(() => new Date())
+  const [isNew] = useState(!goal)
+  const [first] = useState(
+    () =>
+      goal ??
+      newGoal({ title: '', creator: me.id, kind: 'day', start: toYmd(date) }),
+  )
+  const now = goal ?? first
+  // Only these are changed, or it would undo what a partner does meanwhile.
+  const [answers, setAnswers] = useState<Answers>({})
+  const answer = (more: Answers) => setAnswers({ ...answers, ...more })
+  const unsaved = (Object.keys(answers) as (keyof Answers)[]).some(
+    (key) => answers[key] !== now[key],
+  )
+  const words = answers.title ?? now.title
+  const next = changeGoal(
+    now,
+    isNew ? readAnswers(answers, date) : answers,
+    date,
+    today,
+  )
+  const stops = answers.repeat === 'once' && next.repeat !== 'once'
+  const often = stops ? 'once' : next.repeat
+  const gone = !goal && !isNew
+
+  const title = isNew ? 'New goal' : 'Edit goal'
+  const finish = (goal: Goal | null, undo?: string) => {
+    onChange(goal, undo)
+    onClose()
+  }
+  const ended = eraseFrom(now, pageOf(now.kind, date))
+  const comesAgain = now.repeat !== 'once'
+  return (
+    <Sheet title={title} onClose={onClose} unsaved={unsaved}>
+      <form
+        className="form-stack event-form goal-form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          finish(next)
+        }}
+      >
+        <div className="event-header">
+          <SheetClose>Cancel</SheetClose>
+          <h2>{title}</h2>
+          <button
+            className="primary"
+            aria-label="Save goal"
+            disabled={!words.trim() || gone}
+          >
+            Save
+          </button>
+        </div>
+        <label className="event-title">
+          <span className="sr-only">Goal</span>
+          <input
+            // The slip puts the pen here, so a new one starts with its words.
+            ref={(field) => {
+              if (isNew) field?.setAttribute('autofocus', '')
+            }}
+            required
+            value={words}
+            maxLength={240}
+            placeholder="What do you want to do?"
+            onChange={(e) => answer({ title: e.target.value })}
+          />
+        </label>
+        <GoalKind kind={next.kind} onChange={(kind) => answer({ kind })} />
+        <GoalDates
+          often={often}
+          goal={next}
+          picked={answers.start}
+          today={today}
+          answer={answer}
+        />
+        {(stops || (comesAgain && next.kind === 'aim')) && (
+          <p className="series-note" role="status">
+            {stops
+              ? 'It stops after ' + pageName(next.kind, date, today) + '.'
+              : 'The days it has been on will go, ticks too.'}
+          </p>
+        )}
+        <SharedWith
+          goal={isNew ? undefined : now}
+          shared={next.shared}
+          onChange={(shared) => answer({ shared })}
+        />
+        {gone ? (
+          <p className="field-error" role="alert">
+            This has been erased in the meantime.
+          </p>
+        ) : (
+          !isNew && (
+            <div className="goal-ends">
+              {comesAgain && often !== 'once' && isOn(next, date) && (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() =>
+                    finish(
+                      without(next, pageOf(next.kind, date)),
+                      next.title + ' skipped',
+                    )
+                  }
+                >
+                  Skip {pageName(next.kind, date, today)}
+                </button>
+              )}
+              <button
+                type="button"
+                className="danger"
+                aria-describedby={ended ? 'goal-erase' : undefined}
+                onClick={() => finish(ended, now.title + ' erased')}
+              >
+                Erase
+              </button>
+              {ended && (
+                <p className="series-note" id="goal-erase">
+                  Erasing leaves it on the {now.kind}s before{' '}
+                  {pageName(now.kind, date, today)}.
+                </p>
+              )}
+            </div>
+          )
+        )}
+      </form>
+    </Sheet>
+  )
 }

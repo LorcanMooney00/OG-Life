@@ -9,6 +9,7 @@ import { ShoppingEditSheet } from './shopping/ShoppingEditSheet'
 import { HomeGoals } from './goals/HomeGoals'
 import { ThisWeek } from './ThisWeek'
 import { Upcoming } from './Upcoming'
+import { useWritten } from '../hooks/useWritten'
 import {
   addDays,
   anniversaryCountdownLabel,
@@ -28,6 +29,8 @@ import type { Kept } from './WritingLine'
 type Props = {
   today: Date
   create: (a: Action) => void
+  /** The goal that was written last from the + menu. */
+  added?: string
   events: CalendarEvent[]
   calendarReady: boolean
   agendaFailed: boolean
@@ -80,6 +83,7 @@ function Chapter({
 export function HomeView({
   today,
   create,
+  added,
   events,
   calendarReady,
   agendaFailed,
@@ -101,7 +105,7 @@ export function HomeView({
   const [planning, setPlanning] = useState(false)
   const [editingItem, setEditingItem] = useState<ShoppingItem | null>(null)
   const [expanded, setExpanded] = useState(false)
-  const [written, setWritten] = useState<string[]>([])
+  const { written, onWritten } = useWritten(added)
   const key = toYmd(today)
   const { occurrences, celebrations } = useMemo(
     () => ({
@@ -220,7 +224,7 @@ export function HomeView({
             today={today}
             drafts={drafts}
             onChange={onGoalsChange}
-            onWritten={(id) => setWritten([...written, id])}
+            onWritten={onWritten}
             open={(date) => openBook('goals', date)}
           />
           <Upcoming

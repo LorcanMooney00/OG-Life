@@ -26,8 +26,10 @@ import { useNow } from './hooks/useNow'
 import { usePages } from './hooks/usePages'
 import { usePlannerData } from './hooks/usePlannerData'
 import { usePullToRefresh } from './hooks/usePullToRefresh'
+import { onOverview } from './lib/comingSoon'
+import { parseYmd } from './lib/date'
 import { readCache, writeCache } from './lib/deviceCache'
-import type { Goal } from './lib/goals'
+import { isOn, type Goal } from './lib/goals'
 import type { PlannerChange } from './lib/outbox'
 import { invertChange } from './lib/planner'
 import { useSpace } from './lib/space'
@@ -56,6 +58,8 @@ export default function OgLifeApp() {
   const [action, setAction] = useState<Action | null>(() =>
     searchParams.has('add') ? 'menu' : null,
   )
+  /** The goal that was written last from the + menu. */
+  const [added, setAdded] = useState<string>()
   const now = useNow()
   const {
     screen,
@@ -284,6 +288,11 @@ export default function OgLifeApp() {
             handleEventsChange([...events, event])
             if (isPlanBook(screen)) showAdded(event)
           }}
+          addGoal={(goal) => {
+            handleGoalsChange([...data.goals, goal])
+            if (screen === 'home' && onOverview(goal, now)) setAdded(goal.id)
+            else openBook('goals', isOn(goal, now) ? now : parseYmd(goal.start))
+          }}
         />
       )}
       <main ref={mainRef} className="app-scroll">
@@ -346,6 +355,7 @@ export default function OgLifeApp() {
           ) : screen === 'home' ? (
             <HomeView
               create={setAction}
+              added={added}
               today={now}
               events={data.agenda}
               calendarReady={data.agendaReady && data.eventsReady}
