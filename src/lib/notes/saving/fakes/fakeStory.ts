@@ -155,6 +155,8 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
   const unheard = new Set<string>()
   const isUnheard = (app: App | undefined, page: string) =>
     wordsOf(app?.page(page)?.body ?? '').forEach((word) => unheard.add(word))
+  /** Words on lines that someone else has changed or rubbed out. */
+  const shared = new Set<string>()
   const rubOut = (text: string) => wordsOf(text).forEach((w) => removed.add(w))
   function newWord(who: Someone): string {
     const letters = Array.from({ length: 5 }, () =>
@@ -186,6 +188,8 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
       const kind = pick(['plain', 'open'] as const)
       return lines.toSpliced(i, 0, { kind, text: newWord(who) })
     }
+    for (const word of wordsOf(line.text))
+      if (word[0] !== who.name[0]) shared.add(word)
     if (n < 0.5) return put({ ...line, text: line.text + ' ' + newWord(who) })
     if (n < 0.6) return put({ ...line, text: newWord(who) + ' ' + line.text })
     if (n < 0.8)
@@ -214,7 +218,10 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
 
   type Move = 'tears out' | 'puts back' | 'front'
   function move(who: Someone, app: App, id: string, what: Move) {
-    const front = what === 'front' ? !app.page(id)?.front : undefined
+    const page = app.page(id)
+    // One that never had words is just gone.
+    if (!page) return
+    const front = what === 'front' ? !page.front : undefined
     say(who.name, what, id, front ?? '')
     acts.add(id, { by: who.name, what, front })
     if (what === 'tears out') app.tearOut(id)
@@ -347,10 +354,15 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
   everyone.forEach(close)
   acts.check(server)
 
-  const all = pages.flatMap(({ body }) => body.split('\n'))
+  const linesWith = (word: string, among: Shown[]) =>
+    among
+      .flatMap(({ body }) => body.split('\n'))
+      .filter((line) => wordsOf(line).includes(word))
+  // When a page is added again, the server can keep a torn-out copy by itself.
+  const originals = pages.filter(({ id }) => !id.includes('-'))
   for (const word of written) {
     if (removed.has(word)) continue
-    const lines = all.filter((line) => wordsOf(line).includes(word))
+    const lines = linesWith(word, pages)
     expect(lines.length, word + ' is there').toBeGreaterThan(0)
     // Lines that both changed can share words. They have a name before them, unless
     // one person did it on two devices.
@@ -358,11 +370,13 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
     const isShared =
       (by.has('a') && by.has('l')) ||
       lines.some((line) => /Alex: |Sam: /.test(line))
-    // Neither is it told whether a line got there on which the other wrote since.
+    // Neither is it told whether a line got there that someone else changed since.
     const isInDoubt =
-      unheard.has(word) &&
-      lines.some((line) => new Set(wordsOf(line).map(([by]) => by)).size > 1)
+      unheard.has(word) && lines.flatMap(wordsOf).some((w) => shared.has(w))
     if (!isWild && !isShared && !isInDoubt)
-      expect(lines.length, word + ' is there once: ' + lines).toBe(1)
+      expect(
+        linesWith(word, originals).length,
+        word + ' is there once: ' + lines,
+      ).toBeLessThan(2)
   }
 }
