@@ -42,7 +42,8 @@ export function saveReminder(
   edited: Reminder,
 ) {
   const now = reminders.all.find(({ id }) => id === opened.id)
-  // Saving one that a partner has just deleted puts it back.
+  // A partner may have deleted it. If that has arrived here, saving puts it back,
+  // and if it hasn't, it goes the next time the list is loaded.
   if (now) put(reminders, mergeReminder(now, opened, edited))
   else addReminder(reminders, mergeReminder(opened, opened, edited))
 }

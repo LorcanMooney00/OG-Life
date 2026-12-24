@@ -1,8 +1,8 @@
 import { useState } from 'react'
 
 /**
- * The goals that were written while this page was open, so that there is always
- * room for them. `added` is the one that was written last from the + menu.
+ * The goals and reminders that were written while this page was open, so that there
+ * is always room for them. `added` is what was written last from the + menu.
  */
 export function useWritten(added?: string) {
   const [written, setWritten] = useState<string[]>([])
