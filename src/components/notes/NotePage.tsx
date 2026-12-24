@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useNow } from '../../hooks/useNow'
-import { fullest } from '../../lib/notes/fullest'
+import { keepFullest } from '../../lib/notes/fullest'
 import { isTick, linesOf, ticksIn, wordsIn } from '../../lib/notes/lines'
 import { nameOf } from '../../lib/notes/names'
 import { useNotes } from '../../lib/notes/useNotes'
@@ -47,10 +47,8 @@ export function NotePage({
   const note = notes.find((n) => n.id === id)
   const tornOut = torn.find((n) => n.id === id)
   const { body = '', front = false } = note ?? tornOut ?? {}
-  const full = useRef(body)
-  useEffect(() => {
-    full.current = fullest(full.current, body)
-  }, [body])
+  const [full] = useState(() => keepFullest(body))
+  useEffect(() => full.show(body), [full, body])
   usePageStart(page, openAt)
   // Its marks stay on the page for as long as it is open.
   usePutAway(() => book.read([id]))
@@ -62,7 +60,7 @@ export function NotePage({
     const now = book.snapshot().notes.find((n) => n.id === id)
     if (!now || wordsIn(now.body)) return
     // Rubbed out bare is torn out. One that never had words just goes.
-    const words = full.current
+    const words = full.get()
     book.tearOut(id, words)
     if (wordsIn(words)) onTorn(id, nameOf(linesOf(words)))
   })
@@ -71,6 +69,7 @@ export function NotePage({
     // A page is only kept once there are words on it.
     if (!note && !wordsIn(next)) return
     if (tornOut) book.putBack(id)
+    full.write(next)
     book.write(id, next)
     // Words typed before there was a line for them can come as the page is left.
     if (page.current) onSaved(id)
