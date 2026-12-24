@@ -30,25 +30,28 @@ const dayAndMonth = dateFormat({ day: 'numeric', month: 'short' })
 /** The next line to write a goal on. It is private unless that is changed. */
 export function GoalDraft({
   kind,
-  date,
-  line = kind === 'aim' ? 'goals aim' : `goals ${kind} ${pageOf(kind, date)}`,
+  today,
+  date = today,
   placeholder,
   kept,
   onWrite,
   ...input
 }: {
   kind: Goal['kind']
-  /** Any day of the page that is open or, for an aim, today. */
-  date: Date
-  /** What half-written words are kept under. They stay behind on their page. */
-  line?: string
+  today: Date
+  /** Any day of the page that is open, if that is another one. */
+  date?: Date
   placeholder: string
   kept: Kept
   onWrite: (goal: Goal) => void
   'data-add-here'?: ''
 }) {
   const { me, partners } = useSpace()
-  // They stay behind when the page turns, so nothing is shared by accident.
+  const page = pageOf(kind, date)
+  // Half-written words stay behind on their page. The one for now goes without
+  // its date, so that they are still there in the morning.
+  const line = `goals ${kind} ${page === pageOf(kind, today) ? 'now' : page}`
+  // What was picked stays behind too, so nothing is shared by accident.
   const [picked, setPicked] = useState({ line, shared: false, later: false })
   const { shared, later } =
     picked.line === line ? picked : { shared: false, later: false }
@@ -78,9 +81,9 @@ export function GoalDraft({
   }
 
   const { text = '', choice } = kept[0][line] ?? {}
-  // They were for the words that have been written or rubbed out.
-  if (!text && (shared || later)) pick({ shared: false, later: false })
   const words = text.trim()
+  // They were for the words that have been written or rubbed out.
+  if (!words && (shared || later)) pick({ shared: false, later: false })
   const { goal, first, other } = make(
     words,
     (choice as Rhythm) ?? read(words).repeat,
@@ -96,7 +99,7 @@ export function GoalDraft({
       reads={(words) => read(words).repeat}
       note={
         words &&
-        (other || goal.start !== pageOf(kind, date)) && (
+        (other || goal.start !== page) && (
           <>
             Starts {weekdayAndDate(parseYmd(goal.start))}{' '}
             {other && (

@@ -56,7 +56,3 @@
 .app-frame .goals-book [data-late] {
   color: var(--warm);
 }
-/* Its day is still to come. */
-.app-frame .goals-book .event-check:disabled {
-  opacity: 0.5;
-}

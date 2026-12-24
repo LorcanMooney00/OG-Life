@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { inMonth } from '../../lib/calendarGrid'
 import { addDays, dateFormat, farDateFormat, toYmd } from '../../lib/date'
 import { comingUp, type Goal } from '../../lib/goals'
 import { whichWeek } from '../../lib/weekPlans'
@@ -24,7 +23,8 @@ function whenNext(kind: Goal['kind'], next: Date, open: Date, today: Date) {
   }
   if (toYmd(next) === toYmd(today)) return 'Today'
   if (toYmd(next) === toYmd(addDays(today, 1))) return 'Tomorrow'
-  return inMonth(next, open.getFullYear(), open.getMonth())
+  const monthOf = (date: Date) => toYmd(date).slice(0, 7)
+  return monthOf(next) === monthOf(open)
     ? shortDay(next)
     : inAnotherMonth(next, today)
 }
