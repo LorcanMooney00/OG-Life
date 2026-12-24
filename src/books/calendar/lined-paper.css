@@ -115,3 +115,7 @@
 :root[data-paper='lined'] .app-frame .workspace > .cal::after {
   background: var(--blank);
 }
+/* The lines on a page that is turning end where it does. */
+:root[data-paper='lined'] .app-frame .turning-paper > .leaf-ink {
+  overflow: clip;
+}

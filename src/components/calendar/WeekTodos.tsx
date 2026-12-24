@@ -96,7 +96,7 @@ export function WeekTodos({
         />
       </div>
       {/* A week that is over takes nothing more, so the corner adds to this one. */}
-      {over && <button hidden data-add-here="" onClick={onAsk} />}
+      {ready && over && <button hidden data-add-here="" onClick={onAsk} />}
     </div>
   )
 }
