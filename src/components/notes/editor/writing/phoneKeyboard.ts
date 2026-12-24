@@ -1,10 +1,27 @@
-import { Plugin } from 'prosemirror-state'
+import { Plugin, TextSelection } from 'prosemirror-state'
+import type { EditorView } from 'prosemirror-view'
 import { empty, handIn } from './handedIn'
 import { backspace, enter } from './keys'
 import { ownLines } from './ownLines'
 
 /** Backspace has just been dealt with here, and the phone is still at it. */
 let isDone = false
+
+/**
+ * When Shift is pressed over several lines, Android puts the pen behind them, then
+ * selects them again and takes them away in the same breath. Only the page has that yet.
+ */
+function selectLines(view: EditorView) {
+  const { selection, doc, tr } = view.state
+  if (!selection.empty) return
+  const range = getSelection()!.getRangeAt(0)
+  const from = view.posAtDOM(range.startContainer, range.startOffset)
+  const to = view.posAtDOM(range.endContainer, range.endOffset)
+  const lines = TextSelection.between(doc.resolve(from), doc.resolve(to))
+  // Backspace at the start of a line selects as well, but only the end of the one above.
+  if (lines.$from.sameParent(lines.$to) || !doc.textBetween(from, to)) return
+  view.dispatch(tr.setSelection(lines))
+}
 
 /**
  * What a phone's keyboard asks for without a key. At the start of a line, Android takes
@@ -31,6 +48,7 @@ export const phoneKeyboard = new Plugin({
         const { inputType, data } = e
         if (/^delete.*Backward$/.test(inputType) && !view.composing) {
           isDone = false
+          selectLines(view)
           if (!view.state.selection.empty) empty(view)
           else if (!backspace(view.state, view.dispatch)) return true
           e.preventDefault()

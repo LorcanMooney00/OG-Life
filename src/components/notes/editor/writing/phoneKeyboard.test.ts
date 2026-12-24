@@ -17,7 +17,14 @@ const asked = Promise.resolve()
 /** A page, and a phone that asks for something before it does it. */
 function onPhone(state: EditorState) {
   const { page } = open(state)
-  const view = page as unknown as EditorView
+  const posAtDOM = (_: unknown, offset: number) => offset
+  const view = Object.assign(page, { posAtDOM }) as unknown as EditorView
+  /** What the browser has selected, also when the page hasn't heard of it yet. */
+  const select = (startOffset: number, endOffset: number) =>
+    vi.stubGlobal('getSelection', () => ({
+      getRangeAt: () => ({ startOffset, endOffset }),
+    }))
+  select(state.selection.from, state.selection.to)
   const { handleDOMEvents, handleKeyPress } = phoneKeyboard.props
   const ask = (inputType: string, data?: string) =>
     handleDOMEvents!.beforeinput!.call(phoneKeyboard, view, {
@@ -29,7 +36,7 @@ function onPhone(state: EditorState) {
     handleDOMEvents!.input!.call(phoneKeyboard, view, {} as InputEvent)
   const press = (key: string) =>
     handleKeyPress!.call(phoneKeyboard, view, { key } as KeyboardEvent)
-  return { page, ask, tell, press }
+  return { page, select, ask, tell, press }
 }
 
 test('turns away what a phone does after Backspace all the same', () => {
@@ -47,6 +54,28 @@ test('also when the phone asks for more in the same breath', async () => {
   page.dispatch(page.state.tr.delete(4, 7))
   await asked
   expect(seen(page.state)).toEqual(['☐ milk', '☐ TEA', '☐ JAM|', '☐ '])
+})
+
+test('puts back lines that only the phone had selected, for Shift', async () => {
+  const lines = ['Hall', 'Walking boots', '☑ coats', 'bulb| for Pat', '']
+  const { page, select, ask } = onPhone(pageWith(...lines))
+  select(15, 33)
+  ask('deleteContentBackward')
+  expect(seen(page.state)).toEqual(['Hall', 'Walking | for Pat', ''])
+  ask('insertText', 'BOOTS\n\n\ufffc\nCOATS\n\nBULB')
+  await asked
+  expect(seen(page.state)).toEqual([
+    'Hall',
+    'Walking |BOOTS',
+    '☑ COATS',
+    'BULB| for Pat',
+    '',
+  ])
+  // At the start of a line, where it selects the end of the one above, it is Backspace.
+  const other = onPhone(pageWith('☐ milk', '☐ |tea', '☐ '))
+  other.select(5, 7)
+  other.ask('deleteContentBackward')
+  expect(seen(other.page.state)).toEqual(['☐ milk', '|tea', ''])
 })
 
 test('takes back no more than what the phone has emptied', async () => {
@@ -84,11 +113,11 @@ test('nor once something else was written', async () => {
 })
 
 test('sets the pen anew where it is, so that the phone forgets old colours', async () => {
-  const pen = { focusNode: {}, focusOffset: 4, collapse: vi.fn() }
-  vi.stubGlobal('getSelection', () => pen)
   const { page, ask, tell } = onPhone(pageWith('☑ milk', '|'))
   ask('deleteContentBackward')
   expect(seen(page.state)).toEqual(['☑ milk|', ''])
+  const pen = { focusNode: {}, focusOffset: 4, collapse: vi.fn() }
+  vi.stubGlobal('getSelection', () => pen)
   tell()
   await asked
   expect(pen.collapse).toHaveBeenCalledWith(pen.focusNode, 4)
