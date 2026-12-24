@@ -66,7 +66,7 @@ const isLoose = ({ sign, half }: Clock, joined: string, after: string) =>
 export const tidy = (words: string) =>
   words
     .replace(/\([\s,;:.!?–—-]*\)/g, ' ')
-    .replace(/\s+(?=[,;.!?)]|\s)/g, '')
+    .replace(/\s+(?=[,;.!?)]|\s)|,(?=\s*[,;.!?)])/g, '')
     .replace(/^[\s,;:.–—-]+|[\s,;:–—-]+$/g, '')
 
 /**

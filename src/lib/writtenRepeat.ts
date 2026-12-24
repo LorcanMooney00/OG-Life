@@ -11,7 +11,7 @@ export type Written = {
   start?: Date
 }
 
-const weekdays = [
+const names = [
   'sunday',
   'monday',
   'tuesday',
@@ -21,108 +21,129 @@ const weekdays = [
   'saturday',
 ]
 /** From three letters on, so it is understood while it is being written. */
-const DAY = `(?:${weekdays.flatMap((name) => [...name].map((_, i) => name.slice(0, name.length - i)).slice(0, -2)).join('|')})s?`
-const DATE = '(?:3[01]|[12]?\\d)(?:st|nd|rd|th)'
+const short = names.flatMap((name) =>
+  [...name.slice(2)].map((_, i) => name.slice(0, name.length - i)),
+)
+const PART = '(?:morning|afternoon|evening|night)'
+const DAY = `(?:${short.join('|')})s?(?: ${PART}s?)?`
+const DAYS = `(?:${names.join('|')})(?:s| ${PART}s)`
+const NUMBER = '(?:3[01]|[12]\\d|[1-9])'
+const DATE = `(?:${NUMBER}(?:st|nd|rd|th)|first)`
 const EVERY = '(?:every|each)'
 const OTHER = `(?:${EVERY} (?:other|second|2nd|alternate)|alternate)`
-const PART = '(?:morning|afternoon|evening|night)'
-/** "Order weekly planner" says what kind of planner, and not how often. */
+
+/** "Order weekly planner" says what kind of planner it is, not how often. */
 const alone = (words: string) =>
   `(?:${words})(?=$|[,;:.!?)]| (?:[–—-]|on|at|in|for|with|before|after|from|until|and) )`
+const onDay = (often: string) =>
+  `(?:${DAY},? )?(?:${often})(?:,? (?:on (?:a )?)?${DAY})?`
+const onDate = (often: string) =>
+  `(?:the )?${DATE},? (?:of )?(?:${often})|(?:${often})(?:,? (?:on )?(?:the )?${DATE}|,? on the ${NUMBER})?`
 
-/** What people write, the longest first. */
+/** What people write. The first that is found counts, so "every week" is last. */
 const phrases: [Rhythm, string][] = [
   [
     'monthly',
-    `(?:the )?${DATE},? (?:of )?(?:${EVERY} month|${alone('monthly')})`,
+    onDate(`${EVERY} month|once (?:a|per) month|${alone('monthly')}`) +
+      `|${EVERY} ${DATE} of the month`,
   ],
-  ['monthly', `${EVERY} ${DATE} of (?:the|${EVERY}) month`],
-  [
-    'monthly',
-    `(?:${EVERY} month|once a month|monthly),? (?:on )?(?:the )?${DATE}`,
-  ],
-  ['monthly', `${EVERY} month|once a month|${alone('monthly')}`],
-  ['biweekly', `${OTHER} ${DAY}`],
   [
     'biweekly',
-    `(?:${DAY} )?(?:${OTHER} weeks?|every (?:2|two) weeks|${EVERY} fortnight|once a fortnight|${alone('fortnightly|bi-?weekly')})(?:,? (?:on )?${DAY})?`,
+    onDay(
+      `${OTHER} weeks?|every (?:2|two) weeks|(?:${EVERY}|once a) fortnight|${alone('fortnightly|bi[- ]?weekly')}`,
+    ) + `|${OTHER} ${DAY}`,
   ],
   [
     'weekdays',
-    `${EVERY} weekday|weekdays|(?:${EVERY} )?mon(?:day)? ?(?:[-–]|to|till|until|through) ?fri(?:day)?`,
+    `${EVERY} (?:week|work|working) ?day|on weekdays|${alone('weekdays')}|(?:from |every )?mon(?:day)? ?(?:[–-]|to|till|until) ?fri(?:day)?`,
   ],
-  ['weekends', `${EVERY} weekend|weekends`],
+  ['weekends', `${EVERY} week[- ]?end|(?:on|at) weekends|${alone('weekends')}`],
+  [
+    'daily',
+    `${EVERY} (?:day|${PART})|once (?:a|per) day|${alone('daily|everyday')}`,
+  ],
   [
     'weekly',
-    `(?:${DAY} )?(?:${EVERY} week|once a week|${alone('weekly')})(?:,? (?:on )?${DAY})?`,
+    onDay(`${EVERY} week|once (?:a|per) week|${alone('weekly')}`) +
+      `|${EVERY} ${DAY}|on ${DAYS}|${alone(DAYS)}`,
   ],
-  ['weekly', `${EVERY} ${DAY}|(?:${weekdays.join('|')})s|${DAY} ${PART}s`],
-  ['daily', `${EVERY} (?:day|${PART})|once a day|${alone('daily|everyday')}`],
 ]
 const table = phrases.map(
   ([repeat, words]) =>
     [
       repeat,
       new RegExp(
-        `(^|[ (])((?:at least )?(?:(?:on|at|once) )?(?:${words})( ${PART})?)(?=$|[ ,;:.!?)])`,
+        `(^|[ (])((?:at least )?(?:(?:on(?: a)?|once) )?(?:${words})(?: ${PART})?)(?=$|[ ,;:.!?)])`,
         'i',
       ),
     ] as const,
 )
 
-/** What comes before or after "every week" when it is a rhythm of another kind. */
+/** Beside these it is another rhythm: "3 times every week", "every day but Sunday". */
 const JOIN = '(?:[,/&+–-]|and|or|to)'
 const before = new RegExp(
-  `(?:\\b(?:times|twice|than|of|for)|\\d ?x|\\b(?:${DAY}|${DATE})(?: ?${JOIN})?)$`,
+  `\\b(?:not|nearly|almost|than|times|twice|\\d+ ?x|of|for|the|my|our|every(?: \\S+)?|(?:${DAY}|${DATE})(?: ?${JOIN})?)$`,
   'i',
 )
 const after = new RegExp(
-  `^,? ?(?:(?:of|or|except|but|twice|\\w+ times|\\d+ ?x)\\b|${JOIN}? ?(?:on (?:the |a )?(?:\\w+ )?)?(?:${DAY}|${DATE})\\b)`,
+  `^,? ?(?:of|or|but|except|only|end|twice|\\S+ times|on the last|(?:${JOIN} ?)?(?:on (?:the |a )?(?:\\S+ )?)?(?:${DAY}|${DATE}))(?=$|[ ,;:.!?)])`,
   'i',
 )
 
-/** The first day from that one on that is a Tuesday, or the 15th. */
-function firstOf(said: string, repeat: Rhythm, from: Date) {
-  const date = Number(/\d+/.exec(said)?.[0])
-  const name = new RegExp(`\\b${DAY}\\b`, 'i').exec(said)?.[0]
-  const day = weekdays.findIndex(
-    (d) => name && d.startsWith(name.slice(0, 3).toLowerCase()),
+const weekdayIn = (words: string, letters?: number) =>
+  names.findIndex((name) =>
+    new RegExp('\\b' + name.slice(0, letters), 'i').test(words),
   )
-  const suits = (d: Date) =>
-    repeat === 'monthly' ? d.getDate() === date : d.getDay() === day
-  return Array.from({ length: 62 }, (_, i) => addDays(from, i)).find(suits)
+
+/** The first day from that one on that they name, as in "Tuesdays" or "the 15th". */
+function firstDayIn(said: string, line: string, repeat: Rhythm, from: Date) {
+  const date = /first/i.test(said) ? 1 : Number(/\d+/.exec(said)?.[0])
+  // "Sunday roast every week" names one too.
+  const weekday = [weekdayIn(said, 3), weekdayIn(line)].find((i) => i >= 0)
+  const suits = (day: Date) =>
+    repeat === 'monthly' ? day.getDate() === date : day.getDay() === weekday
+  if (['weekly', 'biweekly', 'monthly'].includes(repeat))
+    return Array.from({ length: 62 }, (_, i) => addDays(from, i)).find(suits)
 }
 
-/** Finds "every other Tuesday" in "Bins out every other Tuesday". */
+/**
+ * Finds "every other Tuesday" in "Bins out every other Tuesday", and takes it out
+ * of the name. Words that don't clearly say how often stay as they are.
+ */
 export function readRepeat(words: string, from: Date): Written {
   const plain = { title: words.trim() }
   const line = plain.title.replace(/\s+/g, ' ')
   for (const [repeat, pattern] of table) {
     const found = pattern.exec(line)
     if (!found) continue
-    const [all, gap, said, part] = found
+    const [all, gap, said] = found
     const left = line.slice(0, found.index)
     const right = line.slice(found.index + all.length)
-    const title = tidy(left + gap + right)
+    // The "on" in "Put a wash on every Saturday" is not about the day.
+    const on =
+      /^on e/i.test(said) &&
+      /\b(?:put|turn|switch|leave|keep|log|sign)\b/i.test(left)
+    const rest = tidy(
+      left.replace(/ (?:is|are)$/i, '') +
+        (on ? ' on' : '') +
+        gap +
+        right.replace(/^ (?:is|are) /i, ' '),
+    )
     if (
-      !title ||
-      before.test(left.trimEnd()) ||
+      !/[^\s\p{P}]/u.test(rest) ||
+      before.test(left) ||
       after.test(right) ||
-      readRepeat(title, from).repeat
+      table.some(([, another]) => another.test(rest))
     )
       return plain
-    const start =
-      repeat === 'daily' || repeat === 'weekdays' || repeat === 'weekends'
-        ? undefined
-        : firstOf(said, repeat, from)
-    // "Every Tuesday night" stays whole, as a night on its own says too little.
-    if (part) return { ...plain, repeat, start }
-    // What follows "Every Tuesday" is the start of the words now.
+    // What came after "Every Tuesday" is the start of the words now.
     const capital = !left && /^\p{Lu}/u.test(line)
+    const title = capital ? rest[0].toUpperCase() + rest.slice(1) : rest
     return {
-      title: capital ? title[0].toUpperCase() + title.slice(1) : title,
+      // "Every Tuesday night" stays, as "night" would say too little.
+      title: new RegExp('\\b' + PART, 'i').test(said) ? plain.title : title,
       repeat,
-      start,
+      start: firstDayIn(said, line, repeat, from),
     }
   }
   return plain
