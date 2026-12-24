@@ -1,6 +1,6 @@
 import { hasOtherWords, isOut, type Draft } from './draft'
-import { wordsIn } from './lines'
-import { isTorn } from './note'
+import { wordsIn } from '../lines'
+import { isTorn } from '../note'
 
 /** What can be asked of the server. */
 export type Step = 'look' | 'add' | 'change' | 'front' | 'tear' | 'putBack'

@@ -1,5 +1,5 @@
-import type { Preferences } from '../space'
-import type { NoteRow } from './note'
+import type { Preferences } from '../../space'
+import type { NoteRow } from '../note'
 import type { Notes } from './store'
 
 /**

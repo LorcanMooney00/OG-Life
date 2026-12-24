@@ -1,8 +1,8 @@
 import { createDevice, type Kept, type Store } from './device'
 import { draftOf, newPage, pageOf, tidy, type Draft } from './draft'
 import { newsAfter, newsOf, stillNews } from './news'
-import { isTorn, rowToNote, rowToTorn } from './note'
-import type { News, NoteRow, NotesState, Page, TornRow } from './note'
+import { isTorn, rowToNote, rowToTorn } from '../note'
+import type { News, NoteRow, NotesState, Page, TornRow } from '../note'
 import { arrived, follow, isBefore, rebase } from './rebase'
 import { isUnsent, nextStep } from './steps'
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { openApp } from './fakeApp'
-import type { Fate, Network } from './fakeClient'
-import { fakeServer, type FakeServer } from './fakeServer'
+import { openApp } from './fakes/fakeApp'
+import type { Fate, Network } from './fakes/fakeClient'
+import { fakeServer, type FakeServer } from './fakes/fakeServer'
 import { rememberWriters } from './writers'
 
 const [alex, sam] = ['alex', 'sam']

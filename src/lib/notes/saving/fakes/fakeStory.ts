@@ -3,9 +3,9 @@ import { createActs } from './fakeActs'
 import { FakeDevice, openApp, type App } from './fakeApp'
 import type { Fate } from './fakeClient'
 import { fakeServer } from './fakeServer'
-import { fullest } from './fullest'
-import { bodyOf, linesOf, wordsIn, type Line } from './lines'
-import { rememberWriters } from './writers'
+import { fullest } from '../../fullest'
+import { bodyOf, linesOf, wordsIn, type Line } from '../../lines'
+import { rememberWriters } from '../writers'
 
 const people = [
   { id: 'alex', name: 'Alex' },

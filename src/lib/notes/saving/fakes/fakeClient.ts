@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { refuse, type FakeServer } from './fakeServer'
-import type { NoteRow } from './note'
+import type { NoteRow } from '../../note'
 
 /**
  * What becomes of a request. An unanswered one gets there, but nobody hears. If the

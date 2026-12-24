@@ -1,4 +1,4 @@
-import type { NoteRow, TornRow } from './note'
+import type { NoteRow, TornRow } from '../../note'
 
 type Row = Required<NoteRow>
 

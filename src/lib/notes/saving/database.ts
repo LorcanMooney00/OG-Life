@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { rowToNote, rowToTorn } from './note'
-import type { Note, NoteRow, Page, TornRow } from './note'
+import { rowToNote, rowToTorn } from '../note'
+import type { Note, NoteRow, Page, TornRow } from '../note'
 
 type Reply<Row> = PromiseLike<{ data: Row[] | null; error: unknown }>
 

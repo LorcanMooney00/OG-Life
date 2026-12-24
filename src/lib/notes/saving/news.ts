@@ -1,6 +1,6 @@
-import { bodyOf, linesOf, wordsIn } from './lines'
+import { bodyOf, linesOf, wordsIn } from '../lines'
 import { sideBySide } from './merge'
-import { isTorn, type News, type Page } from './note'
+import { isTorn, type News, type Page } from '../note'
 import { isLater, writerSince } from './signatures'
 
 /** What was known of a page here, before the server told more of it. */

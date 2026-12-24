@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { FakeDevice, openApp } from './fakeApp'
-import { fakeServer, type FakeServer } from './fakeServer'
+import { FakeDevice, openApp } from './fakes/fakeApp'
+import { fakeServer, type FakeServer } from './fakes/fakeServer'
 
 const [alex, sam] = ['alex', 'sam']
 const wait = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1000)

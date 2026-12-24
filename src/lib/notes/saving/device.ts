@@ -1,6 +1,6 @@
-import { cacheKey } from '../deviceCache'
+import { cacheKey } from '../../deviceCache'
 import type { Draft } from './draft'
-import { rowToNote, type News, type NoteRow, type Page } from './note'
+import { rowToNote, type News, type NoteRow, type Page } from '../note'
 
 /** The pages as the server last had them, with its own name for that list. */
 export type List = {

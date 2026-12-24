@@ -1,8 +1,8 @@
 import { hasOtherWords, newPage, sameWords, tidy } from './draft'
 import type { Draft } from './draft'
-import { wordsIn } from './lines'
+import { wordsIn } from '../lines'
 import { merge } from './merge'
-import { isTorn, writtenAt, type Page } from './note'
+import { isTorn, writtenAt, type Page } from '../note'
 import { writerSince } from './signatures'
 import { writerName } from './writers'
 

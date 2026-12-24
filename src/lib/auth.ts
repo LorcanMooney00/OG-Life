@@ -3,7 +3,7 @@ import type { User } from '@supabase/supabase-js'
 import { unlinkOneSignalUserForSignOut } from './onesignal'
 import { supabase } from './supabaseClient'
 import { clearCache } from './deviceCache'
-import { pagesFor } from './notes/pages'
+import { pagesFor } from './notes/saving/pages'
 import { outboxFor } from './sync'
 import { clearWidgetSession } from './widgetBridge'
 

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { isPermanent } from '../outbox'
+import { isPermanent } from '../../outbox'
 import {
   addPage,
   changePage,
@@ -9,7 +9,7 @@ import {
   tearPageOut,
 } from './database'
 import { isOut, type Draft } from './draft'
-import type { Page } from './note'
+import type { Page } from '../note'
 import type { Pages } from './pages'
 import { nextStep, type Step } from './steps'
 

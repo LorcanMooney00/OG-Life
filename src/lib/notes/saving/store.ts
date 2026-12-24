@@ -1,9 +1,9 @@
-import type { Outbox } from '../outbox'
-import { outboxFor } from '../sync'
+import type { Outbox } from '../../outbox'
+import { outboxFor } from '../../sync'
 import { isOut, sameWords } from './draft'
-import { linesOf, wordsIn } from './lines'
-import { nameOf } from './names'
-import type { NoteRow, NotesState, TornRow } from './note'
+import { linesOf, wordsIn } from '../lines'
+import { nameOf } from '../names'
+import type { NoteRow, NotesState, TornRow } from '../note'
 import { pagesFor, type Pages } from './pages'
 
 /** The pages of one account, with what was written here already on them. */

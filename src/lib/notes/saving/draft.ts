@@ -1,5 +1,5 @@
-import { wordsIn } from './lines'
-import { isTorn, type Note, type Page } from './note'
+import { wordsIn } from '../lines'
+import { isTorn, type Note, type Page } from '../note'
 import type { Step } from './steps'
 
 /**

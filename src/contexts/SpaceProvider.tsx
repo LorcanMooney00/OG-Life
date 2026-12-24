@@ -22,7 +22,7 @@ import {
 } from '../lib/space'
 import { savedSpace, saveSpace, type SpaceData } from '../lib/spaceCache'
 import { lookOf } from '../lib/notebooks'
-import { rememberWriters } from '../lib/notes/writers'
+import { rememberWriters } from '../lib/notes/saving/writers'
 import '../components/Space.css'
 
 type Ticks = { ids: string[]; version?: string }

@@ -1,7 +1,7 @@
 import { TextSelection, type Transaction } from 'prosemirror-state'
 import { Mapping, Transform, type Step } from 'prosemirror-transform'
 import type { EditorView } from 'prosemirror-view'
-import { merge } from '../../../../lib/notes/merge'
+import { merge } from '../../../../lib/notes/saving/merge'
 import { marksBetween } from '../rows'
 import { dropEmptied, emptiedLine } from './emptiedLine'
 import { markNews } from './news'

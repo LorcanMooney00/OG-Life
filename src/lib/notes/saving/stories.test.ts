@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, vi } from 'vitest'
-import { playStory } from './fakeStory'
+import { playStory } from './fakes/fakeStory'
 
 const MORNING = Date.parse('2026-12-24T09:00:00Z')
 /** It takes about a second, unless the computer is busy with other things. */

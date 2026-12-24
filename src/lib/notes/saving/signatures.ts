@@ -1,4 +1,4 @@
-import type { Page } from './note'
+import type { Page } from '../note'
 
 /** Compared as times, because the server writes them with more digits. */
 export const isLater = (a?: string, b?: string) =>

@@ -1,4 +1,4 @@
-import type { Person } from '../space'
+import type { Person } from '../../space'
 
 const names = new Map<string, string>()
 

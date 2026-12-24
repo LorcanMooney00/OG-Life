@@ -1,10 +1,10 @@
-import { createOutbox } from '../outbox'
-import type { Store } from './device'
+import { createOutbox } from '../../../outbox'
+import type { Store } from '../device'
 import { fakeClient, type Network } from './fakeClient'
 import type { FakeServer } from './fakeServer'
-import { createPages } from './pages'
-import { savePage } from './save'
-import { createNotes } from './store'
+import { createPages } from '../pages'
+import { savePage } from '../save'
+import { createNotes } from '../store'
 
 type Tab = { isOpen: boolean; closed: Promise<void> }
 const never = new Promise<never>(() => {})

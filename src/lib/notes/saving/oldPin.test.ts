@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
-import { defaults } from '../space'
-import type { NoteRow } from './note'
+import { defaults } from '../../space'
+import type { NoteRow } from '../note'
 import { moveOldPin } from './oldPin'
 
 const row = (changes: Partial<NoteRow>): NoteRow => ({

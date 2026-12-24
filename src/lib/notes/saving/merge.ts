@@ -1,6 +1,6 @@
-import { pair } from './changes'
-import { holds, isLike, shareAWord } from './likeness'
-import { bodyOf, hasWords, linesOf, type Line } from './lines'
+import { pair } from '../changes'
+import { holds, isLike, shareAWord } from '../likeness'
+import { bodyOf, hasWords, linesOf, type Line } from '../lines'
 
 /** A line as it was, and what became of it on either side. */
 export type Row = { was?: Line; mine?: Line; theirs?: Line }
