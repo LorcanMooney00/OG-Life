@@ -5,12 +5,39 @@ import { deskMesh } from './light/noise'
 import { nestle } from './light/occlusion'
 import type { Renderer } from './renderer'
 
-/** Where everything stands in the bookcase, at one size of screen. */
-export type Room = {
+type Scale = {
   /** How many times larger things are here than the sizes in the code. */
   k: number
+  /** The same for how thick the books are. */
+  stout: number
   /** From one book to the next. */
   gap: number
+}
+
+/** Any thinner than this, and a title is too small to read. */
+const THINNEST = 0.64
+/** Each book and the space beside it, so that a thumb can pick one. */
+const THUMB = 38.5
+
+/** How large to draw the shelf, so that the whole row of books fits. */
+export function scaleOf(width: number, height: number): Scale {
+  const k = Math.min(width / 372, height / 800)
+  const thick = bindings.map((b) => b.thick)
+  const sum = thick.reduce((a, b) => a + b)
+  const spaces = thick.length - 1
+  const close = 3.5 * k
+  const stout = Math.min(
+    Math.max(k, THINNEST),
+    (width - 52 * k - close * spaces) / sum,
+  )
+  // Short screens draw thin books, so leave room to tap between them.
+  const spare = (width - 40 * k - sum * stout) / spaces
+  const apart = Math.min(THUMB - Math.min(...thick) * stout, spare)
+  return { k, stout, gap: Math.max(close, apart) }
+}
+
+/** Where everything stands in the bookcase, at one size of screen. */
+export type Room = Scale & {
   /** The height of the shelf the books stand on, and of the board above. */
   deck: number
   top: number
@@ -73,28 +100,25 @@ function potOutline(k: number) {
 /** The bookcase never moves on its own, so it is only built once per size. */
 export function buildBookcase(renderer: Renderer): Room {
   const { width, height } = renderer
-  const k = Math.min(width / 372, height / 800)
+  const { k, stout, gap } = scaleOf(width, height)
   const deck = -height * 0.215
   const top = deck + 498 * k
-  // Short screens draw thin books, so leave room to tap between them.
-  const thick = bindings.reduce((sum, b) => sum + b.thick * k, 0)
-  const spaces = bindings.length - 1
-  const spare = (width - 56 * k - thick) / spaces
-  const gap = Math.max(3.5 * k, Math.min(12, spare, 42 - 36 * k))
-  const total = thick + gap * spaces
-  let x = -total / 2
+  let x = 0
   const books = bindings.map(({ thick, out }) => {
-    const spot = { x: x + (thick * k) / 2, z: out * k }
-    x += thick * k + gap
+    const spot = { x: x + (thick * stout) / 2, z: out * k }
+    x += thick * stout + gap
     return spot
   })
-  const room = { k, gap, deck, top, books }
+  const total = x - gap
+  for (const book of books) book.x -= total / 2
+  const room = { k, stout, gap, deck, top, books }
 
   const back = -300 * k
   const front = 40 * k
   const half = width * 1.1 + 200
   const low = -height * 0.5 - 150 * k
-  const bay = Math.max(430 * k, total / 2 + 90 * k)
+  // Wide enough for the pot, too.
+  const bay = Math.max(430 * k, total / 2 + 258 * k)
   const grain = 760 * k
   const frame = new Mesh()
     .box([-half, deck - 36 * k, back], [half, deck, front], 3 * k, grain, 0.13)
@@ -148,8 +172,9 @@ export function buildBookcase(renderer: Renderer): Room {
       )
   }
 
+  // Only where the whole of it is in the picture.
   const pot = new Mesh()
-  if (width > 700)
+  if (width / 2 > total / 2 + 226 * k)
     pot.lathe(potOutline(k), total / 2 + 158 * k, deck, -110 * k, 72)
   nestle({ frame, wall, brass, pot }, room, [width * 0.6, height * 0.64])
   for (const [name, mesh] of Object.entries({ frame, wall, brass, pot }))
@@ -157,7 +182,7 @@ export function buildBookcase(renderer: Renderer): Room {
 
   renderer.solid('card', new Mesh().sheet(-82 * k, -32 * k, 82 * k, 32 * k, 0))
   bindings.forEach(({ thick, tall }, i) => {
-    const volume = shelved(thick * k, tall * k)
+    const volume = shelved(thick * stout, tall * k)
     renderer.solid('spine' + i, spineMesh(volume))
     renderer.solid('cover' + i, coverMesh(volume))
     renderer.solid('back' + i, backMesh(volume))

@@ -55,6 +55,7 @@ export class Shelf {
 
   build() {
     this.room = buildBookcase(this.renderer)
+    this.pictures.dress(this.pictures.look, this.room.stout / this.room.k)
   }
 
   /** Stands a book on the shelf with its spine facing out. */
@@ -77,7 +78,7 @@ export class Shelf {
    * `opening` draws that one, and `pull` is how far it is out of the row.
    */
   items(model: Matrix, skip = -1, pull = 0): Item[] {
-    const { deck, k, top } = this.room!
+    const { deck, k, stout, top } = this.room!
     const get = (name: string) => this.renderer.saved(name)
     const shift: Point = [model[12], model[13], model[14]]
     const items: Item[] = [
@@ -125,7 +126,7 @@ export class Shelf {
     bindings.forEach(({ thick, tall }, i) => {
       if (i === skip) return
       const { cloth } = this.pictures.look.covers[i]
-      const volume = shelved(thick * k, tall * k)
+      const volume = shelved(thick * stout, tall * k)
       const { position, turnX } = this.standing(i, volume, 1)
       const at = place(
         position.map((n, axis) => n + shift[axis]) as Point,
@@ -200,7 +201,7 @@ export class Shelf {
 
   /** Where each book and the card are on screen, for the buttons over them. */
   spots(): ShelfSpots {
-    const { deck, gap, k, books, top } = this.room!
+    const { deck, gap, k, stout, books, top } = this.room!
     const box = (x: number, y: number, w: number, h: number, z: number) => {
       const [left, upper] = this.renderer.project([x - w / 2, y + h, z])
       const [right, lower] = this.renderer.project([x + w / 2, y, z])
@@ -213,7 +214,7 @@ export class Shelf {
     }
     return {
       books: bindings.map(({ thick, tall }, i) =>
-        box(books[i].x, deck, thick * k + gap, tall * k, books[i].z),
+        box(books[i].x, deck, thick * stout + gap, tall * k, books[i].z),
       ),
       card: box(0, top - 22 * k, 164 * k, 64 * k, 43 * k),
     }
