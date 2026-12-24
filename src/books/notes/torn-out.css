@@ -8,9 +8,6 @@
   margin-top: 14px;
   padding: 0 var(--right) 0 var(--words);
 }
-.app-frame .torn-pages .contents-list > .notes-link {
-  margin: 14px 0 0 var(--words);
-}
 .app-frame .falling-page {
   position: fixed;
   z-index: 3;

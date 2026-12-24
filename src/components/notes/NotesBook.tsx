@@ -14,6 +14,7 @@ import { fallAway } from './fallAway'
 import { NotePage } from './NotePage'
 import { NotesWaiting } from './NotesWaiting'
 import { TornPages } from './TornPages'
+import { useCarryOn } from './useCarryOn'
 import type { Kept } from './useKeptPlace'
 import { useOpenBook } from './useOpenBook'
 import { usePlace } from './usePlace'
@@ -41,6 +42,7 @@ export function NotesBook({
   const { ready, notes, torn, book } = useNotes()
   const place = usePlace()
   const isOpenBook = useOpenBook()
+  const pages = useRef<HTMLDivElement>(null)
   const lines = useRef<LinesHandle>(null)
   const kept = useRef<Kept>(null)
   const [visit, setVisit] = useState(0)
@@ -62,18 +64,9 @@ export function NotesBook({
   const last = place.at === 'contents' ? open : undefined
   const now = place.id ?? (isOpenBook ? besideContents : last)
   if (now !== open) setOpen(now)
+  useCarryOn(pages, place.at + place.id, open)
 
   if (place.id === 'new') return <Navigate {...place.toNewPage()} />
-  if (!ready)
-    return (
-      <div className="notes-book">
-        {failed ? (
-          <p className="notes-quiet">Your notes couldn’t be loaded.</p>
-        ) : (
-          <NotesWaiting />
-        )}
-      </div>
-    )
 
   function write() {
     openKeyboard()
@@ -94,25 +87,26 @@ export function NotesBook({
     if (place.id) place.leave()
   }
 
-  const contents =
-    place.at === 'torn' ? (
-      <TornPages onContents={isOpenBook ? place.leave : undefined} />
-    ) : (
-      <Contents
-        key={visit}
-        visit={visit}
-        kept={kept}
-        find={find}
-        onFind={setFind}
-        onWrite={write}
-        lookEverywhere={lookEverywhere}
-        read={open}
-        isBeside={isOpenBook}
-      />
-    )
+  const contents = !ready ? (
+    <NotesWaiting failed={failed} />
+  ) : place.at === 'torn' ? (
+    <TornPages onContents={isOpenBook ? place.leave : undefined} />
+  ) : (
+    <Contents
+      key={visit}
+      visit={visit}
+      kept={kept}
+      find={find}
+      onFind={setFind}
+      onWrite={write}
+      lookEverywhere={lookEverywhere}
+      read={open}
+      isBeside={isOpenBook}
+    />
+  )
   const id = isOpenBook ? open : place.id
   const isKnown = place.fresh || isIn(notes) || isIn(torn)
-  const page = id && isKnown && (
+  const page = ready && id && isKnown && (
     <NotePage
       key={id}
       id={id}
@@ -125,15 +119,15 @@ export function NotesBook({
       tearOut={(sheet) => tearOut(id, sheet)}
     />
   )
-  const gone = id && !isKnown && (
-    <section className="notes-sheet">
+  const gone = ready && id && !isKnown && (
+    <section className="notes-sheet" tabIndex={-1}>
       <p className="notes-quiet notes-gone" role="status">
         That page isn’t in the book any more.
       </p>
     </section>
   )
   return (
-    <div className="notes-book" data-open={isOpenBook || undefined}>
+    <div ref={pages} className="notes-book" data-open={isOpenBook || undefined}>
       {isOpenBook ? (
         <>
           <div data-scrolls="">{contents}</div>

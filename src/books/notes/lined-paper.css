@@ -22,12 +22,14 @@
 }
 :root[data-paper='lined'] .app-frame .note-page {
   --row: 44px;
-  padding-top: 6px;
+  /* The rules begin under the border, or one would lie along the edge. */
+  border-top: 2px solid transparent;
+  padding-top: 4px;
   background: linear-gradient(
       transparent calc(var(--row) - 1px),
       var(--rule-ink) calc(var(--row) - 1px)
     )
-    0 2px / 100% var(--row);
+    0 0 / 100% var(--row) padding-box;
 }
 
 :root[data-paper='lined'] .app-frame .contents-write {

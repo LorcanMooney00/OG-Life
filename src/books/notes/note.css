@@ -45,3 +45,13 @@
   min-height: 70px;
   cursor: text;
 }
+
+/* Said a little later, as the page may still be on its way. */
+.app-frame .notes-gone {
+  animation: notes-late 1.5s step-end backwards;
+}
+@keyframes notes-late {
+  from {
+    visibility: hidden;
+  }
+}

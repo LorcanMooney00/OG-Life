@@ -27,10 +27,13 @@
     var(--pencil) 0 100% / calc(50% - 34px) 4px no-repeat,
     var(--pencil) 100% 100% / calc(50% - 30px) 4px no-repeat;
 }
+/* The names of the books keep to the left page. */
+.app-frame:has(.notes-book[data-open]) .running-head > a {
+  display: none;
+}
 .app-frame:has(.notes-book[data-open]) .running-head .book-tabs {
   flex: none;
   width: calc(50% - 34px);
-  max-width: none;
   margin-right: auto;
   justify-content: space-between;
 }
