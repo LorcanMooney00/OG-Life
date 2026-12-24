@@ -5,6 +5,7 @@ import { useTurnBySwipe } from '../../hooks/useTurnBySwipe'
 import { byDay } from '../../lib/byDay'
 import { calendarGrid, inMonth, mondayOf } from '../../lib/calendarGrid'
 import { addDays, dateFormat, toYmd } from '../../lib/date'
+import { draftLine, isBegun } from '../../lib/draftLine'
 import { nextDays } from '../../lib/nextDays'
 import { weekOf, weekPlans } from '../../lib/weekPlans'
 import { TurningPage } from '../TurningPage'
@@ -54,7 +55,8 @@ export function CalendarBook({
   )
   const { day, bring } = useDayInView(chosen, ready, forTodos)
   const bringTodo = useIntoView(root)
-  // Until somebody unfolds them, a week without to-dos does not mention any.
+  // Until somebody unfolds them, a week without to-dos does not mention any,
+  // unless one has been begun.
   const [showTodos, setShowTodos] = useState<boolean | undefined>(
     forTodos || undefined,
   )
@@ -63,6 +65,8 @@ export function CalendarBook({
   })
   const monday = mondayOf(date)
   const todos = weekPlans(events, monday)
+  const line = draftLine(drafts[0], 'week', weekOf(chosen), weekOf(now))
+  const mentioned = showTodos !== undefined || isBegun(drafts[0], line)
   const choose = (to: Date) => open('calendar', to)
   const pick = (to: Date) => {
     bring(toYmd(to))
@@ -129,7 +133,7 @@ export function CalendarBook({
               onOpenReminder={plans.openReminder}
               reminders={reminders}
             />
-            {(todos.length > 0 || (ready && showTodos !== undefined)) && (
+            {(todos.length > 0 || (ready && mentioned)) && (
               <WeekLeft
                 monday={monday}
                 today={today}

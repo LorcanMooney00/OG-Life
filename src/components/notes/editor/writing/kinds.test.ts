@@ -74,12 +74,7 @@ test('ticks without moving the pen, each tick a step of its own', () => {
 test('unticks everything in one step', () => {
   const page = after(pageWith('Cork|', '☑ boots', '☑ cards', '☐ '), untickAll)
   expect(seen(page)).toEqual(['Cork|', '☐ boots', '☐ cards', '☐ '])
-  expect(seen(after(page, undo))).toEqual([
-    'Cork|',
-    '☑ boots',
-    '☑ cards',
-    '☐ ',
-  ])
+  expect(seen(after(page, undo))).toEqual(['Cork|', '☑ boots', '☑ cards', '☐ '])
 })
 
 test('keeps what someone chose for the line that waits', () => {

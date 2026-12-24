@@ -41,6 +41,10 @@
   max-width: none;
   height: 100%;
 }
+/* So do the slips above the contents. */
+.app-frame .workspace:has(> .notes-book[data-open]) > .notice {
+  width: calc(50% - var(--left) - 34px);
+}
 .app-frame .notes-book[data-open] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   min-height: 0;

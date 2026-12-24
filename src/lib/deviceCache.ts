@@ -1,6 +1,7 @@
 /**
  * The last lists loaded from the server, kept on this device so OG Life opens
- * straight to them, with or without a connection. Cleared on sign out.
+ * straight to them, with or without a connection. What is half-written waits
+ * here too. Cleared on sign out.
  */
 export const cacheKey = (userId: string, name = '') =>
   'og:cache:' + userId + ':' + name
@@ -17,7 +18,7 @@ export function writeCache(userId: string, name: string, value: unknown) {
   try {
     localStorage.setItem(cacheKey(userId, name), JSON.stringify(value))
   } catch {
-    /* The server copy is still available. */
+    /* There is no room. Lists still come from the server. */
   }
 }
 

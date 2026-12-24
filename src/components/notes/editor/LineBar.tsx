@@ -20,7 +20,6 @@ export function LineBar({
   onContents?: () => void
   onMark: (mark: Mark) => void
   onUndo: () => void
-  /** There is more or less room for the page now. */
   onResize: () => void
   onFocus: () => void
   onBlur: () => void

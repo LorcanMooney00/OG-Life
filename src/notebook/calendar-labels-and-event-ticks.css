@@ -1,9 +1,5 @@
 /* The calendar's times and labels, the Add buttons, and ticking off an event. */
 
-.app-frame .segmented button[aria-pressed='true'] {
-  color: var(--ink);
-  font-weight: 700;
-}
 .app-frame .cal-time {
   color: var(--ink);
   font-size: var(--text-small);
@@ -15,7 +11,6 @@
   font-weight: 600;
 }
 .app-frame .cal .cal-status,
-.app-frame .notebook .empty-line,
 .app-frame .settings-card p {
   font-size: var(--text-body);
   line-height: 1.45;
@@ -23,8 +18,7 @@
 .app-frame .cal .cal-jump {
   gap: 0.28em;
 }
-.app-frame .cal .cal-add,
-.app-frame .notebook .new-note {
+.app-frame .cal .cal-add {
   color: var(--pine);
   text-decoration: none;
   gap: 3px;

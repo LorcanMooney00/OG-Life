@@ -7,6 +7,7 @@ import { countOf, type Marks } from '../rows'
 import { clipboard, paste } from './clipboard'
 import { exchangeWith } from './exchange'
 import { marksHere, toggle, untickAll, type Mark } from './kinds'
+import { isTooMuch } from './limit'
 import { lineView } from './lineView'
 import { markNews } from './news'
 import { asLeft, newPage } from './pageState'
@@ -32,7 +33,6 @@ type Options = {
   onSay: (said: Said) => void
 }
 
-/** Makes `paper` a page to write on. */
 export function openPage(
   paper: HTMLElement,
   { id, body, marks, by, mark, onChange, onSay }: Options,
@@ -60,7 +60,7 @@ export function openPage(
         view.updateState(state)
         leftPages.set(id, state)
         book.changed(transactions)
-        say(tr.docChanged && !transactions.length)
+        say(!transactions.length && isTooMuch(tr, state))
       },
     },
   )
@@ -72,7 +72,6 @@ export function openPage(
     onSay({ ...marksHere(state), canUndo: undoDepth(state) > 0, isFull })
   }
 
-  /** Brings the line with the pen into view. */
   const showPen = () => view.dispatch(view.state.tr.scrollIntoView())
 
   book.received(body, undefined)
@@ -80,7 +79,6 @@ export function openPage(
 
   return {
     received: book.received,
-    /** Puts the pen on the line that waits. */
     addLine() {
       const { tr } = view.state
       view.dispatch(tr.setSelection(TextSelection.atEnd(tr.doc)))
