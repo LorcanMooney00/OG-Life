@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useArrival } from '../../hooks/useArrival'
+import { slidePage } from '../../lib/slidePage'
 
 type Wish = {
   day: string
@@ -39,11 +40,9 @@ export function useDayInView(chosen: string, ready: boolean) {
     if (!wanted.moves) return queueMicrotask(() => void openAt(el))
     const from = page.scrollTop
     show(el, wanted.place === undefined)
-    const top = page.scrollTop
-    if (top === from || matchMedia('(prefers-reduced-motion: reduce)').matches)
-      return
+    const to = page.scrollTop
     page.scrollTop = from
-    page.scrollTo({ top, behavior: 'smooth' })
+    if (to !== from) slidePage(page, to)
   })
 
   return {
