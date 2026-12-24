@@ -21,6 +21,8 @@ set local lock_timeout = '5s';
 alter table public.goals add column if not exists alert_minutes int
   check (alert_minutes between -1440 and 10079);
 grant insert (alert_minutes), update (alert_minutes) on public.goals to authenticated;
+-- Whether an alert says what a private goal is. Someone else may see the lock screen.
+alter table public.alert_settings add column if not exists goal_text boolean not null default false;
 
 -- The same rules as isOn in src/lib/goals.ts, for a day or for the Monday of a week.
 -- An aim is on the day to reach it by.
@@ -55,7 +57,12 @@ language sql stable set search_path = '' as $$
   select g.id, p.page, t.due_at
   from (select coalesce((select value from public.og_push_config where key = 'time_zone'), 'UTC') as zone) z
   cross join public.goals g
-  cross join lateral (select g.alert_minutes * interval '1 minute' as bell) b
+  -- Only a week has other days than its own. A change made on another phone meanwhile, or
+  -- by an older app, can leave one behind. As alertOn in src/lib/goalAlert.ts.
+  cross join lateral (select interval '1 minute' * case
+    when g.kind = 'week' then g.alert_minutes + case when g.alert_minutes < 0 then 1440 else 0 end
+    when g.alert_minutes >= 1440 then g.alert_minutes % 1440
+    else g.alert_minutes end as bell) b
   -- The days it can be for, and one more, as the clocks may have gone back.
   cross join lateral (select (since at time zone z.zone - b.bell)::date as first,
     (until at time zone z.zone - b.bell)::date + 1 as last) d
@@ -79,7 +86,8 @@ revoke all on function private.goal_is_on(public.goals, date),
 create or replace function public.send_og_goal_alerts() returns void
 language plpgsql security definer set search_path = '' as $$
 declare
-  today date := (now() at time zone coalesce((select value from public.og_push_config where key = 'time_zone'), 'UTC'))::date;
+  zone text := coalesce((select value from public.og_push_config where key = 'time_zone'), 'UTC');
+  today date := (now() at time zone zone)::date;
   monday date := date_trunc('week', today::timestamp)::date;
   seen timestamptz;
 begin
@@ -97,13 +105,15 @@ begin
   select array_agg(told.person order by told.person), told.body
   from (
     select p.id as person, jsonb_build_object('type', 'goals',
+      -- After midnight "Tomorrow" is wrong, so a phone that is off until then gets none.
+      'day_left', extract(epoch from (today + 1)::timestamp at time zone zone - now())::int,
       'when', case when count(distinct coalesce(w.word, '')) = 1 then min(w.word) end,
       'date', case when count(distinct a.page) = 1 then min(a.page) end,
       -- Others may see the lock screen too. So what a private goal says is left out,
       -- unless this person chose to see it, and it is only counted.
       'items', coalesce(jsonb_path_query_array(
         jsonb_agg(jsonb_strip_nulls(jsonb_build_object('title', g.title, 'aim', case g.kind when 'aim' then true end))
-          order by a.due_at, g.position, g.id) filter (where g.shared or s.reminder_text), '$[0 to 2]'), '[]'),
+          order by a.due_at, g.position, g.id) filter (where g.shared or s.goal_text), '$[0 to 2]'), '[]'),
       'count', count(*)) as body
     from private.goal_alerts_between(greatest(seen, now() - interval '15 minutes'), now()) a
     join public.goals g on g.id = a.goal_id
@@ -112,10 +122,12 @@ begin
       else array[g.created_by] end) p(id)
     left join public.alert_settings s on s.user_id = p.id
     cross join lateral (select case
-      when g.kind = 'week' then case a.page when monday then 'this_week' when monday + 7 then 'next_week' end
+      when g.kind = 'week' then case a.page when monday then 'this_week' end
       else case a.page when today then 'today' when today + 1 then 'tomorrow' end end as word) w
     group by p.id) told
   group by told.body;
+  -- At once, or a goal that is ticked or locked in the next minute would still be sent.
+  perform public.send_queued_og_alerts();
 end $$;
 revoke all on function public.send_og_goal_alerts() from public, anon, authenticated;
 select cron.schedule('og-goal-alerts', '* * * * *', 'select public.send_og_goal_alerts()');

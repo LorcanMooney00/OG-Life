@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { addDays, toYmd } from './date'
+import { alertOn } from './goalAlert'
 import type { Goal } from './goals'
 import { changedFields, everyRow, MAX_INSERT, removeRows } from './supabaseData'
 
@@ -47,7 +48,7 @@ export async function fetchGoals(client: SupabaseClient): Promise<Goal[]> {
     start: row.starts_on,
     repeat: row.repeat,
     until: row.ends_on,
-    alert: row.alert_minutes,
+    alert: alertOn(row.kind, row.alert_minutes),
     position: row.position,
     done: daysOf(row.goal_checks, false),
     skipped: daysOf(row.goal_checks, true),

@@ -8,6 +8,8 @@ import {
 } from '../../lib/onesignal'
 import { useSpace } from '../../lib/space'
 
+const focus = (words: HTMLElement | null) => words?.focus()
+
 /** Says so when alerts don't get through to this device, and what to do. */
 export function DeviceAlerts() {
   const { id } = useSpace().me
@@ -17,15 +19,26 @@ export function DeviceAlerts() {
   useEffect(() => {
     if (!isOneSignalRuntimeEnabled()) return
     let current = true
-    const look = () =>
+    let timer = 0
+    let looks = 0
+    const look = () => {
+      window.clearTimeout(timer)
       pushStatus(id).then(
-        (status) => current && setStatus(status),
+        (status) => {
+          if (!current) return
+          // It doesn't always say so when a device is ready.
+          const waits = status === 'pending' && looks++ < 8
+          if (waits) timer = window.setTimeout(look, 2000)
+          setStatus(status === 'pending' && !waits ? 'blocked' : status)
+        },
         () => {}, // Settings says what is wrong.
       )
-    void look()
+    }
+    look()
     window.addEventListener('og:push-change', look)
     return () => {
       current = false
+      window.clearTimeout(timer)
       window.removeEventListener('og:push-change', look)
     }
   }, [id])
@@ -58,7 +71,7 @@ export function DeviceAlerts() {
     )
   if (!asked) return null
   return (
-    <p role="status">
+    <p role="status" tabIndex={-1} ref={focus}>
       {status === 'on' ? 'Alerts are on for this device.' : 'Turning them on…'}
     </p>
   )

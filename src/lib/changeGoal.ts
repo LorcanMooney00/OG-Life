@@ -33,8 +33,7 @@ export function readAnswers(answers: Answers, open: Date): Answers {
 /** Without the answers that no longer apply, and with a first day that suits. */
 function settle(goal: Goal): Goal {
   const { kind, start, repeat: said, until } = goal
-  const alert = alertFor(kind, goal.alert)
-  if (kind === 'aim') return { ...goal, repeat: 'once', alert }
+  if (kind === 'aim') return { ...goal, repeat: 'once' }
   const repeat = kind === 'day' || isWeekly(goal) ? said : 'weekly'
   return {
     ...goal,
@@ -42,7 +41,6 @@ function settle(goal: Goal): Goal {
     start: start && pageOf(kind, firstDay(parseYmd(start), repeat)),
     repeat,
     until: repeat === 'once' ? null : until,
-    alert,
   }
 }
 
@@ -115,6 +113,7 @@ export function changeGoal(
     ...answers,
     title: answers.title?.trim() || goal.title,
     start: answers.start ?? startOf(goal, kind, open, today),
+    alert: alertFor(goal, kind),
   }
   const { start, repeat, until } = goal
   if (kind === goal.kind && said.start === start)

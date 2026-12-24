@@ -35,7 +35,17 @@ const groups: [string, [keyof AlertSettings, string, string][]][] = [
       [
         'reminder_text',
         'Show what it says',
-        'Also for goals that are just yours. Anyone who sees your lock screen can read it',
+        'Anyone who sees your lock screen can read it',
+      ],
+    ],
+  ],
+  [
+    'Goals that are just yours',
+    [
+      [
+        'goal_text',
+        'Show what they say',
+        'Anyone who sees your lock screen can read it',
       ],
     ],
   ],
@@ -108,6 +118,7 @@ export function AlertChoices({ userId }: { userId: string }) {
               <input
                 type="checkbox"
                 checked={settings[key]}
+                disabled={key === 'reminder_text' && !settings.reminders}
                 onChange={(e) => choose(key, e.target.checked)}
               />
             </label>

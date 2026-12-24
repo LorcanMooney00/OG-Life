@@ -93,7 +93,6 @@ const goalDays: Record<string, string> = {
   today: 'Today',
   tomorrow: 'Tomorrow',
   this_week: 'This week',
-  next_week: 'Next week',
 }
 
 /** "Bins", or "last day for Run 10 km" for something to reach by then. */
@@ -197,8 +196,10 @@ export async function handlePush(req: Request): Promise<Response> {
       to_dos: toDos,
       this_week: thisWeek,
       week_left: weekLeft,
-      // Which day or week the goals are for, unless they differ.
+      // Which day or week the goals are for, unless they differ, and the seconds
+      // left of today.
       when,
+      day_left: dayLeft = 14400,
       date,
       title: singleTitle,
       item_name,
@@ -452,7 +453,7 @@ export async function handlePush(req: Request): Promise<Response> {
       (reminderKind ?? (reminder === true ? '30min' : '')) === '30min'
         ? { ttl: 1800 }
         : type === 'tomorrow' || type === 'goals'
-          ? { ttl: 14400 }
+          ? { ttl: Math.min(dayLeft, 14400) }
           : count === 1 && plans[0]?.for_week
             ? { ttl: weekLeft }
             : {}),

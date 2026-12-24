@@ -26,14 +26,27 @@ describe('the time of an alert', () => {
   })
 })
 
-describe('the time of an alert, once the goal is of another kind', () => {
+describe('the alert of a goal that is of another kind now', () => {
   const at = (days: number, time: string) => alertAt({ days, time })
 
+  it('stays at the same moment in its week', () => {
+    const friday = goal('2026-12-26', { alert: evening })
+    expect(alertFor(friday, 'week')).toBe(at(4, '19:00'))
+    expect(alertFor({ ...friday, alert: at(0, '09:00') }, 'week')).toBe(
+      at(5, '09:00'),
+    )
+    const aim = goal('2026-10-01', { kind: 'aim', until: '2027-03-02' })
+    expect(alertFor({ ...aim, alert: evening }, 'week')).toBe(at(0, '19:00'))
+  })
+
   it('is on a day that kind has', () => {
-    expect(alertFor('day', at(5, '10:00'))).toBe(at(0, '10:00'))
-    expect(alertFor('week', evening)).toBe(at(0, '19:00'))
-    expect(alertFor('aim', evening)).toBe(evening)
-    expect(alertFor('week', null)).toBeNull()
+    const monday = goal('2026-12-28', { alert: evening })
+    expect(alertFor(monday, 'week')).toBe(at(0, '19:00'))
+    expect(alertFor(monday, 'aim')).toBe(evening)
+    const week = goal('2026-12-28', { kind: 'week', alert: at(5, '10:00') })
+    expect(alertFor(week, 'day')).toBe(at(0, '10:00'))
+    expect(alertFor(week, 'week')).toBe(at(5, '10:00'))
+    expect(alertFor(goal('2026-12-28'), 'week')).toBeNull()
   })
 })
 

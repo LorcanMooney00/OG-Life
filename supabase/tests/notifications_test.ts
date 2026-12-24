@@ -334,9 +334,10 @@ Deno.test('Grouped alerts, wording and retries', async () => {
       'opens the page of the goal',
     )
     check(sent!.ttl === 14400, 'too late to be useful after four hours')
+    await says({ ...goals, day_left: 9000 }, 'Tomorrow / Bins')
+    check(sent!.ttl === 9000, 'does not say "Tomorrow" after midnight')
     await says({ ...goals, when: 'today' }, 'Today / Bins')
     await says({ ...goals, when: 'this_week' }, 'This week / Bins')
-    await says({ ...goals, when: 'next_week' }, 'Next week / Bins')
     await says({ ...goals, when: null }, 'Your goals / Bins')
     const run = { title: 'Run 10 km', aim: true }
     await says({ ...goals, items: [run] }, 'Tomorrow / Last day for Run 10 km')

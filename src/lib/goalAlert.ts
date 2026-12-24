@@ -23,11 +23,24 @@ export function alertAt({ days, time }: AlertTime) {
   return days * DAY + hours * 60 + minutes
 }
 
-/** The same time, on a day that the slip has for this kind of goal. */
-export function alertFor(kind: Goal['kind'], alert: number | null) {
+/**
+ * The same time on a day that this kind of goal has: a week has seven, and any
+ * other its own and the evening before. As in supabase/goal_alerts.sql.
+ */
+export function alertOn(kind: Goal['kind'], alert: number | null) {
   if (!alert) return alert
   if (kind === 'week') return alert < 0 ? alert + DAY : alert
   return alert >= DAY ? alert % DAY : alert
+}
+
+/** The alert of a goal that is changed into one of this kind. */
+export function alertFor(goal: Goal, kind: Goal['kind']) {
+  const { alert, start, until } = goal
+  if (typeof alert !== 'number' || kind !== 'week' || goal.kind === 'week')
+    return alertOn(kind, alert)
+  // The day it was for is one of that week now, and the alert stays with it.
+  const day = parseYmd((goal.kind === 'aim' && until) || start)
+  return alertOn(kind, alert + ((day.getDay() + 6) % 7) * DAY)
 }
 
 /** An aim without a date has no day to send an alert on. */
