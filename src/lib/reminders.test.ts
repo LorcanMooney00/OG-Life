@@ -4,7 +4,9 @@ import {
   dueAt,
   inDays,
   isOverdue,
+  isTooLate,
   newReminder,
+  suggestedTime,
   timeOf,
   whenToRemind,
 } from './reminders'
@@ -32,6 +34,14 @@ it('is overdue from its time on, until it is ticked', () => {
   expect(isOverdue({ ...vet, done: true }, at('18:00'))).toBe(false)
 })
 
+it('is too late for an alert after a quarter of an hour', () => {
+  const isLate = (now: string) => isTooLate(today + 'T16:50', at(now))
+  expect(['16:40', '16:51', '17:04'].map(isLate)).toEqual([false, false, false])
+  expect(isLate('17:05')).toBe(true)
+  // While a day is being typed there may be none.
+  expect(isTooLate('T16:50', at('17:05'))).toBe(false)
+})
+
 it.each([
   ['the next full hour today', today, '10:20', today, '11:00'],
   ['today if the day is over', '2026-12-10', '10:20', today, '11:00'],
@@ -45,6 +55,9 @@ it.each([
   ['tomorrow late at night', today, '23:10', '2026-12-25', '09:00'],
 ])('suggests %s', (_, day, now, ymd, time) => {
   expect(whenToRemind(day, at(now))).toEqual({ ymd, time })
+})
+it('suggests nine for an event on a day that is over', () => {
+  expect(suggestedTime('2026-12-10', at('10:20'))).toBe('09:00')
 })
 
 describe('in a list of days', () => {

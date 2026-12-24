@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent } from '../types'
-import { byDay, countOf, thingOn } from './byDay'
+import { byDay, countOf, shortDay, thingOn } from './byDay'
 import { parseYmd } from './date'
 import { newEvent } from './newEvent'
 import { dueAt, inDays, newReminder } from './reminders'
@@ -56,6 +56,33 @@ describe('what is on a day', () => {
         ],
       ),
     ).toEqual([])
+  })
+})
+
+describe('what the Overview has room for today', () => {
+  const old = ['1', '2', '3', '4', '5'].map((n) =>
+    remind('Old ' + n, '2026-12-1' + n, '09:00'),
+  )
+  const plans = ['10:00', '11:00', '12:00', '13:00', '14:00'].map((time) =>
+    plan(time, time),
+  )
+  const shown = (written: string[] = []) =>
+    shortDay(
+      day(
+        plans,
+        old,
+        old.map(({ id }) => id),
+      ),
+      written,
+    ).map((on) => thingOn(on).title)
+
+  it('is the newest that is overdue, and what comes first of the rest', () => {
+    expect(shown().join()).toBe('Old 3,Old 4,Old 5,10:00,11:00,12:00,13:00')
+  })
+  it('is always what was written just now', () => {
+    expect(shown([old[0].id, plans[4].id]).join()).toBe(
+      'Old 1,Old 3,Old 4,Old 5,10:00,11:00,12:00,13:00,14:00',
+    )
   })
 })
 

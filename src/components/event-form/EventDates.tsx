@@ -1,17 +1,11 @@
 import { useRef, useState } from 'react'
 import { useNow } from '../../hooks/useNow'
 import { parseYmd, toYmd } from '../../lib/date'
+import { suggestedTime } from '../../lib/reminders'
 import { useSpace } from '../../lib/space'
 import { repeatsByWeek, weekOf, whichWeek } from '../../lib/weekPlans'
 import { keepHeight } from './keepHeight'
 import type { EventDraft } from './useEventDraft'
-
-/** The next full hour today, or a sensible morning start on any other day. */
-function suggestedTime(date: string) {
-  const now = new Date()
-  if (date !== toYmd(now) || now.getHours() >= 23) return '09:00'
-  return String(now.getHours() + 1).padStart(2, '0') + ':00'
-}
 
 /** Who an event is for, and when it is. */
 export function EventDates({ form }: { form: EventDraft }) {
@@ -94,7 +88,9 @@ export function EventDates({ form }: { form: EventDraft }) {
               onChange={(e) => {
                 setAllDay(e.target.checked)
                 if (!e.target.checked && !draft.eventTime)
-                  change({ eventTime: suggestedTime(draft.eventDate) })
+                  change({
+                    eventTime: suggestedTime(draft.eventDate, new Date()),
+                  })
               }}
             />
           </label>

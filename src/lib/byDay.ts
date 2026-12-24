@@ -19,26 +19,50 @@ function place(on: Dated) {
   return on.first ? on.ymd : on.ymd + ' ' + on.time
 }
 
-/** What is on each day from one date to another. Empty days are left out. */
-export function byDay(
-  events: CalendarEvent[],
-  reminders: DatedReminder[],
-  from: Date,
-  to: Date,
-) {
-  const all = [
-    ...collectOccurrencesInRange(events, from, to),
-    ...reminders.filter(({ ymd }) => ymd >= toYmd(from) && ymd <= toYmd(to)),
-  ]
+/** All of these by their day, in order. */
+export function intoDays(all: Dated[]) {
+  const days = new Map<string, Dated[]>()
+  const sorted = all
     .map((on) => ({ on, at: place(on) }))
     .sort((a, b) => +(a.at > b.at) - +(a.at < b.at))
-  const days = new Map<string, Dated[]>()
-  for (const { on } of all) {
+  for (const { on } of sorted) {
     const day = days.get(on.ymd)
     if (day) day.push(on)
     else days.set(on.ymd, [on])
   }
   return days
+}
+
+/** What is on each day from one date to another. Empty days are left out. */
+export const byDay = (
+  events: CalendarEvent[],
+  reminders: DatedReminder[],
+  from: Date,
+  to: Date,
+) =>
+  intoDays([
+    ...collectOccurrencesInRange(events, from, to),
+    ...reminders.filter(({ ymd }) => ymd >= toYmd(from) && ymd <= toYmd(to)),
+  ])
+
+/** Room on the Overview for what is overdue, and for the rest of today. */
+const ROOM = [3, 4]
+
+/**
+ * What there is room for, and what was written just now. Of what is overdue it is
+ * the newest: what is due right now matters more than what has waited for weeks.
+ */
+export function shortDay(things: Dated[], written: string[]) {
+  const isWritten = (on: Dated) => written.includes(thingOn(on).id)
+  const isOverdue = (on: Dated) => 'first' in on && on.first
+  const overdue = things.filter(isOverdue)
+  const rest = things.filter((on) => !isOverdue(on))
+  return [
+    ...overdue.filter(
+      (on, i) => i >= overdue.length - ROOM[0] || isWritten(on),
+    ),
+    ...rest.filter((on, i) => i < ROOM[1] || isWritten(on)),
+  ]
 }
 
 /** A number stays on the same line as its word. */
