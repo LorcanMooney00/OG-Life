@@ -1,6 +1,6 @@
 # OG Life
 
-A shared calendar and shopping list app for couples, kept in notebooks on a bookshelf. Plans are events, which have a day, or to-dos, which can be done on any day of their week. The Calendar holds them on two pages: Month (a month and the day chosen in it) and Agenda (the to-dos of this week, then everything with a date from today on). A reminder has a day and a time, when both people get an alert, and stands among the plans of its day. Built with React + TypeScript + Vite, deployed as a PWA on Vercel, with optional Android native app for home screen widgets.
+A shared calendar and shopping list app for couples, kept in notebooks on a bookshelf. Plans are events, which have a day, or to-dos, which can be done on any day of their week. The Calendar holds them on two pages: Month (a month and the day chosen in it) and Agenda (to read and to tick off: the to-dos of this week, then everything from today on). A reminder has a day and a time, when both people get an alert, and stands among the plans of its day. Built with React + TypeScript + Vite, deployed as a PWA on Vercel, with optional Android native app for home screen widgets.
 
 Goals have a book of their own: for a day, for any day of a week, or something to aim for. Only their writer can see them, unless they are shared with the partner.
 

@@ -1,26 +1,31 @@
 import type { ReactNode } from 'react'
+import type { EventOccurrence } from '../../lib/calendarOccurrences'
 import { addDays, toYmd } from '../../lib/date'
 import { useSpace } from '../../lib/space'
 import { countDone, weekLabel, whichWeek } from '../../lib/weekPlans'
+import type { CalendarEvent } from '../../types'
 import { Icon } from '../Design'
-import { TodoLines, type WeekOfTodos } from './TodoLines'
+import { EventRow } from './EventRow'
 
 /** What there is left to do in a week, in one line that its to-dos unfold from. */
 export function WeekLeft({
+  monday,
+  today,
+  todos,
   shown,
   onToggle,
-  beside,
+  onEdit,
   children,
-  ...week
-}: WeekOfTodos & {
+}: {
+  monday: Date
+  today: Date
+  todos: EventOccurrence[]
   shown: boolean
   onToggle: () => void
-  /** Shares the line while the to-dos are unfolded. */
-  beside?: ReactNode
-  /** What goes between the last to-do and the line to write on. */
+  onEdit: (event: CalendarEvent) => void
+  /** The line for more of them, which stands by itself while there are none. */
   children?: ReactNode
 }) {
-  const { monday, today, todos } = week
   const { ticks } = useSpace()
   const over = toYmd(addDays(monday, 6)) < toYmd(today)
   const near = whichWeek(monday, today)
@@ -29,7 +34,7 @@ export function WeekLeft({
   // the two halves give way where the line is short.
   const count = todos.length
   const done = countDone(todos, ticks)
-  let words = over ? 'Nothing' : 'Nothing yet'
+  let words = 'Nothing'
   let link = 'for'
   if (count && done === count) words = 'All done'
   else if (count && over) {
@@ -41,19 +46,29 @@ export function WeekLeft({
   }
   return (
     <div className="cal-week-left">
-      <div className="cal-left-line">
-        <h2>
+      {(count > 0 || over) && (
+        <h2 className="cal-left-line">
           <button aria-expanded={shown} onClick={onToggle}>
             <span>
-              {words} <span>{link} </span>
-              {named ? near : weekLabel(monday)}
+              {words} {link} {named ? near : weekLabel(monday)}
             </span>
             <Icon name="down" size={15} />
           </button>
         </h2>
-        {shown && beside}
-      </div>
-      {shown && <TodoLines {...week}>{children}</TodoLines>}
+      )}
+      {shown && count > 0 && (
+        <div className="cal-todos">
+          {todos.map(({ event, ymd }) => (
+            <EventRow
+              key={ymd + event.id}
+              event={event}
+              ymd={ymd}
+              onEdit={onEdit}
+            />
+          ))}
+        </div>
+      )}
+      {(shown || !count) && children}
     </div>
   )
 }

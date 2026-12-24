@@ -1,29 +1,39 @@
-/* Searching the agenda: the line to search on, which it shares with what has been
-   and gone, and what is found. */
-.app-frame .cal .cal-find {
-  display: flex;
-}
-.app-frame .cal .cal-find > .cal-earlier {
-  flex: none;
-  width: auto;
-  padding-left: 14px;
-}
+/* Searching the agenda: the place for it beside the names of the pages, and what is
+   found. */
 .app-frame .cal .cal-search {
-  flex: 1;
-  min-width: 0;
   position: relative;
-  container-type: inline-size;
-  margin: 0;
-  border: 0;
-  box-shadow: none;
+  /* As wide as the way to add something in the month, so that the names stay put. */
+  width: 167px;
 }
-/* Gone over in pen while it is being written on. */
-.app-frame .cal .cal-search:focus-within::after {
+.app-frame .cal .cal-search::after {
   content: '';
   position: absolute;
   inset: auto 0 0;
-  height: 7px;
+  height: 4px;
+  background: var(--pencil) 0 0 / 100% 100% no-repeat;
   pointer-events: none;
+}
+/* On a phone it is only the word, until it takes the whole line to be written on. */
+@media (max-width: 870px) {
+  .app-frame .cal .cal-search {
+    width: 84px;
+    margin: -10px 0 0 auto;
+  }
+  .app-frame .cal .cal-search:not(:focus-within, :has(button))::after {
+    content: none;
+  }
+  .app-frame .cal .cal-search:is(:focus-within, :has(button)) {
+    flex: 1;
+  }
+  .app-frame .cal .cal-toolbar:has(.cal-search:focus-within) .cal-tabs {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+/* Gone over in pen while it is being written on. */
+.app-frame .cal .cal-search:focus-within::after {
+  height: 7px;
   background: var(--pine);
   -webkit-mask: var(--pen-under) 0 0 / 100% 100%;
   mask: var(--pen-under) 0 0 / 100% 100%;
@@ -34,12 +44,6 @@
 .app-frame .cal .cal-search button {
   min-height: 44px;
   padding-inline: 10px 0;
-}
-/* Room for "28 Dec – 3 Jan" beside what is to be done that week. */
-@media (min-width: 681px) {
-  .app-frame .cal .cal-found .cal-group {
-    grid-template-columns: 190px minmax(0, 1fr) 44px;
-  }
 }
 /* On a phone the months are only named here, where days stand on their own. */
 .app-frame .cal .cal-found .cal-date > span:not(.cal-stamp) {

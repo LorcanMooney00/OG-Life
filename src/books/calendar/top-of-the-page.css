@@ -1,5 +1,5 @@
-/* The top of both pages: the names of the two, the month with the way back and on,
-   and the way to add something. */
+/* The top of both pages: the names of the two. The month has the way back and on
+   there and the way to add something, and the agenda a place to search. */
 .app-frame .cal .cal-toolbar {
   display: flex;
   gap: 0 18px;
@@ -54,6 +54,9 @@
     order: -1;
     flex: 1 0 100%;
     margin: -10px 0 0;
+  }
+  .app-frame .cal[data-page='agenda'] .cal-tabs {
+    flex: none;
   }
   .app-frame .cal[data-page='agenda'] .cal-toolbar h1 {
     position: absolute;

@@ -1,7 +1,8 @@
 /* The agenda is a list of days, each with its plans beside its date. Space sets one
    day apart from the next. */
 .app-frame .cal .cal-group {
-  grid-template-columns: 124px minmax(0, 1fr) 44px;
+  /* Room for "28 Dec – 3 Jan" beside what is to be done that week. */
+  grid-template-columns: 190px minmax(0, 1fr);
   gap: 0 22px;
   border: 0;
   padding: 0;
@@ -50,20 +51,4 @@
   width: calc(100% + 30px);
   height: calc(100% + 15px);
   stroke-width: 1.4;
-}
-.app-frame .cal .cal-group-add {
-  width: 44px;
-  height: 44px;
-  margin: 0;
-  grid-column: -2;
-  color: var(--muted);
-}
-/* What has been and gone, folded away. */
-.app-frame .cal .cal-earlier {
-  display: block;
-  width: 100%;
-  min-height: 44px;
-  color: var(--muted);
-  font: 400 var(--text-body) / 24px var(--print);
-  text-align: left;
 }

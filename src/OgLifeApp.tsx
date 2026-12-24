@@ -351,8 +351,6 @@ export default function OgLifeApp() {
               isAgenda={isAgenda}
               arrival={arrival}
               turnPage={turnPage}
-              leftovers={leftovers}
-              onMoveLeftovers={moveLeftovers}
               {...page}
             />
           ) : !data.shoppingReady ? (

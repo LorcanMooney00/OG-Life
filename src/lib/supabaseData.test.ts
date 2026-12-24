@@ -157,7 +157,7 @@ describe('how much of the calendar is loaded', () => {
       const near = dashboardRange()
       const covers = (from: Date, to: Date, { start, end } = near) =>
         start <= toYmd(from) && end >= toYmd(to)
-      // The agenda has those of last week, this one and the next.
+      // What last week ended without can be opened, and next week can be planned.
       const monday = mondayOf(today)
       if (!covers(addDays(monday, -7), addDays(monday, 13)))
         missing.push(toYmd(today) + ' to-dos')

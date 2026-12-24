@@ -1,12 +1,11 @@
 import { memo, useMemo } from 'react'
-import { addDays, dateFormat, parseYmd, toYmd } from '../../lib/date'
+import { dateFormat, parseYmd, toYmd } from '../../lib/date'
 import { findPlans, type Day } from '../../lib/agenda'
-import { weekDates, weekLabel } from '../../lib/weekPlans'
 import type { DatedReminder } from '../../lib/reminders'
 import type { CalendarEvent } from '../../types'
 import { DayGroup } from './DayGroup'
-import { EventRow } from './EventRow'
 import type { DayActions } from './AgendaDays'
+import { WeekGroup } from './WeekGroup'
 
 const dayAndMonth = dateFormat({
   day: 'numeric',
@@ -32,7 +31,6 @@ export const FoundPlans = memo(function FoundPlans({
   start: string
   end: string
   today: Date
-  onOpenWeek: (monday: Date) => void
 }) {
   const now = toYmd(today)
   const { coming, anyDay, gone } = useMemo(
@@ -63,32 +61,14 @@ export const FoundPlans = memo(function FoundPlans({
       </p>
       {list(coming)}
       {anyDay.map(({ monday, plans }) => (
-        <section
+        <WeekGroup
           key={toYmd(monday)}
-          className="cal-group"
-          data-past={toYmd(addDays(monday, 6)) < now || undefined}
-        >
-          <button
-            className="cal-date"
-            aria-label={'Show ' + weekLabel(monday)}
-            onClick={() => onOpenWeek(monday)}
-          >
-            <span className="cal-stamp">
-              <small>Any day,</small> {weekDates(monday)}
-            </span>
-          </button>
-          <div className="cal-todos">
-            {plans.map(({ event, ymd }) => (
-              <EventRow
-                key={event.id}
-                event={event}
-                ymd={ymd}
-                often
-                onEdit={() => actions.onEdit(event, monday)}
-              />
-            ))}
-          </div>
-        </section>
+          monday={monday}
+          today={today}
+          plans={plans}
+          onOpenWeek={onOpenWeek}
+          {...actions}
+        />
       ))}
       {gone.length > 0 && <h2>Earlier</h2>}
       {list(gone)}

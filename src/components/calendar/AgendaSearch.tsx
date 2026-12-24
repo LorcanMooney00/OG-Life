@@ -3,16 +3,15 @@ import { useNewAddress } from '../../hooks/useNewAddress'
 import { Icon } from '../Design'
 
 /**
- * A line to search on, over the list. The list only steps aside for what is
- * found, so it is there again at once.
+ * The top of the agenda, with a place to search beside the names of the pages, and the
+ * list. The list only steps aside for what is found, so it is there again at once.
  */
 export function AgendaSearch({
-  beside,
+  tabs,
   found,
   children,
 }: {
-  /** Shares the line until something is written on it. */
-  beside: ReactNode
+  tabs: ReactNode
   found: (words: string) => ReactNode
   children: ReactNode
 }) {
@@ -24,8 +23,10 @@ export function AgendaSearch({
   // A day that is asked for is in the list, not in what was found.
   useNewAddress(() => setQuery(''))
   return (
-    <section className="panel cal-list">
-      <div className="cal-find">
+    <>
+      <div className="cal-toolbar">
+        <h1>Agenda</h1>
+        {tabs}
         <div className="cal-search">
           <Icon name="search" size={18} />
           <input
@@ -41,12 +42,11 @@ export function AgendaSearch({
             </button>
           )}
         </div>
-        {!typed && beside}
       </div>
-      <div className="cal-pages" hidden={!!words}>
-        {children}
-      </div>
-      {words && found(words)}
-    </section>
+      <section className="panel cal-list">
+        <div hidden={!!words}>{children}</div>
+        {words && found(words)}
+      </section>
+    </>
   )
 }

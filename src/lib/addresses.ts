@@ -28,12 +28,9 @@ export function placeAt(search: string | URLSearchParams): Place {
   return book === 'calendar' && page === 'agenda' ? page : book
 }
 
-/**
- * Where to open the to-dos of a week: the agenda has them for last week, this one
- * and the next, and the month for every week there is.
- */
+/** Where to open the to-dos of a week. The agenda starts with those of this one. */
 export const todosIn = (date: Date, today: Date) =>
-  whichWeek(date, today) === 'that week' ? 'calendar' : 'agenda'
+  whichWeek(date, today) === 'this week' ? 'agenda' : 'calendar'
 
 /** The page of a day, opened for what can be done on any day of its week. */
 export const todosOn = (date: Date) => ({ date: toYmd(date), view: 'Week' })
