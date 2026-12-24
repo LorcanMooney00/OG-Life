@@ -1,6 +1,7 @@
 import { Plugin } from 'prosemirror-state'
 import { paste } from './clipboard'
 import { backspace, enter } from './keys'
+import { ownLines } from './ownLines'
 
 /** What a keyboard that reads the page takes a box for. */
 const box = /\n+\ufffc\n*/g
@@ -20,17 +21,32 @@ export const phoneKeyboard = new Plugin({
     !(tr.docChanged || tr.selectionSet) ||
     tr.getMeta('addToHistory') === false,
   props: {
+    domParser: ownLines,
+    // Over several lines ProseMirror stops a Return, which on Android it has left to the
+    // browser. An iPhone's it makes itself, a moment later.
+    handleKeyPress({ state, dispatch }, { key }) {
+      const { $from, $to } = state.selection
+      if (key !== 'Enter' || $from.sameParent($to)) return
+      return /Android/.test(navigator.userAgent) && enter(state, dispatch)
+    },
     handleDOMEvents: {
       beforeinput(view, e) {
         const { inputType, data } = e
+        // Whatever comes now is new. On a busy phone it comes before the timer.
+        isDone = false
         if (inputType === 'insertText' && data?.includes('\n')) {
           e.preventDefault()
           const text = data.replace(box, '\n☐ ')
           queueMicrotask(() => {
-            isDone = false
             if (!text.trim()) enter(view.state, view.dispatch)
             else view.dispatch(paste(view.state, text).scrollIntoView())
           })
+          return true
+        }
+        // That is the same here, and then it is read like any other.
+        if (inputType === 'insertLineBreak') {
+          e.preventDefault()
+          document.execCommand('insertParagraph')
           return true
         }
         if (!/^delete.*Backward$/.test(inputType) || view.composing) return
