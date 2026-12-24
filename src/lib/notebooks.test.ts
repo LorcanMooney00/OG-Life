@@ -45,13 +45,6 @@ describe('notebooks', () => {
       owner: 'Alex & Sam',
     })
   })
-  it('never puts a partner on the Personal book', () => {
-    const { covers } = lookOf({ title: 'The Burrow' }, me, [sam])
-    expect(covers[indexOf('personal')]).toMatchObject({
-      plate: 'Alex',
-      owner: 'Alex',
-    })
-  })
   it('offers lined paper', () => {
     expect(lookOf({ title: '', paper: 'lined' }, me, []).paper).toBe('lined')
   })

@@ -10,6 +10,8 @@ import {
 import { calendarGrid } from '../lib/calendarGrid'
 import { toYmd } from '../lib/date'
 import { readCache, writeCache } from '../lib/deviceCache'
+import type { Goal } from '../lib/goals'
+import { fetchGoals } from '../lib/goalsData'
 import { minimalChange, type PlannerChange } from '../lib/outbox'
 import { applyChange } from '../lib/planner'
 import { supabase } from '../lib/supabaseClient'
@@ -32,7 +34,7 @@ type Saved<T> = { rows: T[]; version?: string }
 type Agenda = Saved<CalendarEvent> & { start: string; end: string }
 type Month = Saved<CalendarEvent> & { key: string }
 type Shopping = Saved<ShoppingItem>
-export type Resource = 'agenda' | 'month' | 'shopping'
+export type Resource = 'agenda' | 'month' | 'shopping' | 'goals'
 
 const none: never[] = []
 
@@ -44,7 +46,7 @@ function isNearby(year: number, month: number) {
 }
 
 /**
- * The shared calendar and shopping list. Edits show at once, then travel
+ * The calendar, the shopping list and the goals. Edits show at once, then travel
  * through the outbox. A fetched list only replaces what is on screen when no
  * change was made while it was loading.
  */
@@ -63,9 +65,12 @@ export function usePlannerData(userId: string, year: number, month: number) {
   const [loadedMonth, setLoadedMonth] = useState(() =>
     readCache<Month>(userId, 'month'),
   )
+  const [goals, setGoals] = useState(() =>
+    readCache<Saved<Goal>>(userId, 'goals'),
+  )
   const [failed, setFailed] = useState<Partial<Record<Resource, boolean>>>({})
 
-  const latest = useRef({ shopping, agenda, loadedMonth })
+  const latest = useRef({ shopping, agenda, loadedMonth, goals })
   useEffect(() => {
     latest.current.shopping = shopping
     if (shopping) writeCache(userId, 'shopping', shopping)
@@ -78,6 +83,10 @@ export function usePlannerData(userId: string, year: number, month: number) {
     latest.current.loadedMonth = loadedMonth
     if (loadedMonth) writeCache(userId, 'month', loadedMonth)
   }, [userId, loadedMonth])
+  useEffect(() => {
+    latest.current.goals = goals
+    if (goals) writeCache(userId, 'goals', goals)
+  }, [userId, goals])
 
   const load = useCallback(
     async <T>(
@@ -156,6 +165,13 @@ export function usePlannerData(userId: string, year: number, month: number) {
           () => fetchShoppingItems(supabase!),
           (rows, version) => setShopping({ rows, version }),
         ),
+        load(
+          'goals',
+          'goals',
+          () => latest.current.goals?.version,
+          () => fetchGoals(supabase!),
+          (rows, version) => setGoals({ rows, version }),
+        ),
       ]),
     [load],
   )
@@ -206,6 +222,8 @@ export function usePlannerData(userId: string, year: number, month: number) {
     (change: PlannerChange) => {
       if (change.kind === 'shopping')
         setShopping((prev) => ({ rows: applyChange(prev?.rows ?? [], change) }))
+      else if (change.kind === 'goals')
+        setGoals((prev) => ({ rows: applyChange(prev?.rows ?? [], change) }))
       else {
         const changed = <T extends Saved<CalendarEvent>>(prev: T | null) =>
           prev && {
@@ -228,6 +246,8 @@ export function usePlannerData(userId: string, year: number, month: number) {
     agendaReady: agenda !== null,
     shopping: shopping?.rows ?? none,
     shoppingReady: shopping !== null,
+    goals: goals?.rows ?? none,
+    goalsReady: goals !== null,
     failed: nearby ? { ...failed, month: failed.agenda } : failed,
     sync,
     refresh,
@@ -247,6 +267,13 @@ export function usePlannerData(userId: string, year: number, month: number) {
       const rows = minimalChange(shopping?.rows ?? none, next)
       if (!rows) return null
       const change: PlannerChange = { kind: 'shopping', ...rows }
+      commit(change)
+      return change
+    },
+    changeGoals(next: Goal[]): PlannerChange | null {
+      const rows = minimalChange(goals?.rows ?? none, next)
+      if (!rows) return null
+      const change: PlannerChange = { kind: 'goals', ...rows }
       commit(change)
       return change
     },

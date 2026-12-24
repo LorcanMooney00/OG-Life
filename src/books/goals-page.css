@@ -1,31 +1,31 @@
-.bound-volume:has(.personal-book) {
+.bound-volume:has(.goals-book) {
   max-width: 720px;
 }
-.personal-page {
+.goals-page {
   min-height: 62dvh;
   touch-action: pan-y pinch-zoom;
 }
-.personal-heading,
-.personal-heading > div:last-child,
-.personal-local,
+.goals-heading,
+.goals-heading > div:last-child,
+.goals-foot,
 .goal-repeat,
 .goal-repeat button {
   display: flex;
   align-items: center;
 }
-.personal-heading {
+.goals-heading {
   justify-content: space-between;
   margin-bottom: 16px;
   gap: 8px;
 }
-.personal-heading h1 {
+.goals-heading h1 {
   font-size: var(--text-title);
 }
-.personal-heading p {
+.goals-heading p {
   font: 500 var(--text-small)/20px var(--print);
   color: var(--muted);
 }
-.personal-heading button,
+.goals-heading button,
 .goal-erase,
 .goal-grip {
   min-width: 40px;
@@ -35,10 +35,10 @@
   color: var(--pine);
   font: 600 var(--text-small)/20px var(--print);
 }
-.personal-heading > div:last-child {
+.goals-heading > div:last-child {
   margin-right: -8px;
 }
-.personal-page .chapter {
+.goals-page .chapter {
   margin-top: 16px;
 }
 .goal-line {
@@ -80,7 +80,7 @@
   color: var(--muted);
   margin-right: -8px;
 }
-.personal-local {
+.goals-foot {
   margin-top: 18px;
   gap: 6px;
   color: var(--muted);

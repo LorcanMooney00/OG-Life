@@ -291,7 +291,7 @@ function shoppingPayload(i: ShoppingItem, userId: string) {
 type Fields = Record<string, unknown>
 
 /** Only what this person changed, so a partner's edit to the rest is kept. */
-function changedFields(before: Fields, after: Fields): Fields {
+export function changedFields(before: Fields, after: Fields): Fields {
   return Object.fromEntries(
     Object.entries(after).filter(([name, value]) => value !== before[name]),
   )
@@ -335,12 +335,12 @@ function changedItem(p: ShoppingItem, i: ShoppingItem): Fields {
 }
 
 /** Matches og_cap_rows in supabase/usage_limits.sql. */
-const MAX_INSERT = 500
+export const MAX_INSERT = 500
 
 /** One request for up to a hundred rows, rather than one for each. */
-async function removeRows(
+export async function removeRows(
   client: SupabaseClient,
-  table: 'calendar_events' | 'shopping_items',
+  table: 'calendar_events' | 'shopping_items' | 'goals',
   ids: string[],
 ) {
   for (let i = 0; i < ids.length; i += 100) {

@@ -6,6 +6,7 @@ import { EntryBoard, type Action } from './QuickAdd'
 import { Icon, WeekStrip } from './Design'
 import { PlanLine, PlanText } from './PlanLine'
 import { ShoppingEditSheet } from './shopping/ShoppingEditSheet'
+import { HomeGoals } from './goals/HomeGoals'
 import { ThisWeek } from './ThisWeek'
 import { Upcoming } from './Upcoming'
 import {
@@ -19,8 +20,10 @@ import {
   collectOccurrencesInRange,
   findUpcomingAnniversaries,
 } from '../lib/calendarOccurrences'
+import type { Goal } from '../lib/goals'
 import type { CalendarEvent, ShoppingItem } from '../types'
 import type { OpenBook } from './calendar/pages'
+import type { Kept } from './WritingLine'
 
 type Props = {
   today: Date
@@ -36,6 +39,9 @@ type Props = {
   onMoveLeftovers: () => void
   onAddEvent: (event: CalendarEvent) => void
   onShoppingChange: (items: ShoppingItem[]) => void
+  goals: Goal[]
+  drafts: Kept
+  onGoalsChange: (goals: Goal[]) => void
   openBook: OpenBook
   openShopping: () => void
 }
@@ -83,6 +89,9 @@ export function HomeView({
   onMoveLeftovers,
   onAddEvent,
   onShoppingChange,
+  goals,
+  drafts,
+  onGoalsChange,
   openBook,
   openShopping,
 }: Props) {
@@ -202,6 +211,13 @@ export function HomeView({
             onMoveLeftovers={onMoveLeftovers}
             onAddEvent={onAddEvent}
             openBook={openBook}
+          />
+          <HomeGoals
+            goals={goals}
+            today={today}
+            drafts={drafts}
+            onChange={onGoalsChange}
+            open={(date) => openBook('goals', date)}
           />
           <Upcoming
             today={today}

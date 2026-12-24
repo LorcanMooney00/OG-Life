@@ -1,0 +1,144 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Goal } from './goals'
+import { changedFields, everyRow, MAX_INSERT, removeRows } from './supabaseData'
+
+type Check = { occurrence: string; skipped: boolean }
+type Row = {
+  id: string
+  created_by: string
+  title: string
+  shared: boolean
+  kind: Goal['kind']
+  starts_on: string
+  repeat: Goal['repeat']
+  ends_on: string | null
+  position: number
+  goal_checks: Check[]
+}
+
+/** A year of ticks for what comes round every day. */
+const MAX_CHECKS = 400
+
+const daysOf = (checks: Check[], skipped: boolean) =>
+  checks.filter((c) => c.skipped === skipped).map((c) => c.occurrence)
+
+export async function fetchGoals(client: SupabaseClient): Promise<Goal[]> {
+  const latest = { referencedTable: 'goal_checks' }
+  const rows = await everyRow<Row>((from, to) =>
+    client
+      .from('goals')
+      .select('*,goal_checks(occurrence,skipped)')
+      .order('id')
+      .order('occurrence', { ...latest, ascending: false })
+      .limit(MAX_CHECKS, latest)
+      .range(from, to),
+  )
+  return rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    creator: row.created_by,
+    shared: row.shared,
+    kind: row.kind,
+    start: row.starts_on,
+    repeat: row.repeat,
+    until: row.ends_on,
+    position: row.position,
+    done: daysOf(row.goal_checks, false),
+    skipped: daysOf(row.goal_checks, true),
+  }))
+}
+
+const fields = (goal: Goal) => ({
+  title: goal.title,
+  shared: goal.shared,
+  kind: goal.kind,
+  starts_on: goal.start,
+  repeat: goal.repeat,
+  ends_on: goal.until,
+  position: goal.position,
+})
+
+/** The pages that say something about it, and whether they leave it out. */
+const checksOf = (goal?: Goal) =>
+  new Map([
+    ...(goal?.done ?? []).map((day) => [day, false] as const),
+    ...(goal?.skipped ?? []).map((day) => [day, true] as const),
+  ])
+
+/** Rows that are there already were saved by an attempt that lost its reply. */
+async function addRows(
+  client: SupabaseClient,
+  table: 'goals' | 'goal_checks',
+  rows: object[],
+  onConflict: string,
+) {
+  for (let i = 0; i < rows.length; i += MAX_INSERT) {
+    const { error } = await client
+      .from(table)
+      .upsert(rows.slice(i, i + MAX_INSERT), {
+        onConflict,
+        ignoreDuplicates: true,
+      })
+    if (error) throw error
+  }
+}
+
+/**
+ * Sends only what this person changed, tick by tick, so that what a partner did
+ * to the same goal in the meantime is kept.
+ */
+export async function persistGoals(
+  client: SupabaseClient,
+  prev: Goal[],
+  next: Goal[],
+) {
+  const before = new Map(prev.map((goal) => [goal.id, goal]))
+  const kept = new Set(next.map(({ id }) => id))
+  await removeRows(
+    client,
+    'goals',
+    [...before.keys()].filter((id) => !kept.has(id)),
+  )
+  await addRows(
+    client,
+    'goals',
+    next
+      .filter(({ id }) => !before.has(id))
+      .map((goal) => ({ id: goal.id, ...fields(goal) })),
+    'id',
+  )
+
+  const added: (Check & { goal_id: string })[] = []
+  for (const goal of next) {
+    const was = before.get(goal.id)
+    const changes = was ? changedFields(fields(was), fields(goal)) : {}
+    if (Object.keys(changes).length) {
+      const { error } = await client
+        .from('goals')
+        .update(changes)
+        .eq('id', goal.id)
+      if (error) throw error
+    }
+    const had = checksOf(was)
+    const has = checksOf(goal)
+    const lost = [...had.keys()].filter((day) => has.get(day) !== had.get(day))
+    if (lost.length) {
+      const { error } = await client
+        .from('goal_checks')
+        .delete()
+        .eq('goal_id', goal.id)
+        .in('occurrence', lost)
+      if (error) throw error
+    }
+    for (const [occurrence, skipped] of has)
+      if (had.get(occurrence) !== skipped)
+        added.push({ goal_id: goal.id, occurrence, skipped })
+  }
+  try {
+    await addRows(client, 'goal_checks', added, 'goal_id,occurrence')
+  } catch (error) {
+    // Erased or taken back by a partner, so there is nothing left to tick.
+    if (!['23503', '42501'].includes((error as { code: string }).code))
+      throw error
+  }
+}

@@ -41,10 +41,10 @@ const adds: Partial<Record<Section, string>> = {
   calendar: 'Add event',
   upcoming: 'Add event',
   shopping: 'Add item',
-  personal: 'Add goal',
+  goals: 'Add goal',
 }
 /** Their pages have a line to write on, so adding needs no slip of paper. */
-const written: Section[] = ['week', 'shopping', 'personal']
+const written: Section[] = ['week', 'shopping', 'goals']
 /** These say which week it is, and the others what they are. */
 const undated: Section[] = ['shopping', 'notes', 'settings']
 

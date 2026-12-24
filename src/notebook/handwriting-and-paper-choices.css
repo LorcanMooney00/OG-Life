@@ -126,7 +126,7 @@ i[data-paper='lined'] {
 }
 :root[data-paper='lined']
   .workspace
-  > :is(.overview, .cal, .groceries, .notebook, .personal-book, .trip) {
+  > :is(.overview, .cal, .groceries, .notebook, .goals-book, .trip) {
   position: relative;
 }
 :root[data-paper='lined']
@@ -138,7 +138,7 @@ i[data-paper='lined'] {
 :root[data-paper='lined']
   :is(
     .workspace > :is(.overview, .cal, .groceries, .notebook, .trip),
-    .personal-page
+    .goals-page
   )::after {
   content: '';
   position: absolute;
