@@ -59,6 +59,16 @@ describe('closing the app and opening it again', () => {
     expect(again.snapshot().unsent).toEqual([])
   })
 
+  it('still knows whose lines are whose on a page with news', () => {
+    const app = open()
+    app.refresh()
+    server.change(sam, 'a', 'milk\nbread')
+    app.refresh()
+    app.write('a', 'milk\nbread\neggs')
+    app.close()
+    expect(open().news('a')).toEqual({ by: sam, was: 'milk\neggs' })
+  })
+
   it('tears out a page that was left bare, with the words it had', async () => {
     const app = open()
     app.refresh()
@@ -73,14 +83,17 @@ describe('closing the app and opening it again', () => {
     expect(server.page('b')).toBeUndefined()
   })
 
-  it('leaves no more behind than the list', async () => {
+  it('leaves no more behind than the list and its news', async () => {
     const app = open()
     app.refresh()
     app.write('a', 'milk\neggs')
     await wait(3)
     app.close()
     open().close()
-    expect([...device.rows.keys()]).toEqual(['og:cache:alex:notes'])
+    expect([...device.rows]).toEqual([
+      ['og:cache:alex:news', '{}'],
+      ['og:cache:alex:notes', expect.any(String)],
+    ])
   })
 })
 
@@ -170,6 +183,7 @@ describe('a device that is full', () => {
     device.room = 3500
     app.write('a', 'milk\n' + 'y'.repeat(700))
     expect([...device.rows.keys()]).toEqual([
+      'og:cache:alex:news',
       'og:cache:alex:jotted',
       'og:cache:alex:month',
       'og:draft:alex:a',

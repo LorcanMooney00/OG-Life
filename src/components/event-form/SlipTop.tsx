@@ -48,7 +48,7 @@ export function SlipTop({
         <span className="sr-only">{label}</span>
         {/* A reminder has room for the notes of an event as well. */}
         {noun === 'reminder' ? (
-          <textarea rows={1} maxLength={5000} {...field} />
+          <textarea rows={1} maxLength={4000} {...field} />
         ) : (
           <input maxLength={500} {...field} />
         )}

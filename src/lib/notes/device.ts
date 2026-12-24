@@ -7,7 +7,6 @@ export type List = {
   ready: boolean
   version?: string
   pages: Page[]
-  news: Record<string, News>
 }
 type OldRow = NoteRow & { due_at: string | null }
 /** A page with nothing left to send only leaves its count. */
@@ -18,8 +17,16 @@ export type Store = Pick<
   'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'
 >
 
-/** What the server has as well. On a full device it goes, the largest first. */
-const LISTS = ['notes', 'agenda', 'month', 'reminders', 'shopping', 'goals']
+/** On a full device these go, one after the other. Only the news can't be had again. */
+const LISTS = [
+  'notes',
+  'agenda',
+  'month',
+  'reminders',
+  'shopping',
+  'goals',
+  'news',
+]
 
 /**
  * Where one account's pages are kept on this device. The list can be loaded again.
@@ -28,6 +35,7 @@ const LISTS = ['notes', 'agenda', 'month', 'reminders', 'shopping', 'goals']
  */
 export function createDevice(me: string, store: Store) {
   const listKey = cacheKey(me, 'notes')
+  const newsKey = cacheKey(me, 'news')
   const prefix = 'og:draft:' + me + ':'
   /** As it was read or written here last. */
   const seen = new Map<string, string>()
@@ -56,13 +64,21 @@ export function createDevice(me: string, store: Store) {
     store.setItem(key, text)
     seen.set(key, text)
   }
+  function writeIfItFits(key: string, value: unknown) {
+    try {
+      write(key, value)
+    } catch {
+      /* The server copy is still available. */
+    }
+  }
   function remove(key: string) {
     store.removeItem(key)
     seen.delete(key)
   }
 
   return {
-    isIn: (key: string) => key === listKey || key.startsWith(prefix),
+    isIn: (key: string) =>
+      key === listKey || key === newsKey || key.startsWith(prefix),
     /** These are undefined when nothing was written there by another tab. */
     list: () => read<List>(listKey),
     /** From before the pages had a book, when they were kept with the reminders. */
@@ -70,19 +86,16 @@ export function createDevice(me: string, store: Store) {
       const saved = read<{ entries?: OldRow[] }>(cacheKey(me, 'space'))
       const rows = saved?.entries?.filter((row) => !row.due_at) ?? []
       return rows.length
-        ? { ready: true, pages: rows.map(rowToNote), news: {} }
+        ? { ready: true, pages: rows.map(rowToNote) }
         : undefined
     },
+    news: () => read<Record<string, News>>(newsKey),
     draft: (id: string) => read<Kept>(prefix + id),
     /** The ids of all pages with a draft, or with the count that one left. */
     drafts: () => keysWith(prefix).map((key) => key.slice(prefix.length)),
-    keepList(list: List) {
-      try {
-        write(listKey, list)
-      } catch {
-        /* The server copy is still available. */
-      }
-    },
+    keepList: (list: List) => writeIfItFits(listKey, list),
+    /** By itself, as it can change with every letter on a page that has some. */
+    keepNews: (news: Record<string, News>) => writeIfItFits(newsKey, news),
     keepDraft(id: string, kept: Kept) {
       for (const list of ['', ...LISTS])
         try {
@@ -93,6 +106,6 @@ export function createDevice(me: string, store: Store) {
         }
     },
     forget: (id: string) => remove(prefix + id),
-    clear: () => [listKey, ...keysWith(prefix)].forEach(remove),
+    clear: () => [listKey, newsKey, ...keysWith(prefix)].forEach(remove),
   }
 }

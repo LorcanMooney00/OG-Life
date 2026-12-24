@@ -88,8 +88,11 @@ export function createPages(me: string, store: Store) {
     const kept = drafts.get(id)
     if (kept) device.keepDraft(id, kept)
   }
-  const keepList = () =>
-    device.keepList({ ready, version, news, pages: [...known.values()] })
+  /** First the news. If the app is closed in between, the list only comes again. */
+  function keepList() {
+    device.keepNews(news)
+    device.keepList({ ready, version, pages: [...known.values()] })
+  }
 
   /** The server has this now, and `left` is what it doesn't have yet. */
   function meet(id: string, found: Page | null, left: Draft | undefined) {
@@ -114,8 +117,9 @@ export function createPages(me: string, store: Store) {
   }
 
   function takeList(list = device.list()) {
+    news = device.news() ?? news
     if (!list) return
-    ;({ ready, version, news } = list)
+    ;({ ready, version } = list)
     known = new Map(list.pages.map((page) => [page.id, reuse(page)]))
   }
   function takeDraft(id: string) {
@@ -226,8 +230,10 @@ export function createPages(me: string, store: Store) {
       drafts.set(id, { edits })
       set(id, next && tidy({ ...next, refused: undefined, edits }))
       keepDraft(id)
-      if (before && news[id])
+      if (before && news[id]) {
         setNews(id, newsAfter(news[id], before, shown(id)))
+        device.keepNews(news)
+      }
       tell()
     },
     /** What the sending has to remember. */
@@ -242,7 +248,7 @@ export function createPages(me: string, store: Store) {
       if (!ids.some((id) => news[id])) return
       catchUp()
       for (const id of ids) setNews(id, undefined)
-      keepList()
+      device.keepNews(news)
       tell()
     },
 
