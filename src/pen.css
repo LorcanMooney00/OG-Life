@@ -336,7 +336,8 @@
   overflow: visible;
   font-size: clamp(13px, (100cqi - 78px) / var(--hint), var(--text-entry));
 }
-.app-frame .goal-draft button {
+/* "Add". The lock has a look of its own. */
+.app-frame .goal-draft button:where(:not(.goal-lock)) {
   display: grid;
   place-items: center;
   min-width: 44px;
