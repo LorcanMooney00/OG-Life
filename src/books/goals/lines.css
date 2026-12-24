@@ -1,0 +1,54 @@
+/* A goal: a box, the words, and in pencil how often it comes. The note sits
+   beside a short name and moves underneath a long one. */
+.app-frame .goals-book .event-line {
+  position: relative;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: start;
+}
+.app-frame .goals-book .plan-line {
+  align-items: baseline;
+  min-height: 44px;
+  margin: 0;
+  padding-block: 8px;
+  border: 0;
+  line-height: 28px;
+}
+.app-frame .goals-book .plan-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+}
+.app-frame .goals-book .plan-clamp {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.app-frame .goals-book .plan-text small {
+  max-width: 100%;
+  margin: 0;
+  line-height: 24px;
+  text-align: left;
+}
+.app-frame .goals-book .just-me {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.app-frame .goals-book span + .just-me {
+  margin-left: 8px;
+}
+
+/* The pen crosses out the words, one line after the other, and not the note. */
+.app-frame .goals-book .event-line[data-checked] .plan-line > span {
+  text-decoration: none;
+}
+.app-frame .goals-book .plan-name {
+  background: var(--strike) 0 58% / 0 9px no-repeat;
+}
+.app-frame .goals-book [data-checked] .plan-name {
+  color: var(--muted);
+  background-size: 100% 9px;
+}

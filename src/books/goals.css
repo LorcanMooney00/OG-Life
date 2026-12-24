@@ -1,4 +1,5 @@
 /* Goals: a bullet journal. Strokes and inks come from pen.css. */
+@import './goals/lines.css';
 
 /* Two lists on one page, each with its heading underlined and its count kept
    as a tally. The tally drops to a line of its own when it gets too long. */
