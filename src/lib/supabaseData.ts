@@ -2,46 +2,26 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { CalendarEvent, ShoppingItem } from '../types'
 import { calendarGrid, mondayOf } from './calendarGrid'
 import { addDays, parseYmd, toYmd } from './date'
+import { isMissingColumnError, mayBeMissing } from './missingColumns'
+import { aisles } from './shopping/aisles'
 import { normalizeQuantity } from './shoppingDisplay'
 import { WEEKS_KEPT } from './weekPlans'
 
 // `*` keeps the SELECT working when (optional) columns haven’t been added to
 // the Supabase project yet — the row mapper reads them defensively. Applies
-// to both calendar (`is_anniversary`) and shopping (`sort_order`).
+// to both calendar (`is_anniversary`) and shopping (`bought_at`, `aisle`).
 const CAL_SELECT = '*'
 const SHOP_SELECT = '*'
 
+const shoppingColumns = mayBeMissing('sort_order', 'bought_at', 'aisle')
+
 /**
- * Tracks whether the running Supabase project has the `sort_order` column.
- * Detected lazily on the first fetch:
- *   - true  → include `sort_order` in inserts/updates and order by it on fetch.
- *   - false → strip it from payloads (drag-to-reorder is a no-op until the
- *             migration in `supabase/migration_shopping_sort_order.sql` is run).
- *   - null  → not yet determined; assume true and let `fetchShoppingItems`
- *             flip the flag if it sees the “column does not exist” error.
- */
-let sortOrderSupported: boolean | null = null
-/**
- * Same lazy-detect pattern for the `is_anniversary` column on calendar_events.
+ * Whether the project has the `is_anniversary` column on calendar_events.
  * Flipped to false on the first persist that errors with “column does not
  * exist”, after which we strip it from subsequent inserts/updates. (Reads
  * already use `r.is_anniversary ?? false` so SELECTs degrade silently.)
  */
 let anniversarySupported: boolean | null = null
-
-/** Postgres SQLSTATE 42703 = `undefined_column`. PostgREST also surfaces this
- * inside `error.message`. */
-function isMissingColumnError(
-  err: { code?: string; message?: string } | null,
-  column: string,
-): boolean {
-  if (!err) return false
-  if (err.code === '42703') return true
-  return (
-    new RegExp(column).test(err.message ?? '') &&
-    /does not exist|could not find/i.test(err.message ?? '')
-  )
-}
 
 /**
  * Ids are created on the device. If a reply is lost after the row was saved,
@@ -49,11 +29,6 @@ function isMissingColumnError(
  */
 function isAlreadySaved(err: { code?: string } | null) {
   return err?.code === '23505'
-}
-function isMissingSortOrderError(
-  err: { code?: string; message?: string } | null,
-) {
-  return isMissingColumnError(err, 'sort_order')
 }
 function isMissingAnniversaryError(
   err: { code?: string; message?: string } | null,
@@ -86,7 +61,11 @@ type ShoppingRow = {
   quantity: string | null
   purchased: boolean
   sort_order: number | null
+  /** Optional — present once supabase/shopping_aisles.sql has been run. */
+  aisle?: string | null
+  bought_at?: string | null
   created_at: string
+  updated_at: string
 }
 
 export function rowToEvent(r: CalendarRow): CalendarEvent {
@@ -113,14 +92,24 @@ export function rowToEvent(r: CalendarRow): CalendarEvent {
 }
 
 export function rowToShoppingItem(r: ShoppingRow): ShoppingItem {
+  const sortOrder = r.sort_order ?? 0
   return {
     id: r.id,
     name: r.item_name,
     creator: r.created_by,
     quantity: normalizeQuantity(r.quantity),
     purchased: r.purchased,
-    sortOrder: r.sort_order ?? 0,
+    sortOrder,
     createdAt: r.created_at,
+    // Crossing it out was the last thing done to it, unless it has no place on
+    // the list. Then it was taken off, and the day it was bought isn't known.
+    boughtAt:
+      r.bought_at ?? (r.purchased && sortOrder > 0 ? r.updated_at : null),
+    // A newer copy of the app can have aisles that this one doesn't know.
+    aisle:
+      'aisle' in r
+        ? (aisles.find(({ id }) => id === r.aisle)?.id ?? null)
+        : undefined,
   }
 }
 
@@ -228,27 +217,17 @@ export async function fetchCalendarEventsForDashboard(
 export async function fetchShoppingItems(
   client: SupabaseClient,
 ): Promise<ShoppingItem[]> {
-  // Try the new ordering first. If the column isn’t deployed yet we’ll get a
-  // PostgREST/Postgres “column does not exist” error and silently fall back.
-  const load = (byPosition: boolean) =>
-    everyRow<ShoppingRow>((from, to) => {
-      const rows = client.from('shopping_items').select(SHOP_SELECT)
-      return (byPosition ? rows.order('sort_order') : rows)
-        .order('created_at')
-        .order('id')
-        .range(from, to)
-    })
-  if (sortOrderSupported !== false) {
-    try {
-      const rows = await load(true)
-      sortOrderSupported = true
-      return rows.map(rowToShoppingItem)
-    } catch (error) {
-      if (!isMissingSortOrderError(error as { code?: string })) throw error
-      sortOrderSupported = false
-    }
-  }
-  return (await load(false)).map(rowToShoppingItem)
+  const rows = await everyRow<ShoppingRow>((from, to) =>
+    client
+      .from('shopping_items')
+      .select(SHOP_SELECT)
+      .order('created_at')
+      .order('id')
+      .range(from, to),
+  )
+  shoppingColumns.learnFrom(rows[0])
+  // Put in order here, as the database may have no column for their place.
+  return rows.map(rowToShoppingItem).sort((a, b) => a.sortOrder - b.sortOrder)
 }
 
 function eventPayload(e: CalendarEvent, userId: string) {
@@ -274,18 +253,17 @@ function eventPayload(e: CalendarEvent, userId: string) {
 }
 
 function shoppingPayload(i: ShoppingItem, userId: string) {
-  const base = {
+  return {
     id: i.id,
     created_by: userId,
     item_name: i.name,
     quantity: normalizeQuantity(i.quantity),
     purchased: i.purchased,
+    sort_order: i.sortOrder,
+    // Only an Undo adds a thing that has these.
+    ...(i.boughtAt ? { bought_at: i.boughtAt } : {}),
+    ...(i.aisle ? { aisle: i.aisle } : {}),
   }
-  // Only attach sort_order when the column is known to exist; otherwise
-  // PostgREST rejects the whole row with a 400.
-  return sortOrderSupported === false
-    ? base
-    : { ...base, sort_order: i.sortOrder }
 }
 
 type Fields = Record<string, unknown>
@@ -328,10 +306,10 @@ function changedItem(p: ShoppingItem, i: ShoppingItem): Fields {
     quantity: item.quantity,
     purchased: item.purchased,
     sort_order: item.sortOrder,
+    bought_at: item.boughtAt ?? null,
+    aisle: item.aisle ?? null,
   })
-  const fields = changedFields(row(p), row(i))
-  if (sortOrderSupported === false) delete fields.sort_order
-  return fields
+  return changedFields(row(p), row(i))
 }
 
 /** Matches og_cap_rows in supabase/usage_limits.sql. */
@@ -419,34 +397,21 @@ export async function persistShoppingChange(
   const additions = next.filter((item) => !prevMap.has(item.id))
   for (let i = 0; i < additions.length; i += MAX_INSERT) {
     const batch = additions.slice(i, i + MAX_INSERT)
-    const insert = () =>
-      client
-        .from('shopping_items')
-        .insert(batch.map((item) => shoppingPayload(item, userId)))
-    const { error } = await insert()
-    if (error && isMissingSortOrderError(error)) {
-      sortOrderSupported = false
-      const retry = await insert()
-      if (retry.error && !isAlreadySaved(retry.error)) throw retry.error
-    } else if (error && !isAlreadySaved(error)) throw error
+    const error = await shoppingColumns.save(
+      batch.map((item) => shoppingPayload(item, userId)),
+      (rows) => client.from('shopping_items').insert(rows),
+    )
+    if (error && !isAlreadySaved(error)) throw error
   }
 
   for (const item of next) {
     const p = prevMap.get(item.id)
     if (!p) continue
-    const fields = changedItem(p, item)
-    if (!Object.keys(fields).length) continue
-    const update = () =>
-      client.from('shopping_items').update(fields).eq('id', item.id)
-    const { error } = await update()
-    // If the column truly isn’t there, flip the flag and retry without it
-    // so a subsequent partner edit doesn’t spam errors forever.
-    if (error && isMissingSortOrderError(error)) {
-      sortOrderSupported = false
-      delete fields.sort_order
-      if (!Object.keys(fields).length) continue
-      const retry = await update()
-      if (retry.error) throw retry.error
-    } else if (error) throw error
+    const error = await shoppingColumns.save(
+      [changedItem(p, item)],
+      ([fields]) =>
+        client.from('shopping_items').update(fields).eq('id', item.id),
+    )
+    if (error) throw error
   }
 }
