@@ -13,34 +13,21 @@ export function Leftovers({
   onMove: () => void
 }) {
   if (!count) return null
-  // Either way the offer goes, so carry on from the heading of the list. Last
-  // week begins right under it, and what was moved comes to stand here.
-  const take = (e: MouseEvent<HTMLElement>, preventScroll: boolean) => {
+  // Either way the offer goes, so carry on from the heading of the list.
+  const taking = (take: () => void) => (e: MouseEvent<HTMLElement>) => {
+    take()
     ignoreSecondTap()
     const list = e.currentTarget.closest('.week-left')!.parentElement!
     const heading = list.querySelector<HTMLElement>('h2')!
     heading.tabIndex = -1
-    heading.focus({ preventScroll })
+    heading.focus({ preventScroll: true })
   }
   return (
     <div className="week-left">
-      <button
-        type="button"
-        onClick={(e) => {
-          onShow()
-          take(e, false)
-        }}
-      >
+      <button type="button" onClick={taking(onShow)}>
         {count} left from last week
       </button>
-      <button
-        type="button"
-        className="ink-link"
-        onClick={(e) => {
-          onMove()
-          take(e, true)
-        }}
-      >
+      <button type="button" className="ink-link" onClick={taking(onMove)}>
         Move to this week
       </button>
     </div>

@@ -13,7 +13,7 @@ import { isAhead } from '../lib/upcoming'
 import { weekOf } from '../lib/weekPlans'
 import type { CalendarEvent } from '../types'
 
-type Page = { screen: string; date: string; view?: string }
+type Page = { screen: string; date?: string; view?: string }
 
 /**
  * Which book is open and on what page, as the address has it, and the ways to
@@ -36,7 +36,9 @@ export function usePages(now: Date) {
     screen === 'calendar' ? { date: toYmd(date) } : {},
   )
   useEffect(() => {
-    if (forTodos) history.replaceState(history.state, '', plain)
+    // Somebody may have gone on to another page in the meantime.
+    const here = (history.state?.key ?? 'default') === key
+    if (forTodos && here) history.replaceState(history.state, '', plain)
   }, [key, forTodos, plain])
 
   const turnTo = (page: Page, todo?: string) =>
@@ -45,8 +47,12 @@ export function usePages(now: Date) {
       replace: page.screen === screen,
       state: todo && { todo },
     })
-  const openBook: OpenBook = (book, date) =>
-    turnTo({ screen: book, date: toYmd(date) })
+  const openBook: OpenBook = (book, date) => {
+    const ymd = toYmd(date)
+    // Upcoming begins with today, and still does if it is loaded again tomorrow.
+    const start = book === 'upcoming' && ymd === toYmd(now)
+    turnTo(start ? { screen: book } : { screen: book, date: ymd })
+  }
   const openTodos: OpenTodos = (date, todo) =>
     turnTo({ screen: todosIn(date, now), ...todosOn(date) }, todo)
 

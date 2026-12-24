@@ -98,6 +98,7 @@ export function UpcomingBook({
           <>
             <UpcomingTodos
               week={week}
+              bring={bring}
               today={today}
               events={events}
               ready={ready}

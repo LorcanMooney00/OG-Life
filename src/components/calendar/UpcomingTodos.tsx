@@ -17,6 +17,7 @@ export type LeftoverTodos = {
 /** What can be done on any day of this week, over the days of Upcoming. */
 export function UpcomingTodos({
   week: { monday, shown, turnTo, toggle },
+  bring,
   today,
   events,
   ready,
@@ -28,6 +29,8 @@ export function UpcomingTodos({
 }: Pick<PlanPage, 'today' | 'events' | 'ready' | 'drafts'> &
   LeftoverTodos & {
     week: ReturnType<typeof useUpcomingWeek>
+    /** Brings a part of the page into view. See `useIntoView`. */
+    bring: (place: string) => void
     onEdit: (event: CalendarEvent, monday: Date) => void
     onAdd: (event: CalendarEvent) => void
   }) {
@@ -58,7 +61,11 @@ export function UpcomingTodos({
       {current && (
         <Leftovers
           count={leftovers.length}
-          onShow={() => turnTo(addDays(mondayOf(today), -7))}
+          onShow={() => {
+            turnTo(addDays(mondayOf(today), -7))
+            // It begins under the heading, which may be far above.
+            bring('.cal-left-line')
+          }}
           onMove={onMoveLeftovers}
         />
       )}

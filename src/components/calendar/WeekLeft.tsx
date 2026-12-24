@@ -25,16 +25,16 @@ export function WeekLeft({
   const over = toYmd(addDays(monday, 6)) < toYmd(today)
   const near = whichWeek(monday, today)
   const named = near !== 'that week'
-  // "6 left for any day this week", "1 of 7 done last week". What stands between
-  // the number and the week gives way where the line is short.
+  // "6 left for any day this week", "1 of 7 done last week". The words that link
+  // the two halves give way where the line is short.
   const count = todos.length
   const done = countDone(todos, ticks)
   let words = over ? 'Nothing' : 'Nothing yet'
   let link = 'for'
   if (count && done === count) words = 'All done'
   else if (count && over) {
-    words = done + ' of ' + count
-    link = named ? 'done' : 'done in'
+    words = done + ' of ' + count + ' done'
+    link = named ? '' : 'in'
   } else if (count) {
     words = count - done + ' left'
     if (named) link = 'for any day'
