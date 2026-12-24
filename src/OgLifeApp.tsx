@@ -34,6 +34,7 @@ import { readCache, writeCache } from './lib/deviceCache'
 import type { PlannerChange } from './lib/outbox'
 import { invertChange } from './lib/planner'
 import { useSpace } from './lib/space'
+import { isAhead } from './lib/upcoming'
 import { leftOver, moveToWeek } from './lib/weekPlans'
 import type { CalendarEvent, ShoppingItem } from './types'
 
@@ -292,7 +293,12 @@ export default function OgLifeApp() {
             handleEventsChange([...events, event])
             if (isPlanBook(screen))
               openBook(
-                event.forWeek ? 'week' : screen,
+                event.forWeek
+                  ? 'week'
+                  : screen === 'upcoming' &&
+                      !isAhead(event.eventDate, toYmd(now))
+                    ? 'calendar'
+                    : screen,
                 parseYmd(event.eventDate),
               )
           }}

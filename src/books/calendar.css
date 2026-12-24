@@ -15,10 +15,10 @@
 @import './calendar/week-to-dos.css';
 @import './calendar/week-and-agenda.css';
 @import './calendar/month-event-names.css';
-@import './calendar/agenda-weeks.css';
 @import './calendar/handwriting.css';
 @import './calendar/lined-paper.css';
-@import './calendar/agenda-search.css';
+@import './calendar/upcoming-list.css';
+@import './calendar/upcoming-search.css';
 @import './calendar/month-picker.css';
 @import './calendar/event-form.css';
 @import './calendar/phones.css';
