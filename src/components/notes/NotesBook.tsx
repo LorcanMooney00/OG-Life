@@ -19,6 +19,7 @@ import { useCarryOn } from './useCarryOn'
 import type { Kept } from './useKeptPlace'
 import { useOpenBook } from './useOpenBook'
 import { usePlace } from './usePlace'
+import { useTabKey } from './useTabKey'
 
 type Props = {
   /** The pages could not be read, and this device has none of them. */
@@ -77,6 +78,7 @@ export function NotesBook({
   const now = place.id ?? (isOpenBook ? besideContents : last)
   if (now !== open) setOpen(now)
   useCarryOn(pages, place, open)
+  useTabKey(pages)
 
   if (place.id === 'new') return <Navigate {...place.toNewPage()} />
 

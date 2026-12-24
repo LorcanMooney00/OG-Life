@@ -36,6 +36,10 @@
 .app-frame .notes-sheet:focus {
   outline: none;
 }
+/* The frame is for someone on the Tab key. See useTabKey. */
+.app-frame .notes-book:not([data-tab-key]) :focus-visible {
+  outline: none;
+}
 
 .app-frame .notes-quiet {
   margin: 0;
