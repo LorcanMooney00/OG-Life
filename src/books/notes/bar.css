@@ -19,6 +19,11 @@
   user-select: none;
   -webkit-user-select: none;
 }
+/* The page ends above the keyboard before that is there, and what is seen under it for
+   that moment is paper, and not the desk. */
+.bound-volume:has(.note-bar) {
+  background: var(--leaf);
+}
 /* The keyboard is on that part of the screen now. */
 .app-frame[data-keyboard] .note-bar {
   padding-bottom: 4px;

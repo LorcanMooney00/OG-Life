@@ -2,6 +2,7 @@ import { deleteSelection } from 'prosemirror-commands'
 import { redo, undo } from 'prosemirror-history'
 import { keymap } from 'prosemirror-keymap'
 import { TextSelection, type Command } from 'prosemirror-state'
+import type { EditorView } from 'prosemirror-view'
 import { isTick } from '../../../../lib/notes/lines'
 import { become, setWaiting } from './kinds'
 import { lineOf, nodeOf, schema } from './schema'
@@ -32,6 +33,17 @@ export const enter: Command = (state, dispatch) => {
   }
   dispatch?.(tr.scrollIntoView())
   return true
+}
+
+/** Writes this as if it was typed here, letter by letter. */
+export function type(
+  view: Pick<EditorView, 'state' | 'dispatch'>,
+  text: string,
+) {
+  text.split('\n').forEach((words, i) => {
+    if (i) enter(view.state, view.dispatch)
+    if (words) view.dispatch(view.state.tr.insertText(words))
+  })
 }
 
 export const backspace: Command = (state, dispatch) => {

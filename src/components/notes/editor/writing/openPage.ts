@@ -1,11 +1,13 @@
 import { undo, undoDepth, undoNoScroll } from 'prosemirror-history'
 import { TextSelection, type Command } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
-import { takeKeyboard } from '../../../../lib/keyboard'
+import { closeKeyboard } from '../../../../lib/keyboard'
 import { leftPages } from '../fetchWriting'
 import { countOf, type Marks } from '../rows'
-import { clipboard, paste } from './clipboard'
+import { clipboard } from './clipboard'
 import { exchangeWith } from './exchange'
+import { holdPen } from './holdPen'
+import { type } from './keys'
 import { marksHere, toggle, untickAll, type Mark } from './kinds'
 import { isTooMuch } from './limit'
 import { lineView } from './lineView'
@@ -54,10 +56,13 @@ export function openPage(
         spellcheck: 'false',
       }),
       nodeViews: { line: lineView(mark) },
-      scrollMargin: { top: 44, right: 0, bottom: 24, left: 0 },
+      // On a phone that lies on its side there is room for little more than a row.
+      scrollMargin: { top: 10, right: 0, bottom: 16, left: 0 },
       dispatchTransaction(tr) {
         const { state, transactions } = view.state.applyTransaction(tr)
-        view.updateState(state)
+        const isTheirs = tr.getMeta('addToHistory') === false
+        if (isTheirs) holdPen(view, () => view.updateState(state))
+        else view.updateState(state)
         leftPages.set(id, state)
         book.changed(transactions)
         say(!transactions.length && isTooMuch(tr, state))
@@ -82,8 +87,8 @@ export function openPage(
     addLine() {
       const { tr } = view.state
       view.dispatch(tr.setSelection(TextSelection.atEnd(tr.doc)))
-      const typed = takeKeyboard(() => view.focus())
-      if (typed) view.dispatch(paste(view.state, typed))
+      view.focus()
+      type(view, closeKeyboard())
       showPen()
     },
     undo: () => run(view.hasFocus() ? undo : undoNoScroll),

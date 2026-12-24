@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { marksBetween, pageOf, rowsOf } from './rows'
+import { marksBetween, pageOf, rowsOf, writtenOn } from './rows'
 
 const none = { marked: [], gone: [] }
 const looks = (body: string, penAtEnd = false) =>
@@ -13,6 +13,13 @@ test('has a line waiting at the end, of the same list', () => {
   ])
   expect(looks('Dear Pat')).toEqual([{}, { 'data-hint': 'Write more' }])
   expect(looks('')).toEqual([{ 'data-hint': 'Write a new note' }])
+})
+
+test('writes on that line, and on more of them', () => {
+  expect(writtenOn('', 'Shop\n')).toBe('Shop')
+  expect(writtenOn('Shop\n☑ milk', 'eggs\ntea')).toBe(
+    'Shop\n☑ milk\n☐ eggs\n☐ tea',
+  )
 })
 
 test('makes the first line a name as soon as the pen is under it', () => {
