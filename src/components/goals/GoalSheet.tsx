@@ -71,7 +71,8 @@ export function GoalSheet({
   }
   const ended = endBefore(now, pageOf(now.kind, date))
   const comesAgain = now.repeat !== 'once'
-  const canSkip = next.start !== '' && isOn(next, date)
+  const canSkip =
+    comesAgain && often !== 'once' && next.start !== '' && isOn(next, date)
   return (
     <Sheet title={title} onClose={onClose} unsaved={unsaved}>
       <form
@@ -136,7 +137,7 @@ export function GoalSheet({
         ) : (
           !isNew && (
             <div className="goal-ends">
-              {comesAgain && often !== 'once' && canSkip && (
+              {canSkip && (
                 <button
                   type="button"
                   className="secondary"
