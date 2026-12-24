@@ -1,0 +1,67 @@
+/* Words side by side: what was bought today, what was bought before, and what is
+   offered while someone writes. */
+.app-frame .shop-words {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
+}
+.app-frame .shop-word {
+  min-width: 44px;
+  max-width: 100%;
+  min-height: var(--row, 48px);
+  padding: 12px 0 8px;
+  color: var(--muted);
+  font: 400 19px/28px var(--writing);
+  text-align: left;
+}
+.app-frame .shop-word > span {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.app-frame .shop-word small {
+  margin-left: 6px;
+  color: var(--muted);
+  /* Lower than the line it stands on, or it would push the next one down. */
+  font: 400 var(--text-body)/20px var(--print);
+}
+.app-frame .shop-word .struck {
+  font-weight: 400;
+  background-position-y: 54%;
+}
+
+/* Circled in pen: it is on the list. It is one circle in three pieces, as its
+   ends have to stay narrow. Drawn out over a long name, they would run through
+   the letters as if it was crossed out. */
+.app-frame .shop-word[aria-pressed='true'] {
+  color: var(--pen-ink);
+}
+.app-frame .shop-word[aria-pressed] > span::after {
+  --left-end: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 36' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' vector-effect='non-scaling-stroke' d='M19 5.6Q42 .9 62 5Q79.4 9.2 77.8 19.4Q75.6 32 43 33.8Q7 34.9 2.8 20.6Q.6 7.6 27 3.8Q37 2.3 48 2.9'/%3E%3C/svg%3E");
+  --middle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='22 0 36 36' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' vector-effect='non-scaling-stroke' d='M19 5.6Q42 .9 62 5Q79.4 9.2 77.8 19.4Q75.6 32 43 33.8Q7 34.9 2.8 20.6Q.6 7.6 27 3.8Q37 2.3 48 2.9'/%3E%3C/svg%3E");
+  --right-end: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='58 0 22 36' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' vector-effect='non-scaling-stroke' d='M19 5.6Q42 .9 62 5Q79.4 9.2 77.8 19.4Q75.6 32 43 33.8Q7 34.9 2.8 20.6Q.6 7.6 27 3.8Q37 2.3 48 2.9'/%3E%3C/svg%3E");
+  --end: min(22px, 27.5%);
+  --pieces:
+    var(--left-end) 0 0 / var(--end) 100% no-repeat,
+    var(--middle) 50% 0 / calc(100% + 2px - 2 * var(--end)) 100% no-repeat,
+    var(--right-end) 100% 0 / var(--end) 100% no-repeat;
+  content: '';
+  position: absolute;
+  inset: -4px -10px -5px -8px;
+  pointer-events: none;
+  background: var(--pine);
+  clip-path: inset(0 100% 0 0);
+  -webkit-mask: var(--pieces);
+  mask: var(--pieces);
+}
+.app-frame .shop-word[aria-pressed='true'] > span::after {
+  clip-path: inset(0);
+}
+/* More of them than are shown. */
+.app-frame .shop-words .shop-rest {
+  min-height: var(--row, 48px);
+  padding: 12px 0 8px;
+  color: var(--pine);
+  font: 400 var(--text-small)/28px var(--print);
+}

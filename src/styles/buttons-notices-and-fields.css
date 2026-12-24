@@ -2,8 +2,7 @@
    and the fields of a form. */
 .primary,
 .secondary,
-.danger,
-.small-primary {
+.danger {
   display: inline-flex;
   justify-content: center;
   align-items: center;
@@ -11,8 +10,7 @@
   min-height: 47px;
   padding: 10px 20px;
 }
-.primary,
-.small-primary {
+.primary {
   color: var(--surface);
   background: var(--pine);
 }
@@ -28,8 +26,7 @@
   color: var(--pine);
 }
 @media (hover: hover) {
-  .primary:hover,
-  .small-primary:hover {
+  .primary:hover {
     filter: brightness(0.94);
   }
   .text-action:hover {

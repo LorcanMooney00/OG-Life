@@ -1,0 +1,78 @@
+/* The order of the aisles, and old words to rub out. Both can be longer than the
+   screen, so the way out stays in sight. */
+.app-frame .sheet:has(> :is(.aisle-order, .rub-out)) {
+  padding-block: 0;
+  scroll-padding-block: 80px 90px;
+}
+.app-frame .sheet > :is(.aisle-order, .rub-out) > .sheet-heading {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 0 10px;
+  padding: 20px 0 8px;
+  background:
+    var(--pencil) 0 100% / 100% 4px no-repeat,
+    var(--grain),
+    var(--slip);
+}
+.app-frame :is(.aisle-order, .rub-out > p, .rub-out-foot) {
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+}
+
+/* The aisles, one to a line, with a grip at the end to hold it by. */
+.app-frame .aisle-order ol {
+  margin: 6px -12px 0;
+}
+.app-frame .aisle-order li {
+  position: relative;
+  padding-left: 12px;
+  color: var(--pine);
+  font: 400 18px/28px var(--print);
+}
+.app-frame .aisle-order li[data-dragging] {
+  z-index: 1;
+  background: var(--slip);
+  box-shadow: 0 6px 15px #1a17131c;
+}
+.app-frame .aisle-order li button {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 44px;
+  color: var(--muted);
+  outline-offset: -3px;
+  touch-action: none;
+  cursor: grab;
+}
+/* It could not be kept, which is said wherever in the list someone is. */
+.app-frame .aisle-order .notice {
+  position: sticky;
+  bottom: 16px;
+  background: var(--slip);
+  box-shadow: 0 0 0 16px var(--slip);
+}
+
+/* Old words, with the button that rubs them out always in reach. */
+.app-frame .rub-out-foot {
+  position: sticky;
+  bottom: 0;
+  padding-top: 14px;
+  background:
+    var(--pencil) 0 0 / 100% 4px no-repeat,
+    var(--grain),
+    var(--slip);
+}
+.app-frame .rub-out-foot .primary {
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-frame .rub-out .struck {
+    animation: slip-strike 420ms cubic-bezier(0.4, 0.1, 0.25, 1);
+  }
+}
+@keyframes slip-strike {
+  from {
+    background-size: 0 9px;
+  }
+}

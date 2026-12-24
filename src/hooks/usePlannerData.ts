@@ -14,12 +14,12 @@ import type { Goal } from '../lib/goals'
 import { fetchGoals } from '../lib/goalsData'
 import { minimalChange, type PlannerChange } from '../lib/outbox'
 import { applyChange } from '../lib/planner'
+import { fetchShoppingItems } from '../lib/shopping/database'
 import { supabase } from '../lib/supabaseClient'
 import {
   dashboardRange,
   fetchCalendarEventsForDashboard,
   fetchCalendarEventsForMonth,
-  fetchShoppingItems,
   monthRange,
 } from '../lib/supabaseData'
 import { outboxFor } from '../lib/sync'
@@ -245,6 +245,8 @@ export function usePlannerData(userId: string, year: number, month: number) {
     agenda: agenda?.rows ?? none,
     agendaReady: agenda !== null,
     shopping: shopping?.rows ?? none,
+    /** Nothing was changed here since it was read. */
+    shoppingFromServer: shopping?.version !== undefined,
     shoppingReady: shopping !== null,
     goals: goals?.rows ?? none,
     goalsReady: goals !== null,

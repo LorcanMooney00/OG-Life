@@ -119,10 +119,15 @@ create table if not exists public.shopping_items (
   -- Per-creator ordering for drag-to-reorder. The client rewrites all moved
   -- rows on a drop, so we just need a numeric tiebreaker; no float trickery.
   sort_order integer not null default 0,
+  -- Where someone moved it to. Empty means the aisle its name belongs in.
+  aisle text,
+  -- When it was last crossed out. See shopping_aisles.sql.
+  bought_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint shopping_name_len check (char_length(item_name) <= 300),
-  constraint shopping_qty_len check (quantity is null or char_length(quantity) <= 120)
+  constraint shopping_qty_len check (quantity is null or char_length(quantity) <= 120),
+  constraint shopping_aisle_len check (aisle is null or char_length(aisle) <= 20)
 );
 
 create index if not exists shopping_items_by_owner_created_idx

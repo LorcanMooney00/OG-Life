@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { CalendarEvent } from '../types'
 import type { BookId, Cover, Hand, Paper } from './notebooks'
+import type { AisleId } from './shopping/aisles'
 
 export type Person = { id: string; name: string; avatar?: string | null }
 export type Entry = {
@@ -30,6 +31,8 @@ export type Preferences = {
   checkedEvents?: Record<string, boolean>
   pinnedNote?: string
   markedDay: string
+  /** The aisles in the order this person walks their shop. */
+  aisleOrder?: AisleId[]
   books?: Partial<Record<BookId, Cover>>
   hand?: Hand
   paper?: Paper

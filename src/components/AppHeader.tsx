@@ -106,7 +106,7 @@ function Index({
       url: addressOf('notes', { entry: entry.id }),
     })),
     ...items.map((item) => ({
-      heading: item.purchased ? 'Bought' : 'Shopping',
+      heading: item.purchased ? 'Buy again' : 'Shopping',
       title: item.name,
       url: addressOf('shopping', { item: item.id }),
     })),

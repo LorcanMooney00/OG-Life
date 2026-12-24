@@ -30,6 +30,8 @@ npm run build
 
 ### Saving and offline use
 
+The Shopping book sorts what is written by aisle (`src/lib/shopping/aisleOf.ts`, from the words in `aisleWords.ts`), in the order each person walks their shop. A thing keeps its row for good: crossing it out or circling it only says whether it is on the list, so its amount and aisle are there the next time.
+
 Calendar changes, ticked-off events, goals and shopping changes appear at once and go into a queue on the device (`src/lib/outbox.ts`). The queue is sent in order, retried after a dropped connection, and survives a reload. If the server refuses a change, it is undone on screen and named in a message. The last loaded lists are kept in `localStorage`, so the app opens without a connection. Signing out clears both.
 
 Notes, reminders and partner settings can be read offline but need a connection to save.
@@ -115,13 +117,15 @@ Run these in order in the Supabase SQL Editor:
 9. `supabase/usage_limits.sql` — faster access rules, the "has anything changed?" check, limits on what one account can add, and a nightly tidy-up
 10. `supabase/week_plans.sql` — to-dos, for any day of a week
 11. `supabase/push_queue.sql` — which alerts are sent, to whom and when; also groups and retries them. Set `time_zone` in `og_push_config` to the clock your events use
-12. `supabase/goals.sql` — goals and their ticks, private to the person who wrote them unless shared
+12. `supabase/shopping_aisles.sql` — the aisle someone moved a thing to, and the day it was last bought. It stands on its own, so it can be run at any time after 1. Until then the app sorts by name only and leaves out the choice of aisle
+13. `supabase/shopping_alerts.sql` — tells the other person when something that was bought before goes back on the list. Run it after 11, which only does so for things that are new
+14. `supabase/goals.sql` — goals and their ticks, private to the person who wrote them unless shared
 
-To run any of 3 to 12 again, start at 3 and carry on through 12. The later scripts replace parts of the earlier ones.
+To run any of 3 to 14 again, start at 3 and carry on through 14. The later scripts replace parts of the earlier ones.
 
 To add to-dos to a project that already has the rest, deploy `send-push-notification` again, run 10 and then 11, and only then publish the app. The app that is already out works with all three. The new one cannot save a to-do, or change when anything is, until 10 has been run.
 
-To add goals to a project that already has the rest, run only 12, before the new app is published. Without it, goals can be neither loaded nor saved.
+To add goals to a project that already has the rest, run only 14, before the new app is published. Without it, goals can be neither loaded nor saved.
 
 The shared space migration keeps existing links and events and removes instant linking by email. In-app invitations require a confirmed OG Life account and expire after seven days. Linked partners can see all plans regardless of assignment, but a goal only while it is shared.
 

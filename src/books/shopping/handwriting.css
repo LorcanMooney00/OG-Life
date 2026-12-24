@@ -1,0 +1,20 @@
+/* Typed letters are wider than written ones, so the margin is as well. They also
+   stand lower on the line, and what is beside them comes down to it. */
+:root[data-hand='typed'] .app-frame .shopping {
+  --margin: 94px;
+}
+:root[data-hand='typed'] .app-frame .shopping .aisle > :is(h2, h3) {
+  padding-bottom: 9px;
+}
+:root[data-hand='typed'] .app-frame .shopping .thing-more {
+  padding-block: 16px 4px;
+}
+/* On a small phone a word like "Toothpaste" still has to fit beside it. */
+@media (max-width: 370px) {
+  :root[data-hand='typed'] .app-frame .shopping {
+    --margin: 88px;
+  }
+  :root[data-hand='typed'] .app-frame .shopping .thing b {
+    font-size: 18px;
+  }
+}

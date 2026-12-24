@@ -2,7 +2,8 @@ import { createOutbox, type Outbox } from './outbox'
 import { persistTicks } from './eventChecks'
 import { persistGoals } from './goalsData'
 import { supabase } from './supabaseClient'
-import { persistCalendarChange, persistShoppingChange } from './supabaseData'
+import { persistShoppingChange } from './shopping/database'
+import { persistCalendarChange } from './supabaseData'
 
 const outboxes = new Map<string, Outbox>()
 

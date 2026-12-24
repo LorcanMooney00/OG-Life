@@ -1,0 +1,28 @@
+/* What a list is made of: a count, and a circle to tick. */
+.count {
+  background: #e9eee4;
+  color: #415b43;
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+.check-item {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+}
+.check-item span {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  border: 1.6px solid #82917e;
+}
+.check-item.bought span {
+  background: var(--pine);
+  color: var(--surface);
+}

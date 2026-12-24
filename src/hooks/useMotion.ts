@@ -4,37 +4,6 @@ const reduced = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const ease = 'cubic-bezier(.2,.8,.2,1)'
 
-// Keep the actual controls mounted and focused. Only the marker underneath moves.
-export function useSlidingPill<T extends HTMLElement>(
-  selection: string | boolean,
-) {
-  const ref = useRef<T>(null)
-  useLayoutEffect(() => {
-    const group = ref.current
-    if (!group) return
-    const active = group.querySelector<HTMLElement>(
-      ':scope > [aria-current="page"], :scope > [aria-pressed="true"]',
-    )
-    if (!active) {
-      delete group.dataset.pill
-      return
-    }
-    const position = () => {
-      const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = active
-      group.style.setProperty('--pill-x', offsetLeft + 'px')
-      group.style.setProperty('--pill-y', offsetTop + 'px')
-      group.style.setProperty('--pill-width', offsetWidth + 'px')
-      group.style.setProperty('--pill-height', offsetHeight + 'px')
-      group.dataset.pill = 'true'
-    }
-    position()
-    const observer = new ResizeObserver(position)
-    for (const child of group.children) observer.observe(child)
-    return () => observer.disconnect()
-  }, [selection])
-  return ref
-}
-
 // Animate a new period in place, without remounting inputs or delaying navigation.
 export function useSlide<T extends HTMLElement>(
   position: number,

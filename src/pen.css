@@ -52,7 +52,6 @@
 /* What the printer set: captions, weekdays and calendar numbers. */
 .app-frame
   :is(
-    .section-label,
     .running-head span,
     .page-strip small,
     .page-strip button > span:first-of-type,
@@ -71,19 +70,14 @@
     h2,
     .writing-line,
     .entry-row b,
-    .shop-item b,
-    .trip-item b,
     .cal-description b,
     .cal-next-name b,
     .goal-tick,
     .cal-note,
     .chapter,
-    .recent-items button span,
-    .handwritten,
     textarea
   ),
 .app-frame .event-title > input,
-.app-frame .composer input,
 .app-frame .goal-draft input {
   color: var(--pen-ink);
 }
@@ -121,19 +115,9 @@
     var(--pencil) 0 100% / 100% 4px no-repeat;
 }
 .app-frame .segmented,
-.app-frame .shop-tools .segmented,
 .app-frame .note-tools .segmented {
   border-color: transparent;
   background: var(--pencil) 0 100% / 100% 4px no-repeat;
-}
-.app-frame .segmented[data-pill]::before,
-.app-frame [data-pill]::before {
-  height: 6px;
-  top: calc(100% - 5px);
-  border-radius: 0;
-  background: var(--pen-ink);
-  -webkit-mask: var(--pen-under) 0 0 / 100% 100%;
-  mask: var(--pen-under) 0 0 / 100% 100%;
 }
 
 /* The open day is circled. */
@@ -159,23 +143,13 @@
 }
 
 /* Buttons: the main one is filled in with ink, the others are boxed in pen. */
-.app-frame
-  :is(.primary, .small-primary, .secondary, .danger):not(
-    .shop-title *,
-    .cal-add,
-    .new-note
-  ) {
+.app-frame :is(.primary, .secondary, .danger):not(.cal-add, .new-note) {
   position: relative;
   isolation: isolate;
   background: none;
   box-shadow: none;
 }
-.app-frame
-  :is(.primary, .small-primary, .secondary, .danger):not(
-    .shop-title *,
-    .cal-add,
-    .new-note
-  )::before {
+.app-frame :is(.primary, .secondary, .danger):not(.cal-add, .new-note)::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -184,12 +158,7 @@
   -webkit-mask: var(--pen-box) 0 0 / 100% 100%;
   mask: var(--pen-box) 0 0 / 100% 100%;
 }
-.app-frame
-  :is(.primary, .small-primary):not(
-    .shop-title *,
-    .cal-add,
-    .new-note
-  )::before {
+.app-frame .primary:not(.cal-add, .new-note)::before {
   background: var(--pine);
   -webkit-mask-image: var(--pen-block);
   mask-image: var(--pen-block);

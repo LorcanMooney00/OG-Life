@@ -1,0 +1,79 @@
+/* A thing to get: a box and a word to cross out, and at the end of the line how
+   many, or a pencil to note it with. */
+.app-frame .shopping .thing {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.app-frame .shopping .thing > div {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+.app-frame .shopping .thing-word {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+  min-height: var(--row);
+  padding: 12px 0 8px;
+  text-align: left;
+}
+.app-frame .shopping .thing-word > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-frame .shopping .thing b {
+  color: var(--pen-ink);
+  font: 400 var(--text-entry)/28px var(--writing);
+}
+/* A longer note goes on under the word. */
+.app-frame .shopping .thing-word small {
+  display: block;
+  margin-top: -2px;
+  color: var(--muted);
+  font: 400 var(--text-body)/24px var(--print);
+}
+/* The other person has only just written it. */
+.app-frame .shopping .thing-word .thing-news {
+  color: var(--pine);
+}
+.app-frame .shopping .thing-more {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  min-width: 44px;
+  padding: 11px 0 9px 8px;
+  color: var(--muted);
+  font: 400 18px/28px var(--print);
+  white-space: nowrap;
+}
+.app-frame .shopping .thing-more svg {
+  width: 16px;
+  height: 16px;
+  margin-top: 7px;
+  opacity: 0.6;
+}
+
+/* Crossed out where it stands, so a slip of the thumb is seen and undone there. */
+.app-frame .shopping .thing b.struck {
+  margin-inline: -5px;
+  padding-inline: 5px;
+  color: var(--muted);
+  background-position-y: 54%;
+  background-size: 100% 11px;
+  -webkit-box-decoration-break: slice;
+  box-decoration-break: slice;
+}
+/* Then the list closes up. */
+.app-frame .shopping .thing[data-closing] {
+  grid-template-rows: 0fr;
+}
+.app-frame .shopping .thing[data-closing] > div {
+  overflow: hidden;
+  opacity: 0;
+}
+.app-frame .shopping .aisle[data-closing] > h2 {
+  height: 0;
+  padding-top: 0;
+  opacity: 0;
+}

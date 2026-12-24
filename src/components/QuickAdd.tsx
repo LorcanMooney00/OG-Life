@@ -8,7 +8,7 @@ import { weekName } from '../lib/weekPlans'
 import type { CalendarEvent, ShoppingItem } from '../types'
 import { EventSheet } from './EventSheet'
 import { GoalSheet } from './goals/GoalSheet'
-import { ShoppingComposer } from './shopping/ShoppingComposer'
+import { ShopLine } from './shopping/ShopLine'
 import { Icon, Sheet, SheetClose } from './Design'
 
 export type Action =
@@ -24,7 +24,7 @@ const options = [
   ['event', 'calendar', 'Calendar event'],
   ['todo', 'check', 'To-do for '],
   ['goal', 'ribbon', 'Goal'],
-  ['shopping', 'shopping', 'Shopping item'],
+  ['shopping', 'shopping', 'Shopping'],
   ['reminder', 'bell', 'Reminder'],
   ['note', 'note', 'Shared note'],
 ] as const
@@ -195,6 +195,7 @@ export function QuickAdd({
   addGoal,
   items,
   shoppingChange,
+  jotted,
   calendarReady,
   shoppingReady,
 }: {
@@ -205,6 +206,8 @@ export function QuickAdd({
   addGoal: (goal: Goal) => void
   items: ShoppingItem[]
   shoppingChange: (items: ShoppingItem[]) => void
+  /** The half-written words on the line for shopping. */
+  jotted: [string, (text: string) => void]
   calendarReady: boolean
   shoppingReady: boolean
 }) {
@@ -236,8 +239,9 @@ export function QuickAdd({
           <h2>Add to shopping</h2>
           <SheetClose>Cancel</SheetClose>
         </div>
-        <ShoppingComposer
+        <ShopLine
           items={items}
+          kept={jotted}
           onChange={(next) => {
             shoppingChange(next)
             close()

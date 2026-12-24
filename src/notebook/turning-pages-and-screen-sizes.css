@@ -1,5 +1,5 @@
 /* How a page turns, and what changes on wide and narrow screens, mostly in the
-   calendar's toolbar. A few rules for a shopping trip are here too. */
+   calendar's toolbar. */
 
 .leaf-stack {
   position: relative;
@@ -68,9 +68,6 @@
   .cal-layout .cal-day {
     min-height: 84px;
   }
-  .app-frame .shopping-layout {
-    column-gap: 32px;
-  }
 }
 @media (max-width: 680px) {
   .app-frame .cal-toolbar h1 {
@@ -88,24 +85,11 @@
   .app-frame .notebook .panel-heading h1 {
     font-size: var(--text-heading);
   }
-  .app-frame .shop-title h1 {
-    font-size: var(--text-heading);
-  }
-  .app-frame .shop-title .primary {
-    font-size: var(--text-body);
-  }
-  .app-frame .shop-title .primary svg {
-    display: none;
-  }
 }
 @media (max-width: 370px) {
-  .app-frame .shop-tools .segmented button {
-    font-size: var(--text-caption);
-  }
   .app-frame .cal-toolbar h1 {
     font-size: var(--text-entry);
   }
-  .app-frame .shop-title h1,
   .app-frame .notebook .panel-heading h1 {
     font-size: var(--text-heading);
   }
@@ -163,19 +147,6 @@
   .app-frame .cal .cal-toolbar .cal-add {
     font-size: var(--text-small);
   }
-}
-.app-frame .trip-bar {
-  position: relative;
-  background: transparent;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-.app-frame .trip-item b,
-.app-frame .trip-item .quantity {
-  font-weight: 400;
-}
-.app-frame .trip-progress progress {
-  height: 3px;
 }
 .app-frame .undo-toast {
   bottom: calc(78px + env(safe-area-inset-bottom));

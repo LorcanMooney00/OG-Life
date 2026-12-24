@@ -1,0 +1,53 @@
+/* On lined paper the red line is moved over to where the margin is, and every
+   row is ruled from edge to edge. */
+:root[data-paper='lined'] .app-frame:has(.shopping) .page-stock::after {
+  display: none;
+}
+:root[data-paper='lined'] .app-frame .shopping {
+  --margin-line: color-mix(in srgb, var(--warm) 75%, transparent);
+}
+:root[data-paper='lined'] .app-frame .shopping .thing,
+:root[data-paper='lined'] .app-frame .shopping .aisle .shop-words,
+:root[data-paper='lined'] .app-frame .shopping .shopping-again > h2 {
+  border-image: repeating-linear-gradient(
+      transparent 0 calc(var(--row) - 1px),
+      var(--rule-ink) calc(var(--row) - 1px) var(--row)
+    )
+    fill 0 / 0 / 0 var(--bleed);
+}
+/* A long name runs on over a rule of its own depth. */
+:root[data-paper='lined'] .app-frame .shopping .thing {
+  border-image: linear-gradient(
+      transparent calc(100% - 1px),
+      var(--rule-ink) calc(100% - 1px)
+    )
+    fill 0 / 0 / 0 var(--bleed);
+}
+/* A name on two lines stands on two rules, or the words after it would have one
+   running through them. */
+:root[data-paper='lined'] .app-frame .shopping .aisle .shop-word > span {
+  margin-block: -10px;
+  line-height: var(--row);
+}
+:root[data-paper='lined'] .app-frame .shopping .aisle .shop-word > span::after {
+  inset-block: 6px 5px;
+}
+/* Blank lines carry on below the last thing that is written, and one stays
+   behind where a word was taken off the list. */
+:root[data-paper='lined'] .app-frame :is(.shopping, .shopping-list)::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  inset-inline: calc(-1 * var(--left)) calc(-1 * var(--right));
+  height: 100vh;
+  pointer-events: none;
+  background: linear-gradient(
+      transparent calc(var(--row) - 1px),
+      var(--rule-ink) calc(var(--row) - 1px)
+    )
+    0 0 / 100% var(--row);
+}
+:root[data-paper='lined'] .app-frame .shopping .shopping-list::after {
+  inset: auto calc(-1 * var(--bleed)) 0 calc(var(--margin) - var(--bleed));
+  height: var(--gap, 0);
+}

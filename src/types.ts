@@ -1,3 +1,5 @@
+import type { AisleId } from './lib/shopping/aisles'
+
 export type CalendarEvent = {
   id: string
   title: string
@@ -40,4 +42,8 @@ export type ShoppingItem = {
   purchased: boolean
   sortOrder: number
   createdAt: string
+  /** When it was last crossed out. Null if it never was, as far as is known. */
+  boughtAt?: string | null
+  /** The aisle someone moved it to. Undefined while the database can't keep it. */
+  aisle?: AisleId | null
 }
