@@ -1,7 +1,7 @@
 import { deleteSelection } from 'prosemirror-commands'
 import { redo, undo } from 'prosemirror-history'
 import { keymap } from 'prosemirror-keymap'
-import { Plugin, TextSelection, type Command } from 'prosemirror-state'
+import { TextSelection, type Command } from 'prosemirror-state'
 import { isTick } from '../../../../lib/notes/lines'
 import { become, setWaiting } from './kinds'
 import { lineOf, nodeOf, schema } from './schema'
@@ -78,29 +78,4 @@ export const keys = keymap({
   'Mod-z': undo,
   'Shift-Mod-z': redo,
   'Mod-y': redo,
-})
-
-/** Backspace has just been dealt with at the start of a line. */
-let isDone = false
-
-/**
- * An Android keyboard sends no key for Backspace. Inside a line it can delete by itself.
- * At the start of one it does so even when it is told not to, and that is turned away.
- */
-export const backspaceWithoutKey = new Plugin({
-  filterTransaction: (tr) =>
-    !isDone || !tr.docChanged || tr.getMeta('addToHistory') === false,
-  props: {
-    handleDOMEvents: {
-      beforeinput(view, e) {
-        if (!/^delete.*Backward$/.test(e.inputType) || view.composing) return
-        if (backspace(view.state, view.dispatch)) {
-          e.preventDefault()
-          isDone = true
-          setTimeout(() => (isDone = false))
-        }
-        return true
-      },
-    },
-  },
 })

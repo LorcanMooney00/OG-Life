@@ -113,8 +113,7 @@ export function createPages(me: string, store: Store) {
     setNews(id, told && stillNews(told, shown(id)!))
   }
 
-  function takeList() {
-    const list = device.list()
+  function takeList(list = device.list()) {
     if (!list) return
     ;({ ready, version, news } = list)
     known = new Map(list.pages.map((page) => [page.id, reuse(page)]))
@@ -142,6 +141,10 @@ export function createPages(me: string, store: Store) {
   }
 
   catchUp()
+  if (!ready) {
+    takeList(device.oldList())
+    if (ready) keepList()
+  }
   for (const [id] of drafts) {
     const [draft, page] = [draftOn(id), known.get(id)]
     if (!draft) {

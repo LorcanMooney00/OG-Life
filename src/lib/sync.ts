@@ -33,7 +33,7 @@ export function outboxFor(userId: string): Outbox {
       else if (change.kind === 'reminders')
         await persistReminders(client, change.prev, change.next)
       else if (change.kind === 'note')
-        await savePage(client, pagesFor(userId), change.next[0].id)
+        await savePage(client, pagesFor(userId), change.page.id)
       else await persistShoppingChange(client, userId, change.prev, change.next)
     },
     exclusive: (task) =>

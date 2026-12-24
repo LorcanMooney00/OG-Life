@@ -28,8 +28,8 @@ export function takeKeyboard(take: () => void) {
 
 /** The bars of a browser come and go as well, but are never this high. */
 const KEYBOARD = 120
-/** In this time another keyboard takes its place, or the phone has been turned. */
-const STEADY = 400
+/** A height that lasts less than this only passes by, as when the phone is turned. */
+const STANDS = 400
 
 /**
  * Keeps `frame` within what can be seen above a phone's keyboard, until the function
@@ -42,15 +42,15 @@ export function stayAboveKeyboard(frame: HTMLElement, onResize: () => void) {
   if (!seen) return () => {}
   const page = document.documentElement
   let height = 0
-  let steady = { width: 0, height }
-  let settling: number | undefined
+  let isCovered = false
+  let stood = { width: 0, height }
+  let standing: number | undefined
 
-  function settle() {
-    const now = { width: page.clientWidth, height }
-    const hasGrown =
-      now.width === steady.width && now.height - steady.height > KEYBOARD
-    steady = now
-    if (hasGrown && document.hasFocus())
+  function stands() {
+    const { width, height: before } = stood
+    stood = { width: page.clientWidth, height }
+    const hasGrown = stood.width === width && height - before > KEYBOARD
+    if (hasGrown && !isCovered && document.hasFocus())
       (document.activeElement as HTMLElement).blur()
   }
   function fit() {
@@ -63,20 +63,19 @@ export function stayAboveKeyboard(frame: HTMLElement, onResize: () => void) {
     frame.style.maxHeight = height - top + 'px'
     if (seen!.scale < 1.05 && seen!.offsetTop)
       frame.style.translate = `0 ${seen!.offsetTop}px`
-    frame.toggleAttribute(
-      'data-keyboard',
-      page.clientHeight - height > KEYBOARD,
-    )
-    if (height !== was) onResize()
-    clearTimeout(settling)
-    settling = window.setTimeout(settle, STEADY)
+    isCovered = page.clientHeight - height > KEYBOARD
+    frame.toggleAttribute('data-keyboard', isCovered)
+    // The first time, the pen may be too new for the page to know where it is.
+    if (was ? height !== was : isCovered) onResize()
+    clearTimeout(standing)
+    standing = window.setTimeout(stands, STANDS)
   }
   fit()
   seen.addEventListener('resize', fit)
   seen.addEventListener('scroll', fit)
   window.addEventListener('focus', fit)
   return () => {
-    clearTimeout(settling)
+    clearTimeout(standing)
     seen.removeEventListener('resize', fit)
     seen.removeEventListener('scroll', fit)
     window.removeEventListener('focus', fit)

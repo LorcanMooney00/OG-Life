@@ -86,7 +86,7 @@
   -webkit-user-select: none;
 }
 .app-frame .note-lines:focus .note-box {
-  width: var(--words);
+  width: calc(var(--words) - 2px);
 }
 .app-frame .note-box path:last-child {
   stroke-dasharray: 1;
@@ -125,6 +125,7 @@
 .app-frame .note-line:is([data-count], [data-by])::after {
   margin-left: auto;
   padding-left: 12px;
+  overflow-wrap: anywhere;
   color: var(--pine);
   font: 400 var(--text-body) / var(--row) var(--print);
   content: attr(data-by);

@@ -75,7 +75,9 @@ export function usePullToRefresh({
       if (document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable) return
       if (e.touches.length !== 1) return
       // Only arm if we’re at the very top — otherwise the user is just scrolling.
-      if (el.scrollTop > 0) return
+      // In an open book, each page scrolls by itself.
+      const page = e.target instanceof Element && e.target.closest('[data-scrolls]')
+      if ((page || el).scrollTop > 0) return
       startY = e.touches[0].clientY
       startX = e.touches[0].clientX
       active = false
