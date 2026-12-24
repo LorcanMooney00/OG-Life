@@ -1,23 +1,27 @@
-/** The contents before they are there: lines waiting for words. */
-export function NotesWaiting({ failed }: { failed: boolean }) {
+/** Stands in for the pages that are still being read, or can't be. */
+export function NotesWaiting({
+  failed,
+  others,
+}: {
+  failed: boolean
+  /** Some that were only just written are there already. */
+  others?: boolean
+}) {
+  if (failed)
+    return (
+      <p className="notes-quiet">
+        Your {others && 'other '}notes couldn’t be loaded.
+      </p>
+    )
   return (
-    <section className="contents notes-sheet">
-      <div className="contents-head">
-        <h1>Notes</h1>
-      </div>
-      {failed ? (
-        <p className="notes-quiet">Your notes couldn’t be loaded.</p>
-      ) : (
-        <div
-          className="contents-list notes-waiting"
-          role="status"
-          aria-label="Opening your notes"
-        >
-          {Array.from({ length: 7 }, (_, i) => (
-            <span key={i} />
-          ))}
-        </div>
-      )}
-    </section>
+    <div
+      className="notes-waiting"
+      role="status"
+      aria-label="Opening your notes"
+    >
+      {Array.from({ length: 7 }, (_, i) => (
+        <span key={i} />
+      ))}
+    </div>
   )
 }

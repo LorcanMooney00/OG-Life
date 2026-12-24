@@ -6,17 +6,20 @@ import { useNotes } from '../../lib/notes/useNotes'
 import { ignoreSecondTap } from '../../lib/onePress'
 import { useSpace } from '../../lib/space'
 import { Icon } from '../Design'
+import { NotesWaiting } from './NotesWaiting'
 import { useLeaving } from './useLeaving'
 import { useWho } from './useWho'
 
 /** What was torn out, to put back for as long as it is kept. */
 export function TornPages({
+  failed,
   onContents,
 }: {
+  failed: boolean
   /** Out to the contents, where no corner at the foot leads there. */
   onContents?: () => void
 }) {
-  const { torn, book } = useNotes()
+  const { ready, torn, book } = useNotes()
   const { partners } = useSpace()
   const who = useWho()
   const now = useNow()
@@ -36,12 +39,16 @@ export function TornPages({
         )}
       </div>
       <div className="contents-list">
-        <p className="notes-quiet">
-          {torn.length
-            ? 'Kept here for 30 days' +
-              (partners.length ? ', for both of you.' : '.')
-            : 'Nothing torn out.'}
-        </p>
+        {ready || torn.length ? (
+          <p className="notes-quiet">
+            {torn.length
+              ? 'Kept here for 30 days' +
+                (partners.length ? ', for both of you.' : '.')
+              : 'Nothing torn out.'}
+          </p>
+        ) : (
+          <NotesWaiting failed={failed} />
+        )}
         {torn.map((page) => {
           const name = nameOf(linesOf(page.body))
           return (
