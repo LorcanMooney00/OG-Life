@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { addDays, dateFormat, toYmd } from '../../lib/date'
+import { inMonth } from '../../lib/calendarGrid'
+import { addDays, dateFormat, farDateFormat, toYmd } from '../../lib/date'
 import { comingUp, type Goal } from '../../lib/goals'
 import { whichWeek } from '../../lib/weekPlans'
 import { Icon } from '../Design'
@@ -7,23 +8,25 @@ import { PlanText } from '../PlanLine'
 
 const ROOM = 4
 const shortDay = dateFormat({ weekday: 'short', day: 'numeric' })
-const inAnotherMonth = dateFormat({
+const inAnotherMonth = farDateFormat({
   weekday: 'short',
   day: 'numeric',
   month: 'short',
 })
-const dayAndMonth = dateFormat({ day: 'numeric', month: 'short' })
+const dayAndMonth = farDateFormat({ day: 'numeric', month: 'short' })
 
 function whenNext(kind: Goal['kind'], next: Date, open: Date, today: Date) {
   if (kind === 'week') {
     const week = whichWeek(next, today)
     return week === 'that week'
-      ? 'Week of ' + dayAndMonth(next)
+      ? 'Week of ' + dayAndMonth(next, today)
       : week[0].toUpperCase() + week.slice(1)
   }
   if (toYmd(next) === toYmd(today)) return 'Today'
   if (toYmd(next) === toYmd(addDays(today, 1))) return 'Tomorrow'
-  return (next.getMonth() === open.getMonth() ? shortDay : inAnotherMonth)(next)
+  return inMonth(next, open.getFullYear(), open.getMonth())
+    ? shortDay(next)
+    : inAnotherMonth(next, today)
 }
 
 /** What is not on the open page, each with the next time it comes. */

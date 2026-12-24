@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changeGoal, type Answers } from './changeGoal'
+import { changeGoal, readAnswers, type Answers } from './changeGoal'
 import { parseYmd } from './date'
 import { newGoal, type Goal } from './goals'
 
@@ -89,8 +89,26 @@ describe('changing a goal on its slip', () => {
   })
 
   it('never ticks another day of something that comes more than once', () => {
-    const daily = goal({ repeat: 'daily', done: ['2026-12-26'] })
-    expect(change(daily, { repeat: 'weekdays' }).done).toEqual(['2026-12-26'])
+    const daily = goal({
+      start: '2026-12-01',
+      repeat: 'daily',
+      done: ['2026-12-19'],
+    })
+    expect(change(daily, { repeat: 'weekdays' }).done).toEqual(['2026-12-19'])
+  })
+
+  it('never ticks a day that is still to come', () => {
+    const thursdays = goal({
+      start: '2026-12-03',
+      repeat: 'weekly',
+      done: ['2026-12-17', '2026-12-24'],
+    })
+    const saturdays = change(thursdays, { start: '2026-12-05' })
+    expect(saturdays.done).toEqual(['2026-12-19'])
+    const done = goal({ done: ['2026-12-24'] })
+    for (const start of ['2026-12-26', '2026-12-30'])
+      expect(change(done, { start }).done).toEqual([])
+    expect(change(done, { start: '2026-12-22' }).done).toEqual(['2026-12-22'])
   })
 
   it('finds ticks again when how often is put back', () => {
@@ -163,5 +181,33 @@ describe('changing a goal on its slip', () => {
       until: null,
     })
     expect(change(aim, { kind: 'week' }, tuesday).start).toBe('2026-12-28')
+  })
+})
+
+describe('the words of a new goal on its slip', () => {
+  const read = (answers: Answers) => readAnswers(answers, today)
+
+  it('takes how often and from when from the words', () => {
+    expect(read({ title: 'Bins out every other Tuesday' })).toEqual({
+      title: 'Bins out',
+      repeat: 'biweekly',
+      start: '2026-12-29',
+    })
+  })
+
+  it('puts what was picked by hand first', () => {
+    const title = 'Bins out every other Tuesday'
+    expect(read({ title, repeat: 'once' })).toEqual({ title, repeat: 'once' })
+    expect(read({ title, start: '2027-01-05' })).toMatchObject({
+      repeat: 'biweekly',
+      start: '2027-01-05',
+    })
+  })
+
+  it('leaves the words alone where they do not fit', () => {
+    const swim = { title: 'Swim every Tuesday' }
+    expect(read({ ...swim, kind: 'aim' })).toEqual({ ...swim, kind: 'aim' })
+    expect(read({ ...swim, kind: 'week' })).toEqual({ ...swim, kind: 'week' })
+    expect(read({ title: 'Buy a cake' })).toEqual({ title: 'Buy a cake' })
   })
 })

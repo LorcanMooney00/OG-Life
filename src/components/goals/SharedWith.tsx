@@ -14,7 +14,8 @@ export function SharedWith({
   onChange: (shared: boolean) => void
 }) {
   const { me, partners } = useSpace()
-  if (!partners.length) return null
+  // Somebody may be linked later on, and would see what is still shared.
+  if (!partners.length && !goal?.shared) return null
   const names = partners.map(({ name }) => name).join(' and ')
   if (goal && goal.creator !== me.id) {
     const writer = partners.find(({ id }) => id === goal.creator)
@@ -29,11 +30,13 @@ export function SharedWith({
     <div className="goal-seen">
       <WhoSees shared={shared} onChange={onChange} />
       <p className="series-note" role="status">
-        {shared
-          ? names + ' can see, change and tick this too'
-          : goal?.shared
+        {!shared
+          ? goal?.shared && names
             ? names + ' will no longer see this'
-            : 'Only you can see this'}
+            : 'Only you can see this'
+          : names
+            ? names + ' can see, change and tick this too'
+            : 'Whoever you link with will see this too'}
       </p>
     </div>
   )

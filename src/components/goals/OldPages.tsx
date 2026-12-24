@@ -1,8 +1,9 @@
-import { useEffect, useEffectEvent, useState, type MouseEvent } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import type { Goal } from '../../lib/goals'
 import { ignoreSecondTap } from '../../lib/onePress'
 import { leaveOldPages, oldPages } from '../../lib/personalPages'
 import { useSpace } from '../../lib/space'
+import { focusHeading } from './focusHeading'
 import '../../books/goals-old-pages.css'
 
 /** Offers to bring over what is still in this device's old Personal book. */
@@ -23,16 +24,17 @@ export function OldPages({
   const settle = useEffectEvent(() => {
     if (brought) leaveOldPages(me.id)
   })
-  useEffect(() => settle(), [])
+  useEffect(() => {
+    // Not while Undo can still take it back.
+    const later = window.setTimeout(() => settle(), 8000)
+    return () => window.clearTimeout(later)
+  }, [])
   if (!old.length || brought) return null
   // Either way the offer goes, so carry on from the first heading.
-  const answering = (answer: () => void) => (e: MouseEvent<HTMLElement>) => {
+  const answering = (answer: () => void) => () => {
     answer()
     ignoreSecondTap()
-    const page = e.currentTarget.closest('.goals-page')!
-    const heading = page.querySelector<HTMLElement>('h2')!
-    heading.tabIndex = -1
-    heading.focus({ preventScroll: true })
+    focusHeading()
   }
   return (
     <div className="week-left old-pages">

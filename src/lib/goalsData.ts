@@ -127,6 +127,15 @@ export async function persistGoals(
         .eq('id', goal.id)
       if (error) throw error
     }
+    // It starts afresh, also without the ticks that are too old to be loaded.
+    const wasSeries = was && was.repeat !== 'once'
+    if (wasSeries && goal.repeat === 'once' && !goal.done.length) {
+      const { error } = await client
+        .from('goal_checks')
+        .delete()
+        .eq('goal_id', goal.id)
+      if (error) throw error
+    }
     for (const list of ['done', 'skipped'] as const) {
       const skipped = list === 'skipped'
       const had = was?.[list] ?? []

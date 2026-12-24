@@ -44,6 +44,7 @@ type Props = {
   /** The words are for the slip that offers Undo. */
   onShoppingChange: (items: ShoppingItem[], undo?: string) => void
   goals: Goal[]
+  goalsReady: boolean
   drafts: Kept
   onGoalsChange: (goals: Goal[]) => void
   openBook: OpenBook
@@ -75,6 +76,7 @@ export function HomeView({
   onAddEvent,
   onShoppingChange,
   goals,
+  goalsReady,
   drafts,
   onGoalsChange,
   openBook,
@@ -196,14 +198,16 @@ export function HomeView({
             onAddEvent={onAddEvent}
             openTodos={openTodos}
           />
-          <HomeGoals
-            goals={goals}
-            today={today}
-            drafts={drafts}
-            onChange={onGoalsChange}
-            onWritten={onWritten}
-            open={(date) => openBook('goals', date)}
-          />
+          {goalsReady && (
+            <HomeGoals
+              goals={goals}
+              today={today}
+              drafts={drafts}
+              onChange={onGoalsChange}
+              onWritten={onWritten}
+              open={(date) => openBook('goals', date)}
+            />
+          )}
           <Upcoming
             today={today}
             plans={occurrences.filter((o) => o.ymd > key)}

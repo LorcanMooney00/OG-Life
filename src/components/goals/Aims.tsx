@@ -1,13 +1,14 @@
 import { useState, type ReactNode } from 'react'
-import { dateFormat, parseYmd, toYmd } from '../../lib/date'
+import { farDateFormat, parseYmd, toYmd } from '../../lib/date'
 import { aimedAt } from '../../lib/goalIndex'
 import { aimsOn, type Goal } from '../../lib/goals'
 import { Icon } from '../Design'
+import { focusHeading } from './focusHeading'
 import { GoalLine } from './GoalLine'
 import { GoalList } from './GoalList'
 import { JustMe } from './JustMe'
 
-const dayAndMonth = dateFormat({ day: 'numeric', month: 'long' })
+const dayAndMonth = farDateFormat({ day: 'numeric', month: 'long' })
 
 /** What to reach some time, and what has been reached. */
 export function Aims({
@@ -40,7 +41,7 @@ export function Aims({
         <>
           {goal.until && (
             <span data-late={goal.until < day || undefined}>
-              {aimedAt(goal)}
+              {aimedAt(goal, today)}
               {goal.until < day && (
                 <span className="sr-only">, which has passed</span>
               )}
@@ -70,11 +71,14 @@ export function Aims({
             page={day}
             note={
               <>
-                <span>{dayAndMonth(parseYmd(goal.done[0]))}</span>{' '}
+                <span>{dayAndMonth(parseYmd(goal.done[0]), today)}</span>{' '}
                 <JustMe goal={goal} />
               </>
             }
-            onChange={onChange}
+            onChange={(goal) => {
+              onChange(goal)
+              focusHeading('aim')
+            }}
             open={() => onOpen(goal)}
           />
         ))}

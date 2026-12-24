@@ -2,7 +2,14 @@ import { useState } from 'react'
 import { useDominantHorizontalSwipe } from '../../hooks/useDominantHorizontalSwipe'
 import { mondayOf } from '../../lib/calendarGrid'
 import { addDays, parseYmd, toYmd } from '../../lib/date'
-import { goalsOn, isOn, leftOver, pageOf, type Goal } from '../../lib/goals'
+import {
+  comingUp,
+  goalsOn,
+  isOn,
+  leftOver,
+  pageOf,
+  type Goal,
+} from '../../lib/goals'
 import { weekName } from '../../lib/weekPlans'
 import { WeekStrip } from '../Design'
 import { Leftovers } from '../Leftovers'
@@ -21,20 +28,25 @@ import { useGoalSlip } from './useGoalSlip'
 export function GoalsBook({
   goals,
   ready,
+  failed,
   date,
   today,
   drafts,
   select,
+  bring,
   onChange,
 }: {
   goals: Goal[]
   /** False until they have been loaded for the first time. */
   ready: boolean
+  failed: boolean
   /** The day it is open on. */
   date: Date
   today: Date
   drafts: Kept
   select: (date: Date) => void
+  /** Brings that place on the page into view. */
+  bring: (place: string) => void
   /** `undo` says what was done, with a way to take it back. */
   onChange: (goals: Goal[], undo?: string) => void
 }) {
@@ -56,7 +68,8 @@ export function GoalsBook({
     )
   /** Turns to where it is now, or it would seem to be gone. */
   const follow = (goal: Goal) => {
-    if (goal.kind !== 'aim' && !isOn(goal, date)) select(parseYmd(goal.start))
+    if (goal.kind !== 'aim' && !isOn(goal, date))
+      select(comingUp([goal], date)[0]?.date ?? parseYmd(goal.start))
   }
   const add = (goal: Goal) => {
     onChange([...goals, goal])
@@ -77,11 +90,14 @@ export function GoalsBook({
     goals,
     date,
     onChange,
-    onMoved: follow,
+    onMoved(goal) {
+      follow(goal)
+      bring(`[data-plan='${goal.id}']`)
+    },
   })
 
   const list = { today, fresh, onChange: change, onOpen: open }
-  const note = (goal: Goal) => <GoalNote goal={goal} />
+  const note = (goal: Goal) => <GoalNote goal={goal} today={today} />
   return (
     <div className="goals-book">
       <TurningPage page={Date.parse(day) / 86400000}>
@@ -107,7 +123,7 @@ export function GoalsBook({
           />
           {!ready ? (
             <p role="status" className="goals-loading">
-              Loading goals…
+              {failed ? 'Your goals couldn’t be loaded.' : 'Loading goals…'}
             </p>
           ) : (
             <>

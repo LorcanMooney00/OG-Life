@@ -249,6 +249,7 @@ export default function OgLifeApp() {
           date={screen === 'upcoming' ? now : pageDate}
           calendarReady={data.eventsReady}
           shoppingReady={data.shoppingReady}
+          goalsReady={data.goalsReady}
           items={shopping}
           shoppingChange={handleShoppingChange}
           jotted={jotted}
@@ -260,7 +261,12 @@ export default function OgLifeApp() {
             handleGoalsChange([...data.goals, goal])
             setAdded(goal.id)
             bring(`[data-plan='${goal.id}']`)
-            if (screen !== 'home' || !onOverview(goal, now))
+            const isHere =
+              screen === 'home'
+                ? onOverview(goal, now)
+                : screen === 'goals' &&
+                  (goal.kind === 'aim' || isOn(goal, pageDate))
+            if (!isHere)
               openBook('goals', isOn(goal, now) ? now : parseYmd(goal.start))
           }}
         />
@@ -284,7 +290,11 @@ export default function OgLifeApp() {
           <SyncNotice
             sync={sync}
             failed={data.failed}
-            hasSaved={data.agendaReady || data.shoppingReady}
+            hasSaved={
+              data.failed.goals
+                ? data.goalsReady
+                : data.agendaReady || data.shoppingReady
+            }
             spaceError={space.error}
             retry={() => {
               data.retry()
@@ -309,10 +319,12 @@ export default function OgLifeApp() {
             <GoalsBook
               goals={data.goals}
               ready={data.goalsReady}
+              failed={!!data.failed.goals}
               date={pageDate}
               today={now}
               drafts={drafts}
               select={(date) => openBook('goals', date)}
+              bring={bring}
               onChange={handleGoalsChange}
             />
           ) : screen === 'notes' ? (
@@ -337,6 +349,7 @@ export default function OgLifeApp() {
               onAddEvent={(event) => handleEventsChange([...events, event])}
               onShoppingChange={handleShoppingChange}
               goals={data.goals}
+              goalsReady={data.goalsReady}
               drafts={drafts}
               onGoalsChange={handleGoalsChange}
               openBook={openBook}

@@ -261,6 +261,24 @@ describe('loading goals', () => {
     expect(ids(loaded)).toEqual(ids(goals))
     expect(loaded[1100].done).toEqual(days.slice(0, 400))
   })
+  it('starts afresh as an aim, also without the ticks that are not loaded', async () => {
+    const { client } = database()
+    const days = Array.from({ length: 450 }, (_, i) =>
+      toYmd(addDays(parseYmd(day), -i)),
+    )
+    await persistGoals(
+      client,
+      [],
+      [goal({ done: days }), goal({ id: 'other', done: [day] })],
+    )
+    const [daily, other] = await fetchGoals(client)
+    const aim: Goal = { ...daily, kind: 'aim', repeat: 'once', done: [] }
+    await persistGoals(client, [daily, other], [aim, other])
+    expect((await fetchGoals(client)).map(({ done }) => done)).toEqual([
+      [],
+      [day],
+    ])
+  })
   it('leaves out only what came once, over a year ago', async () => {
     const { client } = database()
     const kept = [

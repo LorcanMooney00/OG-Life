@@ -31,6 +31,7 @@ const dayAndMonth = dateFormat({ day: 'numeric', month: 'short' })
 export function GoalDraft({
   kind,
   date,
+  line = kind === 'aim' ? 'goals aim' : `goals ${kind} ${pageOf(kind, date)}`,
   placeholder,
   kept,
   onWrite,
@@ -39,14 +40,14 @@ export function GoalDraft({
   kind: Goal['kind']
   /** Any day of the page that is open or, for an aim, today. */
   date: Date
+  /** What half-written words are kept under. They stay behind on their page. */
+  line?: string
   placeholder: string
   kept: Kept
   onWrite: (goal: Goal) => void
   'data-add-here'?: ''
 }) {
-  const { me } = useSpace()
-  const page = pageOf(kind, date)
-  const line = kind === 'aim' ? 'goals aim' : `goals ${kind} ${page}`
+  const { me, partners } = useSpace()
   // They stay behind when the page turns, so nothing is shared by accident.
   const [picked, setPicked] = useState({ line, shared: false, later: false })
   const { shared, later } =
@@ -77,6 +78,8 @@ export function GoalDraft({
   }
 
   const { text = '', choice } = kept[0][line] ?? {}
+  // They were for the words that have been written or rubbed out.
+  if (!text && (shared || later)) pick({ shared: false, later: false })
   const words = text.trim()
   const { goal, first, other } = make(
     words,
@@ -93,7 +96,7 @@ export function GoalDraft({
       reads={(words) => read(words).repeat}
       note={
         words &&
-        (other || goal.start !== page) && (
+        (other || goal.start !== pageOf(kind, date)) && (
           <>
             Starts {weekdayAndDate(parseYmd(goal.start))}{' '}
             {other && (
@@ -104,12 +107,11 @@ export function GoalDraft({
           </>
         )
       }
-      onWrite={(words, repeat) => {
-        onWrite(make(words, repeat).goal)
-        pick({ shared: false, later: false })
-      }}
+      onWrite={(words, repeat) => onWrite(make(words, repeat).goal)}
     >
-      <WhoSees shared={shared} onChange={(shared) => pick({ shared })} />
+      {partners.length > 0 && (
+        <WhoSees shared={shared} onChange={(shared) => pick({ shared })} />
+      )}
     </WritingLine>
   )
 }

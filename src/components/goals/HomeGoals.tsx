@@ -78,7 +78,7 @@ export function HomeGoals({
             <>
               {goal.kind !== 'day' && (
                 <span>
-                  {goal.kind === 'week' ? 'this week' : aimedAt(goal)}
+                  {goal.kind === 'week' ? 'this week' : aimedAt(goal, today)}
                 </span>
               )}{' '}
               <JustMe goal={goal} />
@@ -101,6 +101,8 @@ export function HomeGoals({
       <GoalDraft
         kind="day"
         date={today}
+        // Without the date, so that they are still here in the morning.
+        line="goals today"
         placeholder="Add something for today"
         kept={drafts}
         onWrite={write}

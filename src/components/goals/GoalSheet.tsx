@@ -71,6 +71,7 @@ export function GoalSheet({
   }
   const ended = endBefore(now, pageOf(now.kind, date))
   const comesAgain = now.repeat !== 'once'
+  const canSkip = next.start !== '' && isOn(next, date)
   return (
     <Sheet title={title} onClose={onClose} unsaved={unsaved}>
       <form
@@ -121,19 +122,21 @@ export function GoalSheet({
               : 'The days it has been on will go, ticks too.'}
           </p>
         )}
-        <SharedWith
-          goal={isNew ? undefined : now}
-          shared={next.shared}
-          onChange={(shared) => answer({ shared })}
-        />
+        {!gone && (
+          <SharedWith
+            goal={isNew ? undefined : now}
+            shared={next.shared}
+            onChange={(shared) => answer({ shared })}
+          />
+        )}
         {gone ? (
           <p className="field-error" role="alert">
-            This has been erased in the meantime.
+            This is no longer here.
           </p>
         ) : (
           !isNew && (
             <div className="goal-ends">
-              {comesAgain && often !== 'once' && isOn(next, date) && (
+              {comesAgain && often !== 'once' && canSkip && (
                 <button
                   type="button"
                   className="secondary"

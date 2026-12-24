@@ -52,6 +52,14 @@ export function dateFormat(options: Intl.DateTimeFormatOptions) {
     format.format(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
 }
 
+/** The same, with the year as well for a day that is about a year away. */
+export function farDateFormat(options: Intl.DateTimeFormatOptions) {
+  const near = dateFormat(options)
+  const far = dateFormat({ ...options, year: 'numeric' })
+  return (d: Date, today: Date) =>
+    (Math.abs(+d - +today) > 330 * 86_400_000 ? far : near)(d)
+}
+
 const clock = new Intl.DateTimeFormat(undefined, {
   hour: 'numeric',
   minute: '2-digit',

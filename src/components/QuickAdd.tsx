@@ -198,6 +198,7 @@ export function QuickAdd({
   jotted,
   calendarReady,
   shoppingReady,
+  goalsReady,
 }: {
   action: Action
   setAction: (a: Action | null) => void
@@ -210,8 +211,17 @@ export function QuickAdd({
   jotted: [string, (text: string) => void]
   calendarReady: boolean
   shoppingReady: boolean
+  goalsReady: boolean
 }) {
   const { ready } = useSpace()
+  const isReady = {
+    event: calendarReady,
+    todo: calendarReady,
+    goal: goalsReady,
+    shopping: shoppingReady,
+    reminder: ready,
+    note: ready,
+  }
   const close = () => setAction(null)
   if (action === 'event' || action === 'todo') {
     const forWeek = action === 'todo'
@@ -266,13 +276,7 @@ export function QuickAdd({
           ([kind, icon, label]) => (
             <button
               key={kind}
-              disabled={
-                kind === 'event' || kind === 'todo'
-                  ? !calendarReady
-                  : kind === 'shopping'
-                    ? !shoppingReady
-                    : !ready
-              }
+              disabled={!isReady[kind]}
               onClick={() => setAction(kind)}
             >
               <span className="icon-tile">

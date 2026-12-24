@@ -223,7 +223,7 @@ export function usePlannerData(userId: string, year: number, month: number) {
       if (change.kind === 'shopping')
         setShopping((prev) => ({ rows: applyChange(prev?.rows ?? [], change) }))
       else if (change.kind === 'goals')
-        setGoals((prev) => ({ rows: applyChange(prev?.rows ?? [], change) }))
+        setGoals((prev) => prev && { rows: applyChange(prev.rows, change) })
       else {
         const changed = <T extends Saved<CalendarEvent>>(prev: T | null) =>
           prev && {

@@ -2,7 +2,7 @@ import { haptic } from '../../lib/haptics'
 import { useSpace } from '../../lib/space'
 import { PenLoop } from '../Tally'
 
-/** Who gets to see a goal. There is nothing to choose without a partner. */
+/** Who gets to see a goal. */
 export function WhoSees({
   shared,
   onChange,
@@ -11,7 +11,6 @@ export function WhoSees({
   onChange: (shared: boolean) => void
 }) {
   const { partners } = useSpace()
-  if (!partners.length) return null
   const everyone = partners.length > 1 ? 'All of us' : 'Both of us'
   return (
     <fieldset className="goal-options">

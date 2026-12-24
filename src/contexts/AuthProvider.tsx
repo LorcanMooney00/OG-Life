@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { AuthContext } from '../lib/auth'
+import { clearOtherCaches } from '../lib/deviceCache'
 import {
   isSupabaseConfigured,
   rememberedUser,
@@ -49,6 +50,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!user?.id) return
+    clearOtherCaches(user.id)
     void syncWidgetSessionFromSupabase()
   }, [user?.id])
 

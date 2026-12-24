@@ -1,18 +1,18 @@
-import { dateFormat, parseYmd } from '../../lib/date'
+import { farDateFormat, parseYmd } from '../../lib/date'
 import { rhythms, type Goal } from '../../lib/goals'
 import { JustMe } from './JustMe'
 
-const shortDate = dateFormat({ day: 'numeric', month: 'short' })
+const shortDate = farDateFormat({ day: 'numeric', month: 'short' })
 
 /** How often it comes and until when, and whether only its writer sees it. */
-export function GoalNote({ goal }: { goal: Goal }) {
+export function GoalNote({ goal, today }: { goal: Goal; today: Date }) {
   const { repeat, until } = goal
   return (
     <>
       {repeat !== 'once' && (
         <span>
           {rhythms[repeat]}
-          {until && ' until ' + shortDate(parseYmd(until))}
+          {until && ' until ' + shortDate(parseYmd(until), today)}
         </span>
       )}{' '}
       <JustMe goal={goal} />

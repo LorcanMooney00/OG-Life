@@ -1,19 +1,26 @@
 import { addressOf } from './addresses'
-import { dateFormat, formatLongDate, parseYmd, toYmd } from './date'
+import { farDateFormat, parseYmd, toYmd } from './date'
 import { aimsOn, comingUp, isOn, type Goal } from './goals'
-import { weekLabel, whichWeek } from './weekPlans'
+import { whichWeek } from './weekPlans'
 
-const dayAndMonth = dateFormat({ day: 'numeric', month: 'long' })
+const dayAndMonth = farDateFormat({ day: 'numeric', month: 'long' })
+const longDay = farDateFormat({
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+})
 
 /** When an aim is to be reached: "by 1 March". */
-export const aimedAt = ({ until }: Goal) =>
-  until ? 'by ' + dayAndMonth(parseYmd(until)) : 'to aim for'
+export const aimedAt = ({ until }: Goal, today: Date) =>
+  until ? 'by ' + dayAndMonth(parseYmd(until), today) : 'to aim for'
 
 function whenNext(goal: Goal, date: Date, today: Date) {
-  if (goal.kind === 'aim') return aimedAt(goal)
-  if (goal.kind === 'day') return formatLongDate(date)
+  if (goal.kind === 'aim') return aimedAt(goal, today)
+  if (goal.kind === 'day') return longDay(date, today)
   const week = whichWeek(date, today)
-  return week === 'that week' ? 'in ' + weekLabel(date) : 'any day ' + week
+  return week === 'that week'
+    ? 'in the week of ' + dayAndMonth(date, today)
+    : 'any day ' + week
 }
 
 /** Every goal that is not over, once, with the page it is on next. */
@@ -28,6 +35,7 @@ export function goalIndex(goals: Goal[], today: Date) {
   ].map(({ goal, date }) => ({
     heading: 'Goal · ' + whenNext(goal, date, today),
     title: goal.title,
-    url: addressOf('goals', { date: toYmd(date) }),
+    // Without a date it opens on today, whenever that is.
+    url: addressOf('goals', date === today ? {} : { date: toYmd(date) }),
   }))
 }

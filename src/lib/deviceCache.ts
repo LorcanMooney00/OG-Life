@@ -20,11 +20,18 @@ export function writeCache(userId: string, name: string, value: unknown) {
   }
 }
 
-export function clearCache(userId: string) {
+function clear(isGoing: (key: string) => boolean) {
   try {
     for (const key of Object.keys(localStorage))
-      if (key.startsWith(prefix(userId))) localStorage.removeItem(key)
+      if (isGoing(key)) localStorage.removeItem(key)
   } catch {
     /* Nothing was stored. */
   }
 }
+
+export const clearCache = (userId: string) =>
+  clear((key) => key.startsWith(prefix(userId)))
+
+/** What somebody else left here whose session ended without signing out. */
+export const clearOtherCaches = (userId: string) =>
+  clear((key) => key.startsWith('og:cache:') && !key.startsWith(prefix(userId)))

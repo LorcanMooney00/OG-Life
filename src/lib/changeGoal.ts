@@ -62,8 +62,11 @@ function follow(was: Goal, now: Goal, page: string) {
   return on ? toYmd(on) : page
 }
 
-/** The ticks move along within their week, or nobody has done what they say. */
-function carryTicks(was: Goal, now: Goal): Goal {
+/**
+ * The ticks move along within their week, or nobody has done what they say. None
+ * is left on a day that is still to come, where it could not be taken off.
+ */
+function carryTicks(was: Goal, now: Goal, today: string): Goal {
   const once = now.repeat === 'once'
   // Doing something every week is not the same as having reached it.
   if (once && was.repeat !== 'once' && now.kind === 'aim')
@@ -72,11 +75,14 @@ function carryTicks(was: Goal, now: Goal): Goal {
   const moved = (pages: string[]) => [
     ...new Set(pages.map((page) => follow(was, now, page))),
   ]
-  const done = moved(was.done)
+  const done = moved(was.done).filter((page) => page <= today)
   if (once)
     return {
       ...now,
-      done: was.repeat === 'once' ? done : done.filter((d) => d === now.start),
+      done:
+        was.repeat === 'once' && now.start <= today
+          ? done
+          : done.filter((page) => page === now.start),
       skipped: [],
     }
   return {
@@ -119,7 +125,7 @@ export function changeGoal(
     now.repeat === 'once' &&
     answers.start === undefined &&
     page > series.start
-  if (!stops) return carryTicks(goal, now)
+  if (!stops) return carryTicks(goal, now, toYmd(today))
   const last = addDays(parseYmd(page), kind === 'week' ? 6 : 0)
-  return carryTicks(goal, { ...series, until: toYmd(last) })
+  return carryTicks(goal, { ...series, until: toYmd(last) }, toYmd(today))
 }
