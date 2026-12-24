@@ -192,3 +192,19 @@ export function placeBetween(above?: Goal, below?: Goal) {
   if (above) return above.position + 1000
   return below ? below.position - 1000 : Date.now()
 }
+
+/**
+ * A list with the goal at `at` only just put down there. When two are too close
+ * to put one between, those below it make way.
+ */
+export function putDown(list: Goal[], at: number): Goal[] {
+  const placed = [...list]
+  const position = placeBetween(list[at - 1], list[at + 1])
+  placed[at] = { ...list[at], position }
+  for (let i = 1; i < placed.length; i++) {
+    const above = placed[i - 1].position
+    if (placed[i].position <= above)
+      placed[i] = { ...placed[i], position: above + 1000 }
+  }
+  return placed
+}

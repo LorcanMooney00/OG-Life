@@ -12,7 +12,7 @@ import {
   leftOver,
   newGoal,
   pageOf,
-  placeBetween,
+  putDown,
   tick,
   without,
   type Goal,
@@ -279,17 +279,22 @@ describe('the order', () => {
     ])
       expect(names(inOrder(goals))).toEqual(['c', 'a', 'b'])
   })
-  it('has room above, below and between, many times over', () => {
-    const [top, bottom] = [day('top', ''), day('bottom', '')]
-    expect(placeBetween(undefined, top)).toBeLessThan(top.position)
-    expect(placeBetween(bottom, undefined)).toBeGreaterThan(bottom.position)
-    const first = { ...top, position: Date.now() }
-    let last = { ...bottom, position: placeBetween(first) }
-    for (let i = 0; i < 20; i++) {
-      const between = { ...last, position: placeBetween(first, last) }
-      expect(between.position).toBeGreaterThan(first.position)
-      expect(between.position).toBeLessThan(last.position)
-      last = between
+  it('moves only the goal that is put down, while there is room', () => {
+    const [a, b, c] = ['a', 'b', 'c'].map((id, i) =>
+      day(id, '2026-12-24', { position: i * 1000 }),
+    )
+    expect(putDown([c, a, b], 0)).toEqual([{ ...c, position: -1000 }, a, b])
+    expect(putDown([a, c, b], 1)).toEqual([a, { ...c, position: 500 }, b])
+    expect(putDown([b, c, a], 2)).toEqual([b, c, { ...a, position: 3000 }])
+  })
+  it('keeps it there however often, also between two in the same place', () => {
+    let list = ['a', 'b', 'c', 'd'].map((id) =>
+      day(id, '2026-12-24', { position: Date.now() }),
+    )
+    for (let i = 0; i < 100; i++) {
+      const wanted = [list[0], list[3], list[1], list[2]]
+      list = putDown(wanted, 1)
+      expect(names(inOrder(list))).toEqual(names(wanted))
     }
   })
 })
