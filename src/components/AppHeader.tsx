@@ -40,6 +40,7 @@ import { Icon } from './Design'
 import { FullscreenShortcut } from './FullscreenShortcut'
 import { NotesLabel } from './notes/NotesLabel'
 import { useFeet } from './notes/useFeet'
+import { usePlace } from './notes/usePlace'
 import './Bookshelf.css'
 
 /** Nobody can aim at a book before they have seen the shelf. */
@@ -228,6 +229,7 @@ export function AppHeader({
     document.title = name + ' · OG Life'
   }, [name])
   const feet = useFeet()
+  const { pick } = usePlace()
   const inNotes = screen === 'notes'
   function reset() {
     setOpen(false)
@@ -323,7 +325,8 @@ export function AppHeader({
     // commits. Closing it before navigate() exposes a frame of the old page.
     if (books[destination] === current) {
       close()
-      navigate(url)
+      if (inNotes) pick(url)
+      else navigate(url)
       return
     }
     const leave = () => {
