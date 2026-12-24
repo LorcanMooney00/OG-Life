@@ -75,7 +75,7 @@ export function NotesBook({
   const last = place.at === 'contents' ? open : undefined
   const now = place.id ?? (isOpenBook ? besideContents : last)
   if (now !== open) setOpen(now)
-  useCarryOn(pages, place.at + place.id, open)
+  useCarryOn(pages, place, open)
 
   if (place.id === 'new') return <Navigate {...place.toNewPage()} />
 

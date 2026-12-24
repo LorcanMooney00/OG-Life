@@ -18,7 +18,7 @@ const pageAt = (id: string) => addressOf('notes', { entry: id })
 
 /** Where the Notes book is open, as the address has it, and the ways from there. */
 export function usePlace() {
-  const { search, state } = useLocation()
+  const { search, state, key } = useLocation()
   const navigate = useNavigate()
   const isOpenBook = useOpenBook()
   const asked = new URLSearchParams(search)
@@ -44,6 +44,8 @@ export function usePlace() {
   /** It is only kept once something is written on it. */
   const toNewPage = () => step(pageAt(createId()), { fresh: true })
   return {
+    /** Another one with each step, also with one to the same page again. */
+    key,
     at,
     id,
     inside,
