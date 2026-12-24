@@ -116,8 +116,10 @@ export async function playStory(seed: number, isWild: boolean, told: string[]) {
 
   function visit(who: Someone, app: App, id: string) {
     const open = who.open.get(app)
-    if (open && open !== id) leave(who, app, open)
+    if (open === id) return
+    if (open) leave(who, app, open)
     who.open.set(app, id)
+    app.open(id, app.news(id)?.was ?? app.page(id)?.body ?? '')
   }
   function leave(who: Someone, app: App, id: string) {
     who.open.delete(app)

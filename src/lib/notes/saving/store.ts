@@ -15,6 +15,8 @@ export type Notes = {
   receive: (rows: NoteRow[], torn: TornRow[], version?: string) => void
   /** The list that was received, or undefined once something of it was saved here. */
   version: () => string | undefined
+  /** Called when a page is opened. `was` still has what is crossed out on it. */
+  open: (id: string, was: string) => void
   /** Called with every change, and makes a page if there is none with this id. */
   write: (id: string, body: string) => void
   keepAtFront: (id: string, front: boolean) => void
@@ -50,18 +52,8 @@ export function createNotes(
   let timer: ReturnType<typeof setTimeout> | undefined
   let since = 0
   let isUrgent = false
-  /** How pages were, from their first letter or the end of their news until they are left. */
-  const followed = new Map<string, ReturnType<typeof keepFullest>>()
-
-  function follow(id: string) {
-    const body = pages.shown(id)?.body ?? ''
-    // With what is crossed out on it.
-    const known = pages.snapshot().news[id]?.was ?? body
-    const page = followed.get(id) ?? keepFullest(known)
-    followed.set(id, page)
-    page.see(body)
-    return page
-  }
+  /** What was on the pages that are open. */
+  const opened = new Map<string, ReturnType<typeof keepFullest>>()
 
   function send() {
     clearTimeout(timer)
@@ -113,17 +105,19 @@ export function createNotes(
     subscribe: pages.subscribe,
     snapshot: pages.snapshot,
     version: pages.version,
+    read: pages.read,
     receive(rows, torn, version) {
       pages.receive(rows, torn, version)
+      for (const [id, page] of opened) page.see(pages.shown(id)?.body ?? '')
       goOn()
     },
-    read(ids) {
-      for (const id of ids) follow(id)
-      pages.read(ids)
-    },
+    open: (id, was) => void opened.set(id, keepFullest(was)),
     write(id, body) {
-      if (body === (pages.shown(id)?.body ?? '')) return
-      const page = follow(id)
+      const was = pages.shown(id)?.body ?? ''
+      if (body === was) return
+      const page = opened.get(id) ?? keepFullest(was)
+      opened.set(id, page)
+      page.see(was)
       page.see(body)
       pages.change(id, (draft) => ({
         ...draft,
@@ -147,7 +141,7 @@ export function createNotes(
       flush()
     },
     leave(id) {
-      followed.delete(id)
+      opened.delete(id)
       pages.read([id])
       const page = pages.shown(id)
       const isBare = page && !isTorn(page) && !wordsIn(page.body)

@@ -189,19 +189,30 @@ describe('tearing out, putting back and the front', () => {
     expect(app.snapshot()).toMatchObject({ notes: [], torn: [{ id: 'a' }] })
   })
 
-  it.each(['at once', 'after the phone was put away'])(
-    'keeps what the other person had crossed out on it, %s',
-    (when) => {
-      server.add(sam, 'a', 'milk\nbread')
-      const app = open()
-      app.leave('a')
-      server.change(sam, 'a', 'Thursday')
+  it('keeps what the other person had crossed out on it', async () => {
+    server.add(sam, 'a', 'milk\nbread')
+    const app = open()
+    app.leave('a')
+    server.change(sam, 'a', 'Thursday')
+    app.refresh()
+    app.open('a', app.snapshot().news.a!.was!)
+    // The phone is put away and taken out again.
+    app.read(['a'])
+    app.write('a', '')
+    expect(app.leave('a')).toBe('milk\nbread\nThursday')
+  })
+
+  it('keeps what they wrote and took away again while it was open', async () => {
+    server.add(sam, 'a', 'milk')
+    const app = open()
+    app.open('a', 'milk')
+    for (const body of ['milk\nbread', 'Thursday']) {
+      server.change(sam, 'a', body)
       app.refresh()
-      if (when !== 'at once') app.read(['a'])
-      app.write('a', '')
-      expect(app.leave('a')).toBe('milk\nbread\nThursday')
-    },
-  )
+    }
+    app.write('a', '')
+    expect(app.leave('a')).toBe('milk\nbread\nThursday')
+  })
 
   it('keeps them as well when the app is closed before the page is', async () => {
     server.add(sam, 'a', 'milk')
