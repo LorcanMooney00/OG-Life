@@ -64,7 +64,8 @@ export const rowToNote = (row: NoteRow): Note => ({
   body: row.body,
   signed: row.signed ?? { [row.created_by]: row.created_at },
   front: row.front ?? false,
-  version: row.version ?? 1,
+  // Not one that the server has, so a save looks what is there before it writes.
+  version: row.version ?? -1,
 })
 export const rowToTorn = (row: TornRow): TornNote => ({
   ...rowToNote(row),
