@@ -25,11 +25,12 @@ export const phoneKeyboard = new Plugin({
     handleDOMEvents: {
       beforeinput(view, e) {
         const { inputType, data } = e
+        // Whatever comes now is new. On a busy phone it comes before the timer.
+        isDone = false
         if (inputType === 'insertText' && data?.includes('\n')) {
           e.preventDefault()
           const text = data.replace(box, '\n☐ ')
           queueMicrotask(() => {
-            isDone = false
             if (!text.trim()) enter(view.state, view.dispatch)
             else view.dispatch(paste(view.state, text).scrollIntoView())
           })
