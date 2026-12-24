@@ -507,11 +507,13 @@ float mapped(vec3 n){
 }
 
 // How much of the lamp reaches this spot. A sheet lit from behind takes its
-// light on the other face.
+// light on the other face. \`leaves\` is asked for in one place only: every other
+// one would add a tenth to the time it takes to build this shader.
 float shade(vec3 n){
   if (shelter >= 1.) return 1.;
-  if (kind == PAPER || kind == WINDOW) return leaves(at) * smoothstep(0., .15, abs(dot(n, lamp)));
-  float lit = mapped(n);
+  float lit;
+  if (kind == PAPER || kind == WINDOW) lit = smoothstep(0., .15, abs(dot(n, lamp)));
+  else lit = mapped(n);
   return kind == LEATHER ? lit : lit * leaves(at);
 }
 `
