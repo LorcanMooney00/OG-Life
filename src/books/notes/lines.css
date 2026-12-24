@@ -33,7 +33,7 @@
 }
 /* A thumb needs this much. */
 .app-frame .note-line:is([data-kind='open'], [data-kind='ticked']) {
-  --air: calc(22px - var(--row) / 2);
+  --air: max(0px, 22px - var(--row) / 2);
 }
 .app-frame .note-words {
   flex: 1 1 auto;
