@@ -1,10 +1,11 @@
 import { clamp, smooth } from '../easing'
 import { place, type Matrix, type Point } from '../geometry'
 import { beneath, gone, resting, thrown } from '../light/aloft'
-import { beside } from '../light/occlusion'
 import { lampWay } from '../light/lamp'
+import { beside } from '../light/occlusion'
 import type { Item } from '../renderer'
 import { WOOD } from '../shaders'
+import { CLOSER } from '../shelf'
 import { lamplight } from './lamplight'
 import { inside, outside } from './parts'
 import { path, shape } from './path'
@@ -51,7 +52,7 @@ function shelfBehind(
   if (fromShelf && t < land - 120) {
     // The camera drops from the shelf to the desk below it.
     const drop = smooth(clamp((t - start - 330) / 500))
-    const shift: Point = [0, drop * vh * 2.6, 260 * k * behind]
+    const shift: Point = [0, drop * vh * 2.6, CLOSER * k * behind]
     items.push(...shelf.items(place(shift), index, pull))
     crowd = beside(shelf.room!, shelf.raised, index, shift)
     // Gone by the time the shelf is, or it would go out all at once.
