@@ -35,7 +35,10 @@ export async function findPage(
 export const addPage = (client: SupabaseClient, id: string, body: string) =>
   noteFrom(pagesIn(client).insert({ id, body }).select('*'))
 
-/** Changes nothing if someone else was first, and then there is no page back. */
+/**
+ * This and the next two change nothing if someone has written on the page since, and
+ * then there is no page back.
+ */
 export const changePage = (
   client: SupabaseClient,
   { id, version }: Page,
@@ -51,11 +54,17 @@ export const changePage = (
 
 export const keepPageAtFront = (
   client: SupabaseClient,
-  id: string,
+  { id, version }: Page,
   front: boolean,
-) => noteFrom(pagesIn(client).update({ front }).eq('id', id).select('*'))
+) =>
+  noteFrom(
+    pagesIn(client)
+      .update({ front })
+      .eq('id', id)
+      .eq('version', version)
+      .select('*'),
+  )
 
-/** The same goes for tearing out a page that someone else has just written on. */
 export const tearPageOut = (client: SupabaseClient, { id, version }: Page) =>
   noteFrom(
     pagesIn(client).delete().eq('id', id).eq('version', version).select('*'),
