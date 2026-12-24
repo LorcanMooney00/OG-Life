@@ -8,11 +8,11 @@
 @import './styles/page-basics.css';
 @import './styles/buttons-notices-and-fields.css';
 @import './styles/app-frame.css';
-@import './styles/panels-and-rows.css';
+@import './styles/panels-and-page-titles.css';
 @import './styles/event-form.css';
-@import './styles/shopping-list.css';
+@import './styles/counts-and-ticks.css';
 @import './styles/settings-sheets-and-tick-boxes.css';
 @import './styles/tablets-and-phones.css';
-@import './styles/view-buttons-quantities-and-undo.css';
+@import './styles/view-buttons-and-undo.css';
 @import './styles/dark-colours.css';
 @import './styles/appearance-picker-and-iphone-steps.css';

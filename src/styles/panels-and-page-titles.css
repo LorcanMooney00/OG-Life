@@ -1,6 +1,5 @@
-/* The panels a page is made of, with their columns, headings, round buttons and
-   rows. Page titles are here too. */
-.shopping-layout,
+/* The panels a page is made of, with their columns, headings and round buttons.
+   Page titles are here too. */
 .settings-grid {
   display: grid;
   grid-template-columns: 1.15fr 1fr;
@@ -14,10 +13,7 @@
   box-shadow: 0 3px 12px -8px #18362425;
 }
 .home-card,
-.settings-card,
-.shopping-entry,
-.shopping-items,
-.loading-card {
+.settings-card {
   min-width: 0;
   padding: 25px;
 }
@@ -43,30 +39,12 @@
   border-radius: 99px;
   font-size: var(--text-caption);
 }
-.section-label {
-  font-size: var(--text-caption);
-  line-height: 1.4;
-  font-weight: 625;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--muted);
-  margin: 22px 0 8px;
-}
 .empty-line,
 .settings-card > p {
   color: var(--muted);
   font-size: var(--text-small);
   margin: 10px 0;
   line-height: 1.55;
-}
-.shop-item b {
-  font-weight: 600;
-}
-.shop-item small {
-  color: var(--muted);
-}
-.quantity {
-  margin-left: auto;
 }
 .card-action {
   display: inline-flex;

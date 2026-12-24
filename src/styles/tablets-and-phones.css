@@ -1,4 +1,4 @@
-/* How the frame, panels, shopping list and sheets fit tablets and phones.
+/* How the frame, panels and sheets fit tablets and phones.
    Ends with plain sheets for anyone who has asked for less transparency. */
 @media (max-width: 800px) {
   .settings-grid {
@@ -6,8 +6,6 @@
     gap: 14px;
   }
   .settings-card,
-  .shopping-items,
-  .shopping-entry,
   .home-card {
     padding: 18px;
   }

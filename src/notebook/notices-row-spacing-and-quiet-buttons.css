@@ -36,7 +36,6 @@
   padding-block: 10px;
 }
 .overview section > button.writing-line {
-  color: var(--ink);
   font-size: var(--text-entry);
   line-height: 28px;
 }

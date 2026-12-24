@@ -60,34 +60,23 @@
 .app-frame .check-item.bought path {
   stroke-width: 2.4;
 }
-.app-frame .shop-item b,
 .entry-row b,
 .cal-description b,
 .cal-later .cal-next-name b,
-.app-frame .trip-item b,
-.event-form .event-title > input:not([type='checkbox']),
-.shopping-entry .recent-items button span {
+.event-form .event-title > input:not([type='checkbox']) {
   font: 400 var(--text-entry)/28px var(--writing);
   letter-spacing: 0;
 }
-.app-frame .shop-item small,
 .entry-row small,
 .cal-description small,
 .activity-row small {
   font-size: var(--text-small);
 }
-.shop-item small,
-.quantity,
 .app-frame .count {
   background: transparent;
   padding: 0;
   font-size: var(--text-small);
 }
-.app-frame .shop-tools,
-.app-frame .shop-entry-heading {
-  margin-bottom: 20px;
-}
-.shop-rows li:last-child,
 .entry-row:last-of-type {
   border-bottom: 1px solid var(--line);
 }

@@ -1,5 +1,5 @@
 /* The calendar's toolbar and days, the tabs, and the lines to write on in
-   Shopping and Notes. */
+   Notes. */
 
 .app-frame .cal-toolbar {
   display: grid;
@@ -16,7 +16,7 @@
   justify-self: end;
   min-height: 44px;
 }
-.app-frame :is(.cal-add, .new-note, .shop-title .primary) {
+.app-frame :is(.cal-add, .new-note) {
   background: none;
   color: var(--ink);
   font: 600 var(--text-body)/24px var(--print);
@@ -34,7 +34,6 @@
     .cal-stamp small,
     .cal-description small,
     .cal-later button,
-    .shop-item small,
     .entry-row small,
     .cal-status,
     .notebook .empty-line,
@@ -76,32 +75,15 @@
 .app-frame .cal-nav button {
   font-size: var(--text-body);
 }
-.app-frame :is(.composer, .groceries, .notebook) .input-wrap {
+.app-frame .notebook .input-wrap {
   border: 0;
   border-bottom: 1px solid var(--track);
   background: transparent;
   padding-inline: 2px;
   border-radius: 0;
 }
-.app-frame .groceries .input-wrap input,
 .notebook .input-wrap input {
   font: 400 var(--text-body)/24px var(--print);
-}
-.app-frame .composer .input-wrap input:not(.add-quantity) {
-  font: 400 var(--text-entry)/28px var(--writing);
-}
-.app-frame .composer .small-primary {
-  margin-right: 0;
-}
-.app-frame :is(.groceries, .trip) h2.section-label {
-  font: 600 var(--text-caption)/18px var(--print);
-  letter-spacing: 1px;
-}
-.app-frame .groceries .recent-items button,
-.app-frame .shop-tool {
-  background: none;
-  border-radius: 0;
-  color: var(--ink);
 }
 .app-frame .notebook .panel-heading {
   margin-bottom: 10px;

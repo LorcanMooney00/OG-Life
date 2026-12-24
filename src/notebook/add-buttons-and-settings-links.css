@@ -24,8 +24,7 @@
 /* The Add corner already does these on a phone. */
 @media (max-width: 680px) {
   .app-frame .cal-toolbar .cal-add,
-  .new-entries,
-  .trip-bar .trip-add {
+  .new-entries {
     display: none;
   }
 }
