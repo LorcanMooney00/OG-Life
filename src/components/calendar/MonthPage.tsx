@@ -14,7 +14,6 @@ import { MonthKey } from './DayMarks'
 import { MonthGrid } from './MonthGrid'
 import { NextDays } from './NextDays'
 import type { PlanPage } from './pages'
-import { PageTabs } from './PageTabs'
 import { AddHere, Toolbar } from './Toolbar'
 import { useDayInView } from './useDayInView'
 import { todoLine, useIntoView } from './useIntoView'
@@ -29,6 +28,7 @@ const monthName = dateFormat({
 
 /** The Calendar opens on this: a month, and the day that is chosen in it. */
 export function MonthPage({
+  tabs,
   date,
   forTodos,
   today,
@@ -97,7 +97,7 @@ export function MonthPage({
         onTurn={turn}
         onOpen={(to) => (toYmd(to) === now ? pick(to) : openMonth(to))}
       >
-        <PageTabs day={chosen === now ? undefined : chosen} />
+        {tabs}
         <AddHere ready={ready} onAdd={() => plans.write(date)} />
       </Toolbar>
       <TurningPage page={year * 12 + month}>

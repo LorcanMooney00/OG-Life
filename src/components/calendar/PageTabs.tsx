@@ -1,34 +1,30 @@
-import { Link, useLocation } from 'react-router-dom'
-import { addressOf, placeAt } from '../../lib/addresses'
+import type { MouseEvent } from 'react'
+import type { TurnPage } from './pages'
 
-/**
- * The names of the two pages of the Calendar, in the same place on both. Back goes
- * to the book before this one, not from one of them to the other.
- */
+const pages = [
+  ['calendar', 'Month'],
+  ['agenda', 'Agenda'],
+] as const
+
+/** The names of the two pages of the Calendar, in the same place on both. */
 export function PageTabs({
-  day,
+  isAgenda,
+  onTurn,
 }: {
-  /** The day the month is open on, unless it is today. */
-  day?: string
+  isAgenda: boolean
+  onTurn: (to: Parameters<TurnPage>[0], tap: MouseEvent) => void
 }) {
-  const { search, state } = useLocation()
-  const place = placeAt(search)
-  // The month waits on the day it was left on, while the agenda starts today.
-  const left: string | undefined = day ?? state?.left
-  const tab = (to: 'calendar' | 'agenda', name: string) => (
-    <Link
-      replace
-      to={addressOf(to, to === 'calendar' && left ? { date: left } : {})}
-      state={to === 'agenda' ? { left } : undefined}
-      aria-current={place === to ? 'page' : undefined}
-    >
-      {name}
-    </Link>
-  )
   return (
     <nav className="cal-tabs" aria-label="Pages of the Calendar">
-      {tab('calendar', 'Month')}
-      {tab('agenda', 'Agenda')}
+      {pages.map(([to, name]) => (
+        <button
+          key={to}
+          aria-current={(to === 'agenda') === isAgenda ? 'page' : undefined}
+          onClick={(e) => onTurn(to, e)}
+        >
+          {name}
+        </button>
+      ))}
     </nav>
   )
 }

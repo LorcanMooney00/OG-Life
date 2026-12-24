@@ -59,8 +59,6 @@
   }
   .auth-content,
   .settings-grid,
-  .cal-list,
-  .cal-layout,
   .undo-toast,
   .notice {
     animation: lift 255ms var(--settle) backwards;

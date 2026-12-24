@@ -54,7 +54,7 @@ export function ShelfIndex({
       url: b.url,
     })),
     {
-      heading: covers[indexOf('calendar')].name,
+      heading: covers[indexOf('calendar')].name + ' · Upcoming',
       title: 'Agenda',
       url: addressOf('agenda'),
     },

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Reminders } from '../../lib/reminderList'
 import type { CalendarEvent } from '../../types'
 import type { Kept } from '../WritingLine'
@@ -13,8 +14,13 @@ export type OpenBook = (
  */
 export type OpenTodos = (date: Date, todo?: string) => void
 
+/** Turns to the other page of the Calendar. */
+export type TurnPage = (to: 'calendar' | 'agenda') => void
+
 /** What both pages of the Calendar are given to work with. */
 export type PlanPage = {
+  /** The names of the two, at the top. */
+  tabs: ReactNode
   /** The day it is open on. */
   date: Date
   /** It was opened for the to-dos of that week. */

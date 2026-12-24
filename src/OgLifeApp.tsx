@@ -65,6 +65,7 @@ export default function OgLifeApp() {
     forTodos,
     openBook,
     openTodos,
+    turnPage,
     showAdded,
   } = usePages(now)
   const isAgenda = place === 'agenda'
@@ -182,7 +183,7 @@ export default function OgLifeApp() {
   // Half-written words stay while other books or other apps are looked at.
   const drafts = useKeptState<Drafts>(space.me.id, 'drafts', {})
   const jotted = useKeptState(space.me.id, 'jotted', '')
-  const page: PlanPage = {
+  const page: Omit<PlanPage, 'tabs'> = {
     date: pageDate,
     forTodos,
     today: now,
@@ -349,6 +350,7 @@ export default function OgLifeApp() {
             <CalendarBook
               isAgenda={isAgenda}
               arrival={arrival}
+              turnPage={turnPage}
               leftovers={leftovers}
               onMoveLeftovers={moveLeftovers}
               {...page}

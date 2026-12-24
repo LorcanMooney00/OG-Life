@@ -9,7 +9,6 @@ import { isAhead, listDays } from '../../lib/agenda'
 import { Earlier } from './DayGroup'
 import { FoundPlans } from './FoundPlans'
 import type { PlanPage } from './pages'
-import { PageTabs } from './PageTabs'
 import { AddHere, Loading } from './Toolbar'
 import { AgendaDays } from './AgendaDays'
 import { AgendaSearch } from './AgendaSearch'
@@ -24,6 +23,7 @@ import './calendar.css'
  * with a date from today on, in one list.
  */
 export function AgendaPage({
+  tabs,
   date,
   forTodos,
   today,
@@ -78,7 +78,7 @@ export function AgendaPage({
     <div className="cal" ref={root} data-page="agenda">
       <div className="cal-toolbar">
         <h1>Agenda</h1>
-        <PageTabs />
+        {tabs}
         <AddHere ready={ready} onAdd={() => plans.write(today)} />
       </div>
       <AgendaSearch
