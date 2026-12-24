@@ -13,7 +13,6 @@ import {
   addDays,
   anniversaryCountdownLabel,
   formatClockTime,
-  parseYmd,
   toYmd,
 } from '../lib/date'
 import { mondayOf } from '../lib/calendarGrid'
@@ -21,8 +20,7 @@ import {
   collectOccurrencesInRange,
   findUpcomingAnniversaries,
 } from '../lib/calendarOccurrences'
-import { comingSoon } from '../lib/comingSoon'
-import { isOn, type Goal } from '../lib/goals'
+import type { Goal } from '../lib/goals'
 import type { CalendarEvent, ShoppingItem } from '../types'
 import type { OpenBook } from './calendar/pages'
 import type { Kept } from './WritingLine'
@@ -134,13 +132,6 @@ export function HomeView({
     day: 'numeric',
   })
   const openDay = (date: Date) => openBook('calendar', date)
-  const writeGoal = (goal: Goal) => {
-    onGoalsChange([...goals, goal])
-    setWritten([...written, goal.id])
-    // Neither for today nor among what is coming, so go to where it is.
-    if (!isOn(goal, today) && !comingSoon([goal], today).length)
-      openBook('goals', parseYmd(goal.start))
-  }
   return (
     <div className="overview">
       <OverviewSetup />
@@ -227,8 +218,8 @@ export function HomeView({
             today={today}
             drafts={drafts}
             onChange={onGoalsChange}
-            onWrite={writeGoal}
-            open={() => openBook('goals', today)}
+            onWritten={(id) => setWritten([...written, id])}
+            open={(date) => openBook('goals', date)}
           />
           <Upcoming
             today={today}

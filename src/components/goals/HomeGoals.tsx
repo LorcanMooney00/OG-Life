@@ -1,8 +1,16 @@
 import { Fragment } from 'react'
 import { useLeftFirst } from '../../hooks/useLeftFirst'
-import { toYmd } from '../../lib/date'
+import { comingSoon } from '../../lib/comingSoon'
+import { parseYmd, toYmd } from '../../lib/date'
 import { aimedAt } from '../../lib/goalIndex'
-import { aimsOn, goalsOn, isDone, pageOf, type Goal } from '../../lib/goals'
+import {
+  aimsOn,
+  goalsOn,
+  isDone,
+  isOn,
+  pageOf,
+  type Goal,
+} from '../../lib/goals'
 import { Icon } from '../Design'
 import { Count, Tally } from '../Tally'
 import type { Kept } from '../WritingLine'
@@ -16,16 +24,16 @@ export function HomeGoals({
   today,
   drafts,
   onChange,
-  onWrite,
+  onWritten,
   open,
 }: {
   goals: Goal[]
   today: Date
   drafts: Kept
   onChange: (goals: Goal[]) => void
-  onWrite: (goal: Goal) => void
-  /** Turns to today in the Goals book. */
-  open: () => void
+  onWritten: (id: string) => void
+  /** Turns to a day in the Goals book. */
+  open: (date: Date) => void
 }) {
   const day = toYmd(today)
   const ticked = (goal: Goal) => isDone(goal, pageOf(goal.kind, today))
@@ -42,12 +50,20 @@ export function HomeGoals({
     ticked,
   )
   const done = counted.filter(ticked).length
+  const openToday = () => open(today)
+  const write = (goal: Goal) => {
+    onChange([...goals, goal])
+    onWritten(goal.id)
+    // Neither on this page nor in Upcoming, so turn to where it is.
+    if (!isOn(goal, today) && !comingSoon([goal], today).length)
+      open(parseYmd(goal.start))
+  }
 
   return (
     <section>
       <div className="week-heading">
         <h2>
-          <button className="chapter" onClick={open}>
+          <button className="chapter" onClick={openToday}>
             <span className="underlined">Goals</span>{' '}
             <Icon name="next" size={16} />
           </button>
@@ -82,11 +98,11 @@ export function HomeGoals({
               goals.map((other) => (other.id === goal.id ? goal : other)),
             )
           }
-          open={open}
+          open={openToday}
         />
       ))}
       {more > 0 && (
-        <button className="ink-link" onClick={open}>
+        <button className="ink-link" onClick={openToday}>
           See {more} more
         </button>
       )}
@@ -95,7 +111,7 @@ export function HomeGoals({
         date={today}
         placeholder="Add something for today"
         kept={drafts}
-        onWrite={onWrite}
+        onWrite={write}
       />
     </section>
   )
