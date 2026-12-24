@@ -9,7 +9,13 @@ import { haptic } from '../lib/haptics'
 import { ignoreSecondTap } from '../lib/onePress'
 import { PenChoices } from './PenChoices'
 
-type Draft<R> = { text?: string; choice?: R }
+type Draft<R> = {
+  text?: string
+  choice?: R
+  /** What else a goal has on its line. See `draftGoal.ts`. */
+  start?: string
+  other?: string
+}
 /** What is half-written on each page. */
 export type Drafts = Record<string, Draft<string> | undefined>
 export type Kept = [Drafts, (drafts: Drafts) => void]
@@ -25,8 +31,6 @@ type Props<R extends string> = {
   choices?: Record<R, string>
   /** How often, if the words say so. It is ringed until another is picked. */
   reads?: (words: string) => R | undefined
-  /** Something to know about the choice that is picked. */
-  note?: ReactNode
   /** Takes the place of the placeholder while the pen is on the line. */
   example?: string
   /** "at 15:30", if the words say so. The button repeats what it understood. */
@@ -45,7 +49,6 @@ export function WritingLine<R extends string>({
   placeholder,
   choices,
   reads,
-  note,
   example,
   when,
   onWrite,
@@ -63,8 +66,9 @@ export function WritingLine<R extends string>({
     place.current = null
   })
   const options = Object.keys(choices ?? {}) as R[]
-  const { text = '', choice: picked } = (drafts[page] ?? {}) as Draft<R>
-  const choice = picked ?? reads?.(text) ?? options[0]
+  const draft = (drafts[page] ?? {}) as Draft<R>
+  const { text = '' } = draft
+  const choice = draft.choice ?? reads?.(text) ?? options[0]
   // What was picked goes with the words, whether written or rubbed out.
   const keep = (draft: Draft<R>) =>
     setDrafts({ ...drafts, [page]: draft.text ? draft : undefined })
@@ -97,7 +101,7 @@ export function WritingLine<R extends string>({
           onFocus={() => setWriting(true)}
           onBlur={() => setWriting(false)}
           value={text}
-          onChange={(e) => keep({ text: e.target.value, choice: picked })}
+          onChange={(e) => keep({ ...draft, text: e.target.value })}
         />
         <button
           aria-label={`Add ${noun} ${at ?? ''}`.trim()}
@@ -114,13 +118,8 @@ export function WritingLine<R extends string>({
           name="how-often"
           choices={options.map((option) => [option, choices[option]] as const)}
           picked={choice}
-          onPick={(choice) => keep({ text, choice })}
+          onPick={(choice) => keep({ ...draft, choice })}
         />
-      )}
-      {note && (
-        <p className="goal-start" role="status">
-          {note}
-        </p>
       )}
       {children}
     </form>

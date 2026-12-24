@@ -1,9 +1,14 @@
 import { useState } from 'react'
 import { useDraftLine } from '../../hooks/useDraftLine'
-import { addDays, dateFormat, parseYmd, toYmd } from '../../lib/date'
+import { dateFormat, parseYmd, toYmd } from '../../lib/date'
 import {
-  firstDay,
-  newGoal,
+  goalFromDraft,
+  hasWeekday,
+  nextWeekday,
+  readLine,
+  withOther,
+} from '../../lib/draftGoal'
+import {
   pageOf,
   rhythms,
   weekRhythms,
@@ -11,9 +16,10 @@ import {
   type Rhythm,
 } from '../../lib/goals'
 import { useSpace } from '../../lib/space'
-import { readRepeat, type Written } from '../../lib/writtenRepeat'
 import { WritingLine, type Kept } from '../WritingLine'
 import { LockSwitch } from './LockSwitch'
+import { OtherWeeks } from './OtherWeeks'
+import { WhichWeekday } from './WhichWeekday'
 
 const choices = {
   day: rhythms,
@@ -44,50 +50,32 @@ export function GoalDraft({
   date?: Date
   placeholder: string
   kept: Kept
-  onWrite: (goal: Goal) => void
+  /** Two that take turns are written at once, the first to come first. */
+  onWrite: (goals: Goal[]) => void
   'data-add-here'?: ''
 }) {
   const { me, partners } = useSpace()
+  const [drafts, setDrafts] = kept
   const page = pageOf(kind, date)
   const line = useDraftLine(kept, 'goals ' + kind, page, pageOf(kind, today))
-  // What was picked stays behind on its line, so nothing is shared by accident.
-  const [picked, setPicked] = useState({ line, shared: false, later: false })
-  const { shared, later } =
-    picked.line === line ? picked : { shared: false, later: false }
-  const pick = (choice: { shared?: boolean; later?: boolean }) =>
-    setPicked({ line, shared, later, ...choice })
+  // An open lock stays behind on its line, so nothing is shared by accident.
+  const [opened, setOpened] = useState('')
+  const shared = opened === line
 
-  const read = (words: string): Written =>
-    kind === 'aim' ? { title: words } : readRepeat(words, date)
-  const make = (words: string, repeat: Rhythm = 'once') => {
-    const said = read(words)
-    // Picked by hand, "Once" takes the words as they are.
-    const { title, start }: Written =
-      said.repeat && repeat === 'once' ? { title: words } : said
-    const first = firstDay(start ?? date, repeat)
-    // "Every other Tuesday" could be this one or the one after.
-    const other = start && repeat === 'biweekly' ? addDays(first, 7) : undefined
-    const isForDay = !!start || !(repeat in weekRhythms)
-    const goal = newGoal({
-      title,
-      creator: me.id,
+  const draft = drafts[line] ?? {}
+  const keep = (more: typeof draft) =>
+    setDrafts({ ...drafts, [line]: { ...draft, ...more } })
+  const words = draft.text?.trim()
+  // It was opened for the words that have been written or rubbed out.
+  if (!words && shared) setOpened('')
+
+  const make = (text?: string, choice?: Rhythm) =>
+    goalFromDraft(
+      { ...draft, text, choice },
       // Without a partner there is no lock to see it by.
-      shared: shared && partners.length > 0,
-      kind: isForDay ? 'day' : kind,
-      start: isForDay ? toYmd((later && other) || first) : pageOf(kind, first),
-      repeat,
-    })
-    return { goal, first, other }
-  }
-
-  const { text = '', choice } = kept[0][line] ?? {}
-  const words = text.trim()
-  // They were for the words that have been written or rubbed out.
-  if (!words && (shared || later)) pick({ shared: false, later: false })
-  const { goal, first, other } = make(
-    words,
-    (choice as Rhythm) ?? read(words).repeat,
-  )
+      { kind, date, creator: me.id, shared: shared && partners.length > 0 },
+    )
+  const { goal, otherStart } = make(words, draft.choice as Rhythm)
   return (
     <WritingLine<Rhythm>
       {...input}
@@ -96,26 +84,39 @@ export function GoalDraft({
       noun={nouns[kind]}
       placeholder={placeholder}
       choices={choices[goal.kind]}
-      reads={(words) => read(words).repeat}
-      note={
-        words &&
-        (other || goal.start !== page) && (
-          <>
-            Starts {weekdayAndDate(parseYmd(goal.start))}{' '}
-            {other && (
-              <button type="button" onClick={() => pick({ later: !later })}>
-                or {dayAndMonth(later ? first : other)}
-              </button>
-            )}
-          </>
-        )
-      }
-      onWrite={(words, repeat) => onWrite(make(words, repeat).goal)}
+      reads={(words) => readLine(words, kind, date).repeat}
+      onWrite={(words, repeat) => {
+        const { goal, otherStart } = make(words, repeat)
+        onWrite(withOther(goal, draft.other, otherStart))
+      }}
     >
+      {words && hasWeekday(goal) && (
+        <WhichWeekday
+          start={goal.start}
+          onPick={(day) => keep({ start: toYmd(nextWeekday(date, day)) })}
+        />
+      )}
+      {words && (otherStart || goal.start !== page) && (
+        <p className="goal-start" role="status">
+          Starts {weekdayAndDate(parseYmd(goal.start))}{' '}
+          {otherStart && (
+            <button type="button" onClick={() => keep({ start: otherStart })}>
+              or {dayAndMonth(parseYmd(otherStart))}
+            </button>
+          )}
+        </p>
+      )}
+      {words && otherStart && (
+        <OtherWeeks
+          words={draft.other}
+          start={weekdayAndDate(parseYmd(otherStart))}
+          onChange={(other) => keep({ other })}
+        />
+      )}
       {partners.length > 0 && (
         <LockSwitch
           shared={shared}
-          onChange={(shared) => pick({ shared })}
+          onChange={(shared) => setOpened(shared ? line : '')}
           words={
             !shared
               ? 'Just me'

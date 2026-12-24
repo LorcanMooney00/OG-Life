@@ -30,6 +30,19 @@ export function readAnswers(answers: Answers, open: Date): Answers {
   }
 }
 
+/**
+ * The first day, on another weekday of its week, so that its ticks move along.
+ * What is still to come doesn't move to a day that is over. Monday is 0.
+ */
+export function moveToWeekday(start: string, weekday: number, today: Date) {
+  const now = toYmd(today)
+  // A date that is only half typed is none.
+  const from = start || now
+  const day = addDays(mondayOf(parseYmd(from)), weekday)
+  const isOver = from >= now && toYmd(day) < now
+  return toYmd(isOver ? addDays(day, 7) : day)
+}
+
 /** Without the answers that no longer apply, and with a first day that suits. */
 function settle(goal: Goal): Goal {
   const { kind, start, repeat: said, until } = goal

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { changeGoal, readAnswers, type Answers } from '../../lib/changeGoal'
-import { toYmd } from '../../lib/date'
+import { addDays, parseYmd, toYmd } from '../../lib/date'
+import { hasWeekday, withOther } from '../../lib/draftGoal'
 import {
   endBefore,
   isOn,
@@ -28,8 +29,11 @@ export function GoalSheet({
   goal?: Goal
   /** The page it was opened on. */
   date: Date
-  /** The goal as it is now, or null once it is erased. The toast says `undo`. */
-  onChange: (goal: Goal | null, undo?: string) => void
+  /**
+   * The goal as it is now, or nothing once it is erased. A new one can come with
+   * another that it takes turns with. The toast says `undo`.
+   */
+  onChange: (goals: Goal[], undo?: string) => void
   onClose: () => void
 }) {
   const { me } = useSpace()
@@ -65,8 +69,10 @@ export function GoalSheet({
     answer({ kind })
   }
   const title = isNew ? 'New goal' : 'Edit goal'
-  const finish = (goal: Goal | null, undo?: string) => {
-    onChange(goal, undo)
+  const [other, setOther] = useState('')
+  const takesTurns = isNew && hasWeekday(next) && next.repeat === 'biweekly'
+  const finish = (goals: Goal[], undo?: string) => {
+    onChange(goals, undo)
     onClose()
   }
   const ended = endBefore(now, pageOf(now.kind, date))
@@ -74,13 +80,21 @@ export function GoalSheet({
   const canSkip =
     comesAgain && often !== 'once' && next.start !== '' && isOn(next, date)
   return (
-    <Sheet title={title} onClose={onClose} unsaved={unsaved}>
+    <Sheet
+      title={title}
+      onClose={onClose}
+      unsaved={unsaved || (takesTurns && !!other.trim())}
+    >
       <form
         ref={form}
         className="form-stack event-form goal-form"
         onSubmit={(e) => {
           e.preventDefault()
-          finish(next)
+          finish(
+            takesTurns
+              ? withOther(next, other, toYmd(addDays(parseYmd(next.start), 7)))
+              : [next],
+          )
         }}
       >
         <div className="event-header">
@@ -115,7 +129,19 @@ export function GoalSheet({
           picked={answers.start}
           today={today}
           answer={answer}
-        />
+        >
+          {takesTurns && (
+            <label>
+              Other weeks
+              <input
+                value={other}
+                maxLength={240}
+                placeholder="Nothing"
+                onChange={(e) => setOther(e.target.value)}
+              />
+            </label>
+          )}
+        </GoalDates>
         {(stops || (comesAgain && next.kind === 'aim')) && (
           <p className="series-note" role="status">
             {stops
@@ -143,7 +169,7 @@ export function GoalSheet({
                   className="secondary"
                   onClick={() =>
                     finish(
-                      without(next, pageOf(next.kind, date)),
+                      [without(next, pageOf(next.kind, date))],
                       next.title + ' skipped',
                     )
                   }
@@ -155,7 +181,9 @@ export function GoalSheet({
                 type="button"
                 className="danger"
                 aria-describedby={ended ? 'goal-erase' : undefined}
-                onClick={() => finish(ended, now.title + ' erased')}
+                onClick={() =>
+                  finish(ended ? [ended] : [], now.title + ' erased')
+                }
               >
                 Erase
               </button>

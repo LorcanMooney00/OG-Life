@@ -30,7 +30,7 @@ export function QuickAdd({
   date,
   addEvent,
   addReminder,
-  addGoal,
+  addGoals,
   items,
   shoppingChange,
   jotted,
@@ -43,7 +43,7 @@ export function QuickAdd({
   date: Date
   addEvent: (event: CalendarEvent) => void
   addReminder: (reminder: Reminder) => void
-  addGoal: (goal: Goal) => void
+  addGoals: (goals: Goal[]) => void
   items: ShoppingItem[]
   shoppingChange: (items: ShoppingItem[]) => void
   /** The half-written words on the line for shopping. */
@@ -83,13 +83,7 @@ export function QuickAdd({
     )
   }
   if (action === 'goal')
-    return (
-      <GoalSheet
-        date={date}
-        onChange={(goal) => goal && addGoal(goal)}
-        onClose={close}
-      />
-    )
+    return <GoalSheet date={date} onChange={addGoals} onClose={close} />
   if (action === 'shopping')
     return (
       <Sheet title="Add to shopping" onClose={close}>

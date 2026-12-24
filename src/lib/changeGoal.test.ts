@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { changeGoal, readAnswers, type Answers } from './changeGoal'
+import {
+  changeGoal,
+  moveToWeekday,
+  readAnswers,
+  type Answers,
+} from './changeGoal'
 import { parseYmd } from './date'
 import { newGoal, type Goal } from './goals'
 
@@ -86,6 +91,27 @@ describe('changing a goal on its slip', () => {
       '2026-12-15',
       '2026-12-23',
     ])
+  })
+
+  it('moves to another day in its own weeks, with its ticks', () => {
+    const thursdays = goal({
+      start: '2026-12-03',
+      repeat: 'biweekly',
+      done: ['2026-12-03', '2026-12-17'],
+    })
+    const start = moveToWeekday(thursdays.start, 1, today)
+    expect(change(thursdays, { start })).toMatchObject({
+      start: '2026-12-01',
+      done: ['2026-12-01', '2026-12-15'],
+    })
+  })
+
+  it('does not move what is still to come to a day that is over', () => {
+    expect(moveToWeekday('2026-12-24', 1, today)).toBe('2026-12-29')
+    expect(moveToWeekday('2026-12-24', 6, today)).toBe('2026-12-27')
+    expect(moveToWeekday('2026-12-31', 1, today)).toBe('2026-12-29')
+    // A date that is only half typed.
+    expect(moveToWeekday('', 1, today)).toBe('2026-12-29')
   })
 
   it('never ticks another day of something that comes more than once', () => {
