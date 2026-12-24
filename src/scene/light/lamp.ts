@@ -31,6 +31,13 @@ export const EVENING: Evening = {
   pale: 0,
 }
 
+/**
+ * A cover that swings up passes right by the lamp, where its edge would burn
+ * out to white. So past this much light things take less and less more, and the
+ * second is the most they ever do.
+ */
+const CLOSE_UP = [1.3, 0.5]
+
 const unit = (way: Point) => {
   const length = Math.hypot(...way)
   return way.map((n) => n / length) as Point
@@ -93,7 +100,8 @@ vec3 toward(vec3 p){ return normalize(mix(normalize(hung - p), lamp, evened()));
 float pooling(vec3 p){
   vec3 to = hung - p;
   vec2 away = (p.xy - pool.xy) / pool.z * vec2(1, form.x);
-  float near = form.y / (dot(to, to) + form.z);
+  float near = form.y / (dot(to, to) + form.z), over = max(near - ${CLOSE_UP[0].toFixed(2)}, 0.);
+  near += over / (1. + over / ${CLOSE_UP[1].toFixed(2)}) - over;
   return mix(near * mix(evening.x, 1., exp(-dot(away, away))), 1., evened());
 }
 `

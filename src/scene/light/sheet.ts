@@ -211,6 +211,7 @@ float leaves(vec3 p){
     seeped += 4. * s.x * s.y * (1. - s.y);
   }
   seeped *= light;
-  return light;
+  // Down on the desk a shadow also starts softly, at the gutter.
+  return kind == WOOD ? mix(1., light, min(abs(q.x) / softness(-q.y), 1.)) : light;
 }
 `
