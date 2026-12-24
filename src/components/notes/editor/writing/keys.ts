@@ -83,13 +83,25 @@ export const keys = keymap({
   'Mod-y': redo,
 })
 
-/** An Android keyboard sends no key for Backspace. Inside a line the browser does it. */
+/** Backspace has just been dealt with at the start of a line. */
+let isDone = false
+
+/**
+ * An Android keyboard sends no key for Backspace. Inside a line it can delete by itself.
+ * At the start of one it does so even when it is told not to, and that is turned away.
+ */
 export const backspaceWithoutKey = new Plugin({
+  filterTransaction: (tr) =>
+    !isDone || !tr.docChanged || tr.getMeta('addToHistory') === false,
   props: {
     handleDOMEvents: {
       beforeinput(view, e) {
         if (!/^delete.*Backward$/.test(e.inputType) || view.composing) return
-        if (backspace(view.state, view.dispatch)) e.preventDefault()
+        if (backspace(view.state, view.dispatch)) {
+          e.preventDefault()
+          isDone = true
+          setTimeout(() => (isDone = false))
+        }
         return true
       },
     },

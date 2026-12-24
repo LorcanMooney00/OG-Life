@@ -319,17 +319,17 @@
 }
 
 /* A note is marked with a dash, something to do with a box. */
-.app-frame .overview section > button.writing-line,
+.app-frame .overview section > :is(a, button).writing-line,
 .app-frame .overview .writing-line {
   border: 0;
   margin: 0;
 }
-.app-frame .overview section > button.writing-line {
+.app-frame .overview section > :is(a, button).writing-line {
   align-items: baseline;
   padding-block: 8px;
   gap: 12px;
 }
-.app-frame .overview section > button.writing-line::before,
+.app-frame .overview section > :is(a, button).writing-line::before,
 .app-frame .overview .board .entry-row:not(:has(.check-item))::before {
   content: '';
   flex: 0 0 20px;
