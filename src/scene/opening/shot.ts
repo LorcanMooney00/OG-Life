@@ -34,7 +34,7 @@ export function planShot(
   { index, launch, fromShelf, side, late, stock, page, bounds }: Choice,
 ) {
   const { eye, width: vw, height: vh } = renderer
-  const { k } = shelf.room!
+  const { k, stout } = shelf.room!
   const { width, height } = page
   const centre: Point = [
     page.left - bounds.left + width / 2 - vw / 2,
@@ -48,7 +48,7 @@ export function planShot(
   const times = timeline(launch, fromShelf, phone)
 
   const sized = (tall * k) / (height + 2 * LIP)
-  const shelfThick = (thick * k) / sized - 2 * BOARD
+  const shelfThick = (thick * stout) / sized - 2 * BOARD
   const shelfWidth = Math.min(width, height * 0.68)
   const away = eye * 0.6
   return {
