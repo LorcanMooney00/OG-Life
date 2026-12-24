@@ -338,6 +338,8 @@ export function AppHeader({
             <Link
               key={book.id}
               to={book.url}
+              // Picked while it is open, a book starts again, as from the shelf.
+              replace={false}
               aria-current={book.id === screen ? 'page' : undefined}
             >
               {covers[i].name}
