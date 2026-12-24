@@ -72,10 +72,10 @@ export function GoalsBook({
     const there = dayToShow(goal, date, today)
     if (there !== date) select(there)
   }
-  const add = (goal: Goal) => {
-    onChange([...goals, goal])
-    setFresh([goal.id])
-    follow(goal)
+  const add = (added: Goal[]) => {
+    onChange([...goals, ...added])
+    setFresh(added.map(({ id }) => id))
+    follow(added[0])
   }
   const left = week === 'this week' ? leftOver(goals, today) : []
   const moveLeft = () => {

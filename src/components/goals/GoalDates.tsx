@@ -1,7 +1,14 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Answers } from '../../lib/changeGoal'
-import { rhythms, weekRhythms, type Goal, type Rhythm } from '../../lib/goals'
+import {
+  hasWeekday,
+  rhythms,
+  weekRhythms,
+  type Goal,
+  type Rhythm,
+} from '../../lib/goals'
 import { weekChoices } from './slipWords'
+import { WhichWeekday } from './WhichWeekday'
 
 /** How often a goal comes, from when and until when. */
 export function GoalDates({
@@ -10,6 +17,7 @@ export function GoalDates({
   picked,
   today,
   answer,
+  children,
 }: {
   /** How often, as it was picked. */
   often: Rhythm
@@ -19,6 +27,8 @@ export function GoalDates({
   picked?: string
   today: Date
   answer: (answers: Answers) => void
+  /** What else there is to say about a goal that comes again. */
+  children?: ReactNode
 }) {
   // A date only settles on a day that suits once it has been typed in full.
   const [typing, setTyping] = useState(false)
@@ -42,47 +52,57 @@ export function GoalDates({
     )
   const forWeek = kind === 'week'
   return (
-    <div className="event-schedule">
-      <label>
-        How often
-        <select
-          value={often}
-          onChange={(e) => answer({ repeat: e.target.value as Rhythm })}
-        >
-          {Object.entries(forWeek ? weekRhythms : rhythms).map(
-            ([rhythm, name]) => (
-              <option key={rhythm} value={rhythm}>
-                {name}
-              </option>
-            ),
-          )}
-        </select>
-      </label>
-      <label>
-        {repeat !== 'once' ? 'Starts' : forWeek ? 'Week' : 'Date'}
-        {forWeek ? (
+    <div>
+      <div className="event-schedule">
+        <label>
+          How often
           <select
-            value={start}
-            onChange={(e) => answer({ start: e.target.value })}
+            value={often}
+            onChange={(e) => answer({ repeat: e.target.value as Rhythm })}
           >
-            {weekChoices(start, today).map(([monday, name]) => (
-              <option key={monday} value={monday}>
-                {name}
-              </option>
-            ))}
+            {Object.entries(forWeek ? weekRhythms : rhythms).map(
+              ([rhythm, name]) => (
+                <option key={rhythm} value={rhythm}>
+                  {name}
+                </option>
+              ),
+            )}
           </select>
-        ) : (
-          <input
-            type="date"
-            required
-            value={typing ? (picked ?? start) : start}
-            onKeyDown={() => setTyping(true)}
-            onBlur={() => setTyping(false)}
-            onChange={(e) => answer({ start: e.target.value })}
-          />
-        )}
-      </label>
-      {often !== 'once' && lastDay('Ends', 'Never')}
+        </label>
+      </div>
+      {often !== 'once' && hasWeekday(goal) && (
+        <WhichWeekday start={start} onPick={(weekday) => answer({ weekday })} />
+      )}
+      <div className="event-schedule">
+        <label>
+          {repeat !== 'once' ? 'Starts' : forWeek ? 'Week' : 'Date'}
+          {forWeek ? (
+            <select
+              value={start}
+              onChange={(e) => answer({ start: e.target.value })}
+            >
+              {weekChoices(start, today).map(([monday, name]) => (
+                <option key={monday} value={monday}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              type="date"
+              required
+              value={typing ? (picked ?? start) : start}
+              onKeyDown={() => setTyping(true)}
+              onBlur={() => setTyping(false)}
+              onChange={(e) =>
+                answer({ start: e.target.value, weekday: undefined })
+              }
+            />
+          )}
+        </label>
+        {children}
+        {often !== 'once' && lastDay('Ends', 'Never')}
+      </div>
     </div>
   )
 }

@@ -241,8 +241,9 @@ export default function OgLifeApp() {
                 openBook('calendar', parseYmd(eventDate))
             }
           }}
-          addGoal={(goal) => {
-            handleGoalsChange([...data.goals, goal])
+          addGoals={(added) => {
+            const [goal] = added
+            handleGoalsChange([...data.goals, ...added])
             setAdded(goal.id)
             bring(`[data-plan='${goal.id}']`)
             const isHere =

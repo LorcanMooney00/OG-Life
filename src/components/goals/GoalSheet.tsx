@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react'
 import { changeGoal, readAnswers, type Answers } from '../../lib/changeGoal'
-import { toYmd } from '../../lib/date'
+import { addDays, parseYmd, toYmd } from '../../lib/date'
+import { withOther } from '../../lib/draftGoal'
 import {
   endBefore,
+  hasWeekday,
   isOn,
   newGoal,
   pageOf,
@@ -28,8 +30,11 @@ export function GoalSheet({
   goal?: Goal
   /** The page it was opened on. */
   date: Date
-  /** The goal as it is now, or null once it is erased. The toast says `undo`. */
-  onChange: (goal: Goal | null, undo?: string) => void
+  /**
+   * The goal as it is now, or nothing once it is erased. A new one can come with
+   * another that it takes turns with. The toast says `undo`.
+   */
+  onChange: (goals: Goal[], undo?: string) => void
   onClose: () => void
 }) {
   const { me } = useSpace()
@@ -44,9 +49,6 @@ export function GoalSheet({
   // Only these are changed, or it would undo what a partner does meanwhile.
   const [answers, setAnswers] = useState<Answers>({})
   const answer = (more: Answers) => setAnswers({ ...answers, ...more })
-  const unsaved = (Object.keys(answers) as (keyof Answers)[]).some(
-    (key) => answers[key] !== now[key],
-  )
   const words = answers.title ?? now.title
   const next = changeGoal(
     now,
@@ -54,6 +56,11 @@ export function GoalSheet({
     date,
     today,
   )
+  const unsaved =
+    next.start !== now.start ||
+    (Object.keys(answers) as (keyof Answers)[]).some(
+      (key) => key !== 'weekday' && answers[key] !== now[key],
+    )
   const stops = answers.repeat === 'once' && next.repeat !== 'once'
   const often = stops ? 'once' : next.repeat
   const gone = !goal && !isNew
@@ -65,8 +72,16 @@ export function GoalSheet({
     answer({ kind })
   }
   const title = isNew ? 'New goal' : 'Edit goal'
-  const finish = (goal: Goal | null, undo?: string) => {
-    onChange(goal, undo)
+  const [other, setOther] = useState('')
+  const otherStart = next.start && toYmd(addDays(parseYmd(next.start), 7))
+  const takesTurns =
+    isNew &&
+    hasWeekday(next) &&
+    next.repeat === 'biweekly' &&
+    // Or it would be over before it has begun.
+    !(next.until && next.until < otherStart)
+  const finish = (goals: Goal[], undo?: string) => {
+    onChange(goals, undo)
     onClose()
   }
   const ended = endBefore(now, pageOf(now.kind, date))
@@ -74,13 +89,17 @@ export function GoalSheet({
   const canSkip =
     comesAgain && often !== 'once' && next.start !== '' && isOn(next, date)
   return (
-    <Sheet title={title} onClose={onClose} unsaved={unsaved}>
+    <Sheet
+      title={title}
+      onClose={onClose}
+      unsaved={unsaved || (takesTurns && !!other.trim())}
+    >
       <form
         ref={form}
         className="form-stack event-form goal-form"
         onSubmit={(e) => {
           e.preventDefault()
-          finish(next)
+          finish(takesTurns ? withOther(next, other, otherStart) : [next])
         }}
       >
         <div className="event-header">
@@ -112,10 +131,22 @@ export function GoalSheet({
         <GoalDates
           often={often}
           goal={next}
-          picked={answers.start}
+          picked={answers.weekday === undefined ? answers.start : undefined}
           today={today}
           answer={answer}
-        />
+        >
+          {takesTurns && (
+            <label>
+              Other weeks
+              <input
+                value={other}
+                maxLength={240}
+                placeholder="Nothing"
+                onChange={(e) => setOther(e.target.value)}
+              />
+            </label>
+          )}
+        </GoalDates>
         {(stops || (comesAgain && next.kind === 'aim')) && (
           <p className="series-note" role="status">
             {stops
@@ -143,7 +174,7 @@ export function GoalSheet({
                   className="secondary"
                   onClick={() =>
                     finish(
-                      without(next, pageOf(next.kind, date)),
+                      [without(next, pageOf(next.kind, date))],
                       next.title + ' skipped',
                     )
                   }
@@ -155,7 +186,9 @@ export function GoalSheet({
                 type="button"
                 className="danger"
                 aria-describedby={ended ? 'goal-erase' : undefined}
-                onClick={() => finish(ended, now.title + ' erased')}
+                onClick={() =>
+                  finish(ended ? [ended] : [], now.title + ' erased')
+                }
               >
                 Erase
               </button>

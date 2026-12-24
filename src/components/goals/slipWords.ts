@@ -18,6 +18,13 @@ const weekdayAndDate = {
 } as const
 const shortDay = dateFormat(weekdayAndDate)
 const farDay = farDateFormat(weekdayAndDate)
+const weekday = dateFormat({ weekday: 'short' })
+
+/** From Monday on, which is 0. */
+export const weekdays = Array.from(
+  { length: 7 },
+  (_, i) => [i, weekday(addDays(mondayOf(new Date()), i))] as const,
+)
 
 /** "this week", "next week" or, for any other, "4 – 10 Jan". */
 function weekWords(date: Date, today: Date) {

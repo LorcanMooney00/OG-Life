@@ -1,6 +1,4 @@
 import { useState } from 'react'
-import { mondayOf } from '../../lib/calendarGrid'
-import { addDays, dateFormat } from '../../lib/date'
 import {
   alertAt,
   alertTime,
@@ -15,14 +13,9 @@ import { Sheet, SheetClose } from '../Design'
 import { PenChoices } from '../PenChoices'
 import { Bell } from './Bell'
 import { DeviceAlerts } from './DeviceAlerts'
-import { alertWords } from './slipWords'
+import { alertWords, weekdays } from './slipWords'
 import '../../books/goals-alert.css'
 
-const shortName = dateFormat({ weekday: 'short' })
-const weekdays = Array.from(
-  { length: 7 },
-  (_, i) => [i, shortName(addDays(mondayOf(new Date()), i))] as const,
-)
 const eveningOrDay = [
   [-1, 'The evening before'],
   [0, 'On the day'],

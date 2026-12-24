@@ -1,12 +1,22 @@
 import { mondayOf } from './calendarGrid'
 import { addDays, parseYmd, toYmd } from './date'
 import { alertFor } from './goalAlert'
-import { firstDay, isOn, pageOf, weekRhythms, type Goal } from './goals'
+import {
+  firstDay,
+  hasWeekday,
+  isOn,
+  pageOf,
+  weekRhythms,
+  type Goal,
+} from './goals'
 import { readRepeat } from './writtenRepeat'
 
 /** What was answered on a goal's slip. The rest is as it was. */
 export type Answers = Partial<
-  Pick<Goal, 'title' | 'shared' | 'kind' | 'start' | 'repeat' | 'until'>
+  Pick<Goal, 'title' | 'shared' | 'kind' | 'start' | 'repeat' | 'until'> & {
+    /** Another day of the week for it. Monday is 0. */
+    weekday: number
+  }
 >
 
 /** At most once in any week, so that the week says which time is meant. */
@@ -28,6 +38,25 @@ export function readAnswers(answers: Answers, open: Date): Answers {
     repeat: repeat ?? said.repeat,
     start: start ?? (said.start && toYmd(said.start)),
   }
+}
+
+/**
+ * The first day, on another weekday of its week, so that its ticks move along.
+ * What is still to come doesn't move to a day that is over, but to the next of
+ * its weeks. Monday is 0.
+ */
+function moveToWeekday(
+  start: string,
+  weekday: number,
+  today: Date,
+  weeks: number,
+) {
+  const now = toYmd(today)
+  // A date that is only half typed is none.
+  const from = start || now
+  const day = addDays(mondayOf(parseYmd(from)), weekday)
+  const isOver = from >= now && toYmd(day) < now
+  return toYmd(isOver ? addDays(day, 7 * weeks) : day)
 }
 
 /** Without the answers that no longer apply, and with a first day that suits. */
@@ -103,7 +132,7 @@ function carryTicks(was: Goal, now: Goal, today: string): Goal {
  */
 export function changeGoal(
   goal: Goal,
-  answers: Answers,
+  { weekday, ...answers }: Answers,
   open: Date,
   today: Date,
 ): Goal {
@@ -116,6 +145,12 @@ export function changeGoal(
     alert: alertFor(goal, kind),
   }
   const { start, repeat, until } = goal
+  // Always from the same day, so that a wrong tap can be put right.
+  if (weekday !== undefined && hasWeekday(said)) {
+    // What takes turns with another must not end up in the same weeks.
+    const weeks = goal.repeat === 'biweekly' ? 2 : 1
+    said.start = moveToWeekday(said.start, weekday, today, weeks)
+  }
   if (kind === goal.kind && said.start === start)
     if (said.repeat === repeat && said.until === until) return said
   const now = settle(said)
