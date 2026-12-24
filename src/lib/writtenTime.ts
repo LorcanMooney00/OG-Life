@@ -66,16 +66,14 @@ export function readTime(words: string): Timed {
   return untimed
 }
 
-/** What is made of the words, to be read while they are being written. */
-export function timeNote(words: string) {
+/** "at 15:30" or "19:00–21:00", for the words as they are being written. */
+export function timeIn(words: string) {
   const { eventTime, endTime } = readTime(words)
-  if (!eventTime)
-    return 'With a time? Write it too, like ' + formatClockTime('15:30')
-  const time = formatClockTime(endTime ?? eventTime)!
-  const said = endTime
-    ? `From ${formatClockTime(eventTime)} until ${time}`
-    : 'At ' + time
+  if (!eventTime) return ''
+  const last = endTime ?? eventTime
+  const from = formatClockTime(eventTime)
+  const time = endTime ? `${from}–${formatClockTime(last)}` : 'at ' + from
   // "7:30" may have been meant for the evening, unless it says "AM" already.
-  const early = (endTime ?? eventTime) < '12:00' && !/\p{L}/u.test(time)
-  return said + (early ? ' in the morning' : '')
+  const early = last < '12:00' && !/\p{L}/u.test(formatClockTime(last)!)
+  return time + (early ? ' am' : '')
 }

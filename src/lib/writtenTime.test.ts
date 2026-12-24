@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { formatClockTime } from './date'
-import { readTime, timeNote } from './writtenTime'
+import { readTime, timeIn } from './writtenTime'
 
 const read = (words: string) => {
   const { title, eventTime, endTime } = readTime(words)
@@ -58,11 +58,10 @@ describe('a time among the words', () => {
 
   it('says what it made of the words', () => {
     const time = (at: string) => formatClockTime(at)
-    expect(timeNote('Dentist')).toContain('like ' + time('15:30'))
-    expect(timeNote('Dentist 3:30')).toBe('At ' + time('15:30'))
-    expect(timeNote('Dinner 7-9pm')).toBe(
-      `From ${time('19:00')} until ${time('21:00')}`,
-    )
+    expect(timeIn('Dentist')).toBe('')
+    expect(timeIn('Dentist 3:30')).toBe('at ' + time('15:30'))
+    expect(timeIn('Dinner 7-9pm')).toBe(time('19:00') + '–' + time('21:00'))
+    expect(timeIn('Bins out 7:30')).toMatch(/7:30.am$/i)
   })
 
   it.each([
