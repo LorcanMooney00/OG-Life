@@ -17,10 +17,29 @@ export function EventCheck({
   const { ticks, setTicked } = useSpace()
   const id = tickId(event, ymd)
   const checked = ticks.has(id)
-  function toggle() {
-    setTicked([id], event.title, !checked)
-    haptic(checked ? 'light' : 'success')
-  }
+  return (
+    <TickLine
+      name={event.title}
+      checked={checked}
+      onTick={() => setTicked([id], event.title, !checked)}
+    >
+      {children}
+    </TickLine>
+  )
+}
+
+/** A line with a box to tick, whatever it is that is done then. */
+export function TickLine({
+  name,
+  checked,
+  onTick,
+  children,
+}: {
+  name: string
+  checked: boolean
+  onTick: () => void
+  children: ReactNode
+}) {
   return (
     <div className="event-line" data-checked={checked || undefined}>
       <button
@@ -28,8 +47,11 @@ export function EventCheck({
         className="event-check"
         role="checkbox"
         aria-checked={checked}
-        aria-label={event.title}
-        onClick={toggle}
+        aria-label={name}
+        onClick={() => {
+          onTick()
+          haptic(checked ? 'light' : 'success')
+        }}
       >
         <TickMark />
       </button>

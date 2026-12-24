@@ -64,7 +64,11 @@ export function usePages(now: Date) {
     openBook,
     openTodos,
     /** Turns to what is new. Upcoming may not go that far, but Calendar does. */
-    showAdded({ id, forWeek, eventDate }: CalendarEvent) {
+    showAdded({
+      id,
+      forWeek,
+      eventDate,
+    }: Pick<CalendarEvent, 'id' | 'forWeek' | 'eventDate'>) {
       const day = parseYmd(eventDate)
       const ahead = screen === 'upcoming' && isAhead(eventDate, toYmd(now))
       if (!forWeek) openBook(ahead ? 'upcoming' : 'calendar', day)

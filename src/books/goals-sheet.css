@@ -1,10 +1,5 @@
 /* The slip a goal is written on. It is the event form's sibling: whatever is not
    here comes from styles/event-form.css and calendar/event-form.css. */
-.app-frame .goal-form .goal-options {
-  margin-left: 10px;
-  padding: 0;
-}
-
 /* A date that was left out says so in words. */
 .app-frame .goal-form .event-schedule label > :is(input, span) {
   grid-area: 1 / 2;

@@ -1,0 +1,32 @@
+/* Reminders among the plans: a bell where a plan has a stroke of somebody's pen,
+   and the red pen once they are overdue. */
+.app-frame .cal [data-reminder] .cal-description::before {
+  content: none;
+}
+.app-frame .cal [data-reminder] .cal-description > svg {
+  position: absolute;
+  top: 7px;
+  left: -7px;
+  color: var(--pine);
+}
+:root[data-paper='lined'] .app-frame .cal [data-reminder] svg {
+  top: 14px;
+}
+.app-frame .cal [data-overdue] :is(.cal-time, small),
+.app-frame .overview .plan-line[data-overdue] small {
+  color: var(--warm);
+}
+/* It leaves its room behind when it is ticked. */
+.app-frame button:not([data-overdue]) .overdue {
+  visibility: hidden;
+}
+
+/* On the Overview the bell goes with the time. */
+.app-frame .overview .plan-text small:has(> svg) {
+  white-space: nowrap;
+}
+.app-frame .overview .plan-text small > svg {
+  display: inline-block;
+  margin-right: 5px;
+  vertical-align: -3px;
+}

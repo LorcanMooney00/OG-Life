@@ -1,9 +1,8 @@
 import { useEffect, useEffectEvent, useState } from 'react'
+import { useReopened } from './useReopened'
 
 /** The newest ticks can arrive a moment after the page has opened. */
 const OPENING_MS = 3_000
-/** Coming back after this long is opening it again. */
-const AWAY_MS = 300_000
 /** Room for all there usually is, with what is done still there to see. */
 const ROOM = 8
 
@@ -44,15 +43,7 @@ export function useLeftFirst<T>(
         document.removeEventListener(type, settle, true)
     }
   }, [opening])
-  useEffect(() => {
-    let hiddenAt = 0
-    const look = () => {
-      if (document.hidden) hiddenAt = Date.now()
-      else if (Date.now() - hiddenAt > AWAY_MS) setOpened(null)
-    }
-    document.addEventListener('visibilitychange', look)
-    return () => document.removeEventListener('visibilitychange', look)
-  }, [])
+  useReopened(() => setOpened(null))
 
   const isNew = (item: T) => !!settled && !settled.has(idOf(item))
   const place = (item: T) =>

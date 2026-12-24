@@ -55,27 +55,23 @@ export function Toolbar({
   )
 }
 
-/** On wide screens. Phones have a corner of the page for it. */
-export function AddEvent({
+/** On wide screens. Phones have a corner of the page that does the same. */
+export function AddHere({
   ready,
-  corner,
   onAdd,
 }: {
   ready: boolean
-  /** The corner of the page does the same as this. */
-  corner?: boolean
   onAdd: () => void
 }) {
   return (
     <button
       className="primary cal-add"
-      data-add-here={corner ? '' : undefined}
+      data-add-here=""
       disabled={!ready}
       onClick={onAdd}
-      aria-label="Add event"
     >
       <Icon name="plus" size={19} />
-      <span>Add event</span>
+      <span>Add</span>
     </button>
   )
 }
