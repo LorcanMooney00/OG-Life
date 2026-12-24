@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { whenToRemind, type When } from '../../lib/reminders'
+import { asOneText, asTitleAndNotes } from '../../lib/reminderWords'
 import type { EventDraft } from './useEventDraft'
 
 /**
- * For writing a reminder on the slip of a new event. A day or a time that was
- * chosen for the one is there for the other as well.
+ * For writing a reminder on the slip of a new event. What was written or chosen
+ * for the one is there for the other as well.
  */
 export function useAsReminder(
   { draft, change, allDay, setAllDay }: EventDraft,
@@ -24,6 +25,11 @@ export function useAsReminder(
       const next = isReminder ? offer() : null
       setOffered(next)
       setWhen(next)
+      change(
+        isReminder
+          ? { title: asOneText(draft), notes: '' }
+          : asTitleAndNotes(draft.title),
+      )
       if (!when || !offered) return
       // What was only offered means nothing to an event.
       const isTimed = when.time !== offered.time

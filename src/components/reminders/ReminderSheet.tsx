@@ -5,7 +5,6 @@ import {
   type Reminders,
 } from '../../lib/reminderList'
 import { dayOf, dueAt, timeOf, type Reminder } from '../../lib/reminders'
-import { onOneLine } from '../../lib/reminderWords'
 import { useSpace } from '../../lib/space'
 import { Sheet } from '../Design'
 import { ReminderFields } from '../event-form/ReminderFields'
@@ -25,7 +24,7 @@ export function ReminderSheet({
   onClose: () => void
 }) {
   const { partners } = useSpace()
-  const [title, setTitle] = useState(() => onOneLine(reminder.title))
+  const [title, setTitle] = useState(reminder.title)
   const [when, setWhen] = useState(() => ({
     ymd: dayOf(reminder),
     time: timeOf(reminder),
@@ -55,7 +54,6 @@ export function ReminderSheet({
           canSave={!!title.trim()}
           label={partners.length ? 'Remind us to' : 'Remind me to'}
           placeholder={partners.length ? 'Remind us to…' : 'Remind me to…'}
-          maxLength={2000}
           words={title}
           onWords={setTitle}
         />
