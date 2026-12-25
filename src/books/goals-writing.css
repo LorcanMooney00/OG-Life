@@ -1,24 +1,22 @@
-/* Adding a goal, in the Goals book and on the Overview: a "+" at the end of a
+/* Adding a goal, in the Goals book and on the Overview: "+ Add" at the end of a
    heading, and what there is to choose in one row under the line it opens. */
 .app-frame .goal-add {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  /* As wide as "Close", so that nothing moves when it says so. */
+  min-width: 56px;
   height: 44px;
-  margin-right: -10px;
   color: var(--pine);
+  font: 600 var(--text-small) / 20px var(--print);
 }
-.app-frame .goal-add[aria-expanded='true'] svg {
+.app-frame .goal-add[data-open] svg {
   rotate: 45deg;
 }
 .app-frame .goal-add:disabled {
   visibility: hidden;
-}
-/* To the right of the count, as the row there is laid from the right. */
-.app-frame .goals-book .goal-add {
-  order: -2;
-  margin-left: -6px;
 }
 
 .app-frame .goal-answers {

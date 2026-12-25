@@ -437,6 +437,25 @@
   margin: 0;
   background: none;
 }
+/* At the end of a heading it is left out when it would need a second line. */
+.app-frame .tally-room {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  height: 34px;
+  margin-right: 4px;
+  overflow: hidden;
+}
+.app-frame .tally-room::before {
+  content: '';
+  height: 34px;
+}
+.app-frame .tally-room .tally {
+  flex: none;
+  flex-wrap: nowrap;
+}
 .app-frame .tally + small {
   margin-left: 0;
 }
