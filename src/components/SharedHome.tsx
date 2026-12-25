@@ -3,6 +3,7 @@ import { useSpace, relativeTime } from '../lib/space'
 import { addDays, formatShortDayLabel, toYmd } from '../lib/date'
 import { collectOccurrencesInRange } from '../lib/calendarOccurrences'
 import type { CalendarEvent } from '../types'
+import { Flag } from './board/Flag'
 import { Icon, Sheet, SheetClose } from './Design'
 import { Portrait, Setup } from './Personalize'
 import { EventSheet } from './EventSheet'
@@ -134,6 +135,7 @@ export function ActivityFeed({ today }: { today: Date }) {
   if (!activity.length) return null
   return (
     <section className="panel home-card activity">
+      <Flag to="left">Activity</Flag>
       <h2>
         <span className="underlined">Recent activity</span>
       </h2>

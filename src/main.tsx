@@ -20,6 +20,7 @@ import './books/notes.css'
 import './books/goals.css'
 import './books/reminders.css'
 import './books/settings.css'
+import './books/board.css'
 import './motion.css'
 
 initAppearance()

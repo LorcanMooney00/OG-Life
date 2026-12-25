@@ -6,6 +6,7 @@ import type { Goal } from '../lib/goals'
 import type { Reminders } from '../lib/reminderList'
 import type { Reminder } from '../lib/reminders'
 import { attendee, useSpace } from '../lib/space'
+import { Flag } from './board/Flag'
 import type { OpenBook } from './calendar/pages'
 import { Icon } from './Design'
 import { GoalLine } from './goals/GoalLine'
@@ -106,6 +107,7 @@ export function Upcoming({
   )
   return (
     <section className="upcoming">
+      <Flag to="left">{`Upcoming · ${rows.length}`}</Flag>
       <div className="week-heading">
         <h2>
           <button className="chapter" onClick={() => openBook('agenda', today)}>
