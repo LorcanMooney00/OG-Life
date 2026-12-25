@@ -306,6 +306,8 @@ export function usePlannerData(userId: string, year: number, month: number) {
     shoppingReady: shopping !== null,
     goals: goals?.rows ?? none,
     goalsReady: goals !== null,
+    /** As the server has them, which was asked since the app was opened. */
+    goalsFromServer: goals?.version !== undefined && failed.goals === false,
     reminders: reminders?.rows ?? none,
     remindersReady: reminders !== null,
     failed: broken,

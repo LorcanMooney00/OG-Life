@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { indexOf } from './addresses'
-import { bindings } from './bindings'
+import { albumBinding, bindings } from './bindings'
 import { books, cloths, lookOf, together } from './notebooks'
 
 const me = { name: 'Alex' }
@@ -21,7 +21,7 @@ describe('notebooks', () => {
   it('keeps the original books until something is changed', () => {
     const look = lookOf({ title: '' }, me, [sam])
     expect(look.covers.map((c) => c.cloth)).toEqual(
-      bindings.map((b) => b.cloth),
+      [...bindings, albumBinding].map((b) => b.cloth),
     )
     expect(look.covers[indexOf('shopping')]).toMatchObject({
       name: 'Shopping',

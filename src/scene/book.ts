@@ -20,6 +20,9 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t
 /** Light falling into the fold beside the spine, `u` of the way out from it. */
 const gutter = (u: number) => 1 - 0.55 * Math.exp(-u / 0.07)
 
+/** The cut edges of the pages, between the boards of a book. */
+export const EDGE = '#e3d3b0'
+
 export function spineDepth({ thick, board }: Volume) {
   return (thick + 2 * board) * 0.24
 }
@@ -49,6 +52,27 @@ function boardMesh(volume: Volume, z0: number, z1: number, angle: number) {
 
 export function coverMesh(volume: Volume) {
   return boardMesh(volume, 0.6, volume.board, Math.PI * volume.open)
+}
+
+/** A picture set into the front of the cover, each side as a part of that. */
+export function insetMesh(
+  { width, height, lip, board, open }: Volume,
+  [left, top, right, bottom]: readonly number[],
+) {
+  const [wide, tall] = [width + 2 + lip, height + 2 * lip]
+  const angle = Math.PI * open
+  const [s, c] = [Math.sin(angle), Math.cos(angle)]
+  const z = board + 0.3
+  return new Mesh().grid(1, 1, (u, v) => {
+    const x = wide * mix(left, right, u)
+    const y = tall * (0.5 - mix(bottom, top, v))
+    return [
+      [-width / 2 - 2 + x * c - z * s, y, x * s + z * c],
+      [-s, 0, c],
+      u,
+      1 - v,
+    ]
+  })
 }
 
 /** The paper pasted inside the cover, facing a first leaf turned this far. */

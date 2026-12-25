@@ -1,4 +1,7 @@
+import { bindings } from '../lib/bindings'
 import type { Look } from '../lib/notebooks'
+import { ALBUM, AlbumArtwork } from './album/artwork'
+import { albumShape } from './album/cover'
 import {
   cardArt,
   coverArt,
@@ -8,6 +11,8 @@ import {
   type Stock,
 } from './art'
 import { scaleOf } from './bookcase'
+import { paletteArt } from './bricks/palette'
+import { Photos } from './bricks/photos'
 import type { Picture, Renderer } from './renderer'
 
 /**
@@ -20,7 +25,11 @@ export class Pictures {
   readonly wood: Picture
   readonly grain: Picture
   readonly card: Picture
-  readonly spines: { name: string; art: Picture }[]
+  /** The colours of the bricks. */
+  readonly tones: Picture
+  readonly photos: Photos
+  readonly album: AlbumArtwork
+  private spines: { name: string; art: Picture }[]
   private renderer: Renderer
   private girth: number
   private cover: { key: string; art: Picture } | null = null
@@ -37,10 +46,22 @@ export class Pictures {
     this.wood = this.renderer.picture(wood, 'wood')
     this.grain = this.renderer.picture(grain, 'grain')
     this.card = this.renderer.picture(cardArt())
+    this.tones = this.renderer.picture(paletteArt())
+    this.photos = new Photos(renderer, this.tones, this.grain)
+    this.album = new AlbumArtwork(renderer, this.photos)
     const { k, stout } = scaleOf(innerWidth, innerHeight)
     // A window that is still opening has no size. `dress` draws them once it has.
     this.girth = k ? stout / k : 1
-    this.spines = look.covers.map(({ name }, i) => this.spine(i, name))
+    this.spines = this.row(look).map(({ name }, i) => this.spine(i, name))
+  }
+
+  /** The covers without the album's, which draws its own. */
+  private row = ({ covers }: Look) => covers.slice(0, bindings.length)
+
+  spineOf(index: number) {
+    return index === ALBUM
+      ? this.album.spine(this.look)
+      : this.spines[index].art
   }
 
   private spine(i: number, name: string) {
@@ -53,7 +74,7 @@ export class Pictures {
     this.look = look
     const again = Math.abs(girth / this.girth - 1) > 0.03
     if (again) this.girth = girth
-    look.covers.forEach(({ name }, i) => {
+    this.row(look).forEach(({ name }, i) => {
       if (!again && this.spines[i].name === name) return
       this.renderer.drop(this.spines[i].art)
       this.spines[i] = this.spine(i, name)
@@ -65,7 +86,8 @@ export class Pictures {
     const { covers, hand, paper: sheet } = this.look
     const cover = covers[index]
     const key = [index, aspect.toFixed(2), cover.name, cover.plate].join('\n')
-    if (this.cover?.key !== key) {
+    const isAlbum = index === ALBUM
+    if (!isAlbum && this.cover?.key !== key) {
       if (this.cover) this.renderer.drop(this.cover.art)
       this.cover = {
         key,
@@ -87,6 +109,16 @@ export class Pictures {
         ruled: this.renderer.picture(pageArt(aspect, stock, this.look, null)),
       }
     }
-    return { cover: this.cover.art, ...this.pages }
+    return {
+      ...this.pages,
+      cover: isAlbum
+        ? this.album.cover(this.look, aspect, 'desk')
+        : this.cover!.art,
+      /** What the album has on it besides, as it stands on the shelf. */
+      album: isAlbum && {
+        cover: this.album.cover(this.look, albumShape, 'shelf'),
+        photo: this.album.photo(),
+      },
+    }
   }
 }

@@ -1,14 +1,14 @@
-import { bindings } from '../lib/bindings'
+import { bindingOf } from '../lib/bindings'
 import { hands, type Look } from '../lib/notebooks'
 
 type Pen = CanvasRenderingContext2D
-type Cover = Look['covers'][number]
+export type Cover = Look['covers'][number]
 
 const LEATHER = 'rgb(128,0,0)'
 // Red is the height of the leather, green is gold foil. Foil sits pressed in.
-const FOIL = 'rgb(92,255,0)'
+export const FOIL = 'rgb(92,255,0)'
 
-function canvas(width: number, height: number, fill: string) {
+export function canvas(width: number, height: number, fill: string) {
   const el = document.createElement('canvas')
   el.width = Math.round(width)
   el.height = Math.round(height)
@@ -18,30 +18,45 @@ function canvas(width: number, height: number, fill: string) {
   return c
 }
 
-function emblem(c: Pen, index: number, x: number, y: number, size: number) {
+export function emblem(
+  c: Pen,
+  index: number,
+  x: number,
+  y: number,
+  size: number,
+) {
   c.save()
   c.translate(x - size / 2, y - size / 2)
   c.scale(size / 100, size / 100)
   c.lineCap = c.lineJoin = 'round'
   c.lineWidth = Math.max(2.8, 190 / size)
-  c.stroke(new Path2D(bindings[index].emblem))
+  c.stroke(new Path2D(bindingOf(index).emblem))
   c.restore()
 }
 
 /** Foil is drawn by colour, so an emoji in a name would come out wrong. */
-const lettering = (text: string) =>
+export const lettering = (text: string) =>
   text.replace(/\p{Extended_Pictographic}|\u200d|\ufe0f/gu, '').trim()
 
 /** Titles shrink to fit instead of running off the leather. */
-function fit(c: Pen, text: string, weight: number, size: number, room: number) {
+export function fit(
+  c: Pen,
+  text: string,
+  weight: number,
+  size: number,
+  room: number,
+) {
   const family = 'Literata, Georgia, serif'
   c.font = `${weight} ${size}px ${family}`
   const width = c.measureText(text).width
   if (width > room) c.font = `${weight} ${(size * room) / width}px ${family}`
 }
 
-export function coverArt(index: number, cover: Cover, aspect: number) {
-  const label = lettering(cover.name) || 'Notebook'
+/**
+ * Leather with a joint and a frame of gold lines, as every cover begins, and where
+ * on it there is room. `m` is what everything on it is measured by.
+ */
+export function leather(aspect: number) {
   const h = 1100
   const w = Math.min(1700, h * aspect)
   const c = canvas(w, h, LEATHER)
@@ -93,11 +108,19 @@ export function coverArt(index: number, cover: Cover, aspect: number) {
       c.arc(x, y, m * 0.0085, 0, Math.PI * 2)
       c.fill()
     }
+  c.textAlign = 'center'
+  c.textBaseline = 'alphabetic'
+  return { c, h, m, left, right, cx }
+}
+type Leather = ReturnType<typeof leather>
 
-  // A wide cover is short, so its title sits closer in to clear the name below.
-  const wide = aspect > 0.75
-  const ring = m * (wide ? 0.17 : 0.21)
-  const cy = h * (wide ? 0.32 : 0.35)
+/** The emblem of a book in a ring of gold. */
+export function medallion(
+  { c, m, cx }: Leather,
+  index: number,
+  cy: number,
+  ring: number,
+) {
   c.fillStyle = 'rgb(96,0,0)'
   c.beginPath()
   c.arc(cx, cy, ring, 0, Math.PI * 2)
@@ -123,30 +146,52 @@ export function coverArt(index: number, cover: Cover, aspect: number) {
     c.fill()
   }
   emblem(c, index, cx, cy, ring * 1.16)
+}
 
-  c.textAlign = 'center'
-  c.textBaseline = 'alphabetic'
-  const title = cy + ring * 1.17 + m * (wide ? 0.155 : 0.2)
-  fit(c, label, 500, m * 0.125, (right - left) * 0.8)
-  c.fillText(label, cx, title)
-  const rule = title + m * (wide ? 0.05 : 0.062)
-  c.fillRect(cx - m * 0.16, rule, m * 0.13, m * 0.0035)
-  c.fillRect(cx + m * 0.03, rule, m * 0.13, m * 0.0035)
+/** The line under a title, with a square in the middle of it. */
+export function rule({ c, m, cx }: Leather, y: number) {
+  c.fillRect(cx - m * 0.16, y, m * 0.13, m * 0.0035)
+  c.fillRect(cx + m * 0.03, y, m * 0.13, m * 0.0035)
   c.save()
-  c.translate(cx, rule + m * 0.0018)
+  c.translate(cx, y + m * 0.0018)
   c.rotate(Math.PI / 4)
   c.fillRect(-m * 0.008, -m * 0.008, m * 0.016, m * 0.016)
   c.restore()
-  const plate = lettering(cover.plate) || 'OG Life'
-  fit(c, plate, 500, m * 0.075, (right - left) * 0.7)
-  c.fillText(plate, cx, h - edge - m * 0.09)
+}
+
+/** At the foot of a cover, what the two of them call all of this. */
+export function plate(
+  { c, h, m, left, right, cx }: Leather,
+  name: string,
+  y = h - m * 0.155,
+) {
+  const words = lettering(name) || 'OG Life'
+  fit(c, words, 500, m * 0.075, (right - left) * 0.7)
+  c.fillText(words, cx, y)
+}
+
+export function coverArt(index: number, cover: Cover, aspect: number) {
+  const label = lettering(cover.name) || 'Notebook'
+  const bound = leather(aspect)
+  const { c, h, m, left, right, cx } = bound
+  // A wide cover is short, so its title sits closer in to clear the name below.
+  const wide = aspect > 0.75
+  const ring = m * (wide ? 0.17 : 0.21)
+  const cy = h * (wide ? 0.32 : 0.35)
+  medallion(bound, index, cy, ring)
+
+  const title = cy + ring * 1.17 + m * (wide ? 0.155 : 0.2)
+  fit(c, label, 500, m * 0.125, (right - left) * 0.8)
+  c.fillText(label, cx, title)
+  rule(bound, title + m * (wide ? 0.05 : 0.062))
+  plate(bound, cover.plate)
   return c.canvas
 }
 
 /** `girth` is how many times thicker the book is than its binding says. */
 export function spineArt(index: number, name: string, girth: number) {
   const label = lettering(name) || 'Notebook'
-  const { thick, tall } = bindings[index]
+  const { thick, tall } = bindingOf(index)
   const h = 1024
   const w = ((thick * girth) / tall) * h
   const c = canvas(w, h, LEATHER)

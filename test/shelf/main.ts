@@ -3,7 +3,7 @@ import '../../src/components/Bookshelf.css'
 import '../../src/notebook.css'
 import './shelf.css'
 import { lookAround } from '../../src/components/shelf/lookAround'
-import { names, placeAt, ways } from '../../src/components/shelf/places'
+import { names, stopAt, ways } from '../../src/components/shelf/places'
 import {
   buildUp,
   picturesOf,
@@ -111,7 +111,7 @@ const pictures = () =>
     ...{ stone: 'emerald', built },
     stoneOf: (id) => (id === 'me' ? 'emerald' : 'ruby'),
   })
-for (const place of Object.keys(ways) as Place[])
+for (const place of Object.keys(names) as Place[])
   built = buildUp(built, pictures(), place)
 const first = built
 goals = goalsWith(4, 3)
@@ -141,6 +141,11 @@ else {
       if (place) shelf.glow(place)
     },
   })
+  /** The picture that is looked at. The album has none to build. */
+  const placeAt = (way: Way) => {
+    const stop = stopAt(way)
+    return stop === 'album' ? undefined : stop
+  }
   const build = (place: Place) => {
     shelf.grow(place)
     built = buildUp(built, pictures(), place)

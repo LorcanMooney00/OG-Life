@@ -1,3 +1,4 @@
+import { albumBinding } from '../../lib/bindings'
 import type { Around } from '../around'
 import { paletteArt } from '../bricks/palette'
 import { place, type Matrix, type Point } from '../geometry'
@@ -40,7 +41,8 @@ const things: Record<string, Thing> = {
     ...{ room: [90, 160, 0], foot: [78, 110, 32] },
   },
 }
-type Room = { k: number } & Pick<Around, 'side' | 'rows'>
+const { thick, tall, wide } = albumBinding
+type Room = { k: number } & Pick<Around, 'side' | 'rows' | 'album'>
 
 const spotOf = ({ spot, at }: Thing, { k, side, rows }: Room): Point => [
   spot[0] * side + at[0] * k,
@@ -48,9 +50,9 @@ const spotOf = ({ spot, at }: Thing, { k, side, rows }: Room): Point => [
   at[1] * k,
 ]
 
-/** The space each of them takes up on its shelf. */
-export const footprints = (room: Room) =>
-  Object.values(things).map((thing) => {
+/** The space each of them takes up on its shelf, and the album. */
+export const footprints = (room: Room) => [
+  ...Object.values(things).map((thing) => {
     const [x, y, z] = spotOf(thing, room)
     const [w, h, d] = thing.foot.map((n) => n * thing.size * room.k)
     const [from, to]: Point[] = [
@@ -58,7 +60,19 @@ export const footprints = (room: Room) =>
       [x + w, y + h, z + d],
     ]
     return { from, to }
-  })
+  }),
+  albumFoot(room),
+]
+
+/** It leans back, so it takes up a little more than it is thick. */
+function albumFoot({ k, album: [x, y, z] }: Room) {
+  const [w, h, d] = [wide / 2, tall, 1.6 * thick].map((n) => n * k)
+  const [from, to]: Point[] = [
+    [x - w, y, z - d],
+    [x + w, y + h, z],
+  ]
+  return { from, to }
+}
 
 /** What people put on their shelves, wherever there is no picture. */
 export class Things {

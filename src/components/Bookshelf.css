@@ -185,7 +185,9 @@
   height: 100%;
   border-radius: 3px;
 }
-[data-drawn] :is(.book-slot > button:first-child, .library-card) > * {
+[data-drawn]
+  :is(.book-slot > button:first-child, .library-card, .shelf-album)
+  > * {
   opacity: 0;
 }
 /* A plain shelf, until the artwork loads or if it cannot be drawn. */
@@ -227,6 +229,11 @@
   clip-path: var(--notch);
   background: var(--ribbon);
 }
+.shelf-album {
+  position: absolute;
+  pointer-events: auto;
+  border-radius: 3px;
+}
 .library-card {
   position: absolute;
   pointer-events: auto;
@@ -242,6 +249,15 @@
   background: #efe1c3;
   color: #2a1f17;
   font: 400 var(--text-entry)/28px var(--writing);
+}
+.shelf-stage:not([data-drawn]) .shelf-album {
+  bottom: 14%;
+  left: 50%;
+  translate: -50%;
+  padding: 8px 24px;
+  background: #29365a;
+  color: #ffe3ab;
+  font: 550 18px / 28px var(--serif);
 }
 .shelf-index {
   position: absolute;

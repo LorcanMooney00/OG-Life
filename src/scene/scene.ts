@@ -1,5 +1,7 @@
+import type { Subject } from '../lib/bricks/album'
 import type { Pictures, Place } from '../lib/bricks/pictures'
 import type { Look } from '../lib/notebooks'
+import { ALBUM } from './album/artwork'
 import type { Stock } from './art'
 import { clamp } from './easing'
 import type { Motion, Way } from './gaze'
@@ -46,6 +48,24 @@ export class Library {
     this.pictures.dress(look)
   }
 
+  /** The week that is on the cover of the album. */
+  dressAlbum(subject?: Subject) {
+    this.pictures.album.show(subject)
+  }
+
+  /** Whether anything is moving, so that a photo had better wait. */
+  get busy() {
+    return !!this.frame
+  }
+
+  /** Takes a photo for the album. Only while nothing is moving. */
+  photo(subject: Subject) {
+    const photo = this.pictures.photos.take(subject)
+    // It was taken on the canvas that the shelf may be on.
+    this.wake()
+    return photo
+  }
+
   private mount(host: HTMLElement) {
     const { canvas } = this.renderer
     this.vanish?.cancel()
@@ -53,8 +73,10 @@ export class Library {
     canvas.style.opacity = ''
     const { width, height } = host.getBoundingClientRect()
     if (!width || !height) return false
-    if (width !== this.renderer.width || height !== this.renderer.height) {
-      this.renderer.resize(width, height)
+    const { room } = this.shelf
+    const { renderer } = this
+    if (!room || width !== renderer.width || height !== renderer.height) {
+      renderer.resize(width, height)
       this.shelf.build()
     }
     return true
@@ -99,12 +121,13 @@ export class Library {
       })
       moving = gallery.step(this.still ? Infinity : step) || moving
       moving = gaze.step(step, this.still) || moving
-      paint()
-      // Whatever is out of sight is made once nothing moves, one at a time.
+      // Whatever is out of sight is made once nothing moves, one at a time. A photo
+      // is taken on the same canvas, so the shelf is painted after that.
       if (!moving && this.shelf.prepare()) {
         moving = true
         last = 0
       }
+      paint()
       if (moving) this.frame = requestAnimationFrame(tick)
       else last = this.frame = 0
     }
@@ -211,14 +234,16 @@ export class Library {
     done: () => void,
   ) {
     cancelAnimationFrame(this.frame)
+    this.frame = 0
     const fromShelf = this.picked || launch
     // A book can be chosen before the shelf has quite arrived.
     const late = this.picked ? 1 - this.shown : 0
+    const home: Way = index === ALBUM ? [0, 2] : [0, 0]
     // Off the shelf it goes from wherever the reader was looking.
-    if (this.picked) this.shelf.gaze.to([0, 0])
+    if (this.picked) this.shelf.gaze.to(home)
     else {
       this.shelf.raised.fill(0)
-      this.shelf.gaze.rest()
+      this.shelf.gaze.rest(home)
     }
     this.picked = false
     const bounds = host.getBoundingClientRect()

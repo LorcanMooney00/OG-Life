@@ -19,8 +19,9 @@ export class Gaze {
     if (motion.held) this.at = way
   }
 
-  rest() {
-    this.at = this.goal = [0, 0]
+  /** Is there from the start. */
+  rest(at: Way = [0, 0]) {
+    this.at = this.goal = at
     this.motion = {}
   }
 

@@ -3,6 +3,7 @@ import { place, type Matrix, type Point } from '../geometry'
 import { beneath, gone, resting, thrown } from '../light/aloft'
 import { lampWay } from '../light/lamp'
 import { beside } from '../light/occlusion'
+import { ALBUM } from '../album/artwork'
 import type { Item } from '../renderer'
 import { WOOD } from '../shaders'
 import { CLOSER } from '../shelf'
@@ -55,7 +56,7 @@ function shelfBehind(
     const [x, y, z] = shelf.view()
     const shift: Point = [x, y + drop * vh * 2.6, z + CLOSER * k * behind]
     items.push(...shelf.items(place(shift), index, pull))
-    crowd = beside(shelf.room!, shelf.raised, index, shift)
+    if (index !== ALBUM) crowd = beside(shelf.room!, shelf.raised, index, shift)
     // Gone by the time the shelf is, or it would go out all at once.
     const { box } = renderer.saved('frame')
     shade = beneath(box, shift, desk, eye, 1 - drop * drop)

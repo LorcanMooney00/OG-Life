@@ -1,5 +1,8 @@
-import { bindings } from '../lib/bindings'
-import { spineDepth, type Volume } from './book'
+import { albumBinding, bindings } from '../lib/bindings'
+import { volumes } from '../lib/notebooks'
+import { Album } from './album/album'
+import { ALBUM } from './album/artwork'
+import { EDGE, spineDepth, type Volume } from './book'
 import { buildBookcase, shelved, type Room } from './bookcase'
 import { Gallery } from './bricks/gallery'
 import { clamp, mix, smooth } from './easing'
@@ -13,7 +16,7 @@ import type { Item, Light, Renderer } from './renderer'
 import { BRASS, EDGES, LEATHER, PAPER, PLAIN, WOOD } from './shaders'
 
 type Box = { left: number; top: number; width: number; height: number }
-export type ShelfSpots = { books: Box[]; card: Box }
+export type ShelfSpots = { books: Box[]; card: Box; album: Box }
 
 /**
  * The pool of lamplight on the books: how far across and up from the middle of
@@ -43,22 +46,22 @@ const SHELF_LIGHT = 1.38
 const ROUND = 0.5
 /** How far in front of its place the shelf sets out from. */
 export const CLOSER = 260
-/** The cut edges of the pages, between the boards of a book. */
-export const EDGE = '#e3d3b0'
 
 /** The bookcase as it looks right now, with the books standing in it. */
 export class Shelf {
   room: Room | null = null
   readonly gaze = new Gaze()
-  /** How far each book is lifted out of the row, from 0 to 1. */
-  raised = bindings.map(() => 0)
+  /** How far each book is lifted out of the row, from 0 to 1, and the album. */
+  raised = volumes.map(() => 0)
   readonly gallery: Gallery
   readonly things: Things
+  readonly album: Album
   private renderer: Renderer
   private pictures: Pictures
 
   constructor(renderer: Renderer, pictures: Pictures) {
-    this.gallery = new Gallery(renderer)
+    this.gallery = new Gallery(renderer, pictures.tones)
+    this.album = new Album(renderer, pictures)
     this.things = new Things(renderer)
     this.renderer = renderer
     this.pictures = pictures
@@ -68,12 +71,15 @@ export class Shelf {
     this.room = buildBookcase(this.renderer)
     this.gallery.arrange(this.room)
     this.things.arrange(this.room)
+    this.album.arrange(this.room)
     this.pictures.dress(this.pictures.look, this.room.stout / this.room.k)
   }
 
   /** Makes one more of the things that were not in sight so far, if any. */
   prepare() {
-    return this.gallery.prepare() || this.things.prepare()
+    return (
+      this.gallery.prepare() || this.things.prepare() || this.album.prepare()
+    )
   }
 
   /** How far the reader looks down, and how high the shelf there is. */
@@ -114,10 +120,12 @@ export class Shelf {
     return [beside ? Math.sign(across) : 0, down < 0 ? rows.length - 1 : down]
   }
 
-  /** Stands a book on the shelf with its spine facing out. */
+  /** Stands a book on the shelf with its spine facing out, and the album not. */
   standing(i: number, volume: Volume, scale: number) {
     const { deck, books, k } = this.room!
     const lift = this.raised[i]
+    if (i === ALBUM)
+      return { ...this.album.standing(volume, scale, lift), turnY: 0 }
     const deep = volume.width / 2 + 1 + spineDepth(volume)
     return {
       position: [
@@ -126,6 +134,7 @@ export class Shelf {
         books[i].z - deep * scale + 58 * k * lift,
       ] as Point,
       turnX: 2.5 * lift,
+      turnY: 90,
     }
   }
 
@@ -206,7 +215,7 @@ export class Shelf {
           model: at,
           kind: LEATHER,
           colour: cloth,
-          art: this.pictures.spines[i].art,
+          art: this.pictures.spineOf(i),
           warmth: this.raised[i],
           shelter,
           crowd,
@@ -224,6 +233,8 @@ export class Shelf {
     })
     items.push(...this.things.items(model, this.pictures.wood))
     items.push(...this.gallery.items(model))
+    if (skip !== ALBUM)
+      items.push(...this.album.items(model, this.raised[ALBUM]))
     return items
   }
 
@@ -269,7 +280,8 @@ export class Shelf {
 
   /** Where each book and the card are on screen, for the buttons over them. */
   spots(): ShelfSpots {
-    const { deck, gap, k, stout, books, top } = this.room!
+    const { deck, gap, k, stout, books, top, album } = this.room!
+    const { wide, tall } = albumBinding
     const box = (x: number, y: number, w: number, h: number, z: number) => {
       const [left, upper] = this.renderer.project([x - w / 2, y + h, z])
       const [right, lower] = this.renderer.project([x + w / 2, y, z])
@@ -285,6 +297,7 @@ export class Shelf {
         box(books[i].x, deck, thick * stout + gap, tall * k, books[i].z),
       ),
       card: box(0, top - 22 * k, 164 * k, 64 * k, 43 * k),
+      album: box(album[0], album[1], wide * k, tall * k, album[2]),
     }
   }
 }

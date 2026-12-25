@@ -1,18 +1,20 @@
 import {
   backMesh,
   coverMesh,
+  EDGE,
+  insetMesh,
   leafMesh,
   liningMesh,
   pagesMesh,
   spineMesh,
   type Volume,
 } from '../book'
+import { windowOf } from '../album/cover'
 import { clamp, mix, smooth } from '../easing'
 import { Mesh, type Matrix } from '../geometry'
 import { coverSheet, leafSheet } from '../light/sheet'
 import type { Item } from '../renderer'
 import { EDGES, LEATHER, PAPER, PLAIN, WINDOW } from '../shaders'
-import { EDGE } from '../shelf'
 import type { Shot } from './shot'
 import { LEAVES, type Progress } from './timeline'
 
@@ -22,7 +24,7 @@ import { LEAVES, type Progress } from './timeline'
 /** The outside of the book: its spine, its boards and the block of pages. */
 export function outside(
   { renderer, pictures, shelf, index, times, art, cloth }: Shot,
-  { t, pull, open }: Progress,
+  { t, pull, swing, open }: Progress,
   volume: Volume,
   model: Matrix,
 ): Item[] {
@@ -32,7 +34,7 @@ export function outside(
     ? Math.max(shelf.raised[index], pull) *
       (1 - smooth(clamp((t - land + 200) / 350)))
     : 0
-  return [
+  const book: Item[] = [
     {
       solid: renderer.solid('open-spine', spineMesh(volume)),
       model,
@@ -40,7 +42,7 @@ export function outside(
       // beside the first page, where the gold lines looked like stray specks.
       kind: open > 0.45 ? PLAIN : LEATHER,
       colour: cloth,
-      art: pictures.spines[index].art,
+      art: pictures.spineOf(index),
       warmth,
     },
     {
@@ -65,6 +67,27 @@ export function outside(
       colour: EDGE,
     },
   ]
+  if (!art.album) return book
+  // It has another shape on the shelf, and so another cover, which gives way to
+  // this one in the air. The photo keeps its shape all the way.
+  const { cover, photo } = art.album
+  const turned = smooth(clamp((swing - 0.2) / 0.5))
+  const leather = book.find(({ art: on }) => on === art.cover)!
+  if (turned < 1) {
+    leather.art = cover
+    if (turned) book.push({ ...leather, art: art.cover, faint: turned })
+  }
+  if (photo)
+    book.push({
+      solid: renderer.solid(
+        'open-photo',
+        insetMesh(volume, windowOf(volume.width / volume.height)),
+      ),
+      model,
+      kind: PAPER,
+      art: photo,
+    })
+  return book
 }
 
 /** The inside: its lining, its leaves and a clear window over the real page. */
