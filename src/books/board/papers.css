@@ -1,13 +1,47 @@
 /* The papers on the board, their magnets, and what is written on the board. */
+.board {
+  /* From one paper to the next, and from its edge to the words. */
+  --apart: 26px;
+  --inset: 16px;
+  --sheet: var(--leaf);
+  --rim: #fffaf0;
+  --green: #2f4f40;
+}
+:root[data-appearance='dark'] .board {
+  --sheet: var(--slip);
+  --rim: #5b5146;
+  --green: #3f6a56;
+}
+/* The smallest phones have just enough room for a heading and what is beside it. */
+@media (max-width: 360px) {
+  .board {
+    --inset: 12px;
+    --text-heading: 20px;
+  }
+  .app-frame .board :is(.week-heading, .shop-summary) {
+    gap: 5px;
+  }
+  .app-frame .board .week-heading h3 {
+    font-size: 18px;
+  }
+  :root[data-hand='typed'] .app-frame .board .week-heading h3 {
+    font-size: 16px;
+  }
+  .app-frame .board .week-heading .ink-link {
+    white-space: normal;
+    text-align: right;
+    line-height: 18px;
+  }
+}
 .app-frame .board .overview > section {
-  --magnet: var(--pine);
+  --magnet: var(--green);
   --turned: -0.35deg;
   position: relative;
   isolation: isolate;
-  margin-top: 26px;
-  padding: 16px 16px 12px;
+  margin-top: var(--apart);
+  padding: 16px var(--inset) 12px;
 }
-.app-frame .board .overview > section:nth-child(even) {
+.app-frame .board .overview > section:nth-of-type(even) {
   --turned: 0.4deg;
 }
 /* Only the sheet hangs a little crooked. The words on it are straight. */
@@ -17,19 +51,16 @@
   z-index: -1;
   inset: 0;
   rotate: var(--turned);
-  background: var(--paper-marks), var(--grain), var(--leaf);
+  background: var(--paper-marks), var(--grain), var(--sheet);
   box-shadow:
     0 1px 2px #2415042e,
     0 9px 16px -8px #24150459;
 }
-:root[data-appearance='dark'] .board .overview > section::before {
-  background: var(--paper-marks), var(--grain), var(--slip);
-}
-.board .overview > section::after {
+.board .overview > section::after,
+.app-frame .board .photo-print::after {
   content: '';
   position: absolute;
-  top: -10px;
-  left: calc(50% - 10px);
+  inset: -10px auto auto calc(50% - 10px);
   width: 20px;
   height: 20px;
   border-radius: 50%;
@@ -42,17 +73,18 @@
 .app-frame .board .overview > .week-ahead {
   --magnet: #94672c;
 }
-.app-frame .board .overview > section:has(> .shop-summary) {
-  --magnet: #274b58;
+.app-frame .board .overview > section:has(> .shop-summary),
+.app-frame .board .photo-print {
+  --magnet: #2f5c6d;
 }
 .app-frame .board .overview > .upcoming {
   --magnet: #864c2f;
 }
 .app-frame .board .overview[data-side='left'] > section:has(> .week-heading) {
-  --magnet: #6d2a26;
+  --magnet: #7d302b;
 }
 .app-frame .board .overview > .activity {
-  --magnet: #4a3a50;
+  --magnet: #5a4762;
 }
 /* The first one hangs as high as the date does. */
 .app-frame .board .overview:not([data-side='middle']) > section:first-child {
@@ -64,8 +96,44 @@
   padding: 2px 0 26px;
 }
 .app-frame .board .date-entry h1 {
-  font-size: clamp(23px, 6.9vw, 30px);
+  font-size: clamp(21px, 6.9vw, 30px);
 }
 .app-frame .board .overview > .chapter {
   margin-top: 22px;
+}
+
+/* An empty line with a box looks like something left undone. Until somebody
+   writes on it, it only says that they can. */
+.board .goal-draft > div:has(input:placeholder-shown:not(:focus))::before {
+  content: '+';
+  position: absolute;
+  left: 0;
+  width: 24px;
+  color: var(--pine);
+  font: 600 22px/44px var(--print);
+  text-align: center;
+  pointer-events: none;
+}
+.app-frame
+  .board
+  .goal-draft
+  > div:has(input:placeholder-shown:not(:focus))
+  > :is(svg, button) {
+  position: absolute;
+  visibility: hidden;
+}
+.app-frame
+  .board
+  .goal-draft
+  > div:has(input:placeholder-shown:not(:focus))::after {
+  display: none;
+}
+.app-frame
+  .board
+  .goal-draft
+  > div
+  input:placeholder-shown:not(:focus)::placeholder {
+  color: var(--pine);
+  font: 600 var(--text-small) / 40px var(--print);
+  opacity: 1;
 }
