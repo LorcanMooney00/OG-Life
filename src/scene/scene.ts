@@ -70,6 +70,7 @@ export class Library {
     this.target = -1
     this.picked = false
     this.shown = animate ? 0 : 1
+    if (animate) this.shelf.garden.glow()
     this.speed = 0
     let leaving = false
     let last = 0

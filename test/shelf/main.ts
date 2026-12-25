@@ -55,19 +55,22 @@ else {
   const still = new URLSearchParams(location.search).has('still')
   let shelf = library.showShelf(host, !still, () => {})
   if (!still) watch('Shelf comes up', 1200)
-  find('#own').onclick = () => {
-    shelf.build((garden) => garden.use('own'))
-    watch('Animal', 2200)
-  }
-  find('#ours').onclick = () => {
-    shelf.build((garden) => garden.use('ours'))
-    watch('Flowers', 3400)
+  find('#build').onclick = () => {
+    shelf.build((garden) => garden.grow())
+    watch('Flowers', 3200)
   }
   find('#all').onclick = () => {
-    shelf.build((garden) => garden.finish())
+    shelf.build((garden) => {
+      garden.earnAll()
+      garden.grow()
+    })
     watch('Everything', 3400)
   }
-  find('#again').onclick = () => shelf.build((garden) => garden.again())
+  find('#again').onclick = () =>
+    shelf.build((garden) => {
+      garden.again()
+      garden.glow()
+    })
   find('#book').onclick = () => {
     const box = host.getBoundingClientRect()
     library.pick(4)

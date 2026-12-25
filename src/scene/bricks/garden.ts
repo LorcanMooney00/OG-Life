@@ -1,19 +1,19 @@
-import type { Matrix, Point } from '../geometry'
+import type { Matrix } from '../geometry'
 import type { Item, Picture, Renderer } from '../renderer'
 import type { Room } from '../bookcase'
 import { Build } from './build'
 import { small, stem } from './flowers'
 import { paletteArt, type Stone } from './palette'
 import { Builder } from './pieces'
-import { bed, frog, made, tower, vase } from './things'
+import { bed, frog, made, vase } from './things'
 
 /** Where everything stands, across and forward, counted in studs. */
 const spots = {
-  frog: [-17.6, 0],
-  own: [-13, 3],
-  vase: [-7, -1],
-  ours: [-1, 2],
-  bed: [10.8, 0],
+  frog: [-16.6, 0],
+  vase: [-5.6, -1],
+  days: [10, 0],
+  week: [10, 0],
+  bed: [10, 0],
 } as const
 /** From the front of the shelf to the middle of the things on it. */
 const BACK = 9
@@ -38,15 +38,11 @@ export class Garden {
   private days: Build
   private week: Build
   private frog: Build
-  private ours: Build
-  private own: Build
 
   constructor(renderer: Renderer) {
     this.art = renderer.picture(paletteArt())
-    const build = (name: string, make: (on: Builder) => void, laid = 1) => {
-      const bricks = made('emerald', make)
-      return new Build(renderer, name, bricks, Math.round(bricks.length * laid))
-    }
+    const build = (name: string, make: (on: Builder) => void) =>
+      new Build(renderer, name, made('emerald', make))
     this.vase = build('vase', (on) => {
       vase(on)
       const rim = on.on([0, 7.6, 0])
@@ -72,115 +68,81 @@ export class Garden {
       })
     })
     this.bed = build('bed', bed)
-    this.days = build(
-      'days',
-      (on) =>
-        days.forEach((stones, i) =>
-          small(on, [(i - 3) * 2.6, 0.45, 2.6 - Math.abs(i - 3) * 0.3], stones),
-        ),
-      3 / 7,
+    this.days = build('days', (on) =>
+      days.forEach((stones, i) =>
+        small(on, [(i - 3) * 2.6, 0.45, 2.6 - Math.abs(i - 3) * 0.3], stones),
+      ),
     )
-    this.week = build(
-      'week',
-      (on) => {
-        const leaf = (side: number): [number, number, number] => [2.6, side, 3]
-        stem(on, 'hyacinth', {
-          ...{ at: [0, 0.45, -1.6], tall: 11, stone: 'ruby' },
-        })
-        stem(on, 'hyacinth', {
-          ...{ at: [3.4, 0.45, -1], tall: 7, leaf: leaf(1), stone: 'emerald' },
-        })
-        stem(on, 'hyacinth', {
-          ...{ at: [-3.4, 0.45, -1], tall: 7, leaf: leaf(-1) },
-          stone: 'ruby',
-        })
-      },
-      52 / 155,
-    )
-    this.frog = build('frog', (on) => frog(on.on([0, 0, 0], [0.38])), 0.5)
-    this.ours = build('ours', (on) => tower(on, 6))
-    this.own = build('own', (on) => tower(on, 4))
-    this.ours.outlined = this.own.outlined = false
+    this.week = build('week', (on) => {
+      const leaf = (side: number): [number, number, number] => [2.6, side, 3]
+      stem(on, 'hyacinth', {
+        ...{ at: [0, 0.45, -1.6], tall: 11, stone: 'ruby' },
+      })
+      stem(on, 'hyacinth', {
+        ...{ at: [3.4, 0.45, -1], tall: 7, leaf: leaf(1), stone: 'emerald' },
+      })
+      stem(on, 'hyacinth', {
+        ...{ at: [-3.4, 0.45, -1], tall: 7, leaf: leaf(-1) },
+        stone: 'ruby',
+      })
+    })
+    this.frog = build('frog', (on) => frog(on.on([0, 0, 0], [0.38])))
+    this.again()
   }
 
   private get all() {
-    const { vase, bed, days, week, frog, ours, own } = this
-    return { vase, bed, days, week, frog, ours, own }
+    const { vase, bed, days, week, frog } = this
+    return { vase, bed, days, week, frog }
   }
 
   arrange(room: Room) {
     this.room = room
+    const { unit, ground, k } = room
     for (const [name, build] of Object.entries(this.all)) {
-      const on = name === 'days' || name === 'week' ? 'bed' : name
-      const [x, z] = spots[on as keyof typeof spots]
-      build.at = this.place(x, z)
+      const [x, z] = spots[name as keyof typeof spots]
+      build.at = [x * unit, ground, 40 * k + (z - BACK) * unit]
     }
   }
 
-  private place(x: number, z: number): Point {
-    const { unit, ground, k } = this.room!
-    return [x * unit, ground, 40 * k + (z - BACK) * unit]
-  }
-
-  /** Uses up a tower: today's flower and the week's go on, or the animal does. */
-  use(which: 'ours' | 'own') {
-    if (which === 'own') this.frog.grow(this.frog.count)
-    else {
-      this.days.grow(Math.round((this.days.count * 4) / 7))
-      this.week.grow(Math.round((this.week.count * 2) / 3))
-    }
-  }
-
-  /** All that is left, at once. */
-  finish() {
-    for (const build of [this.days, this.week, this.frog])
-      build.grow(build.count)
+  /** The first `of` as many parts, laid or earned. */
+  private some(build: Build, laid: number, earned: number, of: number) {
+    const part = (n: number) => Math.round((build.count * n) / of)
+    build.stand(part(laid), part(earned))
   }
 
   again() {
-    const { days, week, frog, ours, own } = this
-    days.stand(Math.round((days.count * 3) / 7))
-    week.stand(Math.round(week.count / 3))
-    frog.stand(Math.round(frog.count / 2))
-    ours.stand(ours.count)
-    own.stand(own.count)
+    this.some(this.days, 3, 4, 7)
+    this.some(this.week, 1, 2, 3)
+    this.some(this.frog, 1, 2, 2)
   }
 
-  /** Whether anything is still on its way. */
+  /** As if everything had been done. */
+  earnAll() {
+    for (const build of [this.days, this.week, this.frog])
+      build.stand(build.laid, build.count)
+  }
+
+  glow() {
+    for (const build of Object.values(this.all)) build.glow()
+  }
+
+  /** Builds with everything that is earned. */
+  grow() {
+    for (const build of Object.values(this.all)) build.grow()
+  }
+
+  /** Whether anything is still moving. */
   step(ms: number) {
-    const { days, week, frog, ours, own } = this
-    for (const [pile, builds] of [
-      [ours, [days, week]],
-      [own, [frog]],
-    ] as const) {
-      const busy = builds.filter((build) => build.moving)
-      if (!busy.length) continue
-      const used = Math.min(...busy.map((build) => build.used))
-      pile.stand(Math.min(pile.laid, Math.ceil(pile.count * (1 - used))))
-      for (const build of busy) build.step(ms)
-    }
-    return [days, week, frog].some((build) => build.moving)
+    let moving = false
+    for (const build of Object.values(this.all))
+      moving = build.step(ms) || moving
+    return moving
   }
 
   items(model: Matrix): Item[] {
     const { unit } = this.room!
-    const from = (pile: 'ours' | 'own', to: Build): Point => {
-      const [x, z] = spots[pile]
-      const at = this.place(x, z)
-      const up = this[pile].laid * 1.05
-      return [
-        (at[0] - to.at[0]) / unit,
-        up + (at[1] - to.at[1]) / unit,
-        (at[2] - to.at[2]) / unit,
-      ]
-    }
     const items = Object.values(this.all).flatMap((build) =>
-      build.items(
-        model,
-        unit,
-        this.art,
-        from(build === this.frog ? 'own' : 'ours', build),
-      ),
+      build.items(model, unit, this.art),
     )
     // Faint things last, so that whatever stands behind them shows through.
     return items.sort((a, b) => Number(!!a.faint) - Number(!!b.faint))

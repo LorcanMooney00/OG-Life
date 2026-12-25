@@ -2,17 +2,9 @@
   background: #6d2a26;
   color: #f6ead0;
 }
-.pile {
+#build {
   position: absolute;
-  bottom: 66px;
-  width: 17%;
-  height: 110px;
-}
-#own {
-  left: 13%;
-}
-#ours {
-  left: 39%;
+  inset: 60% 0 66px;
 }
 .tests {
   position: absolute;

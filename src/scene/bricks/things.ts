@@ -35,14 +35,6 @@ export function bed(on: Builder) {
     )
 }
 
-/** Bricks that were earned and are still to be used, one on the other. */
-export function tower(on: Builder, count: number) {
-  for (let i = 0; i < count; i++)
-    on.block([0, i * 1.05, 0], [2.5, 1.05, 1.7], [3, 1, 4][i % 3], {
-      turn: [Math.sin(i * 7) * 0.12],
-    })
-}
-
 export function frog(on: Builder) {
   const flat = { studs: false }
   /** A row of two or more, a shade apart. */
