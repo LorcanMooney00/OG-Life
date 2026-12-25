@@ -9,3 +9,21 @@
   display: inline;
   vertical-align: -1px;
 }
+/* "For the week" is a part of Goals, so it is a little smaller. */
+.app-frame .overview .week-heading h3 {
+  flex-shrink: 0;
+  margin: 0;
+  color: var(--pen-ink);
+  font: 400 var(--text-entry) / 30px var(--writing);
+}
+.app-frame .overview .week-heading h3 .underlined::after {
+  -webkit-mask-image: var(--under-2);
+  mask-image: var(--under-2);
+}
+.app-frame .overview .goal-draft + .week-heading {
+  min-height: 44px;
+  margin-top: 8px;
+}
+:root[data-paper='lined'] .app-frame .overview .goal-draft + .week-heading {
+  margin-top: 0;
+}

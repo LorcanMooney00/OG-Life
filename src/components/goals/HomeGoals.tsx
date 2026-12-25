@@ -1,10 +1,7 @@
 import { Fragment } from 'react'
 import { useBegun } from '../../hooks/useBegun'
 import { useDraftLine } from '../../hooks/useDraftLine'
-import { useLeftFirst } from '../../hooks/useLeftFirst'
 import { onOverview } from '../../lib/comingSoon'
-import { toYmd } from '../../lib/date'
-import { aimedAt } from '../../lib/goalIndex'
 import {
   aimsOn,
   dayToShow,
@@ -16,11 +13,12 @@ import {
 import { Icon } from '../Design'
 import { Count, Tally } from '../Tally'
 import type { Kept } from '../WritingLine'
-import { GoalDraft } from './GoalDraft'
-import { GoalLine } from './GoalLine'
-import { JustMe } from './JustMe'
+import { HomeGoalList } from './HomeGoalList'
 
-/** Today's goals, this week's, and what there is to aim for, if anything. */
+/**
+ * Today's goals and what there is to aim for, then this week's goals. Without any
+ * for the week that part is left out, and without any at all everything is.
+ */
 export function HomeGoals({
   goals,
   today,
@@ -37,85 +35,83 @@ export function HomeGoals({
   /** Turns to a day in the Goals book. */
   open: (date: Date) => void
 }) {
-  const day = toYmd(today)
-  const ticked = (goal: Goal) => isDone(goal, pageOf(goal.kind, today))
-  const counted = [
-    ...goalsOn(goals, 'day', today),
-    ...goalsOn(goals, 'week', today),
-  ]
-  const { shown, isNew, more } = useLeftFirst(
-    // An aim takes months, and would keep "All done" from ever coming.
-    [...counted, ...aimsOn(goals, today).open],
-    day,
-    ({ id }) => id,
-    ticked,
+  const [day, week] = [pageOf('day', today), pageOf('week', today)]
+  const forToday = goalsOn(goals, 'day', today)
+  const forWeek = goalsOn(goals, 'week', today)
+  const aims = aimsOn(goals, today).open
+  const begunToday = useBegun(
+    drafts,
+    useDraftLine(drafts, 'goals day', day, day),
   )
-  const begun = useBegun(drafts, useDraftLine(drafts, 'goals day', day, day))
-  if (!shown.length && !begun) return null
-  const done = counted.filter(ticked).length
-  const openToday = () => open(today)
-  const write = (added: Goal[]) => {
-    const [goal] = added
-    onChange([...goals, ...added])
-    onWritten(goal.id)
-    // Neither on this page nor in Upcoming, so turn to where it is.
-    if (!onOverview(goal, today)) open(dayToShow(goal, today, today))
+  const begunWeek = useBegun(
+    drafts,
+    useDraftLine(drafts, 'goals week', week, week),
+  )
+  const hasWeek = forWeek.length > 0 || begunWeek
+  if (!forToday.length && !aims.length && !begunToday && !hasWeek) return null
+
+  // An aim is not counted. It takes months, and "All done" would never come.
+  const tally = (counted: Goal[], page: string, label: string) => {
+    const done = counted.filter((goal) => isDone(goal, page)).length
+    return (
+      counted.length > 0 && (
+        <Fragment key={page}>
+          <div className="tally-room">
+            <Tally done={done} total={counted.length} label={label} />
+          </div>
+          <Count done={done} total={counted.length} />
+        </Fragment>
+      )
+    )
+  }
+  const list = {
+    today,
+    drafts,
+    onChange: (goal: Goal) =>
+      onChange(goals.map((other) => (other.id === goal.id ? goal : other))),
+    onWrite(added: Goal[]) {
+      const [goal] = added
+      onChange([...goals, ...added])
+      onWritten(goal.id)
+      // Neither on this page nor in Upcoming, so turn to where it is.
+      if (!onOverview(goal, today)) open(dayToShow(goal, today, today))
+    },
+    open: () => open(today),
   }
 
   return (
     <section>
       <div className="week-heading">
         <h2>
-          <button className="chapter" onClick={openToday}>
+          <button className="chapter" onClick={list.open}>
             <span className="underlined">Goals</span>{' '}
             <Icon name="next" size={16} />
           </button>
         </h2>
-        {counted.length > 0 && (
-          <Fragment key={day}>
-            <div className="tally-room">
-              <Tally done={done} total={counted.length} label="Goals done" />
-            </div>
-            <Count done={done} total={counted.length} />
-          </Fragment>
-        )}
+        {tally(forToday, day, 'Goals for today done')}
       </div>
-      {shown.map((goal) => (
-        <GoalLine
-          key={goal.id}
-          goal={goal}
-          page={pageOf(goal.kind, today)}
-          note={
-            <>
-              {goal.kind !== 'day' && (
-                <span>
-                  {goal.kind === 'week' ? 'this week' : aimedAt(goal, today)}
-                </span>
-              )}{' '}
-              <JustMe goal={goal} />
-            </>
-          }
-          fresh={isNew(goal)}
-          onChange={(goal) =>
-            onChange(
-              goals.map((other) => (other.id === goal.id ? goal : other)),
-            )
-          }
-          open={openToday}
-        />
-      ))}
-      {more > 0 && (
-        <button className="ink-link" onClick={openToday}>
-          See {more} more
-        </button>
-      )}
-      <GoalDraft
+      <HomeGoalList
+        {...list}
         kind="day"
-        today={today}
+        goals={[...forToday, ...aims]}
         placeholder="Add something for today"
-        kept={drafts}
-        onWrite={write}
       />
+      {hasWeek && (
+        <>
+          <div className="week-heading">
+            <h3>
+              <span className="underlined">For the week</span>
+            </h3>
+            {tally(forWeek, week, 'Goals for the week done')}
+          </div>
+          <HomeGoalList
+            {...list}
+            kind="week"
+            goals={forWeek}
+            placeholder="Add something for this week"
+          />
+        </>
+      )}
     </section>
   )
 }
