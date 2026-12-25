@@ -86,6 +86,7 @@ export class Library {
         this.shelf.raised[i] = Math.abs(goal - next) < 0.004 ? goal : next
         moving ||= this.shelf.raised[i] !== goal
       })
+      moving = this.shelf.garden.step(step) || moving
       this.shelf.paint(this.shown)
       if (moving) this.frame = requestAnimationFrame(tick)
       else last = this.frame = 0
@@ -104,6 +105,11 @@ export class Library {
     const watch = new ResizeObserver(arrange)
     watch.observe(host)
     return {
+      /** Lets what stands below the books be changed, and shows it. */
+      build: (change: (garden: Shelf['garden']) => void) => {
+        change(this.shelf.garden)
+        this.wake()
+      },
       leave: () => {
         leaving = true
         this.wake()

@@ -14,6 +14,13 @@ type Scale = {
   gap: number
 }
 
+/** How much of the height the books have. What is built stands below them. */
+const ABOVE = 0.77
+/** Room for the tab at the bottom of the screen. */
+const TAB = 74
+/** How much what is built needs, across and up, counted in studs. */
+const STUDS = [44, 25.5]
+
 /** Any thinner than this, and a title is too small to read. */
 const THINNEST = 0.64
 /** Each book and the space beside it, so that a thumb can pick one. */
@@ -21,7 +28,7 @@ const THUMB = 38.5
 
 /** How large to draw the shelf, so that the whole row of books fits. */
 export function scaleOf(width: number, height: number): Scale {
-  const k = Math.min(width / 372, height / 800)
+  const k = Math.min(width / 372, (height * ABOVE) / 800)
   const thick = bindings.map((b) => b.thick)
   const sum = thick.reduce((a, b) => a + b)
   const spaces = thick.length - 1
@@ -41,6 +48,9 @@ export type Room = Scale & {
   /** The height of the shelf the books stand on, and of the board above. */
   deck: number
   top: number
+  /** The shelf below that, and the size of a stud on it. */
+  ground: number
+  unit: number
   /** The middle of each spine, and how far forward it stands. */
   books: { x: number; z: number }[]
 }
@@ -101,7 +111,9 @@ function potOutline(k: number) {
 export function buildBookcase(renderer: Renderer): Room {
   const { width, height } = renderer
   const { k, stout, gap } = scaleOf(width, height)
-  const deck = -height * 0.215
+  const deck = height * (0.5 - 0.715 * ABOVE)
+  const ground = -height / 2 + TAB
+  const unit = Math.min(width / STUDS[0], (deck - 36 * k - ground) / STUDS[1])
   const top = deck + 498 * k
   let x = 0
   const books = bindings.map(({ thick, out }) => {
@@ -111,7 +123,7 @@ export function buildBookcase(renderer: Renderer): Room {
   })
   const total = x - gap
   for (const book of books) book.x -= total / 2
-  const room = { k, stout, gap, deck, top, books }
+  const room = { k, stout, gap, deck, top, ground, unit, books }
 
   const back = -300 * k
   const front = 40 * k
@@ -123,6 +135,13 @@ export function buildBookcase(renderer: Renderer): Room {
   const frame = new Mesh()
     .box([-half, deck - 36 * k, back], [half, deck, front], 3 * k, grain, 0.13)
     .box([-half, top, back], [half, top + 40 * k, front], 3 * k, grain, 0.57)
+    .box(
+      [-half, ground - 36 * k, back],
+      [half, ground, front],
+      3 * k,
+      grain,
+      0.44,
+    )
     .box(
       [-half, top + 40 * k, back],
       [half, height, front - 16 * k],

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="robots" content="noindex" />
+    <title>Shelf test</title>
+  </head>
+  <body>
+    <div class="bookshelf">
+      <div class="shelf-stage"></div>
+      <button class="pile" id="own" aria-label="Use my own bricks"></button>
+      <button class="pile" id="ours" aria-label="Use our bricks"></button>
+      <div class="tests">
+        <button id="again">Start again</button>
+        <button id="all">Build it all</button>
+        <button id="book">Open a book</button>
+      </div>
+      <output></output>
+      <div class="hold-notch"><i></i><span>Shelf</span><small>Test</small></div>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

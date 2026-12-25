@@ -28,6 +28,8 @@ export type Item = {
   back?: Picture
   grainScale?: number
   casts?: boolean
+  /** How clearly it shows, if it is only the outline of something to come. */
+  faint?: number
   /** Drawn over everything before it. */
   held?: boolean
   /** 1 ignores shadows, 0 receives them in full. */
@@ -421,8 +423,24 @@ export class Renderer {
   }
 
   private shapes(items: Item[], program: Program) {
-    for (const item of items) if (item.kind !== WINDOW) this.put(item, program)
+    for (const item of items)
+      if (item.kind !== WINDOW && !item.faint) this.put(item, program)
     this.gl.bindVertexArray(null)
+  }
+
+  /** Lets what is behind the next things show through them, or stops that. */
+  private see(faint: number) {
+    const { gl } = this
+    gl.depthMask(!faint)
+    if (!faint) return gl.disable(gl.BLEND)
+    gl.enable(gl.BLEND)
+    gl.blendColor(0, 0, 0, faint)
+    gl.blendFuncSeparate(
+      gl.CONSTANT_ALPHA,
+      gl.ONE_MINUS_CONSTANT_ALPHA,
+      gl.ZERO,
+      gl.ONE,
+    )
   }
 
   private dressed(items: Item[], program: Program) {
@@ -445,7 +463,9 @@ export class Renderer {
       gl.uniform1i(program.at('order'), item.sheet?.order ?? 0)
       gl.uniform1f(program.at('grainScale'), item.grainScale ?? 1)
       gl.uniform3fv(program.at('colour'), linear(item.colour ?? '#ffffff'))
+      if (item.faint) this.see(item.faint)
       this.put(item, program)
+      if (item.faint) this.see(0)
     }
     gl.bindVertexArray(null)
   }

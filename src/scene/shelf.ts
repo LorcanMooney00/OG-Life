@@ -1,6 +1,7 @@
 import { bindings } from '../lib/bindings'
 import { spineDepth, type Volume } from './book'
 import { buildBookcase, shelved, type Room } from './bookcase'
+import { Garden } from './bricks/garden'
 import { mix } from './easing'
 import { place, type Matrix, type Point } from './geometry'
 import { EVENING, type Evening } from './light/lamp'
@@ -17,8 +18,8 @@ export type ShelfSpots = { books: Box[]; card: Box }
  * the shelf it is, and how wide. It comes up from a small one, low down, as the
  * shelf arrives. Sizes are for a 390-wide shelf.
  */
-const POOL: Point = [-15, 195, 480]
-const POOL_FIRST: Point = [-45, 130, 210]
+const POOL: Point = [-15, 90, 480]
+const POOL_FIRST: Point = [-45, 60, 210]
 /** The pool is flat, so the boards above and below the books stay dark. The lamp
  * is large, so that a book grows only a little brighter close to it, and hangs
  * lower than over the desk, so it gets in behind the books. */
@@ -26,7 +27,7 @@ const SHELF: Evening = {
   ...EVENING,
   lean: [0.09, -0.29, 0.15],
   large: 1,
-  squat: 1,
+  squat: 0.35,
 }
 /** How much further across it reaches for all that a wide screen shows more. */
 const REACH = 0.2
@@ -45,16 +46,19 @@ export class Shelf {
   room: Room | null = null
   /** How far each book is lifted out of the row, from 0 to 1. */
   raised = bindings.map(() => 0)
+  readonly garden: Garden
   private renderer: Renderer
   private pictures: Pictures
 
   constructor(renderer: Renderer, pictures: Pictures) {
+    this.garden = new Garden(renderer)
     this.renderer = renderer
     this.pictures = pictures
   }
 
   build() {
     this.room = buildBookcase(this.renderer)
+    this.garden.arrange(this.room)
     this.pictures.dress(this.pictures.look, this.room.stout / this.room.k)
   }
 
@@ -166,6 +170,7 @@ export class Shelf {
         { solid: get('pages' + i), model: at, kind: EDGES, colour: EDGE },
       )
     })
+    items.push(...this.garden.items(model))
     return items
   }
 

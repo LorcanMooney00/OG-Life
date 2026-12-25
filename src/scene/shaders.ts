@@ -24,6 +24,7 @@ export const EDGES = 3
 export const WINDOW = 4
 export const WOOD = 5
 export const BRASS = 6
+export const BRICK = 7
 
 /** Goes first in every fragment shader. `PHONE` picks the lighter version. */
 export const head = (phone: boolean) => `#version 300 es
@@ -37,6 +38,7 @@ ${phone ? '#define PHONE' : ''}
 #define WINDOW ${WINDOW}
 #define WOOD ${WOOD}
 #define BRASS ${BRASS}
+#define BRICK ${BRICK}
 `
 
 export const vertex = `#version 300 es
@@ -119,7 +121,8 @@ Surface material(){
     s.print = texture(art, st);
     s.height = s.print.g;
     s.base *= linear(s.print.rgb) * 1.25;
-  } else if (kind == BRASS) s.gold = 1.;
+  } else if (kind == BRICK) s.base *= linear(texture(art, st).rgb);
+  else if (kind == BRASS) s.gold = 1.;
   return s;
 }
 
