@@ -1,0 +1,45 @@
+/* The room that the whiteboard stands in, and the page as a window onto it. */
+:root {
+  --wall: #d9d0be;
+  --board: #f6f7f5;
+  --board-shine: #ffffff;
+  --rail: #b9bdbf;
+  --rail-light: #e9ecec;
+  --rail-dark: #83888b;
+}
+:root[data-appearance='dark'] {
+  --wall: #1c1712;
+  --board: #24302b;
+  --board-shine: #293630;
+  --rail: #5b4330;
+  --rail-light: #7c5d43;
+  --rail-dark: #33251a;
+}
+.app-frame:has(.board) {
+  background: var(--grain), var(--wall);
+}
+.app-frame:has(.board) > .page-stock {
+  display: none;
+}
+.app-frame:has(.board) > .running-head {
+  margin-inline: max(18px, env(safe-area-inset-left))
+    max(18px, env(safe-area-inset-right));
+  padding-bottom: 4px;
+  background: none;
+}
+/* The board fills what is left of the wall, and only the board moves. */
+.app-scroll:has(.board) {
+  overflow: hidden;
+}
+.app-frame .workspace:has(.board) {
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  background: none;
+}
+.workspace:has(.board) > .notice {
+  margin-inline: 18px;
+}

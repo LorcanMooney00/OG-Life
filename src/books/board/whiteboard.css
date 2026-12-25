@@ -1,0 +1,54 @@
+/* The whiteboard as an object: its frame, its surface, the tray with the pens, and
+   the stand. The top and the foot stay in sight while the writing moves. */
+.board-room {
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+  display: flex;
+  padding-inline: var(--beside);
+}
+.whiteboard {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.whiteboard-top,
+.whiteboard-foot {
+  position: sticky;
+  z-index: 3;
+  flex: none;
+  background: var(--rail);
+  pointer-events: none;
+}
+.whiteboard-top {
+  top: 0;
+  height: var(--frame);
+}
+.whiteboard-foot {
+  bottom: 0;
+  height: var(--foot);
+}
+.whiteboard-side {
+  position: absolute;
+  z-index: 2;
+  inset-block: 0;
+  width: var(--frame);
+  background: var(--rail);
+  pointer-events: none;
+}
+.whiteboard-side[data-end='left'] {
+  left: 0;
+}
+.whiteboard-side[data-end='right'] {
+  right: 0;
+}
+.board-surface {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--between);
+  padding: 18px calc(36px - var(--beside)) 40px;
+  background: var(--board);
+}

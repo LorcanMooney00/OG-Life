@@ -13,10 +13,15 @@ export function keepView(view: HTMLElement) {
   const middle = columns.find(({ dataset }) => dataset.side === 'middle')!
   const find = (side: Side) =>
     inUse().find(({ dataset }) => dataset.side === side) ?? middle
+  /** How far a column is from the left end of the room, however it is scaled. */
+  const leftOf = (el: HTMLElement): number => {
+    const parent = el.offsetParent as HTMLElement | null
+    return el.offsetLeft + (parent && parent !== view ? leftOf(parent) : 0)
+  }
   /** How far the board is moved for a column to be in front of the reader. The
    * ends of the board may not let it get quite there. */
   const stopOf = (column: Column) => {
-    const to = column.offsetLeft + (column.offsetWidth - view.clientWidth) / 2
+    const to = leftOf(column) + (column.offsetWidth - view.clientWidth) / 2
     return Math.max(0, Math.min(view.scrollWidth - view.clientWidth, to))
   }
   /** Which one is looked at, and how far beside it, as one may stop anywhere. */

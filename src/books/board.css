@@ -1,6 +1,8 @@
 /* The Overview: a whiteboard on the wall over the bookcase, or a chalkboard in
    the dark, with papers held to it by magnets. */
-@import './board/surface.css';
+@import './board/room.css';
+@import './board/moving.css';
+@import './board/whiteboard.css';
 @import './board/papers.css';
 @import './board/flags.css';
 @import './board/lined-paper.css';

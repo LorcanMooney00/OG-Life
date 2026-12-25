@@ -1,0 +1,73 @@
+/* How the whiteboard moves, and how large everything on it is. */
+.board {
+  /* The whiteboard: its frame, the frame and the pen tray at its foot, and the
+     wall that is in sight beside it. */
+  --frame: 12px;
+  --foot: 36px;
+  --beside: 20px;
+  /* How wide a column is, and how far from the next one across. */
+  --note: calc(100vw - 72px);
+  --between: 32px;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: x proximity;
+  /* What is brought into view is clear of the head of the paper below. */
+  scroll-padding-block: calc(var(--frame) + 18px) calc(var(--foot) + 52px);
+  scrollbar-width: none;
+  outline: none;
+}
+.board::-webkit-scrollbar {
+  display: none;
+}
+.board:focus-visible {
+  outline: 2px solid var(--pine);
+  outline-offset: -2px;
+}
+.board[data-held],
+.board[data-held] * {
+  cursor: grabbing;
+}
+.app-frame .board-column {
+  flex: none;
+  width: var(--note);
+  scroll-snap-align: center;
+  /* Short ones stay in sight beside a long one, so there is no empty corner. */
+  position: sticky;
+  top: min(
+    calc(var(--frame) + 18px),
+    calc(var(--room, 100vh) - var(--tall, 0px) - var(--foot) - 40px)
+  );
+}
+/* However hard the push, nobody is taken past today. */
+.board-column[data-side='middle'] {
+  scroll-snap-stop: always;
+}
+.board-column:not([data-side='middle']):not(:has(> section)) {
+  display: none;
+}
+@media (max-width: 360px) {
+  .board {
+    --note: calc(100vw - 64px);
+    --between: 30px;
+  }
+}
+@media (min-width: 681px) {
+  .board {
+    --note: 380px;
+    --between: 44px;
+  }
+}
+/* Room for all three next to each other. */
+@media (min-width: 1080px) {
+  .board {
+    --note: clamp(300px, (100vw - 160px) / 3, 400px);
+  }
+}
+@media (pointer: fine) {
+  .board {
+    cursor: grab;
+  }
+}

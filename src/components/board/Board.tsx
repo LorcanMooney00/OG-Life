@@ -33,19 +33,31 @@ export function Board({ left, middle, right }: Record<Side, ReactNode>) {
       aria-label="Overview"
       tabIndex={0}
     >
-      <div className="board-surface">
-        {column('left', left)}
-        {column(
-          'middle',
-          <>
-            <div className="board-home">
-              <Flag to="left">Today</Flag>
-              <Flag to="right">Today</Flag>
-            </div>
-            {middle}
-          </>,
-        )}
-        {column('right', right)}
+      <div className="board-room">
+        <div className="whiteboard">
+          <div className="whiteboard-top" aria-hidden="true" />
+          <div className="board-surface">
+            {column('left', left)}
+            {column(
+              'middle',
+              <>
+                <div className="board-home">
+                  <Flag to="left">Today</Flag>
+                  <Flag to="right">Today</Flag>
+                </div>
+                {middle}
+              </>,
+            )}
+            {column('right', right)}
+          </div>
+          <div className="whiteboard-foot" aria-hidden="true" />
+          <div className="whiteboard-side" data-end="left" aria-hidden="true" />
+          <div
+            className="whiteboard-side"
+            data-end="right"
+            aria-hidden="true"
+          />
+        </div>
       </div>
     </div>
   )
