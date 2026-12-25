@@ -1,0 +1,119 @@
+import { facing, WIDE } from './frame'
+import { chance, inOrder, limb, mosaic, type Patch, type Spot } from './mosaic'
+import type { Stone, Tone } from './palette'
+import type { Builder } from './pieces'
+
+const LAND = 8
+const flat = (...tones: Tone[]): Patch => ({ tones, high: 0.4 })
+const sky = [
+  flat('dusk0'),
+  flat('dusk1', 'dusk0'),
+  flat('dusk2', 'dusk1'),
+  flat('dusk3', 'dusk2'),
+  flat('dusk4', 'dusk3'),
+  flat('dusk5', 'dusk4'),
+]
+const water = {
+  far: flat('lake2', 'lake3', 'lake2'),
+  near: flat('lake1', 'lake0', 'lake1', 'lake2'),
+  sun: { ...flat('dusk0', 'lake3', 'dusk1'), longest: 3 },
+}
+const sun = { ...flat('gold1', 'gold0'), high: 0.6, longest: 4 }
+const hills = { tones: ['hill0', 'hill1'] as Tone[], high: 0.9, studs: true }
+const rock = { ...flat('hill1', 'hill2'), high: 0.7, longest: 3 }
+const snow = { ...flat('snow1', 'snow1', 'snow0'), high: 0.75, longest: 3 }
+const grass = {
+  ...{ tones: ['leaf1', 'leaf2', 'leaf3'] as Tone[], high: 1.1 },
+  ...{ studs: true, longest: 3 },
+}
+
+function ground(x: number, y: number): Patch {
+  if (y < 4.4 - (x + 15) * 0.55 || y < 5 - (15 - x) * 0.55) return grass
+  if (y < LAND) {
+    const glitter = Math.abs(x - 4.5) < 1 + (LAND - y) * 0.16
+    if (glitter && chance(Math.floor(x / 2), y) > 0.35) return water.sun
+    return y > LAND - 2.6 + Math.sin(x) * 0.5 ? water.far : water.near
+  }
+  if (y < LAND + 1.3 + 0.9 * Math.sin(x * 0.42 + 1)) return hills
+  const peak = 18.4 - Math.abs(x + 1.5) * 1.02
+  if (y < peak)
+    return y > 13.6 + 1.3 * Math.sin(x * 2.1) && y > peak - 4.2 ? snow : rock
+  if (Math.hypot(x - 5, y - 15) < 2.7) return sun
+  const band = ((y - LAND) / (22 - LAND)) * sky.length
+  return sky[Math.min(sky.length - 1, Math.floor(band))]
+}
+
+/** A small cloud of blossom, thicker towards its middle. */
+function cloud(on: Builder, [x, y]: Spot, stones: Stone[]) {
+  for (let i = 0; i < 15; i++) {
+    const out = 2.5 * Math.sqrt((i + 0.4) / 15)
+    const a = i * 2.4 + chance(x, y)
+    const near = 1 - out / 2.7
+    const shade = ([3, 4, 3, 5, 4] as const)[i % 5]
+    on.on([0, 0, 0], [], 1, stones[i % stones.length]).round(
+      [x + Math.cos(a) * out, 0.4, -y - Math.sin(a) * out * 0.8],
+      0.62,
+      0.7 + near * 1.1,
+      shade,
+    )
+  }
+}
+
+/** One for each point of the week, from the lowest up. */
+const clouds: Spot[] = [
+  [-13, 9.6],
+  [12.6, 10],
+  [-8.8, 11.4],
+  [9.2, 11.8],
+  [-12, 14],
+  [12.6, 14.4],
+  [-9.4, 16.2],
+  [9.8, 16.6],
+]
+
+/**
+ * The picture for the week: a lake between two trees. Every point is a cloud of
+ * blossom, in the colour of whoever earned it, with its part of the view.
+ */
+export function lake(who: Stone[][]) {
+  const on = facing()
+  mosaic(on, WIDE, ground)
+  for (const side of [-1, 1]) {
+    const wood = { tones: ['bark0', 'bark1'] as Tone[], base: 0.6 }
+    limb(
+      on,
+      [
+        [side * 13, 2.6],
+        [side * 11.8, 7],
+        [side * 10.4, 11],
+        [side * 10.4, 15],
+      ],
+      { ...wood, wide: 1.1, high: 0.9 },
+    )
+    limb(
+      on,
+      [
+        [side * 11.8, 7],
+        [side * 13, 10],
+      ],
+      { ...wood, wide: 0.7 },
+    )
+  }
+  clouds.forEach((spot, i) =>
+    cloud(on, spot, who[Math.floor((i / clouds.length) * who.length)]),
+  )
+  return inOrder(on.bricks)
+}
+
+/** Seven lanterns on the lake, one for every day that is finished whole. */
+export function lanterns() {
+  const on = facing()
+  for (let day = 0; day < 7; day++) {
+    const x = (day - 3) * 2.7
+    const y = 2.6 + (day % 2) * 1.7
+    on.block([x, 0.4, -y], [2, 0.6, 0.5], 'ink', { studs: false })
+    on.block([x, 0.4, -y - 0.9], [1.4, 1.1, 1.35], 'gold1', { studs: false })
+    on.block([x, 0.4, -y - 1.75], [1.8, 1.2, 0.4], 'bark2', { studs: false })
+  }
+  return on.bricks
+}

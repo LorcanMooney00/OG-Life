@@ -9,13 +9,14 @@ const FLIGHT = 640
 const LONGEST = 2600
 /** From one brick to the next. */
 const NEXT = 45
-/** How far above its place a brick sets out, and where it stops to be pressed on. */
-const HIGH = 9
-const PRESS = 0.5
-/** How clearly what is still to come shows, and what is earned already. */
-const FAINT = 0.15
-const EARNED = 0.42
-/** What is earned lights up this often as the shelf arrives, and how long for. */
+/** How far above its place and before it a brick sets out, and where it stops
+ * to be pressed on. */
+const HIGH = 7
+const AHEAD = 8
+const PRESS = 0.7
+/** How clearly what is earned already shows, before it is built. */
+const EARNED = 0.4
+/** It lights up this often when someone comes to look, and how long for. */
 const GLOWS = 2
 const GLOW = 1100
 
@@ -23,8 +24,8 @@ const smooth = (t: number) => t * t * (3 - 2 * t)
 
 /**
  * One thing made of bricks. They are all in one shape, in the order they are
- * laid: the first `laid` stand, the next may be on their way. After them come
- * the ones that are earned, in their own colours, and the rest is faint.
+ * laid: the first `laid` stand, the next may be on their way. The ones that are
+ * earned show through, and for the rest there is only the empty board.
  */
 export class Build {
   at: Point = [0, 0, 0]
@@ -116,26 +117,17 @@ export class Build {
         model: this.falling(i, clamp(t), spot, unit),
       })
     }
-    const faint = { ...look, casts: false, shelter: 1 }
     const wave = Math.sin((Math.PI * this.glowing) / GLOW) ** 2
-    if (this.laid < this.earned)
+    if (this.goal < this.earned)
       items.push({
-        ...faint,
-        solid: part(this.laid, this.earned),
+        ...{ ...look, casts: false, shelter: 1 },
+        solid: part(this.goal, this.earned),
         faint: mix(EARNED, 1, wave * 0.8),
-      })
-    if (this.earned < this.count)
-      items.push({
-        ...faint,
-        solid: part(this.earned, this.count),
-        art: undefined,
-        colour: '#e6d6bd',
-        faint: FAINT,
       })
     return items
   }
 
-  /** It comes down turning, slows as it finds its place, and is pressed on. */
+  /** It comes in turning, slows as it finds its place, and is pressed on. */
   private falling(i: number, t: number, spot: Point, unit: number): Matrix {
     const { at } = this.bricks[i]
     const home: Point = [at[12], at[13], at[14]]
@@ -148,8 +140,8 @@ export class Build {
     const turned = place([0, 0, 0], scale, spin, spin)
     const off = [
       own * 2.6 * (1 - k),
-      HIGH * (1 - k) + PRESS * (k - press),
-      Math.cos(i * 7.3) * (1 - k),
+      HIGH * (1 - k),
+      AHEAD * (1 - k) + PRESS * (k - press),
     ]
     // It turns about its own middle, though the shape has it in its place.
     const move = home.map((n, axis) => {

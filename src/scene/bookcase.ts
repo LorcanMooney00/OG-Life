@@ -1,5 +1,6 @@
 import { bindings } from '../lib/bindings'
 import { backMesh, coverMesh, pagesMesh, spineMesh, type Volume } from './book'
+import { framesOf } from './frames'
 import { Mesh } from './geometry'
 import { deskMesh } from './light/noise'
 import { nestle } from './light/occlusion'
@@ -13,14 +14,6 @@ type Scale = {
   /** From one book to the next. */
   gap: number
 }
-
-/** Room for the tab at the bottom of the screen. */
-const TAB = 74
-/** How much room the things of bricks take, across and up, counted in studs. */
-const STUDS = [41, 24.5]
-/** The largest a stud gets, and how much is left free above the flowers. */
-const LARGEST = 10.4
-const OVER = 100
 
 /** Any thinner than this, and a title is too small to read. */
 const THINNEST = 0.64
@@ -49,14 +42,11 @@ export type Room = Scale & {
   /** The height of the shelf the books stand on, and of the board above. */
   deck: number
   top: number
-  /** The shelf below that, and the size of a stud on it. */
+  /** The shelf below that. */
   ground: number
-  unit: number
-  /** How far down that is to look. */
-  drop: number
   /** The middle of each spine, and how far forward it stands. */
   books: { x: number; z: number }[]
-}
+} & Pick<ReturnType<typeof framesOf>, 'frames' | 'reach'>
 
 /** The shape of a shut book standing on the shelf. */
 export function shelved(thick: number, tall: number): Volume {
@@ -115,9 +105,6 @@ export function buildBookcase(renderer: Renderer): Room {
   const { width, height } = renderer
   const { k, stout, gap } = scaleOf(width, height)
   const deck = -height * 0.215
-  const unit = Math.min(width / STUDS[0], LARGEST * k)
-  const ground = deck - (36 + OVER) * k - STUDS[1] * unit
-  const drop = Math.max(0, TAB - height / 2 - ground)
   const top = deck + 498 * k
   let x = 0
   const books = bindings.map(({ thick, out }) => {
@@ -127,14 +114,20 @@ export function buildBookcase(renderer: Renderer): Room {
   })
   const total = x - gap
   for (const book of books) book.x -= total / 2
-  const room = { k, stout, gap, deck, top, ground, unit, drop, books }
+  // Wide enough for the pot, too, where the whole of it is in the picture.
+  const potted = width / 2 > total / 2 + 226 * k
+  const post = Math.max(430 * k, total / 2 + 258 * k)
+  const size = [width, height, renderer.eye]
+  const around = framesOf(size, { k, deck }, potted ? post : undefined)
+  const { side, half: slim, ground, frames, reach } = around
+  // Far enough out to keep its shadow off the picture beside it.
+  const bay = potted ? post : Math.max(post, side + slim + 130 * k)
+  const room = { k, stout, gap, deck, top, ground, frames, reach, books }
 
   const back = -300 * k
   const front = 40 * k
-  const half = width * 1.1 + 200
-  const low = -height * 0.5 - drop - 150 * k
-  // Wide enough for the pot, too.
-  const bay = Math.max(430 * k, total / 2 + 258 * k)
+  const half = reach[0] + width * 1.1 + 200
+  const low = -height * 0.5 - reach[1] - 150 * k
   const grain = 760 * k
   const frame = new Mesh()
     .box([-half, deck - 36 * k, back], [half, deck, front], 3 * k, grain, 0.13)
@@ -154,13 +147,13 @@ export function buildBookcase(renderer: Renderer): Room {
       0.31,
     )
     .box([-half, low - 90 * k, back], [half, low, front], 3 * k, grain, 0.71)
-  for (const side of [-1, 1])
+  for (const way of [-1, 1])
     frame.box(
-      [side * bay - 19 * k, low, back],
-      [side * bay + 19 * k, top, front - 6 * k],
+      [way * bay - 19 * k, low, back],
+      [way * bay + 19 * k, top, front - 6 * k],
       3 * k,
       grain,
-      side * 0.23,
+      way * 0.23,
     )
 
   const wall = new Mesh()
@@ -195,11 +188,12 @@ export function buildBookcase(renderer: Renderer): Room {
       )
   }
 
-  // Only where the whole of it is in the picture.
   const pot = new Mesh()
-  if (width / 2 > total / 2 + 226 * k)
-    pot.lathe(potOutline(k), total / 2 + 158 * k, deck, -110 * k, 72)
-  nestle({ frame, wall, brass, pot }, room, [width * 0.6, height * 0.64 + drop])
+  if (potted) pot.lathe(potOutline(k), total / 2 + 158 * k, deck, -110 * k, 72)
+  nestle({ frame, wall, brass, pot }, room, [
+    width * 0.6 + reach[0],
+    height * 0.64 + reach[1],
+  ])
   for (const [name, mesh] of Object.entries({ frame, wall, brass, pot }))
     renderer.solid(name, mesh)
 

@@ -3,11 +3,14 @@ import '../../src/components/Bookshelf.css'
 import '../../src/notebook.css'
 import './shelf.css'
 import { lookOf } from '../../src/lib/notebooks'
+import type { Place } from '../../src/scene/bricks/gallery'
+import type { Way } from '../../src/scene/gaze'
 import {
   dressLibrary,
   prepareLibrary,
   readyLibrary,
 } from '../../src/scene/library'
+import { lookAround } from './swipe'
 
 // The shelf on its own, to see on a real phone whether it moves smoothly. It
 // knows nobody, asks for no login and saves nothing.
@@ -55,72 +58,61 @@ else {
   const still = new URLSearchParams(location.search).has('still')
   let shelf = library.showShelf(host, !still, () => {})
   if (!still) watch('Shelf comes up', 1200)
-  /** 0 while the books are in view, 1 for the shelf below them. */
-  let below = 0
-  const look = (to: number) => {
-    if (to !== below) watch(to ? 'Looking down' : 'Looking up', 900)
-    shelf.look((below = to))
+  const names: Record<Place, string> = {
+    ...{ day: 'Today', week: 'This week', own: 'Just you' },
   }
-  let from = 0
-  let last = { y: 0, at: 0, speed: 0 }
-  let dragged = false
-  host.onpointerdown = (e) => {
-    host.setPointerCapture(e.pointerId)
-    from = e.clientY
-    last = { y: from, at: e.timeStamp, speed: 0 }
-    dragged = false
-  }
-  host.onpointermove = (e) => {
-    if (!host.hasPointerCapture(e.pointerId)) return
-    const gone = from - e.clientY
-    if (!dragged && Math.abs(gone) < 10) return
-    dragged = true
-    const time = Math.max(1, e.timeStamp - last.at)
-    last = { y: e.clientY, at: e.timeStamp, speed: (last.y - e.clientY) / time }
-    // Past either end it follows less and less, so nobody feels a wall.
-    const at = below + gone / shelf.drop()
-    const over = at < 0 ? at : Math.max(0, at - 1)
-    shelf.look(at - over + over / (1 + 4 * Math.abs(over)) / 3, true)
-  }
-  host.onpointerup = (e) => {
-    if (dragged) {
-      const gone = (from - e.clientY) / shelf.drop()
-      const flick = Math.abs(last.speed) > 0.35 ? Math.sign(last.speed) : 0
-      const to = flick ? Number(flick > 0) : Number(below + gone > 0.5)
-      if (to === below) shelf.look(to)
-      return look(to)
-    }
-    const low = e.clientY / host.clientHeight
-    if (!below) return low > 0.76 ? look(1) : undefined
-    if (low < 0.42) return look(0)
-    shelf.build((garden) => garden.grow())
-    watch('Flowers', 3200)
-  }
-  host.onwheel = (e) => {
-    if (Math.abs(e.deltaY) > 8) look(Number(e.deltaY > 0))
+  const placeAt = ([across, down]: Way): Place | undefined =>
+    down ? 'week' : across < 0 ? 'day' : across > 0 ? 'own' : undefined
+  const { go, at } = lookAround(host, () => shelf, {
+    arrived: (way) => {
+      const place = placeAt(way)
+      watch(place ? names[place] : 'The books', 900)
+      if (place) shelf.build((pictures) => pictures.glow(place))
+    },
+    tapped: (x, y) => {
+      const [across, down] = [x / host.clientWidth, y / host.clientHeight]
+      const place = placeAt(at())
+      // The edges of the frames beside the books, and the books beside a frame.
+      if (!place) {
+        if (down > 0.9) go([0, 1])
+        else if (across < 0.08) go([-1, 0])
+        else if (across > 0.92) go([1, 0])
+        return
+      }
+      const back = { day: across > 0.92, own: across < 0.08, week: down < 0.36 }
+      if (back[place]) return go([0, 0])
+      shelf.build((pictures) => pictures.grow(place))
+      watch(names[place] + ', building', 3200)
+    },
+  })
+  /** Where the reader is, or today's picture for someone still at the books. */
+  const here = () => {
+    if (!placeAt(at())) go([-1, 0])
+    return placeAt(at())!
   }
   find('#all').onclick = () => {
-    look(1)
-    shelf.build((garden) => {
-      garden.earnAll()
-      garden.grow()
+    const place = here()
+    shelf.build((pictures) => {
+      pictures.empty(place)
+      pictures.earnAll(place)
+      pictures.grow(place)
     })
-    watch('Everything', 3400)
+    watch(names[place] + ', all of it', 3400)
   }
   find('#again').onclick = () =>
-    shelf.build((garden) => {
-      garden.again()
-      garden.glow()
+    shelf.build((pictures) => {
+      pictures.again()
+      const place = placeAt(at())
+      if (place) pictures.glow(place)
     })
   find('#book').onclick = async () => {
-    if (below) {
-      look(0)
+    if (placeAt(at())) {
+      go([0, 0])
       await new Promise((done) => setTimeout(done, 500))
     }
     const box = host.getBoundingClientRect()
     library.pick(4)
     shelf.stop()
-    below = 0
     watch('Book opens', 2200)
     const page = new DOMRect(0, 0, box.width, box.height - 78)
     const stock = {
