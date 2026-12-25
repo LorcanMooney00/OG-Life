@@ -1,23 +1,23 @@
 import type { ReactNode } from 'react'
 import { Flag } from './Flag'
-import { useBoard, type Side } from './useBoard'
+import type { Side } from './keepView'
+import { useBoard } from './useBoard'
 
 /**
  * The board over the bookcase, with papers in three columns. It is wider than a
  * phone, and moves under a finger. Whatever is in sight can be read and ticked.
  */
-export function Board({
-  left,
-  middle,
-  right,
-}: Record<Side, ReactNode>) {
-  const { board, lookAt } = useBoard()
+export function Board({ left, middle, right }: Record<Side, ReactNode>) {
+  const { board, lookAt, show } = useBoard()
   const column = (side: Side, papers: ReactNode) => (
     <div
       className="overview board-column"
       data-side={side}
       onClick={(e) => {
-        if ((e.target as Element).closest('.board-flag')) lookAt(side)
+        const flag = (e.target as Element).closest<HTMLElement>('.board-flag')
+        // The head of a paper that hangs further down, right after it.
+        if (flag?.dataset.to === 'up') show(flag.nextElementSibling!)
+        else if (flag) lookAt(side)
       }}
     >
       {papers}

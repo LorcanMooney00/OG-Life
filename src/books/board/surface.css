@@ -53,6 +53,8 @@
   overflow: auto;
   overscroll-behavior: contain;
   scroll-snap-type: x proximity;
+  /* What is brought into view is clear of the head of the paper below. */
+  scroll-padding-block: 18px 52px;
   scrollbar-width: none;
   outline: none;
   /* The rails along the top and the bottom stay where they are. */
@@ -76,8 +78,8 @@
   outline: 2px solid var(--pine);
   outline-offset: -2px;
 }
-.board[data-held] {
-  scroll-snap-type: none;
+.board[data-held],
+.board[data-held] * {
   cursor: grabbing;
 }
 /* What the pen left behind when it was last wiped. */
@@ -124,6 +126,10 @@
   /* Short ones stay in sight beside a long one, so there is no empty corner. */
   position: sticky;
   top: min(18px, calc(var(--room, 100vh) - var(--tall, 0px) - 40px));
+}
+/* However hard the push, nobody is taken past today. */
+.board-column[data-side='middle'] {
+  scroll-snap-stop: always;
 }
 .board-column:not([data-side='middle']):not(:has(> section)) {
   display: none;
