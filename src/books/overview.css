@@ -244,26 +244,6 @@
   text-align: left;
 }
 
-/* What can be done on any day of the week, and how much of it has been. The
-   tally is left out when it would need a second line. */
-.app-frame .overview .tally-room {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  height: 34px;
-  margin-right: 4px;
-  overflow: hidden;
-}
-.app-frame .overview .tally-room::before {
-  content: '';
-  height: 34px;
-}
-.app-frame .overview .tally-room .tally {
-  flex: none;
-  flex-wrap: nowrap;
-}
 .app-frame .overview .week-heading .ink-link {
   white-space: nowrap;
 }

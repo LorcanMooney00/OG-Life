@@ -3,7 +3,7 @@ import { ignoreSecondTap } from '../../lib/onePress'
 import { Icon } from '../Design'
 import type { GoalLineState } from './useGoalLine'
 
-/** The "+" at the end of a heading. It opens a line there, or puts it away. */
+/** "+ Add" at the end of a heading. It opens a line there, and then closes it. */
 export function AddHere({
   label,
   at: { id, begun, shown, turn },
@@ -18,8 +18,8 @@ export function AddHere({
       {...button}
       type="button"
       className="goal-add"
-      aria-label={label}
-      aria-expanded={shown}
+      aria-label={shown ? 'Close' : label}
+      data-open={shown || undefined}
       // Words that were begun are never put away.
       disabled={begun}
       onClick={(e) => {
@@ -29,7 +29,7 @@ export function AddHere({
         document.getElementById(id)?.focus()
       }}
     >
-      <Icon name="plus" size={20} />
+      <Icon name="plus" size={17} /> {shown ? 'Close' : 'Add'}
     </button>
   )
 }

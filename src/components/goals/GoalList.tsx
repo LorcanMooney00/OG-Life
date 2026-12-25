@@ -66,11 +66,13 @@ export function GoalList({
         <h2>{heading}</h2>
         {kind !== 'aim' && !early && goals.length > 0 && (
           <Fragment key={page}>
-            <Tally
-              done={done}
-              total={goals.length}
-              label={heading + ', done'}
-            />
+            <div className="tally-room">
+              <Tally
+                done={done}
+                total={goals.length}
+                label={heading + ', done'}
+              />
+            </div>
             <Count done={done} total={goals.length} />
           </Fragment>
         )}
