@@ -20,8 +20,9 @@ async function take(subject: Subject, isWanted: () => boolean) {
   const name = nameOf(subject)
   if (taken.has(name)) return taken.get(name)
   await prepareLibrary()
-  // Whatever moves on the screen would stop for it.
-  while (isWanted() && readyLibrary()?.busy) await pause(80)
+  // Whatever moves on the screen would stop for it, and for many in a row.
+  do await pause(30)
+  while (isWanted() && readyLibrary()?.busy)
   if (!isWanted()) return
   const photo = readyLibrary()?.photo(subject)
   if (!photo) return
