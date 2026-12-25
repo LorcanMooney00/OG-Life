@@ -1,0 +1,92 @@
+/* Page markers, for whatever is just out of sight. They go once it is not. */
+.board-flag {
+  --flag: #6d2a26;
+  position: absolute;
+  z-index: 2;
+  inset-block: 14px;
+  width: 26px;
+  pointer-events: none;
+  transition: opacity 200ms;
+}
+.board-flag > span {
+  position: sticky;
+  top: 44px;
+  display: block;
+  width: 26px;
+  max-height: 210px;
+  padding: 10px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  background: var(--flag);
+  color: #fdf6e4;
+  font: 400 16px/26px var(--print);
+  text-align: center;
+  box-shadow: 0 2px 4px #24150447;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.board-flag[data-to='right'] {
+  left: calc(100% - 1px);
+}
+.board-flag[data-to='right'] > span {
+  border-radius: 0 5px 5px 0;
+}
+.board-flag[data-to='left'] {
+  right: calc(100% - 1px);
+}
+/* Read from the bottom up, as on the spine of a book that is turned round. */
+.board-flag[data-to='left'] > span {
+  rotate: 180deg;
+  border-radius: 0 5px 5px 0;
+}
+.upcoming > .board-flag {
+  --flag: #864c2f;
+}
+.board .overview > section:has(> h2) > .board-flag {
+  --flag: #274b58;
+}
+.board-home > .board-flag {
+  --flag: #2f4f40;
+}
+[data-looking='left'] [data-side='left'] .board-flag,
+[data-looking='middle'] .board-home .board-flag,
+[data-looking='right'] [data-side='right'] .board-flag {
+  opacity: 0;
+  pointer-events: none;
+}
+[data-looking] .board-flag > span {
+  pointer-events: inherit;
+}
+
+/* From below: it waits at the foot of the board, behind its own paper. */
+.board-flag[data-to='up'] {
+  --flag: #274b58;
+  position: sticky;
+  z-index: 0;
+  inset: auto;
+  bottom: 0;
+  align-self: center;
+  width: max-content;
+  height: 30px;
+  margin-bottom: -56px;
+  pointer-events: auto;
+}
+.board-flag[data-to='up'] > span {
+  position: static;
+  width: auto;
+  padding: 0 16px;
+  writing-mode: horizontal-tb;
+  line-height: 30px;
+  border-radius: 5px 5px 0 0;
+}
+.board-flag[data-to='up'] + section {
+  z-index: 1;
+}
+/* All of the board is in sight. */
+@media (min-width: 1300px) {
+  .board-flag:not([data-to='up']) {
+    display: none;
+  }
+}

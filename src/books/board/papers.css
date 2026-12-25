@@ -1,0 +1,71 @@
+/* The papers on the board, their magnets, and what is written on the board. */
+.app-frame .board .overview > section {
+  --magnet: var(--pine);
+  --turned: -0.35deg;
+  position: relative;
+  isolation: isolate;
+  margin-top: 26px;
+  padding: 16px 16px 12px;
+}
+.app-frame .board .overview > section:nth-child(even) {
+  --turned: 0.4deg;
+}
+/* Only the sheet hangs a little crooked. The words on it are straight. */
+.board .overview > section::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  rotate: var(--turned);
+  background: var(--paper-marks), var(--grain), var(--leaf);
+  box-shadow:
+    0 1px 2px #2415042e,
+    0 9px 16px -8px #24150459;
+}
+:root[data-appearance='dark'] .board .overview > section::before {
+  background: var(--paper-marks), var(--grain), var(--slip);
+}
+.board .overview > section::after {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: calc(50% - 10px);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 36% 30%, #fff9, transparent 42%), var(--magnet);
+  box-shadow:
+    inset 0 -2px 3px #0004,
+    0 2px 3px #0006;
+}
+.app-frame .board .overview > .week-ahead {
+  --magnet: #94672c;
+}
+.app-frame .board .overview > section:has(> .shop-summary) {
+  --magnet: #274b58;
+}
+.app-frame .board .overview > .upcoming {
+  --magnet: #864c2f;
+}
+.app-frame .board .overview[data-side='left'] > section:has(> .week-heading) {
+  --magnet: #6d2a26;
+}
+.app-frame .board .overview > .activity {
+  --magnet: #4a3a50;
+}
+/* The first one hangs as high as the date does. */
+.app-frame .board .overview:not([data-side='middle']) > section:first-child {
+  margin-top: 4px;
+}
+
+/* The date and the week are written on the board itself. */
+.app-frame .board .date-entry {
+  padding: 2px 0 26px;
+}
+.app-frame .board .date-entry h1 {
+  font-size: clamp(23px, 6.9vw, 30px);
+}
+.app-frame .board .overview > .chapter {
+  margin-top: 22px;
+}

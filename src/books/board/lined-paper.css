@@ -1,0 +1,11 @@
+/* On lined paper each sheet is ruled by itself, from edge to edge. */
+:root[data-paper='lined'] .app-frame .board .overview > section {
+  --bleed: 16px;
+  padding-block: 16px 14px;
+}
+:root[data-paper='lined'] .app-frame .board .overview .ink-link {
+  --bleed: 16px;
+}
+:root[data-paper='lined'] .app-frame .board .overview > .chapter {
+  border-image-source: none;
+}
