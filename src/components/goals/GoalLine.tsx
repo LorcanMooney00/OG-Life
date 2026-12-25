@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import { isDone, tick, type Goal } from '../../lib/goals'
 import { haptic } from '../../lib/haptics'
+import { useSpace } from '../../lib/space'
 import { TickMark } from '../EventCheck'
 import { PlanText } from '../PlanLine'
+import { TickBrick } from './TickBrick'
 
 /** A goal with its box to tick. Its words open it. */
 export function GoalLine({
@@ -28,6 +30,7 @@ export function GoalLine({
   /** At the end of the line. */
   children?: ReactNode
 }) {
+  const { me } = useSpace()
   const checked = isDone(goal, page)
   return (
     <div
@@ -42,7 +45,7 @@ export function GoalLine({
         aria-checked={checked}
         aria-label={goal.title}
         onClick={() => {
-          onChange(tick(goal, page))
+          onChange(tick(goal, page, me.id))
           haptic(checked ? 'light' : 'success')
         }}
       >
@@ -56,6 +59,7 @@ export function GoalLine({
         {when && <small>{when}</small>}
         <PlanText note={note}>{goal.title}</PlanText>
       </button>
+      <TickBrick goal={goal} page={page} onChange={onChange} />
       {children}
     </div>
   )
