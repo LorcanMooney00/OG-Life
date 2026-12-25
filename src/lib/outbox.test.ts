@@ -388,6 +388,8 @@ describe('minimalChange', () => {
         kind: 'day',
         start: '2026-12-22',
         repeat: 'daily',
+        // As it is once it is loaded.
+        hands: {},
       }),
     )
     const day = '2026-12-24'

@@ -4,7 +4,8 @@ import { alertOn } from './goalAlert'
 import type { Goal } from './goals'
 import { addRows, changedFields, everyRow, removeRows } from './supabaseData'
 
-type Check = { occurrence: string; skipped: boolean }
+type Check = { occurrence: string; skipped: boolean; together: boolean }
+type SavedCheck = Check & { checked_by: string | null; checked_at: string }
 type Row = {
   id: string
   created_by: string
@@ -16,7 +17,7 @@ type Row = {
   ends_on: string | null
   alert_minutes: number | null
   position: number
-  goal_checks: Check[]
+  goal_checks: SavedCheck[]
 }
 
 /** A year of ticks for what comes round every day. */
@@ -25,6 +26,17 @@ const MAX_CHECKS = 400
 const daysOf = (checks: Check[], skipped: boolean) =>
   checks.filter((c) => c.skipped === skipped).map((c) => c.occurrence)
 
+const handsOf = (checks: SavedCheck[]): Goal['hands'] =>
+  Object.fromEntries(
+    checks
+      .filter(({ skipped }) => !skipped)
+      .map(({ occurrence, checked_by, checked_at, together }) => [
+        occurrence,
+        // Written as this phone writes it, so that the two can be compared.
+        { by: checked_by, at: new Date(checked_at).toISOString(), together },
+      ]),
+  )
+
 /** All but what came once over a year ago, or the list would only ever grow. */
 export async function fetchGoals(client: SupabaseClient): Promise<Goal[]> {
   const latest = { referencedTable: 'goal_checks' }
@@ -32,7 +44,9 @@ export async function fetchGoals(client: SupabaseClient): Promise<Goal[]> {
   const rows = await everyRow<Row>((from, to) =>
     client
       .from('goals')
-      .select('*,goal_checks(occurrence,skipped)')
+      .select(
+        '*,goal_checks(occurrence,skipped,together,checked_by,checked_at)',
+      )
       .or('repeat.neq.once,kind.eq.aim,starts_on.gte.' + yearAgo)
       .order('id')
       .order('occurrence', { ...latest, ascending: false })
@@ -52,6 +66,7 @@ export async function fetchGoals(client: SupabaseClient): Promise<Goal[]> {
     position: row.position,
     done: daysOf(row.goal_checks, false),
     skipped: daysOf(row.goal_checks, true),
+    hands: handsOf(row.goal_checks),
   }))
 }
 
@@ -76,6 +91,24 @@ function changedRow(was: Goal, goal: Goal) {
     ...(moved && when(goal)),
     // The server may still have one for a day that this kind doesn't have.
     ...(was.kind !== goal.kind && { alert_minutes: goal.alert }),
+  }
+}
+
+/** Of the ticks that stay, those that are now said to be together or no longer. */
+async function saveTogether(client: SupabaseClient, was: Goal, goal: Goal) {
+  for (const day of goal.done) {
+    const together = goal.hands?.[day]?.together
+    // Not known for what an older copy of the app has left on this phone.
+    if (together === undefined || !was.done.includes(day)) continue
+    if (together === !!was.hands?.[day]?.together) continue
+    // It finds nothing if a partner has taken the tick back in the meantime.
+    const { error } = await client
+      .from('goal_checks')
+      .update({ together })
+      .eq('goal_id', goal.id)
+      .eq('occurrence', day)
+      .eq('skipped', false)
+    if (error) throw error
   }
 }
 
@@ -140,9 +173,12 @@ export async function persistGoals(
         if (error) throw error
       }
       for (const occurrence of goal[list])
-        if (!had.includes(occurrence))
-          added.push({ goal_id: goal.id, occurrence, skipped })
+        if (!had.includes(occurrence)) {
+          const together = !skipped && !!goal.hands?.[occurrence]?.together
+          added.push({ goal_id: goal.id, occurrence, skipped, together })
+        }
     }
+    if (was) await saveTogether(client, was, goal)
   }
   try {
     await addRows(client, 'goal_checks', added, 'goal_id,occurrence')
