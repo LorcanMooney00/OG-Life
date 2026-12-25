@@ -150,7 +150,11 @@ export const isDone = ({ repeat, done }: Goal, page: string) =>
 export function tick(goal: Goal, page: string, by: string | null = null): Goal {
   const others =
     goal.repeat === 'once' ? [] : goal.done.filter((day) => day !== page)
-  if (isDone(goal, page)) return { ...goal, done: others }
+  if (isDone(goal, page)) {
+    const hands = { ...goal.hands }
+    delete hands[tickedPage(goal, page)]
+    return { ...goal, done: others, hands }
+  }
   const hand = { by, at: new Date().toISOString(), together: false }
   return {
     ...goal,
