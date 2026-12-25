@@ -147,6 +147,8 @@
   inset: 0;
   position: fixed;
   overflow: hidden;
+  /* Nothing scrolls it to a button that is beside the screen. */
+  overflow: clip;
   max-width: none;
   max-height: none;
   width: 100%;
@@ -167,6 +169,10 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+/* Where the reader looks, which the scene says with every picture it draws. */
+.shelf-stage[data-drawn] {
+  transform: var(--view);
 }
 .book-slot {
   position: absolute;

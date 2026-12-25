@@ -3,7 +3,7 @@ import { BORDER, UPRIGHT, WIDE, type Size } from './bricks/frame'
 
 /** The most a frame takes up across: beside the books, below them, and one of
  * the small ones from the weeks before. */
-const SLIM = 334
+const SLIM = 300
 const BROAD = 390
 const SMALL = 160
 /** How far beside the picture they stay, in pixels, while the reader looks at the
@@ -21,20 +21,28 @@ const OVER = 124
 const LOWEST = 420
 const APART = 87
 const BOARD = 36
+/** Away from the books the reader stands further back, so that all of it is this
+ * much smaller. */
+const FURTHER = 0.82
+/** What is left beside a picture that is looked at. On its other side there is
+ * room for the edge of the books. */
+const MARGIN = 18
 
 const outer = (size: Size) => size.map((n) => n + 2 * BORDER)
 
 /**
  * Where everything around the books is. There are three shelves: the books have
  * a picture on either side, and below them are two shelves of the same width.
- * `half` is how far a picture reaches from its middle, and `post` is where the
- * upright beside the books is, if there is one in sight.
+ * `half` is how far a picture beside the books reaches from its middle, `tall` how
+ * far up the one below them does, and `post` is where the upright beside the books
+ * is, if there is one in sight.
  */
 export function aroundOf(
   [width, height, eye]: number[],
   { k, deck }: { k: number; deck: number },
   post?: number,
 ) {
+  const back = eye * (1 / FURTHER - 1)
   const [slim] = outer(UPRIGHT)
   const [broad, tall] = outer(WIDE)
   const unit = Math.min(SLIM * k, width * 0.9) / slim
@@ -58,13 +66,18 @@ export function aroundOf(
       { at: at(x, lowest, BACK_SMALL), unit: small },
     ]
   })
-  const row = (y: number) => ({ y, look: Math.max(0, TAB - height / 2 - y) })
+  const foot = (TAB - height / 2) / FURTHER
+  const row = (y: number) => ({ y, look: Math.max(0, foot - y) })
+  const near = eye / (eye - BACK * k + back)
+  const across = side + half - (width / 2 - MARGIN * k) / near
   return {
     side,
     half,
-    /** How far there is to look to either side, and each shelf: how high it is,
-     * and how far down that is to look. */
-    across: side - (post ? 0 : 12 * k),
+    tall: tall * wide,
+    /** How far there is to look to either side, and how far back that is. */
+    across: Math.max(across, side * 0.6),
+    back,
+    /** Each shelf: how high it is, and how far down that is to look. */
     rows: [{ y: deck, look: 0 }, row(ground), row(lowest)],
     frames: {
       day: { at: at(-side, deck, BACK), unit },

@@ -130,7 +130,9 @@ else {
   if (!still) watch('Shelf comes up', 1200)
   let at: Way = [0, 0]
   const { go, tapped } = lookAround(host, {
-    look: (way, held) => shelf.look(way, held),
+    look: (way, motion) => shelf.look(way, motion),
+    view: () => shelf.at(),
+    whereIs: (x, y) => shelf.whereIs(x, y),
     reach: () => shelf.reach(),
     arrived(way) {
       at = way

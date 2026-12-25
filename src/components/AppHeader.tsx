@@ -92,8 +92,8 @@ export function AppHeader({
   const [find, setFind] = useState('')
   const [lifted, setLifted] = useState(-1)
   const [open, setOpen] = useState(false)
-  const around = useShelf(shelf, goals, open)
-  const { spots, pictures, place, atBooks } = around
+  const around = useShelf(shelf, goals, open, () => setLifted(-1))
+  const { spots, pictures, place } = around
   const hold = useRef<number | undefined>(undefined)
   const pressedAt = useRef(0)
   const dragging = useRef(false)
@@ -373,8 +373,12 @@ export function AppHeader({
               className="shelf-stage"
               data-drawn={spots !== null || undefined}
               inert={browsing}
+              // Whatever a keyboard comes to is in sight, before it says so.
+              onFocusCapture={(e) => {
+                if (e.target.matches(':focus-visible')) around.lookAt()
+              }}
             >
-              <div className="book-row" ref={row} inert={!atBooks}>
+              <div className="book-row" ref={row}>
                 {books.map((book, i) => {
                   return (
                     <div
@@ -386,7 +390,9 @@ export function AppHeader({
                         aria-current={book.id === screen ? 'page' : undefined}
                         aria-label={covers[i].name}
                         data-lifted={i === lifted || undefined}
-                        onPointerEnter={() => setLifted(i)}
+                        // Not one that only slides in under a mouse.
+                        onPointerDown={() => setLifted(i)}
+                        onPointerMove={() => setLifted(i)}
                         onPointerLeave={() => setLifted(-1)}
                         onFocus={(e) => {
                           if (e.currentTarget.matches(':focus-visible'))
@@ -422,7 +428,6 @@ export function AppHeader({
               <button
                 className="library-card"
                 style={spots?.card}
-                inert={!atBooks}
                 onClick={() => setBrowsing(true)}
               >
                 <b>Shelf index</b>

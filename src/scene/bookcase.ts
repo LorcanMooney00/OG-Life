@@ -45,7 +45,7 @@ export type Room = Scale & {
   top: number
   /** The middle of each spine, and how far forward it stands. */
   books: { x: number; z: number }[]
-} & Omit<Around, 'half'>
+} & Around
 
 /** The shape of a shut book standing on the shelf. */
 export function shelved(thick: number, tall: number): Volume {
@@ -118,17 +118,16 @@ export function buildBookcase(renderer: Renderer): Room {
   const post = Math.max(430 * k, total / 2 + 258 * k)
   const size = [width, height, renderer.eye]
   const around = aroundOf(size, { k, deck }, potted ? post : undefined)
-  const { half: slim, ...places } = around
-  const { side, across, rows } = places
+  const { side, half: slim, across, back: further, rows } = around
   const [, , lowest] = rows
   // Far enough out to keep its shadow off the picture beside it.
   const bay = potted ? post : Math.max(post, side + slim + 130 * k)
-  const room = { k, stout, gap, deck, top, books, ...places }
+  const room = { k, stout, gap, deck, top, books, ...around }
 
   const back = -300 * k
   const front = 40 * k
   const half = across + width * 1.1 + 200
-  const low = -height * 0.5 - lowest.look - 150 * k
+  const low = -height * 0.64 - lowest.look - 150 * k
   const grain = 760 * k
   const frame = new Mesh()
     .box([-half, deck - 36 * k, back], [half, deck, front], 3 * k, grain, 0.13)
@@ -195,7 +194,11 @@ export function buildBookcase(renderer: Renderer): Room {
 
   const pot = new Mesh()
   if (potted) pot.lathe(potOutline(k), total / 2 + 158 * k, deck, -110 * k, 72)
-  const view = [width * 0.6 + across, height * 0.64 + lowest.look]
+  const wider = 1 + further / renderer.eye
+  const view = [
+    width * 0.6 * wider + across,
+    height * 0.64 * wider + lowest.look,
+  ]
   nestle({ frame, wall, brass, pot }, room, view, footprints(room))
   for (const [name, mesh] of Object.entries({ frame, wall, brass, pot }))
     renderer.solid(name, mesh)

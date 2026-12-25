@@ -2,8 +2,8 @@ import { bindings } from '../lib/bindings'
 import { spineDepth, type Volume } from './book'
 import { buildBookcase, shelved, type Room } from './bookcase'
 import { Gallery } from './bricks/gallery'
-import { clamp, mix } from './easing'
-import { Gaze } from './gaze'
+import { clamp, mix, smooth } from './easing'
+import { Gaze, type Way } from './gaze'
 import { Things } from './things/things'
 import { place, type Matrix, type Point } from './geometry'
 import { EVENING, type Evening } from './light/lamp'
@@ -88,6 +88,30 @@ export class Shelf {
       shelf: mix(rows[i].y, rows[i + 1].y, on),
       below: Math.min(1, down),
     }
+  }
+
+  /** How all of it is moved by where the reader looks: across, up, and back. */
+  view(): Point {
+    const { across, back } = this.room!
+    const { look, below } = this.looking()
+    const beside = Math.min(1, Math.abs(this.gaze.at[0]))
+    const away = smooth(1 - (1 - beside) * (1 - below))
+    return [-across * this.gaze.at[0], look, -back * away]
+  }
+
+  /** The column and the shelf that a spot on the screen belongs to, if any. */
+  whereIs(left: number, top: number): Way | undefined {
+    const { side, half, tall, k, rows } = this.room!
+    const { eye, width, height } = this.renderer
+    const [x, y, z] = this.view()
+    const far = (eye - z + 100 * k) / eye
+    const across = (left - width / 2) * far - x
+    const up = (height / 2 - top) * far - y
+    const down = rows.findIndex((row) => up > row.y - 36 * k)
+    // The bare wall over the lower shelves.
+    if (down > 0 && up > rows[down].y + tall) return
+    const beside = Math.abs(across) > side - half - 24 * k
+    return [beside ? Math.sign(across) : 0, down < 0 ? rows.length - 1 : down]
   }
 
   /** Stands a book on the shelf with its spine facing out. */
@@ -213,7 +237,7 @@ export class Shelf {
     const across = this.renderer.width / (POOL[2] * k)
     const reach = 1 + REACH * Math.max(0, across - 1)
     return {
-      depth: -CLOSER * k * (1 - entrance),
+      depth: -CLOSER * k * (1 - entrance) - this.view()[2],
       // It goes along to wherever the reader looks.
       pool: [x, shelf + mix(y, POOL_BELOW * k, below) + look, wide * reach],
       evening: {
@@ -227,14 +251,20 @@ export class Shelf {
   }
 
   paint(entrance: number) {
-    const { k, across } = this.room!
-    const { look } = this.looking()
-    const back = CLOSER * k * (1 - entrance)
+    const [x, y, z] = this.view()
+    const closer = CLOSER * this.room!.k * (1 - entrance)
     this.renderer.draw(
-      this.items(place([-across * this.gaze.at[0], look, back])),
+      this.items(place([x, y, z + closer])),
       this.pictures.grain,
       this.light(entrance),
     )
+  }
+
+  /** The same for the buttons over the books, which are as the reader starts. */
+  viewOnPage() {
+    const [x, y, z] = this.view()
+    const { eye } = this.renderer
+    return `scale(${eye / (eye - z)}) translate(${x}px, ${-y}px)`
   }
 
   /** Where each book and the card are on screen, for the buttons over them. */
