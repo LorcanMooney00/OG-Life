@@ -39,6 +39,7 @@ export function PlanLine({
     <EventCheck event={event} ymd={ymd}>
       <button
         className="writing-line plan-line"
+        data-plan={event.id}
         data-fresh={fresh || undefined}
         onClick={open}
       >

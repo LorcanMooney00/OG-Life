@@ -32,8 +32,17 @@
     0 10px 40px #1a171392,
     0 0 0 5px color-mix(in srgb, var(--binding, #523322) 82%, black);
 }
-.bound-volume:has(.overview, .notes-book) {
+.bound-volume:has(.notes-book) {
   max-width: 720px;
+}
+/* The board takes up the whole wall. Until the shelf below it can be drawn there
+   is only the desk, as for every book. */
+.book-stage[data-board]:is(:not(.opening-book), :has(> .book-canvas)) {
+  background: var(--grain), var(--wall);
+}
+.book-stage[data-board] > .bound-volume {
+  max-width: none;
+  box-shadow: none;
 }
 .app-frame {
   position: relative;

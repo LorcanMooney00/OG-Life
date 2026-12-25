@@ -27,6 +27,9 @@ body {
   html:has(.app-frame) {
     background: var(--leaf);
   }
+  html:has(.board) {
+    background: var(--wall);
+  }
   html:has(.bookshelf[open]) {
     background: #1d100a;
   }
