@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { farDateFormat, parseYmd, toYmd } from '../../lib/date'
 import { aimedAt } from '../../lib/goalIndex'
-import { aimsOn, type Goal } from '../../lib/goals'
+import { aimsOn } from '../../lib/goals'
 import { Icon } from '../Design'
 import { focusHeading } from './focusHeading'
 import { GoalLine } from './GoalLine'
@@ -13,34 +13,23 @@ const dayAndMonth = farDateFormat({ day: 'numeric', month: 'long' })
 /** What to reach some time, and what has been reached. */
 export function Aims({
   goals,
-  today,
-  fresh,
-  onChange,
-  onLock,
-  onOpen,
-  onBell,
-  children,
-}: {
-  goals: Goal[]
-  today: Date
-  fresh: string[]
-  onChange: (goal: Goal) => void
-  onLock: (goal: Goal, undo: string) => void
-  onOpen: (goal: Goal) => void
-  onBell: (goal: Goal) => void
-  children: ReactNode
-}) {
+  ...list
+}: Omit<
+  ComponentProps<typeof GoalList>,
+  'kind' | 'heading' | 'date' | 'note' | 'placeholder' | 'children'
+>) {
+  const { today, onChange, onLock, onOpen } = list
   const [shown, setShown] = useState(false)
   const day = toYmd(today)
   const { open, reached } = aimsOn(goals, today)
   return (
     <GoalList
+      {...list}
       kind="aim"
       heading="To aim for"
+      placeholder="Add something to aim for"
       date={today}
-      today={today}
       goals={open}
-      fresh={fresh}
       note={(goal) =>
         goal.until && (
           <span data-late={goal.until < day || undefined}>
@@ -51,12 +40,7 @@ export function Aims({
           </span>
         )
       }
-      onChange={onChange}
-      onLock={onLock}
-      onOpen={onOpen}
-      onBell={onBell}
     >
-      {children}
       {reached.length > 0 && (
         <button
           className="goal-fold"

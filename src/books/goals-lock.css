@@ -49,15 +49,6 @@
 .app-frame .goals-book .event-line > .plan-line ~ :last-child {
   margin-right: 22px;
 }
-/* Under a line to write on, once there are words for it. It is only as wide as
-   its words, so on lined paper its line has further to go. */
-.app-frame .goal-draft > .goal-lock {
-  --bleed: 100vw 0 100px;
-  margin-left: min(34px, max(9px, 100% - 284px));
-}
-.app-frame .goal-draft:has(> div input:placeholder-shown) > .goal-lock {
-  display: none;
-}
 
 /* The bow is pulled up and then turned aside. To close, it is turned back and
    pressed down. */

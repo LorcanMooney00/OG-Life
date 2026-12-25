@@ -1,0 +1,68 @@
+/* Adding a goal, in the Goals book and on the Overview: a "+" at the end of a
+   heading, and what there is to choose in one row under the line it opens. */
+.app-frame .goal-add {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  color: var(--pine);
+}
+.app-frame .goal-add[aria-expanded='true'] svg {
+  rotate: 45deg;
+}
+.app-frame .goal-add:disabled {
+  visibility: hidden;
+}
+/* To the right of the count, as the row there is laid from the right. */
+.app-frame .goals-book .goal-add {
+  order: -2;
+  margin-left: -6px;
+}
+
+.app-frame .goal-answers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  margin: 0 0 0 34px;
+  color: var(--muted);
+  font: 500 var(--text-small) / 44px var(--print);
+}
+.app-frame .goal-answers select {
+  appearance: none;
+  /* As wide as what is picked, where a phone knows how. */
+  field-sizing: content;
+  min-height: 44px;
+  padding: 0 17px 0 0;
+  border: 0;
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.6 1.9Q4 3.6 6.1 6.1Q8 3.8 10.5 1.7' fill='none' stroke='%23808080' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background: var(--arrow) 100% 55% / 11px 8px no-repeat;
+  color: var(--ink);
+  font: inherit;
+  line-height: 20px;
+}
+/* Underlined, as the line above it is while the pen is there. */
+.app-frame .goal-answers select:focus-visible {
+  outline: none;
+  box-shadow: none;
+  background-image: var(--arrow), linear-gradient(var(--pine) 0 0);
+  background-position:
+    100% 55%,
+    0 34px;
+  background-size:
+    11px 8px,
+    calc(100% - 17px) 2px;
+}
+.app-frame .goal-draft > label small {
+  flex: none;
+  color: var(--muted);
+  font: 500 var(--text-small) / 20px var(--print);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-frame .goal-add svg {
+    transition: rotate 200ms ease-out;
+  }
+}
