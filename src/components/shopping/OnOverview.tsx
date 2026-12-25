@@ -37,11 +37,7 @@ export function OnOverview({ items, ready, onChange, open }: Props) {
       <Flag to="up">{'Shopping · ' + meta}</Flag>
       <section>
         <div className="shop-summary">
-          <Chapter
-            title="Shopping"
-            meta={meta}
-            open={open}
-          />
+          <Chapter title="Shopping" meta={meta} open={open} />
           {left.length > 0 && (
             <button
               className="show-items"
@@ -70,7 +66,9 @@ export function OnOverview({ items, ready, onChange, open }: Props) {
                 <button
                   className="check-item"
                   aria-label={'Cross out ' + name}
-                  onClick={() => onChange(crossOut(items, id), name + ' bought')}
+                  onClick={() =>
+                    onChange(crossOut(items, id), name + ' bought')
+                  }
                 >
                   <span />
                 </button>

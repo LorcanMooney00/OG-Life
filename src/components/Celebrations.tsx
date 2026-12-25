@@ -29,9 +29,7 @@ export function Celebrations({
               <>
                 {anniversaryCountdownLabel(daysUntil)}
                 {yearsSince > 0
-                  ? ' · ' +
-                    yearsSince +
-                    (yearsSince === 1 ? ' year' : ' years')
+                  ? ' · ' + yearsSince + (yearsSince === 1 ? ' year' : ' years')
                   : ''}
               </>
             }
