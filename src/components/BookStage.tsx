@@ -114,6 +114,8 @@ export function BookStage({ children }: { children: ReactNode }) {
     <div
       ref={stage}
       className="book-stage desk"
+      // The Overview is no book but the board that hangs over the bookcase.
+      data-board={index === indexOf('home') || undefined}
       style={{ '--binding': cover.cloth } as CSSProperties}
     >
       <div className="bound-volume">{children}</div>
