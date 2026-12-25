@@ -11,6 +11,7 @@ import { beside } from './light/occlusion'
 import type { Pictures } from './pictures'
 import type { Item, Light, Renderer } from './renderer'
 import { BRASS, EDGES, LEATHER, PAPER, PLAIN, WOOD } from './shaders'
+import { Wall } from './wall'
 
 type Box = { left: number; top: number; width: number; height: number }
 export type ShelfSpots = { books: Box[]; card: Box }
@@ -54,6 +55,7 @@ export class Shelf {
   raised = bindings.map(() => 0)
   readonly gallery: Gallery
   readonly things: Things
+  readonly wall = new Wall()
   private renderer: Renderer
   private pictures: Pictures
 
@@ -76,13 +78,19 @@ export class Shelf {
     return this.gallery.prepare() || this.things.prepare()
   }
 
+  /** Where in the bookcase the reader looks, or did before looking up from it. */
+  private gazed() {
+    return this.gaze.at.map((n) => n * (1 - this.wall.at))
+  }
+
   /** How far the reader looks down, and how high the shelf there is. */
   private looking() {
     const { rows } = this.room!
-    const down = clamp(this.gaze.at[1] / (rows.length - 1)) * (rows.length - 1)
+    const [, at] = this.gazed()
+    const down = clamp(at / (rows.length - 1)) * (rows.length - 1)
     const i = Math.min(rows.length - 2, Math.floor(down))
     // Past either end there is no more shelf, but it still gives a little.
-    const on = this.gaze.at[1] - i
+    const on = at - i
     return {
       look: mix(rows[i].look, rows[i + 1].look, on),
       shelf: mix(rows[i].y, rows[i + 1].y, on),
@@ -94,9 +102,14 @@ export class Shelf {
   view(): Point {
     const { across, back } = this.room!
     const { look, below } = this.looking()
-    const beside = Math.min(1, Math.abs(this.gaze.at[0]))
-    const away = smooth(1 - (1 - beside) * (1 - below))
-    return [-across * this.gaze.at[0], look, -back * away]
+    const [aside] = this.gazed()
+    const away = smooth(1 - (1 - Math.min(1, Math.abs(aside))) * (1 - below))
+    const [up, further] = this.lookedUp()
+    return [-across * aside, look + up, -back * away + further]
+  }
+
+  private lookedUp() {
+    return this.wall.shift(this.renderer.height, this.renderer.eye)
   }
 
   /** The column and the shelf that a spot on the screen belongs to, if any. */
@@ -239,7 +252,11 @@ export class Shelf {
     return {
       depth: -CLOSER * k * (1 - entrance) - this.view()[2],
       // It goes along to wherever the reader looks.
-      pool: [x, shelf + mix(y, POOL_BELOW * k, below) + look, wide * reach],
+      pool: [
+        x,
+        shelf + mix(y, POOL_BELOW * k, below) + look + this.lookedUp()[0],
+        wide * reach,
+      ],
       evening: {
         ...SHELF,
         squat: mix(SHELF.squat, SQUAT_BELOW, below) * reach,
@@ -251,7 +268,9 @@ export class Shelf {
   }
 
   paint(entrance: number) {
+    const { height, eye } = this.renderer
     const [x, y, z] = this.view()
+    if (!this.wall.follow([x, y, z], height, eye)) return
     const closer = CLOSER * this.room!.k * (1 - entrance)
     this.renderer.draw(
       this.items(place([x, y, z + closer])),

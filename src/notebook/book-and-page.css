@@ -35,7 +35,11 @@
 .bound-volume:has(.notes-book) {
   max-width: 720px;
 }
-/* The board takes up the whole wall. */
+/* The board takes up the whole wall. Until the shelf below it can be drawn there
+   is only the desk, as for every book. */
+.book-stage[data-board]:is(:not(.opening-book), :has(> .book-canvas)) {
+  background: var(--grain), var(--wall);
+}
 .book-stage[data-board] > .bound-volume {
   max-width: none;
   box-shadow: none;
