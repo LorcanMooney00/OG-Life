@@ -22,6 +22,8 @@ const bed = goal('Bed')
 const dishes = goal('Dishes')
 const hoover = goal('Hoover', { kind: 'week', repeat: 'weekly' })
 
+const near = (n: number): number => expect.closeTo(n, 9)
+
 describe('the pictures on the shelves', () => {
   it('builds today with the stones of whoever ticked', () => {
     const page = '2027-01-07'
@@ -72,6 +74,26 @@ describe('the pictures on the shelves', () => {
       const { lake, lanterns, left } = look(goals).week
       expect([lake.earned, lanterns.earned, left]).toEqual([1, 1, 0])
     }
+  })
+
+  it('keeps what is built when the first of the other kind is written', () => {
+    const days = ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07']
+    const done = ticked(bed, 'me', ...days)
+    let built = buildUp({}, look([done]), 'week')
+    const { lake } = look([done, hoover], built).week
+    expect([lake.laid, lake.earned]).toEqual([4 / 7, 4 / 7].map(near))
+    const all = look([done, ticked(hoover, 'alex', '2027-01-04')], built).week
+    expect([all.lake.laid, all.lake.earned]).toEqual([near(4 / 7), near(1)])
+
+    const swept = ticked(hoover, 'me', '2027-01-04')
+    built = buildUp({}, look([swept]), 'week')
+    const { lanterns } = look([swept, bed], built).week
+    expect([lanterns.laid, lanterns.earned]).toEqual([
+      near(1 - 7 / 9),
+      near(2 / 9),
+    ])
+    // And it goes if that is taken back.
+    expect(look([hoover, bed], built).week.lanterns.laid).toBe(0)
   })
 
   it('leaves a skipped task out, for holidays', () => {

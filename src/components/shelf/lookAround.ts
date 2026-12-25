@@ -5,8 +5,9 @@ const FIRM = 10
 const FLICK = 0.35
 /** Without a flick, this much of the way is enough. */
 const ENOUGH = 0.28
-/** A trackpad goes on for a while after the fingers have left it. */
+/** A trackpad goes on for a while after the fingers have left it, weaker and weaker. */
 const PAUSE = 650
+const QUIET = 150
 /** Within this much of an edge of the screen, a tap looks that way. */
 const EDGE = 0.08
 const FOOT = 0.9
@@ -70,11 +71,13 @@ export function lookAround(
   let last = { spot: 0, at: 0, speed: 0 }
   const spotOf = (e: PointerEvent) => [e.clientX, e.clientY]
   const down = (e: PointerEvent) => {
+    // A second one, or the palm of the hand.
+    if (!e.isPrimary) return
     axis = -1
     finger = -1
     // The tab at the foot has a drag of its own.
     const onTab = (e.target as Element).closest('.hold-notch')
-    if (!e.isPrimary || onTab || covered()) return
+    if (onTab || covered()) return
     finger = e.pointerId
     from = spotOf(e)
   }
@@ -123,13 +126,17 @@ export function lookAround(
     e.stopPropagation()
   }
 
-  let wheeled = 0
+  let stepped = 0
+  let turned = { at: 0, by: 0 }
   const wheel = (e: WheelEvent) => {
     const moved = [e.deltaX, e.deltaY]
     const way = Number(Math.abs(moved[1]) > Math.abs(moved[0]))
-    const again = e.timeStamp - wheeled < PAUSE
-    if (Math.abs(moved[way]) < 8 || again || covered()) return
-    wheeled = e.timeStamp
+    const by = Math.abs(moved[way])
+    const isNew = e.timeStamp - turned.at > QUIET || by > 1.5 * turned.by
+    turned = { at: e.timeStamp, by }
+    const again = !isNew || e.timeStamp - stepped < PAUSE
+    if (by < 8 || again || covered()) return
+    stepped = e.timeStamp
     step(way, Math.sign(moved[way]))
   }
   const key = (e: KeyboardEvent) => {

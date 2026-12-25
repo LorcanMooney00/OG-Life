@@ -137,7 +137,7 @@ export async function persistGoals(
     'id',
   )
 
-  const added: (Check & { goal_id: string })[] = []
+  const added: object[] = []
   for (const goal of next) {
     const was = before.get(goal.id)
     const changes = was ? changedRow(was, goal) : {}
@@ -174,8 +174,14 @@ export async function persistGoals(
       }
       for (const occurrence of goal[list])
         if (!had.includes(occurrence)) {
-          const together = !skipped && !!goal.hands?.[occurrence]?.together
-          added.push({ goal_id: goal.id, occurrence, skipped, together })
+          const hand = skipped ? undefined : goal.hands?.[occurrence]
+          added.push({
+            ...{ goal_id: goal.id, occurrence, skipped },
+            together: !!hand?.together,
+            // For a tick that has moved. Without it, it is this person, now.
+            checked_by: hand?.by ?? null,
+            checked_at: hand?.at ?? null,
+          })
         }
     }
     if (was) await saveTogether(client, was, goal)

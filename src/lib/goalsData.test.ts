@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { afterAll, describe, expect, it, vi } from 'vitest'
+import { changeGoal } from './changeGoal'
 import { addDays, parseYmd, toYmd } from './date'
 import { doneTogether, newGoal, tick, without, type Goal } from './goals'
 import { fetchGoals, persistGoals } from './goalsData'
@@ -62,8 +63,13 @@ function database() {
           key.every((name) => other[name] === row[name]),
         )
         const prefers = new Headers(init.headers).get('Prefer')!
-        if (!there) tables[table].push({ ...own[table], ...row })
-        else if (!prefers.includes('ignore-duplicates'))
+        if (!there) {
+          const said = Object.entries(row).filter(([, value]) => value !== null)
+          const isTick = table === 'goal_checks'
+          const all = isTick ? Object.fromEntries(said) : row
+          tables[table].push({ ...own[table], ...all })
+        }
+        if (there && !prefers.includes('ignore-duplicates'))
           Object.assign(there, row)
       }
   }
@@ -115,11 +121,15 @@ const unsigned = goal({ done: [day] })
 
 describe('saving a change', () => {
   const change = (body: Row) => ['PATCH', 'goals', { id: 'eq.g', ...body }]
-  const add = (occurrence: string, skipped = false, together = false) => [
-    'POST',
-    'goal_checks',
-    [{ goal_id: 'g', occurrence, skipped, together }],
-  ]
+  const add = (occurrence: string, { skipped = false, goal = plain } = {}) => {
+    const {
+      by = null,
+      at = null,
+      together = false,
+    } = goal.hands?.[occurrence] ?? {}
+    const row = { goal_id: 'g', occurrence, skipped, together }
+    return ['POST', 'goal_checks', [{ ...row, checked_by: by, checked_at: at }]]
+  }
   const remove = (days: string, skipped = false) => [
     'DELETE',
     'goal_checks',
@@ -147,25 +157,25 @@ describe('saving a change', () => {
     [
       'one tick',
       tick(plain, '2026-12-23'),
-      tick(tick(plain, '2026-12-23'), day),
-      [add(day)],
+      tick(tick(plain, '2026-12-23'), day, 'me'),
+      [add(day, { goal: ticked })],
     ],
     ['one tick taken back', ticked, plain, [remove(day)]],
-    ['a page left out', plain, leftOut, [add(day, true)]],
+    ['a page left out', plain, leftOut, [add(day, { skipped: true })]],
     ['a page put back', leftOut, plain, [remove(day, true)]],
     [
       'a tick making way for that',
       ticked,
       tickedOut,
-      [remove(day), add(day, true)],
+      [remove(day), add(day, { skipped: true })],
     ],
     [
       'a tick coming back with Undo',
       tickedOut,
       ticked,
-      [remove(day, true), add(day)],
+      [remove(day, true), add(day, { goal: ticked })],
     ],
-    ['a tick for both', plain, both, [add(day, false, true)]],
+    ['a tick for both', plain, both, [add(day, { goal: both })]],
     ['that both did it', ticked, both, [say(true)]],
     ['that only one of them did', both, ticked, [say(false)]],
     [
@@ -184,7 +194,7 @@ describe('saving a change', () => {
       'a tick for both making way for a page left out',
       both,
       without(both, day),
-      [remove(day), add(day, true)],
+      [remove(day), add(day, { skipped: true })],
     ],
     ['a tick from an older copy', plain, unsigned, [add(day)]],
     ['such a tick taken back', unsigned, plain, [remove(day)]],
@@ -228,12 +238,24 @@ describe('saving a change', () => {
       expect(await fetchGoals(client)).toEqual(after)
     }
   })
-  it('never says who wrote or ticked something, or when, as the database knows', async () => {
-    const { client, sent } = database()
-    await persistGoals(client, [], before)
-    await persistGoals(client, before, after)
-    await persistGoals(client, [ticked], [both])
-    expect(JSON.stringify(sent)).not.toMatch(/_by|_at/)
+  it('keeps who made a tick when its goal moves, and when that is undone', async () => {
+    const { client } = database()
+    const at = '2026-12-22T21:05:06.123Z'
+    const tuesday = { by: 'partner', at, together: true }
+    const bins = goal({
+      ...{ repeat: 'weekly', done: ['2026-12-22'] },
+      hands: { '2026-12-22': tuesday },
+    })
+    const today = parseYmd(day)
+    const moved = changeGoal(bins, { weekday: 0 }, today, today)
+    const hands = async () => (await fetchGoals(client))[0].hands
+    await persistGoals(client, [], [bins])
+    expect(await hands()).toEqual({ '2026-12-22': tuesday })
+    await persistGoals(client, [bins], [moved])
+    expect(await hands()).toEqual({ '2026-12-21': tuesday })
+    await persistGoals(client, [moved], [])
+    await persistGoals(client, [], [moved])
+    expect(await hands()).toEqual({ '2026-12-21': tuesday })
   })
   it.each([
     ['lets go of a tick', 'goal_checks', '23503', true],

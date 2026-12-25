@@ -3,7 +3,13 @@ import { addDays, toYmd } from '../date'
 import { pageOf, type Goal } from '../goals'
 import { progressOf, type Part, type Progress } from './progress'
 import type { Stone } from './stones'
-import { daysOfWeek, tasksOfMonth, tasksOn, type StoneOf } from './tasks'
+import {
+  daysOfWeek,
+  tasksOfMonth,
+  tasksOn,
+  type StoneOf,
+  type Task,
+} from './tasks'
 
 /** Today's picture for both, the one for the week, and the reader's own. */
 export type Place = 'day' | 'week' | 'own'
@@ -52,10 +58,22 @@ function weekOf(goals: Goal[], date: Date, stoneOf: StoneOf, built: Built) {
   const page = pageOf('week', date)
   const tasks = tasksOn(goals, 'week', date, stoneOf)
   const days = daysOfWeek(goals, date, stoneOf)
-  // Without one of the two, the other builds the whole picture.
+  // Without one of the two, the other builds the whole picture. What it has built
+  // stays when there is something of both after all.
+  const both = (layer: Layer, own: Task[], others: Task[]) => {
+    const { page: when, parts } = built[layer] ?? {}
+    const stands = ({ id, done }: Task) =>
+      done && when === page && parts?.some((part) => part.id === id)
+    return picture(
+      layer,
+      page,
+      own.length ? [...own, ...others.filter(stands)] : others,
+      built,
+    )
+  }
   return {
-    lake: picture('lake', page, tasks.length ? tasks : days, built),
-    lanterns: picture('lanterns', page, days.length ? days : tasks, built),
+    lake: both('lake', tasks, days),
+    lanterns: both('lanterns', days, tasks),
     left: [...tasks, ...days].filter(({ done }) => !done).length,
     number: Math.round(+mondayOf(date) / (7 * 86_400_000)),
   }
@@ -64,7 +82,7 @@ function weekOf(goals: Goal[], date: Date, stoneOf: StoneOf, built: Built) {
 function picture(
   layer: Layer,
   page: string,
-  tasks: ReturnType<typeof tasksOn>,
+  tasks: Task[],
   built: Built,
   enough = 1,
 ): Picture {

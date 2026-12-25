@@ -3,7 +3,7 @@
 --
 -- Run after goals.sql and goal_alerts.sql, and before publishing the app that has the
 -- brick pictures: that app cannot load a goal without the new columns. Running goals.sql
--- again takes away the right to say "together", and the app would then lose new ticks
+-- again takes away the rights that are given here, and the app would then lose new ticks
 -- without a word, so run this again right after it.
 -- Safe to run twice. Everything is in one transaction, and no goal or tick is added or
 -- lost. Nobody wrote down when the ticks from before were made, so those all get the
@@ -22,9 +22,26 @@ alter table public.goal_checks
   add column if not exists together boolean not null default false,
   add column if not exists checked_at timestamptz not null default now();
 -- Whoever can see a goal can say so on its ticks, by goal_checks_follow in goals.sql. Who
--- ticked it, and when, is for the database to say, and a tick never moves to another
--- goal or day.
-grant insert (together), update (together) on public.goal_checks to authenticated;
+-- made a tick, and when, never changes.
+grant insert (together, checked_by, checked_at), update (together) on public.goal_checks
+  to authenticated;
+
+-- A goal that moves to another day takes its ticks along as new ones, and so does Undo.
+-- Those keep who made them and when, as the app says. But it can only name one of the two
+-- people, and no time that is still to come.
+create or replace function private.sign_tick() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.checked_by is null or new.checked_by <> all (private.my_people()) then
+    new.checked_by := auth.uid();
+  end if;
+  new.checked_at := least(new.checked_at, now());
+  return new;
+end $$;
+revoke all on function private.sign_tick() from public, anon, authenticated;
+drop trigger if exists og_sign_tick on public.goal_checks;
+create trigger og_sign_tick before insert on public.goal_checks
+  for each row execute function private.sign_tick();
 
 -- Both people read it with the rest of the profile. By the rules in schema.sql nobody can
 -- change the profile of someone else.
