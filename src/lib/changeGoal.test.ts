@@ -151,6 +151,17 @@ describe('changing a goal on its slip', () => {
     ])
   })
 
+  it('takes along who ticked it, and that they did it together', () => {
+    const hand = { by: 'alex', at: '2026-12-22T19:00:00.000Z', together: true }
+    const bins = goal({
+      ...{ start: '2026-12-22', repeat: 'weekly', done: ['2026-12-22'] },
+      hands: { '2026-12-22': hand },
+    })
+    const next = change(bins, { start: '2026-12-23' })
+    expect(next.done).toEqual(['2026-12-23'])
+    expect(next.hands).toEqual({ '2026-12-23': hand })
+  })
+
   it('moves to another day in its own weeks, with its ticks', () => {
     const thursdays = goal({
       start: '2026-12-03',
