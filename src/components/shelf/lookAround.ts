@@ -7,6 +7,8 @@ const FLICK = 0.35
 const ENOUGH = 0.28
 /** A trackpad goes on for a while after the fingers have left it, weaker and weaker. */
 const PAUSE = 650
+/** It is at its strongest by then, and this long without it is a new push. */
+const PEAK = 250
 const QUIET = 150
 /** Within this much of an edge of the screen, a tap looks that way. */
 const EDGE = 0.08
@@ -126,17 +128,22 @@ export function lookAround(
     e.stopPropagation()
   }
 
-  let stepped = 0
-  let turned = { at: 0, by: 0 }
+  let push = { stepped: 0, at: 0, heading: 0, weakest: 0 }
   const wheel = (e: WheelEvent) => {
     const moved = [e.deltaX, e.deltaY]
     const way = Number(Math.abs(moved[1]) > Math.abs(moved[0]))
     const by = Math.abs(moved[way])
-    const isNew = e.timeStamp - turned.at > QUIET || by > 1.5 * turned.by
-    turned = { at: e.timeStamp, by }
-    const again = !isNew || e.timeStamp - stepped < PAUSE
+    const heading = Math.sign(moved[way]) * (way + 1)
+    const { stepped, at } = push
+    const isNew = e.timeStamp - at > QUIET || heading !== push.heading
+    // Nothing for a push that has had no step yet.
+    let weakest = isNew ? 0 : push.weakest
+    const again = by <= 1.5 * weakest || e.timeStamp - stepped < PAUSE
+    if (weakest)
+      weakest = e.timeStamp - stepped < PEAK ? by : Math.min(weakest, by)
+    push = { stepped, at: e.timeStamp, heading, weakest }
     if (by < 8 || again || covered()) return
-    stepped = e.timeStamp
+    push = { ...push, stepped: e.timeStamp, weakest: by }
     step(way, Math.sign(moved[way]))
   }
   const key = (e: KeyboardEvent) => {
