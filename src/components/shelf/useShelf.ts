@@ -1,0 +1,105 @@
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react'
+import { animateBooks } from '../../lib/bookAnimation'
+import { waits, type Place } from '../../lib/bricks/pictures'
+import type { Goal } from '../../lib/goals'
+import { haptic } from '../../lib/haptics'
+import type { Way } from '../../scene/gaze'
+import {
+  prepareLibrary,
+  readyLibrary,
+  type ShelfScene,
+  type ShelfSpots,
+} from '../../scene/library'
+import { lookAround } from './lookAround'
+import { placeAt, ways } from './places'
+import { useBricks } from './useBricks'
+
+const books: Way = [0, 0]
+
+/**
+ * The bookcase while it is open: where the books are, where the reader looks,
+ * and the pictures that are built there.
+ */
+export function useShelf(
+  host: RefObject<HTMLElement | null>,
+  goals: Goal[] | undefined,
+  open: boolean,
+) {
+  const { pictures, keep } = useBricks(goals, open)
+  const [spots, setSpots] = useState<ShelfSpots | null>(null)
+  const [at, setAt] = useState(books)
+  const scene = useRef<ShelfScene | null>(null)
+  const around = useRef<ReturnType<typeof lookAround> | null>(null)
+  const place = placeAt(at)
+
+  const show = useEffectEvent((element: HTMLElement) => {
+    const drawn = readyLibrary()!.showShelf(
+      element,
+      animateBooks(),
+      pictures!,
+      setSpots,
+    )
+    scene.current = drawn
+    around.current = lookAround(element, {
+      look: drawn.look,
+      reach: drawn.reach,
+      arrived(at) {
+        setAt(at)
+        const place = placeAt(at)
+        if (place) drawn.glow(place)
+      },
+    })
+  })
+  useLayoutEffect(() => {
+    const element = host.current
+    if (!open || !element) return
+    let gone = false
+    const begin = () => {
+      if (!gone && readyLibrary()) show(element)
+    }
+    if (readyLibrary()) begin()
+    else void prepareLibrary().then(begin)
+    return () => {
+      gone = true
+      around.current?.stop()
+      scene.current?.stop()
+      around.current = scene.current = null
+      setSpots(null)
+      setAt(books)
+    }
+  }, [open, host])
+  useEffect(() => {
+    if (pictures) scene.current?.show(pictures)
+  }, [pictures])
+
+  function build(place: Place) {
+    if (!pictures || !waits(pictures, place)) return
+    scene.current?.grow(place)
+    keep(place)
+    haptic('success')
+  }
+  return {
+    spots,
+    pictures,
+    /** The picture that is looked at, if it is one. */
+    place,
+    atBooks: at === books || at.join() === books.join(),
+    leave: () => scene.current?.leave(),
+    /** Looks at a picture, or at the books again. */
+    lookAt: (place?: Place) => around.current?.go(place ? ways[place] : books),
+    build,
+    /** A tap beside the books, and whether it was of any use. */
+    tapped(x: number, y: number) {
+      if (around.current?.tapped(x, y)) return true
+      if (place) build(place)
+      return at.some(Boolean)
+    },
+  }
+}

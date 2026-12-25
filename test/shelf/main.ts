@@ -2,15 +2,30 @@ import '../../src/index.css'
 import '../../src/components/Bookshelf.css'
 import '../../src/notebook.css'
 import './shelf.css'
+import { lookAround } from '../../src/components/shelf/lookAround'
+import { names, placeAt, ways } from '../../src/components/shelf/places'
+import {
+  buildUp,
+  picturesOf,
+  type Built,
+  type Place,
+} from '../../src/lib/bricks/pictures'
+import { mondayOf } from '../../src/lib/calendarGrid'
+import { addDays, toYmd } from '../../src/lib/date'
+import {
+  doneTogether,
+  newGoal,
+  pageOf,
+  tick,
+  type Goal,
+} from '../../src/lib/goals'
 import { lookOf } from '../../src/lib/notebooks'
-import type { Place } from '../../src/scene/bricks/gallery'
 import type { Way } from '../../src/scene/gaze'
 import {
   dressLibrary,
   prepareLibrary,
   readyLibrary,
 } from '../../src/scene/library'
-import { lookAround } from './swipe'
 
 // The shelf on its own, to see on a real phone whether it moves smoothly. It
 // knows nobody, asks for no login and saves nothing.
@@ -48,6 +63,59 @@ const results: {
   sharp: number
 }[] = []
 
+/** Two people and what they have done so far, as nobody signs in here. */
+const today = new Date()
+const page = (kind: Goal['kind'], ago = 0) => pageOf(kind, addDays(today, -ago))
+const times = (n: number) => Array.from({ length: n }, (_, i) => i)
+const sample = (kind: Goal['kind'], i: number, shared = true, ago = 0) =>
+  newGoal({
+    ...{ id: [kind, shared, i, ago].join(), title: '', creator: 'me' },
+    ...{ kind, shared, start: page(kind, ago) },
+  })
+const done = (goal: Goal, i: number) => {
+  const ticked = tick(goal, goal.start, i % 2 ? 'alex' : 'me')
+  return doneTogether(ticked, goal.start, i % 3 === 2)
+}
+/** The first `n` are ticked. */
+const some = (n: number, goals: Goal[]) =>
+  goals.map((goal, i) => (i < n ? done(goal, i) : goal))
+const goalsWith = (ticks: number, days: number) => [
+  ...some(
+    ticks,
+    times(6).map((i) => sample('day', i)),
+  ),
+  ...times(6).flatMap((ago) =>
+    toYmd(mondayOf(today)) <= page('day', ago + 1) && ago < days
+      ? [done(sample('day', 0, true, ago + 1), ago)]
+      : [],
+  ),
+  ...some(
+    ticks + 1,
+    times(5).map((i) => sample('week', i)),
+  ),
+  ...some(
+    ticks * 2,
+    times(12).map((i) => sample('day', i, false)),
+  ),
+  ...[7, 14, 21, 28].flatMap((ago) =>
+    some(
+      ago === 21 ? 3 : 4,
+      times(4).map((i) => sample('week', i, true, ago)),
+    ),
+  ),
+]
+let built: Built = {}
+let goals = goalsWith(2, 1)
+const pictures = () =>
+  picturesOf(goals, today, {
+    ...{ stone: 'emerald', built },
+    stoneOf: (id) => (id === 'me' ? 'emerald' : 'ruby'),
+  })
+for (const place of Object.keys(ways) as Place[])
+  built = buildUp(built, pictures(), place)
+const first = built
+goals = goalsWith(4, 3)
+
 const noOne = { books: undefined, hand: undefined, paper: undefined, title: '' }
 dressLibrary(lookOf(noOne, { name: 'One' }, [{ name: 'Other' }]))
 const began = performance.now()
@@ -56,55 +124,49 @@ if (!library) said.textContent = 'This phone cannot draw the books.'
 else {
   const ready = performance.now() - began
   const still = new URLSearchParams(location.search).has('still')
-  let shelf = library.showShelf(host, !still, () => {})
+  const open = (animate: boolean) =>
+    library.showShelf(host, animate, pictures(), () => {})
+  let shelf = open(!still)
   if (!still) watch('Shelf comes up', 1200)
-  const names: Record<Place, string> = {
-    ...{ day: 'Today', week: 'This week', own: 'Just you' },
-  }
-  const places: Record<string, Place> = {
-    ...{ '-1,0': 'day', '0,1': 'week', '1,0': 'own' },
-  }
-  const placeAt = (way: Way): Place | undefined => places[way.join()]
-  const { go, step, at } = lookAround(host, () => shelf, {
-    arrived: (way) => {
+  let at: Way = [0, 0]
+  const { go, tapped } = lookAround(host, {
+    look: (way, held) => shelf.look(way, held),
+    reach: () => shelf.reach(),
+    arrived(way) {
+      at = way
       const place = placeAt(way)
       watch(place ? names[place] : 'Looking around', 900)
-      if (place) shelf.build((pictures) => pictures.glow(place))
-    },
-    tapped: (x, y) => {
-      const [across, down] = [x / host.clientWidth, y / host.clientHeight]
-      // Whatever shows at an edge is looked at with a tap on it.
-      if (across < 0.08 || across > 0.92) return step(0, across < 0.5 ? -1 : 1)
-      if (down > 0.9) return step(1, 1)
-      if (down < 0.3 && at()[1]) return step(1, -1)
-      const place = placeAt(at())
-      if (!place) return
-      shelf.build((pictures) => pictures.grow(place))
-      watch(names[place] + ', building', 3200)
+      if (place) shelf.glow(place)
     },
   })
-  /** Where the reader is, or today's picture for someone still at the books. */
-  const here = () => {
-    if (!placeAt(at())) go([-1, 0])
-    return placeAt(at())!
+  const build = (place: Place) => {
+    shelf.grow(place)
+    built = buildUp(built, pictures(), place)
+    shelf.show(pictures())
+    watch(names[place] + ', building', 3200)
+  }
+  host.onclick = (e) => {
+    if (tapped(e.clientX, e.clientY)) return
+    const place = placeAt(at)
+    if (place) build(place)
   }
   find('#all').onclick = () => {
-    const place = here()
-    shelf.build((pictures) => {
-      pictures.empty(place)
-      pictures.earnAll(place)
-      pictures.grow(place)
-    })
-    watch(names[place] + ', all of it', 3400)
+    const place = placeAt(at) ?? 'day'
+    go(ways[place])
+    built = {}
+    goals = goalsWith(12, 6)
+    shelf.show(pictures())
+    build(place)
   }
-  find('#again').onclick = () =>
-    shelf.build((pictures) => {
-      pictures.again()
-      const place = placeAt(at())
-      if (place) pictures.glow(place)
-    })
+  find('#again').onclick = () => {
+    built = first
+    goals = goalsWith(4, 3)
+    shelf.show(pictures())
+    const place = placeAt(at)
+    if (place) shelf.glow(place)
+  }
   find('#book').onclick = async () => {
-    if (at().some(Boolean)) {
+    if (at.some(Boolean)) {
       go([0, 0])
       await new Promise((done) => setTimeout(done, 500))
     }
@@ -118,7 +180,7 @@ else {
       ...{ rule: '#d9cfb8', margin: '#c98f7a' },
     }
     library.openBook(host, page, 4, { stock }, () => {
-      shelf = library.showShelf(host, true, () => {})
+      shelf = open(true)
     })
   }
   Object.assign(window, {

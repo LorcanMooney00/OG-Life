@@ -8,6 +8,7 @@ import { Library } from './scene'
 // over from there.
 
 export type { ShelfSpots } from './shelf'
+export type ShelfScene = ReturnType<Library['showShelf']>
 
 let library: Library | null = null
 let renderer: Renderer | null = null

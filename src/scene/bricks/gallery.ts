@@ -1,101 +1,113 @@
-import type { Stone } from '../../lib/bricks/stones'
+import {
+  layersOf,
+  type Picture as Progress,
+  type Pictures,
+  type Place,
+  type Week,
+} from '../../lib/bricks/pictures'
+import type { Around } from '../around'
 import type { Room } from '../bookcase'
 import type { Matrix, Point } from '../geometry'
 import type { Item, Picture, Renderer } from '../renderer'
 import { branch } from './branch'
 import { Build } from './build'
-import { BORDER, frame, UPRIGHT, WIDE, type Size } from './frame'
-import { lake, lanterns, type Mood } from './lake'
+import { BORDER, frame, UPRIGHT, WIDE } from './frame'
+import { lake, lanterns } from './lake'
 import { paletteArt } from './palette'
-import type { Brick } from './pieces'
 import { pond } from './pond'
 
-/** Today's picture for both, the one for the week, and the reader's own. */
-export type Place = 'day' | 'week' | 'own'
-/** And the ones from the weeks before. */
-type Past = `past${0 | 1 | 2 | 3}`
+/** A place on the shelves for a frame. The small ones are for the weeks before. */
+type Spot = keyof Around['frames']
 type Hung = {
-  size: Size
   frame: Build
-  /** What is built in it. */
+  /** What is built in it. The week's picture has its lanterns apart. */
   parts: Build[]
 }
 
-const [you, other]: Stone[] = ['emerald', 'ruby']
-const both = [you, other]
+const isPlace = (spot: Spot): spot is Place => spot in layersOf
+const pasts = ['past0', 'past1', 'past2', 'past3'] as const
+const sizeOf = (spot: Spot) =>
+  spot === 'day' || spot === 'own' ? UPRIGHT : WIDE
 
-/** What the two of them build, in frames around the books. A sample so far. */
+/** The stones of whoever built a picture, by how far up that is. */
+function stonesIn({ parts, stones }: Progress) {
+  return (share: number) => {
+    let up = 0
+    const i = parts.findIndex(({ size }) => (up += size) > share)
+    // Further up there is nothing to see yet.
+    return stones[i] ?? stones.at(-1) ?? ['emerald']
+  }
+}
+
+/** Two pictures with the same of these are built with the same bricks. */
+const kindOf = ({ parts, stones }: Progress) =>
+  JSON.stringify([parts.map(({ size }) => size), stones])
+
+/** What the two of them build, in frames around the books. */
 export class Gallery {
   private art: Picture
   private renderer: Renderer
   private room: Room | null = null
-  private hung: Record<Place | Past, Hung>
+  private hung = {} as Record<Spot, Hung>
+  /** The frames there is something for. */
+  private spots: Spot[] = []
 
   constructor(renderer: Renderer) {
     this.renderer = renderer
     this.art = renderer.picture(paletteArt())
-    const hang = (
-      name: Place | Past,
-      size: Size,
-      ...parts: (() => Brick[])[]
-    ): Hung => {
-      const studs = !name.startsWith('past')
-      return {
-        size,
-        frame: new Build(renderer, name + ' frame', () => frame(size, studs)),
-        parts: parts.map((part, i) => new Build(renderer, name + i, part)),
+    for (const spot of ['day', 'week', 'own', ...pasts] as const) {
+      const build = (name: string) => new Build(renderer, spot + ' ' + name)
+      this.hung[spot] = {
+        frame: build('frame'),
+        parts: layersOf[isPlace(spot) ? spot : 'week'].map(build),
       }
+      // A stud would be too small to see on the ones further away.
+      this.hung[spot].frame.change('frame', () =>
+        frame(sizeOf(spot), isPlace(spot)),
+      )
     }
-    const week = (name: 'week' | Past, who: Stone[][], mood?: Mood) =>
-      hang(name, WIDE, () => lake(who, mood), lanterns)
-    this.hung = {
-      day: hang('day', UPRIGHT, () =>
-        branch([[you], [other], both, [other], [you], [other]]),
-      ),
-      week: week('week', [
-        ...[[other], [you], [other], [you]],
-        ...[both, [you], [other], [you]],
-      ]),
-      own: hang('own', UPRIGHT, pond),
-      past0: week('past0', [[you], [other]], 'dawn'),
-      past1: week('past1', [[other], [you], both, [you]], 'noon'),
-      past2: week('past2', [[you], both, [other], [you]], 'night'),
-      past3: week('past3', [[other], [you], [other], [other]]),
-    }
-    this.again()
   }
 
   arrange(room: Room) {
     this.room = room
-    for (const [name, { frame, parts }] of Object.entries(this.hung))
+    for (const [spot, { frame, parts }] of Object.entries(this.hung))
       for (const build of [frame, ...parts])
-        build.at = room.frames[name as Place | Past].at
+        build.at = room.frames[spot as Spot].at
+  }
+
+  /** Shows how far all of them are. What is on its way to its place goes on. */
+  show({ day, own, week, past }: Pictures) {
+    const [today] = this.hung.day.parts
+    today.change(kindOf(day), () => branch(stonesIn(day)))
+    today.stand(day.laid, day.earned)
+    const [mine] = this.hung.own.parts
+    mine.change('frog', pond)
+    mine.stand(own.laid, own.earned)
+    this.showWeek('week', week)
+    past.forEach((week, i) => this.showWeek(pasts[i], week))
+    // The next empty one is there already, for this week.
+    const next = pasts.slice(past.length, past.length + 1)
+    for (const spot of next)
+      for (const build of this.hung[spot].parts) build.stand(0)
+    this.spots = ['day', 'week', 'own', ...pasts.slice(0, past.length), ...next]
+  }
+
+  private showWeek(spot: Spot, { number, lake: view, lanterns: lit }: Week) {
+    const [water, lights] = this.hung[spot].parts
+    water.change(number + kindOf(view), () => lake(stonesIn(view), number))
+    lights.change('lanterns', lanterns)
+    // A week that is over has no bricks waiting any more.
+    const now = spot === 'week'
+    water.stand(now ? view.laid : view.earned, view.earned)
+    lights.stand(now ? lit.laid : lit.earned, lit.earned)
   }
 
   /** Makes the next one that is still missing, if any. */
   prepare() {
-    return Object.values(this.hung).some(({ frame, parts }) =>
-      [frame, ...parts].some((build) => build.prepare()),
-    )
-  }
-
-  again() {
-    const { day, week, own, past2 } = this.hung
-    day.parts[0].stand(2 / 6, 4 / 6)
-    week.parts[0].stand(4 / 8, 5 / 8)
-    week.parts[1].stand(3 / 7, 4 / 7)
-    own.parts[0].stand(4 / 9, 6 / 9)
-    // A week in which not everything was done stays as it was.
-    past2.parts[0].stand(7 / 8)
-    past2.parts[1].stand(5 / 7)
-  }
-
-  /** As if nothing, or everything, had been done. */
-  empty(place: Place) {
-    for (const build of this.hung[place].parts) build.stand(0)
-  }
-  earnAll(place: Place) {
-    for (const build of this.hung[place].parts) build.earn()
+    return this.spots.some((spot) => {
+      const { frame, parts } = this.hung[spot]
+      return [frame, ...parts].some((build) => build.prepare())
+    })
   }
 
   /** Shows what is earned, to someone who has just come to look. */
@@ -111,17 +123,16 @@ export class Gallery {
   /** Whether anything is still moving. */
   step(ms: number) {
     let moving = false
-    for (const { parts } of Object.values(this.hung))
-      for (const build of parts) moving = build.step(ms) || moving
+    for (const spot of this.spots)
+      for (const build of this.hung[spot].parts)
+        moving = build.step(ms) || moving
     return moving
   }
 
   /** Whether it is in the picture, once moved by `model`, up to `top` of it. */
-  private inSight(place: Place | Past, model: Matrix, top = 1) {
-    const { at, unit } = this.room!.frames[place]
-    const [across, up] = this.hung[place].size.map(
-      (n) => (n + 2 * BORDER) * unit,
-    )
+  private inSight(spot: Spot, model: Matrix, top = 1) {
+    const { at, unit } = this.room!.frames[spot]
+    const [across, up] = sizeOf(spot).map((n) => (n + 2 * BORDER) * unit)
     const [x, y, z] = at.map((n, i) => n + model[12 + i]) as Point
     const { eye, width, height } = this.renderer
     const [w, h] = [width, height].map((n) => (n / 2 / eye) * (eye - z))
@@ -129,15 +140,13 @@ export class Gallery {
   }
 
   items(model: Matrix): Item[] {
-    const items = (Object.keys(this.hung) as (Place | Past)[]).flatMap(
-      (place) => {
-        const { frame, parts } = this.hung[place]
-        const { unit } = this.room!.frames[place]
-        return [frame, ...parts]
-          .filter(({ top }) => this.inSight(place, model, top))
-          .flatMap((build) => build.items(model, unit, this.art))
-      },
-    )
+    const items = this.spots.flatMap((spot) => {
+      const { frame, parts } = this.hung[spot]
+      const { unit } = this.room!.frames[spot]
+      return [frame, ...parts]
+        .filter(({ top }) => this.inSight(spot, model, top))
+        .flatMap((build) => build.items(model, unit, this.art))
+    })
     // What shows through goes last, so that whatever is behind it is there.
     return items.sort((a, b) => Number(!!a.faint) - Number(!!b.faint))
   }

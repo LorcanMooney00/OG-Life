@@ -155,6 +155,10 @@
   background: #1d100a;
   overscroll-behavior: contain;
 }
+/* A finger looks around the shelves instead of scrolling. */
+.bookshelf:not(:has(.shelf-index)) {
+  touch-action: none;
+}
 .bookshelf::backdrop {
   background: transparent;
 }

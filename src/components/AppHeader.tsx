@@ -1,7 +1,6 @@
 import {
   useEffect,
   useImperativeHandle,
-  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -17,12 +16,15 @@ import { haptic } from '../lib/haptics'
 import { books, type BookId } from '../lib/notebooks'
 import { ignoreSecondTap, ONE_PRESS, type Tap } from '../lib/onePress'
 import { useSpace } from '../lib/space'
-import { prepareLibrary, readyLibrary, type ShelfSpots } from '../scene/library'
+import { readyLibrary } from '../scene/library'
 import { Icon } from './Design'
 import { FullscreenShortcut } from './FullscreenShortcut'
 import { NotesLabel } from './notes/NotesLabel'
 import { useFeet } from './notes/useFeet'
 import { usePlace } from './notes/usePlace'
+import { leftFor } from './shelf/places'
+import { PictureButtons } from './shelf/PictureButtons'
+import { useShelf } from './shelf/useShelf'
 import { ShelfIndex, type ShelfContents } from './ShelfIndex'
 import { useCovers } from './useCovers'
 import './Bookshelf.css'
@@ -85,13 +87,13 @@ export function AppHeader({
   const { name, cloth } = covers[books.indexOf(current)]
   const navigate = useNavigate()
   const shelf = useRef<HTMLDialogElement>(null)
-  const scene = useRef<{ leave: () => void; stop: () => void } | null>(null)
-  const [spots, setSpots] = useState<ShelfSpots | null>(null)
   const row = useRef<HTMLDivElement>(null)
   const [browsing, setBrowsing] = useState(false)
   const [find, setFind] = useState('')
   const [lifted, setLifted] = useState(-1)
   const [open, setOpen] = useState(false)
+  const around = useShelf(shelf, goals, open)
+  const { spots, pictures, place, atBooks } = around
   const hold = useRef<number | undefined>(undefined)
   const pressedAt = useRef(0)
   const dragging = useRef(false)
@@ -113,25 +115,7 @@ export function AppHeader({
     setLifted(-1)
     setBrowsing(false)
     setFind('')
-    setSpots(null)
   }
-  useLayoutEffect(() => {
-    const host = shelf.current
-    if (!open || !host) return
-    let gone = false
-    function show() {
-      const library = readyLibrary()
-      if (!gone && host && library)
-        scene.current = library.showShelf(host, animateBooks(), setSpots)
-    }
-    if (readyLibrary()) show()
-    else void prepareLibrary().then(show)
-    return () => {
-      gone = true
-      scene.current?.stop()
-      scene.current = null
-    }
-  }, [open])
   useEffect(() => {
     readyLibrary()?.lift(lifted)
   }, [lifted])
@@ -157,7 +141,7 @@ export function AppHeader({
       return
     }
     dialog.inert = true
-    scene.current?.leave()
+    around.leave()
     fadeTo(0, 280, dismiss)
   }
   function dismiss() {
@@ -379,7 +363,8 @@ export function AppHeader({
           if (e.detail && !pressedHere.current) e.stopPropagation()
         }}
         onClick={(e) => {
-          if (e.target === e.currentTarget) close()
+          if (e.target !== e.currentTarget) return
+          if (!around.tapped(e.clientX, e.clientY)) close()
         }}
       >
         {open && (
@@ -389,7 +374,10 @@ export function AppHeader({
               data-drawn={spots !== null || undefined}
               inert={browsing}
             >
-              <div className="book-row" ref={row}>
+              {spots && pictures && (
+                <PictureButtons {...around} pictures={pictures} />
+              )}
+              <div className="book-row" ref={row} inert={!atBooks}>
                 {books.map((book, i) => {
                   return (
                     <div
@@ -437,6 +425,7 @@ export function AppHeader({
               <button
                 className="library-card"
                 style={spots?.card}
+                inert={!atBooks}
                 onClick={() => setBrowsing(true)}
               >
                 <b>Shelf index</b>
@@ -457,7 +446,12 @@ export function AppHeader({
                 close()
               }}
             >
-              {notch(covers[lifted]?.name ?? name, 'Close')}
+              {notch(
+                place && pictures
+                  ? leftFor(pictures, place)
+                  : (covers[lifted]?.name ?? name),
+                'Close',
+              )}
             </button>
             {browsing && (
               <ShelfIndex

@@ -38,16 +38,25 @@ export class Build {
   private glowing = 0
   private elapsed = 0
   private bricks: Brick[] = []
-  private make: () => Brick[]
+  private make: () => Brick[] = () => []
+  /** Set with `make`: when it differs, there are other bricks to make. */
+  private kind = ''
   private renderer: Renderer
   private name: string
   /** Where the corners of each brick begin. */
   private starts: number[] = []
 
-  constructor(renderer: Renderer, name: string, make: () => Brick[]) {
+  constructor(renderer: Renderer, name: string) {
     this.renderer = renderer
     this.name = 'bricks ' + name
+  }
+
+  /** What it is built with, which is made again only for another `kind`. */
+  change(kind: string, make: () => Brick[]) {
+    if (kind === this.kind) return
+    this.kind = kind
     this.make = make
+    this.starts = []
   }
 
   /** Makes its shape, which takes a moment, and says whether it had to. */
@@ -86,24 +95,20 @@ export class Build {
     this.elapsed = this.glowing = 0
   }
 
-  /** Both from 0 to 1. */
+  /** Both from 0 to 1. Bricks on their way to their place go on. */
   stand(laid: number, earned = laid) {
     this.share = [laid, earned]
     this.settle()
-  }
-
-  /** As if all of it had been earned. */
-  earn() {
-    this.share[1] = 1
-    this.earned = this.bricks.length
   }
 
   private settle() {
     const [laid, earned] = this.share.map((n) =>
       Math.round(n * this.bricks.length),
     )
-    this.laid = this.goal = laid
+    const goesOn = this.moving && laid > this.laid
     this.earned = earned
+    this.goal = laid
+    if (!goesOn) this.laid = laid
   }
 
   /** Shows what is earned, for whoever has just come to look. */

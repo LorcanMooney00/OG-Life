@@ -1,6 +1,14 @@
 import type { Stone } from '../../lib/bricks/stones'
 import { facing, WIDE } from './frame'
-import { chance, inOrder, limb, mosaic, type Patch, type Spot } from './mosaic'
+import {
+  blossom,
+  chance,
+  inOrder,
+  limb,
+  mosaic,
+  type Patch,
+  type Spot,
+} from './mosaic'
 import type { Tone } from './palette'
 import type { Builder } from './pieces'
 
@@ -59,7 +67,9 @@ const moods = {
     water: flat('pond1', 'pond2', 'pond1', 'pond0'),
   },
 } satisfies Record<string, Light>
-export type Mood = keyof typeof moods
+type Mood = keyof typeof moods
+/** Every week has its own light, in turn. */
+const turns: Mood[] = ['dawn', 'noon', 'dusk', 'night']
 const water = {
   far: flat('lake2', 'lake3', 'lake2'),
   near: flat('lake1', 'lake0', 'lake1', 'lake2'),
@@ -105,7 +115,8 @@ function cloud(on: Builder, [x, y]: Spot, stones: Stone[]) {
   }
 }
 
-/** One for each point of the week, from the lowest up. */
+/** The blossom on the trees, some on the water and a few petals in the wind, so
+ * that there is something from every task, all the way up. */
 const clouds: Spot[] = [
   [-13, 9.6],
   [12.6, 10],
@@ -116,13 +127,30 @@ const clouds: Spot[] = [
   [-9.4, 16.2],
   [9.8, 16.6],
 ]
+const lilies: Spot[] = [
+  [10.4, 3.9],
+  [-10.3, 5],
+  [8.9, 6.8],
+  [-8.6, 7],
+]
+const petals: Spot[] = [
+  [1.4, 17.3],
+  [-5.8, 17.9],
+  [7, 18.8],
+  [-2, 19.6],
+  [3.6, 20.4],
+  [-7.6, 20.9],
+]
 
 /**
- * The picture for the week: a lake between two trees. Every point is a cloud of
- * blossom, in the colour of whoever earned it, with its part of the view.
+ * The picture for the week: a lake between two trees. All that flowers has the
+ * stones of whoever did the task it is built with, which `who` knows by how far
+ * up that is. `week` is the number of the week.
  */
-export function lake(who: Stone[][], mood: Mood = 'dusk') {
+export function lake(who: (share: number) => Stone[], week: number) {
   const on = facing()
+  const mood = turns[week % turns.length]
+  const [, up] = WIDE
   mosaic(on, WIDE, (x, y) => ground(x, y, moods[mood]))
   for (const side of [-1, 1]) {
     const wood = { tones: ['bark0', 'bark1'] as Tone[], base: 0.6 }
@@ -145,9 +173,14 @@ export function lake(who: Stone[][], mood: Mood = 'dusk') {
       { ...wood, wide: 0.7 },
     )
   }
-  clouds.forEach((spot, i) =>
-    cloud(on, spot, who[Math.floor((i / clouds.length) * who.length)]),
-  )
+  for (const [x, y] of clouds) cloud(on, [x, y], who((y - 2.6) / up))
+  for (const [x, y] of lilies)
+    blossom(on, [x, y], 0.6, who((y - 0.9) / up), 0.4)
+  petals.forEach(([x, y], i) => {
+    const stones = who((y - 0.5) / up)
+    const wind = on.on([x, 0.4, -y], [i * 1.3], 1, stones[i % stones.length])
+    wind.block([0, 0, 0], [1.1, 0.4, 0.7], i % 2 ? 3 : 4, { studs: false })
+  })
   return inOrder(on.bricks)
 }
 

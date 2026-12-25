@@ -26,10 +26,10 @@ const flowers: [...Spot, size: number][] = [
 ]
 
 /**
- * Today's picture: a branch in blossom. Every task is a few of its flowers, in
- * the colour of whoever did it. `who` has them in the order they were ticked.
+ * Today's picture: a branch in blossom. Its flowers have the stones of whoever
+ * did the task they are built with, which `who` knows by how far up that is.
  */
-export function branch(who: Stone[][]) {
+export function branch(who: (share: number) => Stone[]) {
   const on = facing()
   const [, up] = UPRIGHT
   mosaic(on, UPRIGHT, (x, y) => {
@@ -96,7 +96,7 @@ export function branch(who: Stone[][]) {
   ] as Spot[][])
     limb(on, [from, bend, to], { ...wood, wide: 0.6 })
   flowers.forEach(([x, y, size], i) => {
-    const stones = who[Math.floor((i / flowers.length) * who.length)]
+    const stones = who((y - 1.5 * size) / up)
     blossom(on, [x, y], size, stones)
     // A bud beside every other one, and a leaf beside the rest.
     const side = chance(x, y) > 0.5 ? 1 : -1
