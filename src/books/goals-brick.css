@@ -1,0 +1,112 @@
+/* The brick beside a goal that is ticked: outlined with the pen the goal is
+   written with, and coloured in with the stone of whoever ticked it. */
+.app-frame .pen-brick {
+  --emerald: #07784a;
+  --ruby: #a81131;
+  overflow: visible;
+  stroke: var(--pen-ink);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* A little paler, or they would sink into the dark paper, and with an outline
+   that doesn't glare. */
+:root[data-appearance='dark'] .app-frame .pen-brick {
+  --emerald: #148054;
+  --ruby: #b8213f;
+  stroke: var(--muted);
+}
+.pen-brick[data-stone='emerald'],
+.pen-brick[data-stone='ruby'] > g {
+  fill: var(--emerald);
+}
+.pen-brick[data-stone='ruby'],
+.pen-brick[data-stone='emerald'] > g {
+  fill: var(--ruby);
+}
+/* The other half waits at the side until they did it together. */
+.pen-brick:not([data-halved]) > g {
+  opacity: 0;
+  translate: 12px 0;
+}
+
+.app-frame .tick-brick {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+}
+/* On the Overview it is alone at the end of the line, and some of what there is
+   to touch is in the margin. */
+.app-frame .event-line:has(> .tick-brick) {
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+}
+.app-frame .overview .tick-brick {
+  margin-right: -10px;
+}
+/* In the Goals book it stands before the lock and the bell. All 44px are its own:
+   a tap meant for it must never close the lock. */
+.app-frame .goals-book .event-line:has(> .tick-brick) {
+  grid-template-columns: 34px minmax(0, 1fr) auto auto auto;
+}
+.app-frame .goals-book .tick-brick {
+  z-index: 1;
+  margin-right: 4px;
+}
+/* A phone has no room for all three. There it takes the place of the bell, which
+   has nothing to send for what is done, so that nothing moves when a goal is
+   ticked and its words keep all their room. */
+@media (max-width: 680px) {
+  .app-frame .tick-brick ~ .goal-bell {
+    display: none;
+  }
+  .app-frame .goals-book .tick-brick {
+    order: 1;
+    place-items: center end;
+    margin: 0 22px 0 -4px;
+  }
+}
+@media (max-width: 379px) {
+  .app-frame .goals-book .tick-brick {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+  }
+}
+
+/* Once the goal is crossed out its brick is put down. The other half slides up
+   to it, a hair too far, and clicks into place. */
+@media (prefers-reduced-motion: no-preference) {
+  .tick-brick[data-new] > .pen-brick {
+    animation: brick-put 420ms cubic-bezier(0.2, 0.7, 0.3, 1) 260ms backwards;
+  }
+  .pen-brick > g {
+    transition:
+      translate 340ms ease-in-out,
+      opacity 140ms ease-in 200ms;
+  }
+  .pen-brick[data-halved] > g {
+    transition:
+      translate 480ms
+        linear(
+          0,
+          0.05 10%,
+          0.17 22%,
+          0.36 36%,
+          0.57 50%,
+          0.77 62%,
+          0.93 72%,
+          1.05 82%,
+          1.06 87%,
+          1.01 95%,
+          1
+        ),
+      opacity 110ms ease-out;
+  }
+}
+@keyframes brick-put {
+  from {
+    opacity: 0;
+    translate: 0 -5px;
+  }
+}
