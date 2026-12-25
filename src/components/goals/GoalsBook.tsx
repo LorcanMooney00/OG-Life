@@ -19,7 +19,6 @@ import { TurningPage } from '../TurningPage'
 import type { Kept } from '../WritingLine'
 import { Aims } from './Aims'
 import { ComingUp } from './ComingUp'
-import { GoalDraft } from './GoalDraft'
 import { GoalList } from './GoalList'
 import { GoalsHeading } from './GoalsHeading'
 import { OldPages } from './OldPages'
@@ -62,6 +61,7 @@ export function GoalsBook({
     ),
   )
   const [fresh, setFresh] = useState<string[]>([])
+  const asked = useState('')
   const change = (changed: Goal[], undo?: string) =>
     onChange(
       goals.map((goal) => changed.find(({ id }) => id === goal.id) ?? goal),
@@ -107,6 +107,9 @@ export function GoalsBook({
   const list = {
     today,
     fresh,
+    kept: drafts,
+    asked,
+    onWrite: add,
     onChange: (...changed: Goal[]) => change(changed),
     onLock: (goal: Goal, undo: string) => change([goal], undo),
     onOpen: open,
@@ -119,9 +122,7 @@ export function GoalsBook({
           className="goals-page"
           {...swipe}
           onTouchStart={(e) => {
-            if (
-              !(e.target as Element).closest('input,.goal-options,.goal-grip')
-            )
+            if (!(e.target as Element).closest('input,select,.goal-grip'))
               swipe.onTouchStart(e)
           }}
           onAnimationEnd={(e) => {
@@ -153,22 +154,13 @@ export function GoalsBook({
                 heading="For the day"
                 date={date}
                 goals={goalsOn(goals, 'day', date)}
-              >
-                <GoalDraft
-                  data-add-here=""
-                  kind="day"
-                  today={today}
-                  date={date}
-                  placeholder={
-                    'Add something for ' +
-                    (day === toYmd(today)
-                      ? 'today'
-                      : date.toLocaleDateString(undefined, { weekday: 'long' }))
-                  }
-                  kept={drafts}
-                  onWrite={add}
-                />
-              </GoalList>
+                placeholder={
+                  'Add something for ' +
+                  (day === toYmd(today)
+                    ? 'today'
+                    : date.toLocaleDateString(undefined, { weekday: 'long' }))
+                }
+              />
               {longer.map(({ kind, name }) => {
                 const isNow = name === 'this ' + kind
                 const left = isNow ? leftOver(goals, kind, today) : []
@@ -180,20 +172,13 @@ export function GoalsBook({
                     heading={'For ' + (isNow ? 'the ' + kind : name)}
                     date={date}
                     goals={goalsOn(goals, kind, date)}
+                    placeholder={'Add something for ' + name}
                   >
                     <Leftovers
                       count={left.length}
                       from={kind}
                       onShow={() => select(turn(kind, today, -1))}
                       onMove={() => moveLeft(left, kind)}
-                    />
-                    <GoalDraft
-                      kind={kind}
-                      today={today}
-                      date={date}
-                      placeholder={'Add something for ' + name}
-                      kept={drafts}
-                      onWrite={add}
                     />
                   </GoalList>
                 )
@@ -204,15 +189,7 @@ export function GoalsBook({
                 today={today}
                 select={select}
               />
-              <Aims {...list} goals={goals}>
-                <GoalDraft
-                  kind="aim"
-                  today={today}
-                  placeholder="Add something to aim for"
-                  kept={drafts}
-                  onWrite={add}
-                />
-              </Aims>
+              <Aims {...list} goals={goals} />
             </>
           )}
         </div>

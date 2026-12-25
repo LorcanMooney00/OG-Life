@@ -400,19 +400,6 @@
 .app-frame .goal-draft:has(> div input:placeholder-shown) .goal-options {
   display: none;
 }
-.app-frame .goal-start {
-  padding-left: min(34px, max(9px, 100% - 284px));
-  color: var(--muted);
-  font: 500 var(--text-small)/44px var(--print);
-}
-/* The other week it could start in. */
-.app-frame .goal-start button {
-  display: inline-block;
-  padding: 0;
-  margin-left: 4px;
-  vertical-align: top;
-  font: inherit;
-}
 @media (max-width: 350px) {
   .app-frame .goal-options {
     column-gap: 14px;
@@ -513,12 +500,12 @@
   color: var(--muted);
   font: 500 var(--text-small)/20px var(--print);
 }
-.app-frame :is(.week-left .ink-link, .goal-start button, .notes-link) {
+.app-frame :is(.week-left .ink-link, .notes-link) {
   position: relative;
   color: var(--pine);
   text-decoration: none;
 }
-.app-frame :is(.week-left .ink-link, .goal-start button, .notes-link)::after {
+.app-frame :is(.week-left .ink-link, .notes-link)::after {
   content: '';
   position: absolute;
   inset: calc(50% + 0.54em) 0 auto;

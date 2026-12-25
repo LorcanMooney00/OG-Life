@@ -5,13 +5,15 @@ import type { Kept } from '../WritingLine'
 import { GoalDraft } from './GoalDraft'
 import { GoalLine } from './GoalLine'
 import { JustMe } from './JustMe'
+import type { GoalLineState } from './useGoalLine'
 
-/** Goals on the Overview, what is left to do first, and room for more. */
+/** Goals on the Overview, what is left to do first, and a line for more. */
 export function HomeGoalList({
   kind,
   goals,
   today,
   placeholder,
+  at,
   drafts,
   onChange,
   onWrite,
@@ -22,6 +24,7 @@ export function HomeGoalList({
   goals: Goal[]
   today: Date
   placeholder: string
+  at: GoalLineState
   drafts: Kept
   onChange: (goal: Goal) => void
   onWrite: (goals: Goal[]) => void
@@ -60,6 +63,7 @@ export function HomeGoalList({
         kind={kind}
         today={today}
         placeholder={placeholder}
+        at={at}
         kept={drafts}
         onWrite={onWrite}
       />

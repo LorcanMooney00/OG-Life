@@ -1,8 +1,6 @@
-import { Fragment } from 'react'
-import { useDraftLine } from '../../hooks/useDraftLine'
+import { Fragment, useState } from 'react'
 import { useSinceOpening } from '../../hooks/useSinceOpening'
 import { onOverview } from '../../lib/comingSoon'
-import { isBegun } from '../../lib/draftLine'
 import {
   aimsOn,
   dayToShow,
@@ -14,7 +12,9 @@ import {
 import { Icon } from '../Design'
 import { Count, Tally } from '../Tally'
 import type { Kept } from '../WritingLine'
+import { AddHere } from './AddHere'
 import { HomeGoalList } from './HomeGoalList'
+import { useGoalLine, type Asked } from './useGoalLine'
 
 /** The goals on the page of today, and whether something is being written there. */
 function usePart(
@@ -22,26 +22,41 @@ function usePart(
   goals: Goal[],
   today: Date,
   drafts: Kept,
+  asked: Asked,
 ) {
   const page = pageOf(kind, today)
   const list = goalsOn(goals, kind, today)
   const done = list.filter((goal) => isDone(goal, page)).length
-  const line = useDraftLine(drafts, 'goals ' + kind, page, page)
-  const begun = useSinceOpening(isBegun(drafts[0], line))
-  return { kind, page, list, done, begun, has: list.length > 0 || begun }
+  const at = useGoalLine(kind, { date: today, today }, drafts, asked)
+  const begun = useSinceOpening(at.shown)
+  const placeholder =
+    'Add something for ' + (kind === 'day' ? 'today' : 'this ' + kind)
+  const has = list.length > 0 || begun
+  return { kind, page, list, done, at, placeholder, begun, has }
 }
 
-/** How much of it is done. */
-function Score({ page, list, done, kind }: ReturnType<typeof usePart>) {
-  if (!list.length) return null
+/** How much of it is done, and a way to add to it. */
+function Score({
+  page,
+  list,
+  done,
+  kind,
+  at,
+  placeholder,
+}: ReturnType<typeof usePart>) {
   const label = `Goals for ${kind === 'day' ? 'today' : 'the ' + kind} done`
   return (
-    <Fragment key={page}>
-      <div className="tally-room">
-        <Tally done={done} total={list.length} label={label} />
-      </div>
-      <Count done={done} total={list.length} />
-    </Fragment>
+    <>
+      {list.length > 0 && (
+        <Fragment key={page}>
+          <div className="tally-room">
+            <Tally done={done} total={list.length} label={label} />
+          </div>
+          <Count done={done} total={list.length} />
+        </Fragment>
+      )}
+      <AddHere label={placeholder} at={at} />
+    </>
   )
 }
 
@@ -65,9 +80,10 @@ export function HomeGoals({
   /** Turns to a day in the Goals book. */
   open: (date: Date) => void
 }) {
-  const day = usePart('day', goals, today, drafts)
-  const week = usePart('week', goals, today, drafts)
-  const month = usePart('month', goals, today, drafts)
+  const asked = useState('')
+  const day = usePart('day', goals, today, drafts, asked)
+  const week = usePart('week', goals, today, drafts, asked)
+  const month = usePart('month', goals, today, drafts, asked)
   // A month is long, so once all of it is done it is gone the next time.
   const hadLeft = useSinceOpening(month.done < month.list.length)
   const longer = [week, month].filter(
@@ -107,7 +123,8 @@ export function HomeGoals({
         {...list}
         kind="day"
         goals={[...day.list, ...aims]}
-        placeholder="Add something for today"
+        placeholder={day.placeholder}
+        at={day.at}
       />
       {longer.map((part) => (
         <Fragment key={part.kind}>
@@ -121,7 +138,8 @@ export function HomeGoals({
             {...list}
             kind={part.kind}
             goals={part.list}
-            placeholder={'Add something for this ' + part.kind}
+            placeholder={part.placeholder}
+            at={part.at}
           />
         </Fragment>
       ))}

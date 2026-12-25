@@ -25,7 +25,7 @@ type Draft = {
 }
 
 /** The first such day from that date on. Monday is 0. */
-export const nextWeekday = (from: Date, weekday: number) =>
+const nextWeekday = (from: Date, weekday: number) =>
   addDays(from, (weekday - from.getDay() + 8) % 7)
 
 const mondayBefore = (ymd: string) => +mondayOf(parseYmd(ymd))
@@ -33,11 +33,8 @@ const weeksBetween = (a: string, b: string) =>
   Math.round((mondayBefore(b) - mondayBefore(a)) / (7 * 86_400_000))
 
 /** How often the words on a line say it comes. None for an aim. */
-export const readLine = (
-  words: string,
-  kind: Goal['kind'],
-  date: Date,
-): Written => (kind === 'aim' ? { title: words } : readRepeat(words, date))
+const readLine = (words: string, kind: Goal['kind'], date: Date): Written =>
+  kind === 'aim' ? { title: words } : readRepeat(words, date)
 
 /** What comes too often for the kind of its line is for a shorter time. */
 const kindFor = (line: Goal['kind'], repeat: Rhythm) =>

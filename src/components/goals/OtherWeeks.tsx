@@ -10,18 +10,16 @@ export function OtherWeeks({
   onChange: (words: string) => void
 }) {
   return (
-    <>
-      <label>
-        <span className="sr-only">For the other weeks</span>
-        <input
-          autoComplete="off"
-          maxLength={240}
-          placeholder="What about the other weeks?"
-          value={words}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      </label>
-      {words.trim() && <p className="goal-start">Starts {start}</p>}
-    </>
+    <label>
+      <span className="sr-only">For the other weeks</span>
+      <input
+        autoComplete="off"
+        maxLength={240}
+        placeholder="What about the other weeks?"
+        value={words}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {words.trim() && <small>{start}</small>}
+    </label>
   )
 }

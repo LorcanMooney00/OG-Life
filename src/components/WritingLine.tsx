@@ -30,8 +30,6 @@ type Props<R extends string> = {
   placeholder: string
   /** How often, with the usual answer first. */
   choices?: Record<R, string>
-  /** How often, if the words say so. It is ringed until another is picked. */
-  reads?: (words: string) => R | undefined
   /** Takes the place of the placeholder while the pen is on the line. */
   example?: string
   /** "at 15:30", if the words say so. The button repeats what it understood. */
@@ -49,11 +47,11 @@ export function WritingLine<R extends string>({
   noun,
   placeholder,
   choices,
-  reads,
   example,
   when,
   onWrite,
   children,
+  onFocus,
   ...input
 }: Props<R>) {
   const [drafts, setDrafts] = kept
@@ -69,7 +67,7 @@ export function WritingLine<R extends string>({
   const options = Object.keys(choices ?? {}) as R[]
   const draft = (drafts[page] ?? {}) as Draft<R>
   const { text = '' } = draft
-  const choice = draft.choice ?? reads?.(text) ?? options[0]
+  const choice = draft.choice ?? options[0]
   // What was picked goes with the words, whether written or rubbed out.
   // Other words that are on it wait while the first are written again.
   const keep = (draft: Draft<R>) =>
@@ -103,8 +101,9 @@ export function WritingLine<R extends string>({
           {...input}
           ref={field}
           placeholder={(writing && example) || placeholder}
-          onFocus={() => {
+          onFocus={(e) => {
             setWriting(true)
+            onFocus?.(e)
             // Left behind by words that were rubbed out some time ago.
             if (!text.trim() && draft.other) keep({})
           }}

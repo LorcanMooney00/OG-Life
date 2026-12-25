@@ -20,10 +20,10 @@
   -webkit-mask-image: var(--under-2);
   mask-image: var(--under-2);
 }
-.app-frame .overview .goal-draft + .week-heading {
+.app-frame .overview .week-heading:has(> h3) {
   min-height: 44px;
   margin-top: 8px;
 }
-:root[data-paper='lined'] .app-frame .overview .goal-draft + .week-heading {
+:root[data-paper='lined'] .app-frame .overview .week-heading:has(> h3) {
   margin-top: 0;
 }
