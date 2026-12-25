@@ -61,26 +61,24 @@ else {
   const names: Record<Place, string> = {
     ...{ day: 'Today', week: 'This week', own: 'Just you' },
   }
-  const placeAt = ([across, down]: Way): Place | undefined =>
-    down ? 'week' : across < 0 ? 'day' : across > 0 ? 'own' : undefined
-  const { go, at } = lookAround(host, () => shelf, {
+  const places: Record<string, Place> = {
+    ...{ '-1,0': 'day', '0,1': 'week', '1,0': 'own' },
+  }
+  const placeAt = (way: Way): Place | undefined => places[way.join()]
+  const { go, step, at } = lookAround(host, () => shelf, {
     arrived: (way) => {
       const place = placeAt(way)
-      watch(place ? names[place] : 'The books', 900)
+      watch(place ? names[place] : 'Looking around', 900)
       if (place) shelf.build((pictures) => pictures.glow(place))
     },
     tapped: (x, y) => {
       const [across, down] = [x / host.clientWidth, y / host.clientHeight]
+      // Whatever shows at an edge is looked at with a tap on it.
+      if (across < 0.08 || across > 0.92) return step(0, across < 0.5 ? -1 : 1)
+      if (down > 0.9) return step(1, 1)
+      if (down < 0.3 && at()[1]) return step(1, -1)
       const place = placeAt(at())
-      // The edges of the frames beside the books, and the books beside a frame.
-      if (!place) {
-        if (down > 0.9) go([0, 1])
-        else if (across < 0.08) go([-1, 0])
-        else if (across > 0.92) go([1, 0])
-        return
-      }
-      const back = { day: across > 0.92, own: across < 0.08, week: down < 0.36 }
-      if (back[place]) return go([0, 0])
+      if (!place) return
       shelf.build((pictures) => pictures.grow(place))
       watch(names[place] + ', building', 3200)
     },
@@ -106,7 +104,7 @@ else {
       if (place) pictures.glow(place)
     })
   find('#book').onclick = async () => {
-    if (placeAt(at())) {
+    if (at().some(Boolean)) {
       go([0, 0])
       await new Promise((done) => setTimeout(done, 500))
     }

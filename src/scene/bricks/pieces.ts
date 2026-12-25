@@ -1,4 +1,4 @@
-import { apply, Mesh, STRIDE, type Matrix, type Point } from '../geometry'
+import { type Mesh, STRIDE, type Matrix, type Point } from '../geometry'
 import { spotOf, type Stone, type Tone } from './palette'
 
 /** A turn about y, then x, then z, in radians. */
@@ -92,61 +92,69 @@ export class Builder {
   }
 }
 
-/** Puts one brick into a mesh. */
+const turns = (sides: number) =>
+  Array.from({ length: sides }, (_, i) => {
+    const a = (i / sides) * Math.PI * 2
+    return [Math.sin(a), Math.cos(a)]
+  })
+const around = { stud: turns(STUD.sides), round: turns(10) }
+const square = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+]
+
+/** Puts one brick into a mesh. There are thousands, so it makes no lists. */
 export function lay(mesh: Mesh, brick: Brick) {
-  const { at, size, round, studs, tone, stone } = brick
+  const { at: m, size, round, studs, tone, stone } = brick
+  const { data, corners } = mesh
   const u = spotOf(tone, stone)
   const [w, h, d] = size.map((n) => n - GAP)
-  const put = (p: Point, n: Point) => {
-    const facing = apply(at, n).map((v, i) => v - at[12 + i]) as Point
-    const open = LOW + (1 - LOW) * Math.min(1, Math.max(0, p[1] / h + 0.5))
-    mesh.data.push(...apply(at, p), ...facing, u, 0.5, open)
+  const put = (
+    ...[x, y, z, nx, ny, nz]: [number, number, number, number, number, number]
+  ) => {
+    const open = LOW + (1 - LOW) * Math.min(1, Math.max(0, y / h + 0.5))
+    data.push(
+      m[0] * x + m[4] * y + m[8] * z + m[12],
+      m[1] * x + m[5] * y + m[9] * z + m[13],
+      m[2] * x + m[6] * y + m[10] * z + m[14],
+      m[0] * nx + m[4] * ny + m[8] * nz,
+      m[1] * nx + m[5] * ny + m[9] * nz,
+      m[2] * nx + m[6] * ny + m[10] * nz,
+      ...[u, 0.5, open],
+    )
   }
-  const count = () => mesh.data.length / STRIDE
   const post = (
     [x, y, z]: Point,
     radius: number,
     height: number,
-    sides: number,
+    sides: number[][],
   ) => {
-    const first = count()
-    for (let i = 0; i < sides; i++) {
-      const a = (i / sides) * Math.PI * 2
-      const [s, c] = [Math.sin(a), Math.cos(a)]
+    const first = data.length / STRIDE
+    for (const [s, c] of sides) {
       const [px, pz] = [x + s * radius, z + c * radius]
-      put([px, y, pz], [s, 0, c])
-      put([px, y + height, pz], [s, 0, c])
-      put([px, y + height, pz], [0, 1, 0])
+      put(px, y, pz, s, 0, c)
+      put(px, y + height, pz, s, 0, c)
+      put(px, y + height, pz, 0, 1, 0)
     }
-    for (let i = 0; i < sides; i++) {
-      const [a, b] = [first + i * 3, first + ((i + 1) % sides) * 3]
-      mesh.corners.push(a, b, b + 1, a, b + 1, a + 1)
-      if (i > 1) mesh.corners.push(first + 2, a - 1, a + 2)
+    for (let i = 0; i < sides.length; i++) {
+      const [a, b] = [first + i * 3, first + ((i + 1) % sides.length) * 3]
+      corners.push(a, b, b + 1, a, b + 1, a + 1)
+      if (i > 1) corners.push(first + 2, a - 1, a + 2)
     }
   }
-  if (round) post([0, -h / 2, 0], w / 2, h, 10)
+  if (round) post([0, -h / 2, 0], w / 2, h, around.round)
   else
-    for (const axis of [0, 1, 2])
-      for (const side of [-1, 1]) {
-        const [n, m] = [(axis + 1) % 3, (axis + 2) % 3]
-        const first = count()
-        for (const [a, b] of [
-          [-1, -1],
-          [1, -1],
-          [1, 1],
-          [-1, 1],
-        ]) {
-          const p: Point = [0, 0, 0]
-          const facing: Point = [0, 0, 0]
-          facing[axis] = side
-          p[axis] = (side * [w, h, d][axis]) / 2
-          p[n] = (a * side * [w, h, d][n]) / 2
-          p[m] = (b * [w, h, d][m]) / 2
-          put(p, facing)
-        }
-        mesh.corners.push(first, first + 1, first + 2)
-        mesh.corners.push(first, first + 2, first + 3)
-      }
+    for (const side of [-1, 1]) {
+      const [x, y, z] = [(side * w) / 2, (side * h) / 2, (side * d) / 2]
+      const first = data.length / STRIDE
+      for (const [a, b] of square) put(x, a * y, (b * d) / 2, side, 0, 0)
+      for (const [a, b] of square) put((b * w) / 2, y, a * z, 0, side, 0)
+      for (const [a, b] of square) put(a * x, (b * h) / 2, z, 0, 0, side)
+      for (let i = first; i < first + 12; i += 4)
+        corners.push(i, i + 1, i + 2, i, i + 2, i + 3)
+    }
   if (!studs) return
   const across = round ? 1 : Math.max(1, Math.round(size[0]))
   const deep = round ? 1 : Math.max(1, Math.round(size[2]))
@@ -154,8 +162,6 @@ export function lay(mesh: Mesh, brick: Brick) {
     for (let j = 0; j < deep; j++)
       post(
         [i - (across - 1) / 2, h / 2, j - (deep - 1) / 2],
-        STUD.radius,
-        STUD.height,
-        STUD.sides,
+        ...([STUD.radius, STUD.height, around.stud] as const),
       )
 }

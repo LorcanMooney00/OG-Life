@@ -18,9 +18,9 @@ export const facing = () =>
   new Builder('emerald').on([0, BORDER, 0], [0, Math.PI / 2 - LEAN])
 
 /** An empty board in a frame, for a picture to be built on. */
-export function frame([across, up]: Size) {
+export function frame([across, up]: Size, studs = true) {
   const on = facing()
-  on.block([0, -0.4, -up / 2], [across, 0.4, up], 'board')
+  on.block([0, -0.4, -up / 2], [across, 0.4, up], 'board', { studs })
   const [x, y] = [(across + BORDER) / 2, (up + BORDER) / 2]
   for (const side of [-1, 1]) {
     const smooth = { studs: false }

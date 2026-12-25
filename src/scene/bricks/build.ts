@@ -29,39 +29,49 @@ const smooth = (t: number) => t * t * (3 - 2 * t)
  */
 export class Build {
   at: Point = [0, 0, 0]
-  laid: number
-  /** How many there are bricks for. */
-  earned: number
+  /** How much of it stands, and how much there are bricks for, from 0 to 1. */
+  private share = [1, 1]
+  private laid = 0
+  private earned = 0
+  private goal = 0
+  private first = 0
   private glowing = 0
-  private goal: number
   private elapsed = 0
-  private bricks: Brick[]
+  private bricks: Brick[] = []
+  private make: () => Brick[]
   private renderer: Renderer
   private name: string
   /** Where the corners of each brick begin. */
   private starts: number[] = []
 
-  constructor(renderer: Renderer, name: string, bricks: Brick[]) {
+  constructor(renderer: Renderer, name: string, make: () => Brick[]) {
     this.renderer = renderer
     this.name = 'bricks ' + name
-    this.bricks = bricks
-    this.laid = this.goal = this.earned = bricks.length
+    this.make = make
+  }
+
+  /** Makes its shape, which takes a moment, and says whether it had to. */
+  prepare() {
+    if (this.starts.length) return false
+    this.bricks = this.make()
     const mesh = new Mesh()
-    for (const brick of bricks) {
+    for (const brick of this.bricks) {
       this.starts.push(mesh.corners.length)
       lay(mesh, brick)
     }
     this.starts.push(mesh.corners.length)
-    renderer.solid(this.name, mesh)
+    this.renderer.solid(this.name, mesh)
+    this.settle()
+    return true
   }
 
-  get count() {
-    return this.bricks.length
+  /** How far up there is anything to see, from 0 to 1. */
+  get top() {
+    return this.moving ? 1 : this.share[1]
   }
   get moving() {
     return this.goal > this.laid
   }
-  private first = 0
   private get next() {
     return Math.min(NEXT, LONGEST / (this.goal - this.first))
   }
@@ -69,19 +79,36 @@ export class Build {
   /** Lets all that is earned come down. */
   grow() {
     if (this.moving) return
+    this.prepare()
+    this.share[0] = this.share[1]
     this.first = this.laid
     this.goal = this.earned
     this.elapsed = this.glowing = 0
   }
 
+  /** Both from 0 to 1. */
   stand(laid: number, earned = laid) {
+    this.share = [laid, earned]
+    this.settle()
+  }
+
+  /** As if all of it had been earned. */
+  earn() {
+    this.share[1] = 1
+    this.earned = this.bricks.length
+  }
+
+  private settle() {
+    const [laid, earned] = this.share.map((n) =>
+      Math.round(n * this.bricks.length),
+    )
     this.laid = this.goal = laid
     this.earned = earned
   }
 
   /** Shows what is earned, for whoever has just come to look. */
   glow() {
-    this.glowing = this.earned > this.laid ? GLOW * GLOWS : 0
+    this.glowing = this.share[1] > this.share[0] ? GLOW * GLOWS : 0
   }
 
   /** Whether there is more to come. */
@@ -98,6 +125,7 @@ export class Build {
   }
 
   items(model: Matrix, unit: number, art: Picture): Item[] {
+    this.prepare()
     const solid = this.renderer.saved(this.name)
     const shift = [model[12], model[13], model[14]]
     const spot = this.at.map((n, i) => n + shift[i]) as Point

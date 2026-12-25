@@ -48,6 +48,24 @@ const others = {
   pond0: '#0e303c',
   pond1: '#143e49',
   pond2: '#1c515c',
+  noon0: '#d6e2df',
+  noon1: '#afccd4',
+  noon2: '#86b0c4',
+  noon3: '#6794b2',
+  // And for the things that are not made of bricks.
+  vine0: '#1c3a22',
+  vine1: '#29522e',
+  vine2: '#3a6b39',
+  vine3: '#7f9d5c',
+  hide0: '#17110f',
+  hide1: '#2a1f1a',
+  glass: '#152230',
+  iris: '#3b5877',
+  glaze1: '#3f6c78',
+  wood0: '#b07c46',
+  wood1: '#8a5c33',
+  garnet: '#6e1220',
+  ruby: '#a81131',
 }
 /** A shade is in the stone of whoever ticked, and a name is always the same. */
 export type Tone = Shade | keyof typeof others

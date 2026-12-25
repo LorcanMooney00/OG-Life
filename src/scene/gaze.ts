@@ -1,4 +1,4 @@
-/** Across from the books (-1 is left, 1 is right), and down (1 is below). */
+/** Across from the books (-1 is left, 1 is right), and how many shelves down. */
 export type Way = readonly [across: number, down: number]
 
 /** How slowly the shelf glides to where the reader looks. */

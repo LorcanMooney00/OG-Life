@@ -92,6 +92,11 @@ export class Library {
       moving = gallery.step(step) || moving
       moving = gaze.step(step, this.still) || moving
       this.shelf.paint(this.shown)
+      // Whatever is out of sight is made once nothing moves, one at a time.
+      if (!moving && this.shelf.prepare()) {
+        moving = true
+        last = 0
+      }
       if (moving) this.frame = requestAnimationFrame(tick)
       else last = this.frame = 0
     }
@@ -107,6 +112,8 @@ export class Library {
     this.frame = 0
     arrange()
     const watch = new ResizeObserver(arrange)
+    // The clock goes on while nobody touches the shelf.
+    const minute = setInterval(() => this.wake(), 20_000)
     watch.observe(host)
     return {
       /** Lets the pictures of bricks be changed, and shows it. */
@@ -119,14 +126,18 @@ export class Library {
         gaze.to(way, held)
         this.wake()
       },
-      /** How far a finger has to go for that, across and down. */
-      reach: () => this.shelf.room?.reach ?? [1, 1],
+      /** How far there is to look across, and down to each shelf. */
+      reach: () => ({
+        across: this.shelf.room?.across ?? 1,
+        down: this.shelf.room?.rows.map(({ look }) => look) ?? [0, 1, 2],
+      }),
       leave: () => {
         leaving = true
         this.wake()
       },
       stop: () => {
         watch.disconnect()
+        clearInterval(minute)
         cancelAnimationFrame(this.frame)
         this.frame = 0
         this.wake = () => {}

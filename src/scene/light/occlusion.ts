@@ -289,12 +289,13 @@ function darken(
 /**
  * Settles the bookcase and what stands in it into their own soft shadow. None
  * of it moves, so this is worked out once per size. `view` is how far from the
- * middle the reader can see.
+ * middle the reader can see, and `things` are whatever else stands in it.
  */
 export function nestle(
   { frame, wall, brass, pot }: Record<'frame' | 'wall' | 'brass' | 'pot', Mesh>,
   { k, stout, deck, top, books }: Room,
   view: number[],
+  things: Block[] = [],
 ) {
   const shelved = bindings.map(({ thick, tall }, i): Block => {
     const { x, z } = books[i]
@@ -312,7 +313,7 @@ export function nestle(
   }
   const boards: Block[] = [...frame.boxes]
   const rear: Block = { from: wall.boxes[0].from, to: wall.boxes.at(-1)!.to }
-  const near = [...boards, rear, row, ...brass.boxes, card]
+  const near = [...boards, rear, row, ...brass.boxes, card, ...things]
   if (pot.data.length) {
     // The first point is the middle of its foot. Three blocks laid across each
     // other are close enough to round.
@@ -332,7 +333,7 @@ export function nestle(
       pot.data[i + 8] = 1 - 0.5 * under * (1 - up / Math.hypot(up, 40 * k))
     }
   }
-  darken(wall, [...boards, ...shelved], k, view, 0.2)
+  darken(wall, [...boards, ...shelved, ...things], k, view, 0.2)
   // Light comes back at the wall off the books, so their tops stand out from it.
   for (let i = 0; i < wall.data.length; i += STRIDE) {
     const across = wall.data[i] / (230 * k)

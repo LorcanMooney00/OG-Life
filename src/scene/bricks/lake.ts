@@ -5,20 +5,64 @@ import type { Builder } from './pieces'
 
 const LAND = 8
 const flat = (...tones: Tone[]): Patch => ({ tones, high: 0.4 })
-const sky = [
-  flat('dusk0'),
-  flat('dusk1', 'dusk0'),
-  flat('dusk2', 'dusk1'),
-  flat('dusk3', 'dusk2'),
-  flat('dusk4', 'dusk3'),
-  flat('dusk5', 'dusk4'),
-]
+/** What the light is like: the sky from the horizon up, the sun, and the lake. */
+type Light = { sky: Patch[]; sun: Patch; glitter: Patch; water?: Patch }
+const moods = {
+  dusk: {
+    sky: [
+      flat('dusk0'),
+      flat('dusk1', 'dusk0'),
+      flat('dusk2', 'dusk1'),
+      flat('dusk3', 'dusk2'),
+      flat('dusk4', 'dusk3'),
+      flat('dusk5', 'dusk4'),
+    ],
+    sun: { ...flat('gold1', 'gold0'), high: 0.6, longest: 4 },
+    glitter: { ...flat('dusk0', 'lake3', 'dusk1'), longest: 3 },
+  },
+  dawn: {
+    sky: [
+      flat('dawn2', 'dusk0'),
+      flat('dawn1', 'dawn2'),
+      flat('dawn0', 'dawn1'),
+      flat('noon0', 'dawn0'),
+      flat('noon1', 'noon0'),
+      flat('noon1'),
+    ],
+    sun: { ...flat('dusk1', 'dusk0'), high: 0.6, longest: 4 },
+    glitter: { ...flat('dusk0', 'lake3', 'dawn1'), longest: 3 },
+  },
+  noon: {
+    sky: [
+      flat('noon0'),
+      flat('noon0', 'noon1'),
+      flat('noon1'),
+      flat('noon2', 'noon1'),
+      flat('noon2'),
+      flat('noon3', 'noon2'),
+    ],
+    sun: { ...flat('gold1', 'cream'), high: 0.6, longest: 4 },
+    glitter: { ...flat('noon0', 'lake3', 'cream'), longest: 3 },
+  },
+  night: {
+    sky: [
+      flat('night3', 'hill1'),
+      flat('night3'),
+      flat('night2', 'night3'),
+      flat('night2'),
+      flat('night1', 'night2'),
+      flat('night0', 'night1'),
+    ],
+    sun: { ...flat('cream', 'dawn0'), high: 0.6, longest: 4 },
+    glitter: { ...flat('cream', 'pond2', 'lake3'), longest: 3 },
+    water: flat('pond1', 'pond2', 'pond1', 'pond0'),
+  },
+} satisfies Record<string, Light>
+export type Mood = keyof typeof moods
 const water = {
   far: flat('lake2', 'lake3', 'lake2'),
   near: flat('lake1', 'lake0', 'lake1', 'lake2'),
-  sun: { ...flat('dusk0', 'lake3', 'dusk1'), longest: 3 },
 }
-const sun = { ...flat('gold1', 'gold0'), high: 0.6, longest: 4 }
 const hills = { tones: ['hill0', 'hill1'] as Tone[], high: 0.9, studs: true }
 const rock = { ...flat('hill1', 'hill2'), high: 0.7, longest: 3 }
 const snow = { ...flat('snow1', 'snow1', 'snow0'), high: 0.75, longest: 3 }
@@ -27,11 +71,12 @@ const grass = {
   ...{ studs: true, longest: 3 },
 }
 
-function ground(x: number, y: number): Patch {
+function ground(x: number, y: number, { sky, sun, ...lake }: Light): Patch {
   if (y < 4.4 - (x + 15) * 0.55 || y < 5 - (15 - x) * 0.55) return grass
   if (y < LAND) {
     const glitter = Math.abs(x - 4.5) < 1 + (LAND - y) * 0.16
-    if (glitter && chance(Math.floor(x / 2), y) > 0.35) return water.sun
+    if (glitter && chance(Math.floor(x / 2), y) > 0.35) return lake.glitter
+    if (lake.water) return lake.water
     return y > LAND - 2.6 + Math.sin(x) * 0.5 ? water.far : water.near
   }
   if (y < LAND + 1.3 + 0.9 * Math.sin(x * 0.42 + 1)) return hills
@@ -75,9 +120,9 @@ const clouds: Spot[] = [
  * The picture for the week: a lake between two trees. Every point is a cloud of
  * blossom, in the colour of whoever earned it, with its part of the view.
  */
-export function lake(who: Stone[][]) {
+export function lake(who: Stone[][], mood: Mood = 'dusk') {
   const on = facing()
-  mosaic(on, WIDE, ground)
+  mosaic(on, WIDE, (x, y) => ground(x, y, moods[mood]))
   for (const side of [-1, 1]) {
     const wood = { tones: ['bark0', 'bark1'] as Tone[], base: 0.6 }
     limb(
