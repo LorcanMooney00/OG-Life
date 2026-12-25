@@ -4,12 +4,14 @@
    while only the ink below the rule scrolls. */
 :root {
   --leaf: #f3eddf;
+  --wall: #c9bfad;
   --track: #afa595;
   --stock-deep: #c2b9aa;
   --stock-card: #e4dcd0;
 }
 :root[data-appearance='dark'] {
   --leaf: #28241f;
+  --wall: #25211c;
   --track: #6b6258;
   --stock-deep: #110e0b;
   --stock-card: #3f3831;
@@ -35,7 +37,11 @@
 .bound-volume:has(.notes-book) {
   max-width: 720px;
 }
-/* The board takes up the whole wall. */
+/* The board takes up the whole wall. Until the shelf below it can be drawn there
+   is only the desk, as for every book. */
+.book-stage[data-board]:is(:not(.opening-book), :has(> .book-canvas)) {
+  background: var(--wall);
+}
 .book-stage[data-board] > .bound-volume {
   max-width: none;
   box-shadow: none;

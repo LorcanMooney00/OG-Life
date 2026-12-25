@@ -1,5 +1,6 @@
 import {
   useLayoutEffect,
+  useReducer,
   useRef,
   type CSSProperties,
   type ReactNode,
@@ -10,7 +11,9 @@ import { animateBooks } from '../lib/bookAnimation'
 import { hasReplaced } from '../lib/newVersion'
 import { ONE_PRESS } from '../lib/onePress'
 import { dressLibrary, prepareLibrary, readyLibrary } from '../scene/library'
+import { LookUpProvider } from './shelf/board'
 import { useCovers } from './useCovers'
+import './LookUp.css'
 
 /** Ignores the click that belongs to the press happening now, and no other. */
 function dropClick(root: HTMLElement) {
@@ -39,14 +42,22 @@ export function BookStage({ children }: { children: ReactNode }) {
   const dressed = JSON.stringify(look)
   // Before the opening below, so the book that opens is the one they made.
   useLayoutEffect(() => dressLibrary(JSON.parse(dressed)), [dressed])
+  // The Overview is no book but the board that hangs over the bookcase.
+  const isBoard = index === indexOf('home')
   const previous = useRef(index)
   const stage = useRef<HTMLDivElement>(null)
+  /** How often the shelf was closed again under the board. */
+  const [looks, lookUp] = useReducer((n: number) => n + 1, 0)
+  const looked = useRef(looks)
   useLayoutEffect(() => {
     const root = stage.current
     const from = previous.current
+    const again = looks !== looked.current
+    const launch = from === index && !again
     previous.current = index
+    looked.current = looks
     if (!root) return
-    if (!animateBooks() || (hasReplaced && from === index)) {
+    if (!animateBooks() || (hasReplaced && launch)) {
       // The shelf still needs its artwork, but nothing has to wait for it.
       const later = window.setTimeout(() => void prepareLibrary(), 600)
       return () => clearTimeout(later)
@@ -79,16 +90,21 @@ export function BookStage({ children }: { children: ReactNode }) {
       if (cancelled) return
       if (!library) return finish()
       clearTimeout(waiting)
-      root!.toggleAttribute('data-picked', library.picked)
-      if (library.picked) began = performance.now()
+      root!.toggleAttribute('data-picked', library.picked && !isBoard)
+      if (library.picked || again) began = performance.now()
+      const page = root!.querySelector<HTMLElement>('.bound-volume')!
+      if (isBoard) {
+        stop = library.lookUp(root!, page, { launch, again }, finish)
+        return
+      }
       const style = getComputedStyle(root!)
       const colour = (name: string) => style.getPropertyValue(name).trim()
       stop = library.openBook(
         root!,
-        root!.querySelector('.bound-volume')!.getBoundingClientRect(),
+        page.getBoundingClientRect(),
         index,
         {
-          launch: from === index,
+          launch,
           side: Math.sign(index - from),
           stock: {
             leaf: colour('--leaf'),
@@ -109,21 +125,25 @@ export function BookStage({ children }: { children: ReactNode }) {
     if (readyLibrary()) play()
     else void prepareLibrary().then(play)
     return finish
-  }, [index])
+  }, [index, isBoard, looks])
   return (
-    <div
-      ref={stage}
-      className="book-stage desk"
-      // The Overview is no book but the board that hangs over the bookcase.
-      data-board={index === indexOf('home') || undefined}
-      style={{ '--binding': cover.cloth } as CSSProperties}
-    >
-      <div className="bound-volume">{children}</div>
-      <div className="hold-notch leaving-notch" aria-hidden="true">
-        <i />
-        <span>{cover.name}</span>
-        <small>Close</small>
+    <LookUpProvider value={lookUp}>
+      <div
+        ref={stage}
+        className="book-stage desk"
+        data-board={isBoard || undefined}
+        style={{ '--binding': cover.cloth } as CSSProperties}
+      >
+        <div className="bound-volume">
+          {children}
+          {isBoard && <div className="wall-foot" aria-hidden="true" />}
+        </div>
+        <div className="hold-notch leaving-notch" aria-hidden="true">
+          <i />
+          <span>{cover.name}</span>
+          <small>{isBoard ? 'All books' : 'Close'}</small>
+        </div>
       </div>
-    </div>
+    </LookUpProvider>
   )
 }
