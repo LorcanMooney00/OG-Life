@@ -1,6 +1,7 @@
+import type { Stone } from '../../lib/bricks/stones'
 import type { Point } from '../geometry'
 import type { Size } from './frame'
-import type { Stone, Tone } from './palette'
+import type { Tone } from './palette'
 import type { Brick, Builder } from './pieces'
 
 /** One kind of ground in a picture. Bricks next to each other vary a little. */

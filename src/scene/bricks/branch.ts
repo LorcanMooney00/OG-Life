@@ -1,7 +1,7 @@
+import type { Stone } from '../../lib/bricks/stones'
 import { facing, UPRIGHT } from './frame'
 import { blossom, chance, inOrder, limb, mosaic, type Patch } from './mosaic'
 import type { Spot } from './mosaic'
-import type { Stone } from './palette'
 
 const sky: Patch[] = [
   { tones: ['dawn3', 'dawn2'], high: 0.4 },

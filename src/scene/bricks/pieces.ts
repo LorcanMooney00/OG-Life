@@ -1,5 +1,6 @@
+import type { Stone } from '../../lib/bricks/stones'
 import { type Mesh, STRIDE, type Matrix, type Point } from '../geometry'
-import { spotOf, type Stone, type Tone } from './palette'
+import { spotOf, type Tone } from './palette'
 
 /** A turn about y, then x, then z, in radians. */
 export type Turn = [y?: number, x?: number, z?: number]

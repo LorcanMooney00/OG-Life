@@ -1,9 +1,16 @@
 import { createContext, useContext } from 'react'
 import type { CalendarEvent } from '../types'
+import type { Stone } from './bricks/stones'
 import type { BookId, Cover, Hand, Paper } from './notebooks'
 import type { AisleId } from './shopping/aisles'
 
-export type Person = { id: string; name: string; avatar?: string | null }
+export type Person = {
+  id: string
+  name: string
+  avatar?: string | null
+  /** Null until it is known. See `myStone`. */
+  stone?: Stone | null
+}
 export type Activity = {
   id: string
   actor: string

@@ -1,6 +1,7 @@
+import type { Stone } from '../../lib/bricks/stones'
 import { facing, WIDE } from './frame'
 import { chance, inOrder, limb, mosaic, type Patch, type Spot } from './mosaic'
-import type { Stone, Tone } from './palette'
+import type { Tone } from './palette'
 import type { Builder } from './pieces'
 
 const LAND = 8

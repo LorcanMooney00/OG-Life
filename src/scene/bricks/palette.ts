@@ -1,5 +1,5 @@
-/** The two people's birthstones. A blossom takes the one of whoever ticked. */
-export type Stone = 'emerald' | 'ruby'
+import type { Stone } from '../../lib/bricks/stones'
+
 /** From the darkest to the palest. */
 type Shade = 0 | 1 | 2 | 3 | 4 | 5
 

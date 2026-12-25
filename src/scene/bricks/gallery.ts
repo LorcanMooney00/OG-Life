@@ -1,3 +1,4 @@
+import type { Stone } from '../../lib/bricks/stones'
 import type { Room } from '../bookcase'
 import type { Matrix, Point } from '../geometry'
 import type { Item, Picture, Renderer } from '../renderer'
@@ -5,7 +6,7 @@ import { branch } from './branch'
 import { Build } from './build'
 import { BORDER, frame, UPRIGHT, WIDE, type Size } from './frame'
 import { lake, lanterns, type Mood } from './lake'
-import { paletteArt, type Stone } from './palette'
+import { paletteArt } from './palette'
 import type { Brick } from './pieces'
 import { pond } from './pond'
 
