@@ -4,10 +4,11 @@ import { PenChoices } from '../PenChoices'
 const kinds = [
   ['day', 'On a day'],
   ['week', 'Any day of a week'],
+  ['month', 'Any day of a month'],
   ['aim', 'To aim for'],
 ] as const
 
-/** Whether a goal has a day, has a week, or is something to reach. */
+/** Whether a goal has a day, a week or a month, or is something to reach. */
 export function GoalKind({
   kind,
   onChange,

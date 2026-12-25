@@ -1,10 +1,11 @@
 import { Fragment } from 'react'
-import { useBegun } from '../hooks/useBegun'
 import { useDraftLine } from '../hooks/useDraftLine'
 import { useLeftFirst } from '../hooks/useLeftFirst'
+import { useSinceOpening } from '../hooks/useSinceOpening'
 import { mondayOf } from '../lib/calendarGrid'
 import { details, weekRepeats } from '../lib/calendarLabels'
 import { addDays, toYmd } from '../lib/date'
+import { isBegun } from '../lib/draftLine'
 import { tickId } from '../lib/eventChecks'
 import { newEvent } from '../lib/newEvent'
 import { attendee, useSpace } from '../lib/space'
@@ -47,7 +48,7 @@ export function ThisWeek({
   )
   // It is the same line as in the month.
   const line = useDraftLine(drafts, 'week', monday, monday)
-  const begun = useBegun(drafts, line)
+  const begun = useSinceOpening(isBegun(drafts[0], line))
   if (!todos.length && !leftovers.length && !begun) return null
   const done = countDone(todos, space.ticks)
   const openWeek = () => openTodos(today)

@@ -9,7 +9,7 @@
   display: inline;
   vertical-align: -1px;
 }
-/* "For the week" is a part of Goals, so it is a little smaller. */
+/* "For the week" and "For the month" are parts of Goals, so a little smaller. */
 .app-frame .overview .week-heading h3 {
   flex-shrink: 0;
   margin: 0;

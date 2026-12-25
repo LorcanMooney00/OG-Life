@@ -2,7 +2,7 @@
 
 A shared calendar and shopping list app for couples, kept in notebooks on a bookshelf. Plans are events, which have a day, or to-dos, which can be done on any day of their week. The Calendar holds them on two pages: Month (a month and the day chosen in it) and Agenda (to read and to tick off: the to-dos of this week, then everything from today on). A reminder has a day and a time, when both people get an alert, and stands among the plans of its day. Built with React + TypeScript + Vite, deployed as a PWA on Vercel, with optional Android native app for home screen widgets.
 
-Goals have a book of their own: for a day, for any day of a week, or something to aim for. Only their writer can see them, unless they are shared with the partner.
+Goals have a book of their own: for a day, for any day of a week or a month, or something to aim for. Only their writer can see them, unless they are shared with the partner.
 
 The Notes book has a contents page that writes itself, and a page for each note that both people can write on at the same time. A note that is torn out can be put back for 30 days.
 
@@ -132,6 +132,8 @@ To run any of 3 to 16 again, start at 3 and carry on through 16. The later scrip
 To add to-dos to a project that already has the rest, deploy `send-push-notification` again, run 10 and then 11, and only then publish the app. The app that is already out works with all three. The new one cannot save a to-do, or change when anything is, until 10 has been run.
 
 To add goals to a project that already has the rest, run only 14, before the new app is published. Without it, goals can be neither loaded nor saved.
+
+To add goals for a month to a project that already has the rest, run 14 and 16 right after each other, before the new app is published. Between the two no goal can be saved. Copies of the app from before work with it, but don't show goals for a month in a list of their own.
 
 To add the pages of the Notes book to a project that already has the rest, run only 15, before the new app is published. Without it, notes can be read but not written. Copies of the app from before work with it. Then deploy `send-push-notification` again: until then, the alert of a reminder opens Notes and not the agenda.
 

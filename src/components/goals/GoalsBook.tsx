@@ -8,8 +8,10 @@ import {
   goalsOn,
   leftOver,
   pageOf,
+  turn,
   type Goal,
 } from '../../lib/goals'
+import { monthName } from '../../lib/months'
 import { weekName } from '../../lib/weekPlans'
 import { WeekStrip } from '../Design'
 import { Leftovers } from '../Leftovers'
@@ -23,7 +25,7 @@ import { GoalsHeading } from './GoalsHeading'
 import { OldPages } from './OldPages'
 import { useGoalSlip } from './useGoalSlip'
 
-/** What to do on a day and in its week, and what to aim for. */
+/** What to do on a day, in its week and in its month, and what to aim for. */
 export function GoalsBook({
   goals,
   ready,
@@ -50,7 +52,6 @@ export function GoalsBook({
   onChange: (goals: Goal[], undo?: string) => void
 }) {
   const day = toYmd(date)
-  const week = weekName(date, today)
   const swipe = useDominantHorizontalSwipe({
     onSwipeLeft: () => select(addDays(date, 1)),
     onSwipeRight: () => select(addDays(date, -1)),
@@ -76,13 +77,17 @@ export function GoalsBook({
     setFresh(added.map(({ id }) => id))
     follow(added[0])
   }
-  const left = week === 'this week' ? leftOver(goals, today) : []
-  const moveLeft = () => {
-    const start = pageOf('week', today)
+  const longer = [
+    { kind: 'week', name: weekName(date, today) },
+    { kind: 'month', name: monthName(date, today) },
+  ] as const
+  const moveLeft = (left: Goal[], kind: 'week' | 'month') => {
+    const start = pageOf(kind, today)
     onChange(
       goals.map((goal) => (left.includes(goal) ? { ...goal, start } : goal)),
       (left.length === 1 ? left[0].title : left.length + ' goals') +
-        ' moved to this week',
+        ' moved to this ' +
+        kind,
     )
     setFresh(left.map(({ id }) => id))
   }
@@ -164,27 +169,35 @@ export function GoalsBook({
                   onWrite={add}
                 />
               </GoalList>
-              <GoalList
-                {...list}
-                kind="week"
-                heading={'For ' + (week === 'this week' ? 'the week' : week)}
-                date={date}
-                goals={goalsOn(goals, 'week', date)}
-              >
-                <Leftovers
-                  count={left.length}
-                  onShow={() => select(addDays(today, -7))}
-                  onMove={moveLeft}
-                />
-                <GoalDraft
-                  kind="week"
-                  today={today}
-                  date={date}
-                  placeholder={'Add something for ' + week}
-                  kept={drafts}
-                  onWrite={add}
-                />
-              </GoalList>
+              {longer.map(({ kind, name }) => {
+                const isNow = name === 'this ' + kind
+                const left = isNow ? leftOver(goals, kind, today) : []
+                return (
+                  <GoalList
+                    {...list}
+                    key={kind}
+                    kind={kind}
+                    heading={'For ' + (isNow ? 'the ' + kind : name)}
+                    date={date}
+                    goals={goalsOn(goals, kind, date)}
+                  >
+                    <Leftovers
+                      count={left.length}
+                      from={kind}
+                      onShow={() => select(turn(kind, today, -1))}
+                      onMove={() => moveLeft(left, kind)}
+                    />
+                    <GoalDraft
+                      kind={kind}
+                      today={today}
+                      date={date}
+                      placeholder={'Add something for ' + name}
+                      kept={drafts}
+                      onWrite={add}
+                    />
+                  </GoalList>
+                )
+              })}
               <ComingUp
                 goals={goals}
                 date={date}

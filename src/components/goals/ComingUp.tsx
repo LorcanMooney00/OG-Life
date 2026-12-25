@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { addDays, dateFormat, farDateFormat, toYmd } from '../../lib/date'
 import { comingUp, type Goal } from '../../lib/goals'
+import { monthName } from '../../lib/months'
 import { whichWeek } from '../../lib/weekPlans'
 import { Icon } from '../Design'
 import { PlanText } from '../PlanLine'
@@ -14,12 +15,15 @@ const inAnotherMonth = farDateFormat({
 })
 const dayAndMonth = farDateFormat({ day: 'numeric', month: 'short' })
 
+const capital = (words: string) => words[0].toUpperCase() + words.slice(1)
+
 function whenNext(kind: Goal['kind'], next: Date, open: Date, today: Date) {
+  if (kind === 'month') return capital(monthName(next, today))
   if (kind === 'week') {
     const week = whichWeek(next, today)
     return week === 'that week'
       ? 'Week of ' + dayAndMonth(next, today)
-      : week[0].toUpperCase() + week.slice(1)
+      : capital(week)
   }
   if (toYmd(next) === toYmd(today)) return 'Today'
   if (toYmd(next) === toYmd(addDays(today, 1))) return 'Tomorrow'

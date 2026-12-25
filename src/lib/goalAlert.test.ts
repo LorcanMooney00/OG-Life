@@ -19,7 +19,7 @@ const next = (goal: Goal, at = now) =>
 describe('the time of an alert', () => {
   it('is kept as minutes from the start of the day', () => {
     expect(evening).toBe(-300)
-    for (const alert of [-1440, -300, -1, 0, 545, 1439, 1440, 10079])
+    for (const alert of [-1440, -300, -1, 0, 545, 1439, 1440, 10079, 44639])
       expect(alertAt(alertTime(alert))).toBe(alert)
     expect(alertTime(-1440)).toEqual({ days: -1, time: '00:00' })
     expect(alertTime(545)).toEqual({ days: 0, time: '09:05' })
@@ -37,6 +37,23 @@ describe('the alert of a goal that is of another kind now', () => {
     )
     const aim = goal('2026-10-01', { kind: 'aim', until: '2027-03-02' })
     expect(alertFor({ ...aim, alert: evening }, 'week')).toBe(at(0, '19:00'))
+  })
+
+  it('stays on the same date in its month', () => {
+    const boxing = goal('2026-12-26', { alert: evening })
+    expect(alertFor(boxing, 'month')).toBe(at(24, '19:00'))
+    const newYear = goal('2027-01-01', { alert: evening })
+    expect(alertFor(newYear, 'month')).toBe(at(0, '19:00'))
+    const week = goal('2026-12-21', { kind: 'week', alert: at(5, '10:00') })
+    expect(alertFor(week, 'month')).toBe(at(25, '10:00'))
+    // That Saturday is in the next month.
+    const last = { ...week, start: '2026-12-28' }
+    expect(alertFor(last, 'month')).toBe(at(30, '10:00'))
+    // The 26th is a Saturday, and so is the one of any week.
+    const month = goal('2026-12-01', { kind: 'month', alert: at(25, '10:00') })
+    expect(alertFor(month, 'week')).toBe(at(5, '10:00'))
+    expect(alertFor(month, 'day')).toBe(at(0, '10:00'))
+    expect(alertFor(month, 'month')).toBe(at(25, '10:00'))
   })
 
   it('is on a day that kind has', () => {
@@ -79,6 +96,21 @@ describe('the next alert', () => {
     expect(next(tick(hoover, '2026-12-21'))).toBe('2027-01-02 10:00')
   })
 
+  it('counts from the first of a month, and stays inside a shorter one', () => {
+    const sheets = goal('2026-12-01', { kind: 'month', repeat: 'monthly' })
+    const on = (days: number) => ({
+      ...sheets,
+      alert: alertAt({ days, time: '10:00' }),
+    })
+    expect(next(on(25))).toBe('2026-12-26 10:00')
+    expect(next(on(14))).toBe('2027-01-15 10:00')
+    expect(next(tick(on(30), '2026-12-01'))).toBe('2027-01-31 10:00')
+    const february = new Date(2027, 1, 1)
+    for (const days of [27, 28, 30])
+      expect(next(on(days), february)).toBe('2027-02-28 10:00')
+    expect(next(on(28), new Date(2028, 1, 1))).toBe('2028-02-29 10:00')
+  })
+
   it('counts from the day to reach an aim by', () => {
     const aim = goal('2026-10-01', { kind: 'aim', alert: evening })
     expect(next(aim)).toBeUndefined()
@@ -107,5 +139,11 @@ describe('what is suggested', () => {
     const sunday = new Date(2026, 11, 27, 20, 30)
     const week = goal('2026-12-21', { kind: 'week' })
     expect(said(week, sunday)).toEqual({ days: 6, time: '21:00' })
+    const month = goal('2026-12-01', { kind: 'month' })
+    expect(said(month)).toEqual({ days: 23, time: '11:00' })
+    expect(said({ ...month, start: '2027-01-01' })).toEqual({
+      days: 14,
+      time: '10:00',
+    })
   })
 })

@@ -16,21 +16,24 @@ begin;
 set local lock_timeout = '5s';
 
 -- Minutes from the start of the day a goal is for, so that the alert moves along with
--- it: -300 is 7 pm the evening before. For a week they count from its Monday, and for
--- an aim from the day to reach it by. Null for no alert.
-alter table public.goals add column if not exists alert_minutes int
-  check (alert_minutes between -1440 and 10079);
+-- it: -300 is 7 pm the evening before. For a week or a month they count from its first
+-- day, and for an aim from the day to reach it by. Null for no alert.
+alter table public.goals add column if not exists alert_minutes int;
+-- By itself, as a table from before there were goals for a month stops at a week.
+alter table public.goals drop constraint if exists goals_alert_minutes_check,
+  add constraint goals_alert_minutes_check check (alert_minutes between -1440 and 44639);
 grant insert (alert_minutes), update (alert_minutes) on public.goals to authenticated;
 -- Whether an alert says what a private goal is. Someone else may see the lock screen.
 alter table public.alert_settings add column if not exists goal_text boolean not null default false;
 
--- The same rules as isOn in src/lib/goals.ts, for a day or for the Monday of a week.
--- An aim is on the day to reach it by.
+-- The same rules as isOn in src/lib/goals.ts, for a day or for the first day of a week
+-- or a month. An aim is on the day to reach it by.
 create or replace function private.goal_is_on(g public.goals, page date) returns boolean
 language sql stable set search_path = '' as $$
   select case
     when g.kind = 'aim' then page = g.ends_on
     when g.kind = 'week' and extract(isodow from page) <> 1 then false
+    when g.kind = 'month' and extract(day from page) <> 1 then false
     -- A date that cannot be counted from must not stop everybody's alerts.
     when page < g.starts_on or page > g.ends_on or not isfinite(g.starts_on) then false
     else case g.repeat
@@ -57,16 +60,23 @@ language sql stable set search_path = '' as $$
   select g.id, p.page, t.due_at
   from (select coalesce((select value from public.og_push_config where key = 'time_zone'), 'UTC') as zone) z
   cross join public.goals g
-  -- Only a week has other days than its own. A change made on another phone meanwhile, or
-  -- by an older app, can leave one behind. As alertOn in src/lib/goalAlert.ts.
-  cross join lateral (select interval '1 minute' * case
-    when g.kind = 'week' then g.alert_minutes + case when g.alert_minutes < 0 then 1440 else 0 end
-    when g.alert_minutes >= 1440 then g.alert_minutes % 1440
-    else g.alert_minutes end as bell) b
-  -- The days it can be for, and one more, as the clocks may have gone back.
-  cross join lateral (select (since at time zone z.zone - b.bell)::date as first,
-    (until at time zone z.zone - b.bell)::date + 1 as last) d
+  -- Only a week and a month have other days than their own. A change made on another phone
+  -- meanwhile, or by an older app, can leave one behind. As alertOn in src/lib/goalAlert.ts.
+  cross join lateral (select case
+    when g.alert_minutes < 0 then g.alert_minutes + case when g.kind in ('week', 'month') then 1440 else 0 end
+    when g.kind = 'month' then g.alert_minutes
+    when g.kind = 'week' then g.alert_minutes % 10080
+    else g.alert_minutes % 1440 end as minutes) m
+  -- The days it can be for, and one more, as the clocks may have gone back. The 31st is up
+  -- to three days sooner in a shorter month.
+  cross join lateral (select (since at time zone z.zone - interval '1 minute' * m.minutes)::date as first,
+    (until at time zone z.zone - interval '1 minute' * m.minutes)::date
+      + case g.kind when 'month' then 4 else 1 end as last) d
   cross join lateral (select d.first + n as page from generate_series(0, d.last - d.first) n) p
+  cross join lateral (select interval '1 minute' * case g.kind
+    when 'month' then m.minutes % 1440
+      + 1440 * least(m.minutes / 1440, (p.page + interval '1 month')::date - p.page - 1)
+    else m.minutes end as bell) b
   -- On the night the clocks go back, half past one comes twice. This is the first one,
   -- as in the app.
   cross join lateral (select least((p.page + b.bell) at time zone z.zone,
@@ -108,7 +118,8 @@ begin
       -- After midnight "Tomorrow" is wrong, so a phone that is off until then gets none.
       'day_left', extract(epoch from (today + 1)::timestamp at time zone zone - now())::int,
       'when', case when count(distinct coalesce(w.word, '')) = 1 then min(w.word) end,
-      'date', case when count(distinct a.page) = 1 then min(a.page) end,
+      -- For a month it is only the 1st, and today is a better page to open.
+      'date', case when count(distinct a.page) = 1 then min(a.page) filter (where g.kind <> 'month') end,
       -- Others may see the lock screen too. So what a private goal says is left out,
       -- unless this person chose to see it, and it is only counted.
       'items', coalesce(jsonb_path_query_array(
@@ -123,6 +134,7 @@ begin
     left join public.alert_settings s on s.user_id = p.id
     cross join lateral (select case
       when g.kind = 'week' then case a.page when monday then 'this_week' end
+      when g.kind = 'month' then null
       else case a.page when today then 'today' when today + 1 then 'tomorrow' end end as word) w
     group by p.id) told
   group by told.body;

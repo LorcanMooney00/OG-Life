@@ -17,8 +17,8 @@ export function HomeGoalList({
   onWrite,
   open,
 }: {
-  /** What is written here is for today or for this week. */
-  kind: 'day' | 'week'
+  /** What is written here is for today, for this week or for this month. */
+  kind: 'day' | 'week' | 'month'
   goals: Goal[]
   today: Date
   placeholder: string

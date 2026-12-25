@@ -10,8 +10,7 @@ import {
 import {
   hasWeekday,
   pageOf,
-  rhythms,
-  weekRhythms,
+  rhythmsOf,
   type Goal,
   type Rhythm,
 } from '../../lib/goals'
@@ -21,12 +20,12 @@ import { LockSwitch } from './LockSwitch'
 import { OtherWeeks } from './OtherWeeks'
 import { WhichWeekday } from './WhichWeekday'
 
-const choices = {
-  day: rhythms,
-  week: weekRhythms as typeof rhythms,
-  aim: undefined,
+const nouns = {
+  day: 'goal',
+  week: 'week goal',
+  month: 'month goal',
+  aim: 'aim',
 }
-const nouns = { day: 'goal', week: 'week goal', aim: 'aim' }
 const weekdayAndDate = dateFormat({
   weekday: 'short',
   day: 'numeric',
@@ -76,6 +75,7 @@ export function GoalDraft({
       { kind, date, creator: me.id, shared: shared && partners.length > 0 },
     )
   const { goal, otherStart } = make(words, draft.choice as Rhythm)
+  const choices = rhythmsOf[goal.kind] as Record<Rhythm, string>
   return (
     <WritingLine<Rhythm>
       {...input}
@@ -85,7 +85,7 @@ export function GoalDraft({
       kept={kept}
       noun={nouns[kind]}
       placeholder={placeholder}
-      choices={choices[goal.kind]}
+      choices={kind === 'aim' ? undefined : choices}
       reads={(words) => readLine(words, kind, date).repeat}
       onWrite={(words, repeat) => {
         const { goal, otherStart } = make(words, repeat)
