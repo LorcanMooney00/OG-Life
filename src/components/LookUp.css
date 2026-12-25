@@ -1,6 +1,6 @@
 /* The look between the bookcase and the board on the wall over it. `wall` moves
    the page, and the canvas ends right under the cornice. */
-.book-stage[data-looking] {
+.book-stage[data-between] {
   overflow: clip;
 }
 .wall-foot {
@@ -18,7 +18,7 @@
     #1d0f0661 68%
   );
 }
-[data-looking] > .bound-volume > .wall-foot {
+[data-between] > .bound-volume > .wall-foot {
   display: block;
 }
 /* The top of the bookcase, lit from the room, over the dark of its shelves. */
@@ -42,13 +42,13 @@
 }
 /* The tab at the bottom of the screen and the corners beside it don't move. The
    shelf's own tab, or the one that leaves with a book, is there in the meantime. */
-[data-looking] .app-frame > :is(.hold-notch, .corner) {
+[data-between] .app-frame > :is(.hold-notch, .corner) {
   opacity: 0;
 }
-[data-looking] > .leaving-notch {
+[data-between] > .leaving-notch {
   visibility: visible;
 }
-[data-looking] .bookshelf {
+[data-between] .bookshelf {
   background: transparent;
 }
 /* Put back on the shelf, a page is gone at once but not its paper. */
@@ -62,7 +62,7 @@
   .app-frame > .corner {
     transition: opacity 220ms ease-out;
   }
-  [data-looking] .app-frame > .corner {
+  [data-between] .app-frame > .corner {
     transition-duration: 120ms;
   }
 }

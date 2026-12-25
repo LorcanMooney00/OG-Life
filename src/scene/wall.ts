@@ -57,7 +57,7 @@ export class Wall {
   /** Lets the page go along, until `leave`. */
   hang(page: HTMLElement, canvas: HTMLElement) {
     this.leave()
-    page.parentElement!.setAttribute('data-looking', '')
+    page.parentElement!.setAttribute('data-between', '')
     page.style.willChange = 'transform'
     const foot = page.querySelector<HTMLElement>(':scope > .wall-foot')!
     this.hung = { page, canvas, foot: foot.offsetHeight }
@@ -67,7 +67,7 @@ export class Wall {
   leave() {
     if (!this.hung) return
     const { page, canvas } = this.hung
-    page.parentElement?.removeAttribute('data-looking')
+    page.parentElement?.removeAttribute('data-between')
     page.style.willChange = page.style.transform = ''
     canvas.style.clipPath = ''
     this.hung = undefined

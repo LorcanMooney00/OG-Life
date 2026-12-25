@@ -1,16 +1,16 @@
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, useLocation } from 'react-router-dom'
+import { BrowserRouter } from 'react-router-dom'
 import '../../src/index.css'
-import { AppHeader } from '../../src/components/AppHeader'
 import { BookStage } from '../../src/components/BookStage'
-import { bookAt } from '../../src/lib/addresses'
 import { initAppearance } from '../../src/lib/appearance'
 import { defaults, SpaceContext, type Space } from '../../src/lib/space'
 import '../../src/notebook.css'
 import '../../src/pen.css'
+import '../../src/books/board.css'
 import '../../src/motion.css'
 import { prepareLibrary, readyLibrary } from '../../src/scene/library'
 import './look.css'
+import { Page } from './Page'
 import { watchLooks } from './watch'
 
 // The look between the shelf and the board, with the real shelf and header and a
@@ -24,35 +24,6 @@ const space: Space = {
   ...{ refresh: nothing, refreshActivity: nothing, prefs: defaults },
   ...{ customize: () => true, ticks: new Set<string>(), ticksShared: true },
   setTicked: () => {},
-}
-
-const papers = ['Today', 'This week', 'Shopping', 'Goals', 'Upcoming']
-
-function Page() {
-  const { pathname, search } = useLocation()
-  const screen = pathname.endsWith('/settings') ? 'settings' : bookAt(search)
-  return (
-    <div className="app-frame">
-      <AppHeader key={screen} screen={screen} onAdd={() => {}} />
-      <main className="app-scroll">
-        <div className="workspace">
-          {screen === 'home' ? (
-            <div className="stand-in">
-              {papers.map((name) => (
-                <section key={name}>
-                  <h2>{name}</h2>
-                  <p>Dentist at 15:30</p>
-                  <p>Water the plants</p>
-                </section>
-              ))}
-            </div>
-          ) : (
-            <h1>{screen}</h1>
-          )}
-        </div>
-      </main>
-    </div>
-  )
 }
 
 initAppearance()

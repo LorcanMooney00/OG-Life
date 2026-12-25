@@ -4,7 +4,7 @@ export function watchLooks(said: HTMLElement) {
   let last = 0
   const tick = (now: number) => {
     requestAnimationFrame(tick)
-    const isLooking = !!document.querySelector('[data-looking]')
+    const isLooking = !!document.querySelector('[data-between]')
     if (isLooking && last) gaps.push(now - last)
     last = now
     if (isLooking || gaps.length < 5) return
