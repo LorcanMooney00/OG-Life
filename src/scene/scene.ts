@@ -337,7 +337,8 @@ export class Library {
     let before = 0
     let over = false
     const paint = () => {
-      this.covering = !over && wall.at < 0.7
+      // Until it stands still, a finger would lift from another line than it pressed.
+      this.covering = !over && wall.at < 0.99
       shelf.paint(this.shown)
       const there = isSeen ? 1 : clamp(elapsed / PUT_BACK)
       renderer.canvas.style.opacity = String(there)
