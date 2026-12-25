@@ -5,6 +5,7 @@ const vec2 ROUGH_LEATHER = vec2(.4, .66);
 const vec2 ROUGH_FOIL = vec2(.47, .66);
 const vec2 ROUGH_WOOD = vec2(.42, .72);
 const vec2 ROUGH_BRASS = vec2(.46, .52);
+const float ROUGH_BRICK = .46;
 // How far relief too fine for the screen blurs a shine instead of sparkling.
 const float ROUGH_STEADY = .2;
 
@@ -49,6 +50,8 @@ void polish(inout Surface s){
 #endif
     s.rough = mix(ROUGH_WOOD.x, ROUGH_WOOD.y, min(dull + 1. - shut, 1.));
     s.gloss = .04 * mix(.35, 1.1, shut) * grainScale;
+  } else if (kind == BRICK) {
+    s.rough = ROUGH_BRICK; s.gloss = .045;
   } else if (kind == BRASS) {
     // Fingers have left faint smudges.
     vec4 worn = texture(noises, st * 6.);

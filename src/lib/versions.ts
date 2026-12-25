@@ -10,7 +10,7 @@ export type Versions = Partial<Record<Part, string>>
  * Raise this when a list saved on the device gains or loses a field. Otherwise
  * an old copy would be kept, because the server's rows have not changed.
  */
-const SAVED_SHAPE = 4
+const SAVED_SHAPE = 5
 
 let supported = true
 let asking: Promise<Versions | null> | undefined

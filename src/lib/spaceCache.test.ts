@@ -13,7 +13,8 @@ beforeEach(() => {
 const key = cacheKey('alex', 'space')
 
 const data = {
-  partners: [{ id: 'sam', name: 'Sam' }],
+  partners: [{ id: 'sam', name: 'Sam', stone: 'ruby' as const }],
+  stone: 'emerald' as const,
   activity: [],
   invites: [],
   ready: true,

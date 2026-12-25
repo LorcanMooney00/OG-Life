@@ -44,6 +44,7 @@ async function loadPeople(client: SupabaseClient, id: string) {
   if (invites.error && !['PGRST202', '42883'].includes(invites.error.code))
     throw invites.error
   const partnerIds = new Set(links.data?.map((l) => l.partner_id))
+  const mine = profile.data!.find((p) => p.id === id)
   return {
     partners: profile
       .data!.filter((p) => partnerIds.has(p.id))
@@ -51,8 +52,10 @@ async function loadPeople(client: SupabaseClient, id: string) {
         id: p.id,
         name: p.username || p.email.split('@')[0],
         avatar: p.avatar_data,
+        stone: p.stone,
       })),
-    avatar: profile.data!.find((p) => p.id === id)?.avatar_data,
+    avatar: mine?.avatar_data,
+    stone: mine?.stone,
     invites: invites.data ?? [],
     online: !invites.error,
   }
@@ -93,6 +96,7 @@ export function SpaceProvider({
     name:
       user.user_metadata.username?.trim() || user.email?.split('@')[0] || 'You',
     avatar: data.avatar,
+    stone: data.stone,
   }
   const customize = useCallback(
     (changes: Partial<Preferences>) => {

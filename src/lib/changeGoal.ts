@@ -119,6 +119,15 @@ function carryTicks(was: Goal, now: Goal, today: string): Goal {
     ...new Set(pages.map((page) => follow(was, now, page))),
   ]
   const done = moved(was.done).filter((page) => page <= today)
+  // With whoever made them.
+  const hands =
+    was.hands &&
+    Object.fromEntries(
+      Object.entries(was.hands).map(([page, hand]) => [
+        follow(was, now, page),
+        hand,
+      ]),
+    )
   if (once)
     return {
       ...now,
@@ -126,6 +135,7 @@ function carryTicks(was: Goal, now: Goal, today: string): Goal {
         was.repeat === 'once' && now.start <= today
           ? done
           : done.filter((page) => page === now.start),
+      hands,
       skipped: [],
     }
   // Leaving out a day does not leave out the week or the month it was in.
@@ -133,6 +143,7 @@ function carryTicks(was: Goal, now: Goal, today: string): Goal {
   return {
     ...now,
     done,
+    hands,
     skipped:
       now.kind === was.kind || fits
         ? moved(was.skipped).filter((page) => !done.includes(page))

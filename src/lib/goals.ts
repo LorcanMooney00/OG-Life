@@ -40,7 +40,12 @@ export type Goal = {
   /** The pages it is ticked on, and those it is left out of. See `pageOf`. */
   done: string[]
   skipped: string[]
+  /** Who ticked it, by page. Only of use for a page that is in `done`. */
+  hands?: Record<string, Hand>
 }
+
+/** Who ticked a goal, when, and whether they did it with their partner. */
+export type Hand = { by: string | null; at: string; together: boolean }
 
 /** Something new, for once and for its writer only unless `changes` says so. */
 export function newGoal(
@@ -141,11 +146,44 @@ export const goalsOn = (goals: Goal[], kind: Goal['kind'], date: Date) =>
 export const isDone = ({ repeat, done }: Goal, page: string) =>
   repeat === 'once' ? done.length > 0 : done.includes(page)
 
-/** The same goal, ticked on that page or no longer ticked. */
-export function tick(goal: Goal, page: string): Goal {
+/** The same goal, ticked on that page by someone, or no longer ticked. */
+export function tick(goal: Goal, page: string, by: string | null = null): Goal {
   const others =
     goal.repeat === 'once' ? [] : goal.done.filter((day) => day !== page)
-  return { ...goal, done: isDone(goal, page) ? others : [...others, page] }
+  if (isDone(goal, page)) {
+    const hands = { ...goal.hands }
+    delete hands[tickedPage(goal, page)]
+    return { ...goal, done: others, hands }
+  }
+  const hand = { by, at: new Date().toISOString(), together: false }
+  return {
+    ...goal,
+    done: [...others, page],
+    hands: { ...goal.hands, [page]: hand },
+  }
+}
+
+/** The page its tick for that one is on. Once is once, whichever day that was. */
+const tickedPage = ({ repeat, done }: Goal, page: string) =>
+  repeat === 'once' ? done[0] : page
+
+/** Who ticked it for that page, as far as is known. */
+export const handOf = (goal: Goal, page: string): Hand | undefined =>
+  isDone(goal, page) ? goal.hands?.[tickedPage(goal, page)] : undefined
+
+/** The same goal, done together on that page or by one of them alone. */
+export function doneTogether(
+  goal: Goal,
+  page: string,
+  together: boolean,
+): Goal {
+  const hand = handOf(goal, page)
+  if (!hand) return goal
+  const hands = {
+    ...goal.hands,
+    [tickedPage(goal, page)]: { ...hand, together },
+  }
+  return { ...goal, hands }
 }
 
 /** The day an aim was reached on is still a day to see it. */

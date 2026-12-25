@@ -1,3 +1,4 @@
+import type { Stone } from './bricks/stones'
 import { readCache, writeCache } from './deviceCache'
 import { reminderOf, type Row } from './remindersData'
 import type { Activity, Invitation, Person } from './space'
@@ -7,6 +8,7 @@ import type { Versions } from './versions'
 export type SpaceData = {
   partners: Person[]
   avatar?: string
+  stone?: Stone | null
   activity: Activity[]
   invites: Invitation[]
   ready: boolean

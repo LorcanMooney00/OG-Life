@@ -1,10 +1,12 @@
+import type { Pictures, Place } from '../lib/bricks/pictures'
 import type { Look } from '../lib/notebooks'
 import type { Stock } from './art'
 import { clamp } from './easing'
+import type { Way } from './gaze'
 import { paintMoment } from './opening/moment'
 import { planShot } from './opening/shot'
 import { PACE } from './opening/timeline'
-import { Pictures } from './pictures'
+import { Pictures as Artwork } from './pictures'
 import type { Renderer } from './renderer'
 import { Shelf, type ShelfSpots } from './shelf'
 
@@ -14,7 +16,7 @@ import { Shelf, type ShelfSpots } from './shelf'
  */
 export class Library {
   readonly renderer: Renderer
-  private pictures: Pictures
+  private pictures: Artwork
   private shelf: Shelf
   private target = -1
   /** How far the shelf has arrived, from 0 to 1, and how fast it is moving. */
@@ -36,7 +38,7 @@ export class Library {
     grain: HTMLImageElement,
   ) {
     this.renderer = renderer
-    this.pictures = new Pictures(look, renderer, wood, grain)
+    this.pictures = new Artwork(look, renderer, wood, grain)
     this.shelf = new Shelf(renderer, this.pictures)
   }
 
@@ -62,12 +64,16 @@ export class Library {
   showShelf(
     host: HTMLElement,
     animate: boolean,
+    pictures: Pictures,
     place: (spots: ShelfSpots) => void,
   ) {
     cancelAnimationFrame(this.frame)
     this.still = !animate
     this.shelf.raised.fill(0)
     this.target = -1
+    const { gaze, gallery } = this.shelf
+    gaze.rest()
+    gallery.show(pictures)
     this.picked = false
     this.shown = animate ? 0 : 1
     this.speed = 0
@@ -86,7 +92,14 @@ export class Library {
         this.shelf.raised[i] = Math.abs(goal - next) < 0.004 ? goal : next
         moving ||= this.shelf.raised[i] !== goal
       })
+      moving = gallery.step(this.still ? Infinity : step) || moving
+      moving = gaze.step(step, this.still) || moving
       this.shelf.paint(this.shown)
+      // Whatever is out of sight is made once nothing moves, one at a time.
+      if (!moving && this.shelf.prepare()) {
+        moving = true
+        last = 0
+      }
       if (moving) this.frame = requestAnimationFrame(tick)
       else last = this.frame = 0
     }
@@ -102,14 +115,42 @@ export class Library {
     this.frame = 0
     arrange()
     const watch = new ResizeObserver(arrange)
+    // The clock goes on while nobody touches the shelf.
+    const minute = setInterval(() => this.wake(), 20_000)
     watch.observe(host)
     return {
+      /** Shows how far the pictures are now. */
+      show: (pictures: Pictures) => {
+        gallery.show(pictures)
+        this.wake()
+      },
+      /** Lights up what there are bricks for. */
+      glow: (place: Place) => {
+        gallery.glow(place)
+        this.wake()
+      },
+      /** Builds with all of those. */
+      grow: (place: Place) => {
+        gallery.grow(place)
+        this.wake()
+      },
+      /** Looks somewhere else. A finger can hold it anywhere between. */
+      look: (way: Way, held = false) => {
+        gaze.to(way, held)
+        this.wake()
+      },
+      /** How far there is to look across, and down to each shelf. */
+      reach: () => ({
+        across: this.shelf.room?.across ?? 1,
+        down: this.shelf.room?.rows.map(({ look }) => look) ?? [0, 1, 2],
+      }),
       leave: () => {
         leaving = true
         this.wake()
       },
       stop: () => {
         watch.disconnect()
+        clearInterval(minute)
         cancelAnimationFrame(this.frame)
         this.frame = 0
         this.wake = () => {}

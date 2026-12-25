@@ -1,7 +1,10 @@
 import { bindings } from '../lib/bindings'
 import { spineDepth, type Volume } from './book'
 import { buildBookcase, shelved, type Room } from './bookcase'
-import { mix } from './easing'
+import { Gallery } from './bricks/gallery'
+import { clamp, mix } from './easing'
+import { Gaze } from './gaze'
+import { Things } from './things/things'
 import { place, type Matrix, type Point } from './geometry'
 import { EVENING, type Evening } from './light/lamp'
 import { beside } from './light/occlusion'
@@ -19,6 +22,9 @@ export type ShelfSpots = { books: Box[]; card: Box }
  */
 const POOL: Point = [-15, 195, 480]
 const POOL_FIRST: Point = [-45, 130, 210]
+/** The same on the shelf below, from there up, and how much less tall it is. */
+const POOL_BELOW = 130
+const SQUAT_BELOW = 0.5
 /** The pool is flat, so the boards above and below the books stay dark. The lamp
  * is large, so that a book grows only a little brighter close to it, and hangs
  * lower than over the desk, so it gets in behind the books. */
@@ -43,19 +49,45 @@ export const EDGE = '#e3d3b0'
 /** The bookcase as it looks right now, with the books standing in it. */
 export class Shelf {
   room: Room | null = null
+  readonly gaze = new Gaze()
   /** How far each book is lifted out of the row, from 0 to 1. */
   raised = bindings.map(() => 0)
+  readonly gallery: Gallery
+  readonly things: Things
   private renderer: Renderer
   private pictures: Pictures
 
   constructor(renderer: Renderer, pictures: Pictures) {
+    this.gallery = new Gallery(renderer)
+    this.things = new Things(renderer)
     this.renderer = renderer
     this.pictures = pictures
   }
 
   build() {
     this.room = buildBookcase(this.renderer)
+    this.gallery.arrange(this.room)
+    this.things.arrange(this.room)
     this.pictures.dress(this.pictures.look, this.room.stout / this.room.k)
+  }
+
+  /** Makes one more of the things that were not in sight so far, if any. */
+  prepare() {
+    return this.gallery.prepare() || this.things.prepare()
+  }
+
+  /** How far the reader looks down, and how high the shelf there is. */
+  private looking() {
+    const { rows } = this.room!
+    const down = clamp(this.gaze.at[1] / (rows.length - 1)) * (rows.length - 1)
+    const i = Math.min(rows.length - 2, Math.floor(down))
+    // Past either end there is no more shelf, but it still gives a little.
+    const on = this.gaze.at[1] - i
+    return {
+      look: mix(rows[i].look, rows[i + 1].look, on),
+      shelf: mix(rows[i].y, rows[i + 1].y, on),
+      below: Math.min(1, down),
+    }
   }
 
   /** Stands a book on the shelf with its spine facing out. */
@@ -166,12 +198,15 @@ export class Shelf {
         { solid: get('pages' + i), model: at, kind: EDGES, colour: EDGE },
       )
     })
+    items.push(...this.things.items(model, this.pictures.wood))
+    items.push(...this.gallery.items(model))
     return items
   }
 
   /** The lamp over the books, which comes up as the shelf arrives. */
   light(entrance = 1): Light {
-    const { deck, k } = this.room!
+    const { k } = this.room!
+    const { look, shelf, below } = this.looking()
     // A little behind the shelf itself, as a lamp takes a moment to warm.
     const up = entrance * entrance
     const [x, y, wide] = POOL.map((n, i) => mix(POOL_FIRST[i], n, up) * k)
@@ -179,10 +214,11 @@ export class Shelf {
     const reach = 1 + REACH * Math.max(0, across - 1)
     return {
       depth: -CLOSER * k * (1 - entrance),
-      pool: [x, deck + y, wide * reach],
+      // It goes along to wherever the reader looks.
+      pool: [x, shelf + mix(y, POOL_BELOW * k, below) + look, wide * reach],
       evening: {
         ...SHELF,
-        squat: SHELF.squat * reach,
+        squat: mix(SHELF.squat, SQUAT_BELOW, below) * reach,
         outside: SHELF.outside * reach * reach,
       },
       settle: 0,
@@ -191,9 +227,11 @@ export class Shelf {
   }
 
   paint(entrance: number) {
-    const { k } = this.room!
+    const { k, across } = this.room!
+    const { look } = this.looking()
+    const back = CLOSER * k * (1 - entrance)
     this.renderer.draw(
-      this.items(place([0, 0, CLOSER * k * (1 - entrance)])),
+      this.items(place([-across * this.gaze.at[0], look, back])),
       this.pictures.grain,
       this.light(entrance),
     )

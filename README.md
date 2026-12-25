@@ -4,6 +4,8 @@ A shared calendar and shopping list app for couples, kept in notebooks on a book
 
 Goals have a book of their own: for a day, for any day of a week or a month, or something to aim for. Only their writer can see them, unless they are shared with the partner.
 
+Ticked goals build brick pictures on the shelves around the books: today's to the left, this week's below, and one of your own for the month to the right. A swipe looks around, and a tap puts in what has been earned. How goals become bricks is in `src/lib/bricks`, the pictures themselves are in `src/scene/bricks`, and `test/shelf` shows them with made-up goals.
+
 The Notes book has a contents page that writes itself, and a page for each note that both people can write on at the same time. A note that is torn out can be put back for 30 days.
 
 ## Quick Start (Web)
@@ -126,14 +128,15 @@ Run these in order in the Supabase SQL Editor:
 14. `supabase/goals.sql` — goals and their ticks, private to the person who wrote them unless shared
 15. `supabase/notes_book.sql` — the pages of the Notes book: who wrote on them last, 20,000 letters each, and torn-out pages for 30 days. Either person can take away a note or a reminder
 16. `supabase/goal_alerts.sql` — an alert for a goal, at the time its bell is set to. Deploy `send-push-notification` again, then run it after 11 and 14, and before the app that has the bell is published
+17. `supabase/bricks.sql` — who ticked a goal, when, and whether both did it together, and each person's birthstone, for the brick pictures. Run it after 14 and 16, and before the app that has the pictures is published
 
-To run any of 3 to 16 again, start at 3 and carry on through 16. The later scripts replace parts of the earlier ones.
+To run any of 3 to 17 again, start at 3 and carry on through 17. The later scripts replace parts of the earlier ones.
 
 To add to-dos to a project that already has the rest, deploy `send-push-notification` again, run 10 and then 11, and only then publish the app. The app that is already out works with all three. The new one cannot save a to-do, or change when anything is, until 10 has been run.
 
 To add goals to a project that already has the rest, run only 14, before the new app is published. Without it, goals can be neither loaded nor saved.
 
-To add goals for a month to a project that already has the rest, run 14 and 16 right after each other, before the new app is published. Between the two no goal can be saved. Copies of the app from before work with it, but don't show goals for a month in a list of their own.
+To add goals for a month to a project that already has the rest, run 14, 16 and 17 right after each other, before the new app is published. In between no goal can be saved. Copies of the app from before work with it, but don't show goals for a month in a list of their own.
 
 To add the pages of the Notes book to a project that already has the rest, run only 15, before the new app is published. Without it, notes can be read but not written. Copies of the app from before work with it. Then deploy `send-push-notification` again: until then, the alert of a reminder opens Notes and not the agenda.
 
