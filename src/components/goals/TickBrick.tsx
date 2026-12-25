@@ -24,8 +24,9 @@ export function TickBrick({
   const { me, partners } = useSpace()
   const hand = handOf(goal, page)
   const by = [me, ...partners].find((person) => person.id === hand?.by)
-  const shown =
-    !!hand && !!by && partners.length > 0 && goal.shared && goal.kind !== 'aim'
+  // The others build nothing that is for both.
+  const builds = goal.shared && (goal.kind === 'day' || goal.kind === 'week')
+  const shown = builds && !!hand && !!by && partners.length > 0
   // Drawn when it is ticked, but simply there when the page opens.
   const [isNew, setIsNew] = useState(!shown)
   if (!shown && !isNew) setIsNew(true)
