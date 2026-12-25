@@ -43,7 +43,10 @@ export function dragByMouse(
       view.scrollTo({ left: nearly(), behavior: 'smooth' })
       snap = setTimeout(pull, GLIDE, true)
       // What it was held by is not pressed.
-      const drop = (e: Event) => e.stopPropagation()
+      const drop = (e: Event) => {
+        e.preventDefault()
+        e.stopPropagation()
+      }
       window.addEventListener('click', drop, { capture: true, once: true })
       setTimeout(() => window.removeEventListener('click', drop, true))
     }
