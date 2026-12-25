@@ -442,6 +442,9 @@ export function AppHeader({
                 <b>Shelf index</b>
                 <span>Find a page</span>
               </button>
+              {spots && pictures && (
+                <PictureButtons {...around} pictures={pictures} />
+              )}
               <button
                 className="shelf-album"
                 style={spots?.album}
@@ -458,9 +461,6 @@ export function AppHeader({
               >
                 <span>{covers[album].name}</span>
               </button>
-              {spots && pictures && (
-                <PictureButtons {...around} pictures={pictures} />
-              )}
             </div>
             <button
               className="hold-notch"
