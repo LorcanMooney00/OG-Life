@@ -50,23 +50,24 @@ export function AlbumBook({
   const first = page ? parseYmd(page.month) : today
   return (
     <div className="album" {...swipe}>
-      <TurningPage page={first.getFullYear() * 12 + first.getMonth()}>
-        <div className="album-heading">
-          <h1>{monthName(first)}</h1>
-          <div>
-            {pages.length > 1 &&
-              ([-1, 1] as const).map((step) => (
-                <button
-                  key={step}
-                  aria-label={step < 0 ? 'Previous month' : 'Next month'}
-                  aria-disabled={!pages[at + step]}
-                  onClick={() => turn(step)}
-                >
-                  <Icon name={step < 0 ? 'prev' : 'next'} />
-                </button>
-              ))}
-          </div>
+      {/* It stays where it is, so that the arrows are under a thumb all along. */}
+      <div className="album-heading">
+        <h1>{monthName(first)}</h1>
+        <div>
+          {pages.length > 1 &&
+            ([-1, 1] as const).map((step) => (
+              <button
+                key={step}
+                aria-label={step < 0 ? 'Previous month' : 'Next month'}
+                aria-disabled={!pages[at + step]}
+                onClick={() => turn(step)}
+              >
+                <Icon name={step < 0 ? 'prev' : 'next'} />
+              </button>
+            ))}
         </div>
+      </div>
+      <TurningPage page={first.getFullYear() * 12 + first.getMonth()}>
         {photos ? (
           <div className="album-photos">
             {photos.map((subject) =>
