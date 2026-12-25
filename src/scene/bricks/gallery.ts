@@ -15,6 +15,7 @@ import { BORDER, frame, UPRIGHT, WIDE } from './frame'
 import { lake, lanterns } from './lake'
 import { paletteArt } from './palette'
 import { pond } from './pond'
+import { robin } from './robin'
 
 /** A place on the shelves for a frame. The small ones are for the weeks before. */
 type Spot = keyof Around['frames']
@@ -76,12 +77,12 @@ export class Gallery {
   }
 
   /** Shows how far all of them are. What is on its way to its place goes on. */
-  show({ day, own, week, past }: Pictures) {
+  show({ day, own, week, past, stone }: Pictures) {
     const [today] = this.hung.day.parts
     today.change(kindOf(day), () => branch(stonesIn(day)))
     today.stand(day.laid, day.earned)
     const [mine] = this.hung.own.parts
-    mine.change('frog', pond)
+    mine.change(stone, stone === 'ruby' ? robin : pond)
     mine.stand(own.laid, own.earned)
     this.showWeek('week', week)
     past.forEach((week, i) => this.showWeek(pasts[i], week))
