@@ -15,7 +15,7 @@ export function useBoard() {
   useLayoutEffect(() => {
     const view = keepView(board.current!)
     kept.current = view
-    const letGo = dragByMouse(board.current!, view.nearly)
+    const letGo = dragByMouse(board.current!, view.nearly, gently)
     return () => {
       view.stop()
       letGo()

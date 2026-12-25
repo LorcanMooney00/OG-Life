@@ -1,5 +1,5 @@
 /** What a mouse writes in or chooses from, rather than takes hold of. */
-const FIELDS = 'input, textarea, select, [contenteditable]'
+const FIELDS = 'input, textarea, select, [contenteditable], dialog'
 /** Any less than this is a click by an unsteady hand. */
 const FIRM = 5
 /** No glide takes longer than this. */
@@ -10,6 +10,7 @@ export function dragByMouse(
   view: HTMLElement,
   /** Where to straighten it once it is let go of, if anywhere. */
   nearly: () => number | undefined,
+  gently: () => ScrollBehavior,
 ) {
   let snap: ReturnType<typeof setTimeout> | undefined
   /** The columns pull at the board, but not while it is held. */
@@ -20,7 +21,9 @@ export function dragByMouse(
 
   function press(down: PointerEvent) {
     const inField = (down.target as Element).closest(FIELDS)
-    if (down.pointerType !== 'mouse' || down.button !== 0 || inField) return
+    // With Ctrl held, a Mac opens a menu and never says that it was let go of.
+    const isPress = down.button === 0 && !down.ctrlKey
+    if (down.pointerType !== 'mouse' || !isPress || inField) return
     const over = new AbortController()
     const { signal } = over
     const from = [down.clientX, down.clientY]
@@ -40,7 +43,7 @@ export function dragByMouse(
       over.abort()
       if (!held()) return
       delete view.dataset.held
-      view.scrollTo({ left: nearly(), behavior: 'smooth' })
+      view.scrollTo({ left: nearly(), behavior: gently() })
       snap = setTimeout(pull, GLIDE, true)
       // What it was held by is not pressed.
       const drop = (e: Event) => {

@@ -10,8 +10,9 @@ type Column = HTMLElement & { dataset: { side: Side } }
 export function keepView(view: HTMLElement) {
   const columns = [...view.querySelectorAll<Column>('[data-side]')]
   const inUse = () => columns.filter((column) => column.offsetWidth)
-  const find = (side: Side): Column =>
-    inUse().find(({ dataset }) => dataset.side === side) ?? find('middle')
+  const middle = columns.find(({ dataset }) => dataset.side === 'middle')!
+  const find = (side: Side) =>
+    inUse().find(({ dataset }) => dataset.side === side) ?? middle
   /** How far the board is moved for a column to be in front of the reader. The
    * ends of the board may not let it get quite there. */
   const stopOf = (column: Column) => {
@@ -21,6 +22,8 @@ export function keepView(view: HTMLElement) {
   /** Which one is looked at, and how far beside it, as one may stop anywhere. */
   let looking: Side = 'middle'
   let beside = 0
+  /** Where that column stood at the time, and how wide the view was. */
+  let stood = 0
   let width = 0
 
   const say = (side: Side) => {
@@ -33,20 +36,25 @@ export function keepView(view: HTMLElement) {
     const nearest = inUse().reduce(
       (best, column) =>
         Math.abs(away(column)) < Math.abs(away(best)) ? column : best,
-      find('middle'),
+      middle,
     )
     beside = away(nearest)
+    stood = stopOf(nearest)
     say(nearest.dataset.side)
   }
   /** Puts the board back to where it was looked at, if that has moved. */
   const settle = () => {
     const column = find(looking)
-    if (column.dataset.side !== looking || view.clientWidth !== width)
-      beside = 0
-    width = view.clientWidth
-    const to = stopOf(column) + beside
-    if (Math.abs(view.scrollLeft - to) > 1) view.scrollLeft = to
-    say(column.dataset.side)
+    const isSame = column.dataset.side === looking && view.clientWidth === width
+    // Nothing has moved it but the reader, which Safari only tells later.
+    if (isSame && stopOf(column) === stood) look()
+    else {
+      if (!isSame) beside = 0
+      width = view.clientWidth
+      stood = stopOf(column)
+      view.scrollLeft = stood + beside
+      say(column.dataset.side)
+    }
     // Papers that are shorter than the screen stay in sight beside long ones.
     view.style.setProperty('--room', view.clientHeight + 'px')
     for (const { offsetHeight, style } of inUse())

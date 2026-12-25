@@ -61,7 +61,8 @@ export function WritingLine<R extends string>({
   useLayoutEffect(() => {
     if (place.current === null) return
     const { top } = field.current!.getBoundingClientRect()
-    field.current!.closest('.app-scroll')!.scrollTop += top - place.current
+    const scroller = field.current!.closest('[data-scrolls], .app-scroll')!
+    scroller.scrollTop += top - place.current
     place.current = null
   })
   const options = Object.keys(choices ?? {}) as R[]

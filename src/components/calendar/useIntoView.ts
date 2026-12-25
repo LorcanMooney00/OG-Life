@@ -24,6 +24,8 @@ export function useIntoView(root: RefObject<HTMLElement | null>) {
     wanted.current = ''
     found.scrollIntoView({
       block: 'nearest',
+      // Another side of the board comes right in front of the reader.
+      inline: found.closest('.board') ? 'center' : 'nearest',
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
         ? 'instant'
         : 'smooth',

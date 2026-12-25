@@ -40,7 +40,7 @@
   padding: 0;
   background: none;
 }
-.workspace:has(.board) > :not(.board) {
+.workspace:has(.board) > .notice {
   margin-inline: 18px;
 }
 .board {
