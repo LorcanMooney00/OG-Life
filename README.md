@@ -4,6 +4,8 @@ A shared calendar and shopping list app for couples, kept in notebooks on a book
 
 Goals have a book of their own: for a day, for any day of a week or a month, or something to aim for. Only their writer can see them, unless they are shared with the partner.
 
+Ticked goals build brick pictures on the shelves around the books: today's to the left, this week's below, and one of your own for the month to the right. A swipe looks around, and a tap puts in what has been earned. How goals become bricks is in `src/lib/bricks`, the pictures themselves are in `src/scene/bricks`, and `test/shelf` shows them with made-up goals.
+
 The Notes book has a contents page that writes itself, and a page for each note that both people can write on at the same time. A note that is torn out can be put back for 30 days.
 
 ## Quick Start (Web)

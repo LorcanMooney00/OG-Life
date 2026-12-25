@@ -374,9 +374,6 @@ export function AppHeader({
               data-drawn={spots !== null || undefined}
               inert={browsing}
             >
-              {spots && pictures && (
-                <PictureButtons {...around} pictures={pictures} />
-              )}
               <div className="book-row" ref={row} inert={!atBooks}>
                 {books.map((book, i) => {
                   return (
@@ -431,6 +428,9 @@ export function AppHeader({
                 <b>Shelf index</b>
                 <span>Find a page</span>
               </button>
+              {spots && pictures && (
+                <PictureButtons {...around} pictures={pictures} />
+              )}
             </div>
             <button
               className="hold-notch"
