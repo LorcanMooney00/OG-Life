@@ -129,7 +129,7 @@ Run these in order in the Supabase SQL Editor:
 15. `supabase/notes_book.sql` — the pages of the Notes book: who wrote on them last, 20,000 letters each, and torn-out pages for 30 days. Either person can take away a note or a reminder
 16. `supabase/goal_alerts.sql` — an alert for a goal, at the time its bell is set to. Deploy `send-push-notification` again, then run it after 11 and 14, and before the app that has the bell is published
 17. `supabase/bricks.sql` — who ticked a goal, when, and whether both did it together, and each person's birthstone, for the brick pictures. Run it after 14 and 16, and before the app that has the pictures is published
-18. `supabase/album.sql` — the finished pictures in the picture album, kept as they were when they went in. It stands on its own, so it can be run at any time after 9. Until then the app works them out from the goals, so a change to an old goal changes them too
+18. `supabase/album.sql` — the finished pictures in the picture album, kept as they were when they went in. It stands on its own, so it can be run at any time after 1. Until then the app works them out from the goals, so a change to an old goal changes them too
 
 To run any of 3 to 17 again, start at 3 and carry on through 17. The later scripts replace parts of the earlier ones.
 

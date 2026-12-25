@@ -242,18 +242,20 @@ function inked(c: Pen, text: string, size: number, family: string, y: number) {
 }
 
 /** The first page carries the title and who it belongs to. The rest are blank
- * sheets, drawn when `cover` is null. */
+ * sheets, drawn when `cover` is null, and an album has no lines on them. */
 export function pageArt(
   aspect: number,
   stock: Stock,
   { hand, paper }: Pick<Look, 'hand' | 'paper'>,
   cover: Cover | null,
+  isAlbum: boolean,
 ) {
   const h = 1200
   const w = Math.min(1700, h * aspect)
   const c = canvas(w, h, stock.leaf)
   const m = Math.min(w, h)
   if (!cover) {
+    if (isAlbum) return c.canvas
     c.fillStyle = stock.rule
     if (paper === 'dotted' || paper === 'squared') {
       const step = h / 34
@@ -281,7 +283,8 @@ export function pageArt(
   c.fillRect(w / 2 - m * 0.07, h * 0.44, m * 0.14, 3)
   c.globalAlpha = 0.8
   c.font = `500 ${m * 0.058}px "Source Sans 3", sans-serif`
-  c.fillText('This notebook belongs to', w / 2, h * 0.53)
+  const what = isAlbum ? 'album' : 'notebook'
+  c.fillText(`This ${what} belongs to`, w / 2, h * 0.53)
   c.globalAlpha = 1
   inked(c, cover.owner, m * 0.105, family, h * 0.53 + m * 0.14)
   return c.canvas

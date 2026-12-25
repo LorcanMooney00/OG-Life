@@ -45,20 +45,21 @@ function finished(
   const found: (Kept & { over: Date })[] = []
   const monday = mondayOf(today)
   const months = new Set<string>()
-  for (let i = 1; i <= WEEKS; i++) {
+  for (let i = 0; i <= WEEKS; i++) {
     const day = addDays(monday, -7 * i)
     const over = addDays(day, 7)
     if (toYmd(over) <= first) break
     const page = toYmd(day)
     for (const at of [day, addDays(day, 6)]) months.add(pageOf('month', at))
-    if (has.has('week' + page)) continue
+    if (over > today || has.has('week' + page)) continue
     const picture = weekOver(goals, day, stoneOf)
     found.push({ kind: 'week', page, picture, over })
   }
   for (const page of months) {
     const day = parseYmd(page)
     const over = turn('month', day)
-    if (over > today || has.has('month' + page)) continue
+    if (over > today || day < addDays(monday, -7 * WEEKS)) continue
+    if (has.has('month' + page)) continue
     const picture = monthOver(goals, day, stoneOf)
     found.push({ kind: 'month', page, picture, over })
   }
@@ -99,7 +100,13 @@ export function toKeep(
 ): Kept[] {
   return finished(goals, today, stoneOf, kept)
     .filter(({ over }) => addDays(over, OPEN) <= today)
-    .map(({ kind, page, picture }) => ({ kind, page, picture }) as Kept)
+    .map(({ kind, page, picture }) => {
+      // Of one's own only how far it got is ever drawn, and a month can have more
+      // parts than there is room for.
+      const kept =
+        'lake' in picture ? picture : { ...picture, parts: [], stones: [] }
+      return { kind, page, picture: kept } as Kept
+    })
 }
 
 /** The photo on the cover: the last week that is over, if there is one yet. */

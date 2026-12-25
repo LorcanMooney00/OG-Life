@@ -1,6 +1,5 @@
 import { albumBinding } from '../../lib/bindings'
 import type { Around } from '../around'
-import { paletteArt } from '../bricks/palette'
 import { place, type Matrix, type Point } from '../geometry'
 import type { Item, Picture, Renderer } from '../renderer'
 import { paintbrushes } from './brushes'
@@ -79,10 +78,11 @@ export class Things {
   private renderer: Renderer
   private room: Room | null = null
   private made = new Map<string, Part[]>()
-  private art: Partial<Record<NonNullable<Part['art']>, Picture>> = {}
+  private art: Partial<Record<NonNullable<Part['art']>, Picture>>
 
-  constructor(renderer: Renderer) {
+  constructor(renderer: Renderer, tones: Picture) {
     this.renderer = renderer
+    this.art = { tones }
   }
 
   arrange(room: Room) {
@@ -91,7 +91,6 @@ export class Things {
 
   private make(name: string) {
     const { renderer, art } = this
-    art.tones ??= renderer.picture(paletteArt())
     const parts = things[name].make()
     if (parts.some((part) => part.art === 'dial'))
       art.dial ??= renderer.picture(dialArt())

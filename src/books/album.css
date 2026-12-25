@@ -3,6 +3,16 @@
 .bound-volume:has(.album) {
   max-width: 720px;
 }
+/* Its leaves are plain card, whatever paper the books have. */
+.app-frame .workspace:has(.album) {
+  background: none;
+}
+.app-frame:has(.album) .page-stock {
+  --binding-line: initial;
+}
+:root .app-frame:has(.album) .page-stock::after {
+  content: none;
+}
 .app-frame .album {
   min-height: 62dvh;
   touch-action: pan-y pinch-zoom;
@@ -13,12 +23,13 @@
   align-items: center;
 }
 .app-frame .album-heading {
+  flex-wrap: wrap;
   justify-content: space-between;
   min-height: 44px;
   margin-bottom: 12px;
 }
 .app-frame .album-heading > div {
-  margin-right: -8px;
+  margin: 0 -8px 0 auto;
 }
 .app-frame .album-heading button {
   display: grid;
@@ -26,6 +37,11 @@
   width: 44px;
   height: 44px;
   color: var(--pine);
+}
+/* There is no page on that side. */
+.app-frame .album-heading button[aria-disabled='true'] {
+  color: var(--muted);
+  opacity: 0.4;
 }
 /* The place where the first photo goes. */
 .app-frame .album-empty {
@@ -56,9 +72,11 @@
   gap: 26px;
   justify-items: center;
 }
+/* All of a photo fits on the screen, also on a phone on its side. */
 .album-photo {
   --edge: #fdfaf1;
-  width: min(100%, 460px);
+  --room: calc(100dvh - 190px);
+  width: min(100%, 460px, max(220px, var(--room) * 1.2));
   padding: 10px 10px 0;
   background: var(--edge);
   box-shadow:
@@ -86,7 +104,7 @@
   text-align: center;
 }
 .album-photo[data-kind='own'] {
-  width: min(82%, 360px);
+  width: min(82%, 360px, max(190px, var(--room) * 0.75));
 }
 .album-photo[data-kind='own'] > div {
   aspect-ratio: 22.8 / 28.8;

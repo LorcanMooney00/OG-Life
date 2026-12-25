@@ -1,4 +1,3 @@
-import { mondayOf } from '../calendarGrid'
 import { toYmd } from '../date'
 import { pageOf, type Goal } from '../goals'
 import { progressOf, type Part, type Progress } from './progress'
@@ -71,7 +70,8 @@ function weekOf(goals: Goal[], date: Date, stoneOf: StoneOf, built: Built) {
     lake: both('lake', tasks, days),
     lanterns: both('lanterns', days, tasks),
     left: [...tasks, ...days].filter(({ done }) => !done).length,
-    number: Math.round(+mondayOf(date) / (7 * 86_400_000)),
+    // The same wherever on earth it is asked.
+    number: Math.round(+new Date(page) / (7 * 86_400_000)),
   }
 }
 

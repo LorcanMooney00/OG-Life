@@ -2,8 +2,7 @@ import { useMemo } from 'react'
 import { useTurnBySwipe } from '../../hooks/useTurnBySwipe'
 import { subjectsOn } from '../../lib/bricks/album'
 import type { Week } from '../../lib/bricks/pictures'
-import { mondayOf } from '../../lib/calendarGrid'
-import { addDays, dateFormat, formatLongDate, parseYmd } from '../../lib/date'
+import { dateFormat, parseYmd } from '../../lib/date'
 import type { Goal } from '../../lib/goals'
 import { weekDates } from '../../lib/weekPlans'
 import { Icon } from '../Design'
@@ -55,16 +54,17 @@ export function AlbumBook({
         <div className="album-heading">
           <h1>{monthName(first)}</h1>
           <div>
-            {pages[at - 1] && (
-              <button aria-label="Previous month" onClick={() => turn(-1)}>
-                <Icon name="prev" />
-              </button>
-            )}
-            {pages[at + 1] && (
-              <button aria-label="Next month" onClick={() => turn(1)}>
-                <Icon name="next" />
-              </button>
-            )}
+            {pages.length > 1 &&
+              ([-1, 1] as const).map((step) => (
+                <button
+                  key={step}
+                  aria-label={step < 0 ? 'Previous month' : 'Next month'}
+                  aria-disabled={!pages[at + step]}
+                  onClick={() => turn(step)}
+                >
+                  <Icon name={step < 0 ? 'prev' : 'next'} />
+                </button>
+              ))}
           </div>
         </div>
         {photos ? (
@@ -72,7 +72,7 @@ export function AlbumBook({
             {photos.map((subject) =>
               'own' in subject ? (
                 <AlbumPhoto
-                  key="own"
+                  key={subject.own.page}
                   subject={subject}
                   about={'Your own picture of ' + monthName(first)}
                 >
@@ -87,10 +87,7 @@ export function AlbumBook({
         ) : (
           ready && (
             <p className="album-empty">
-              <span>
-                This week’s picture goes in here on{' '}
-                {formatLongDate(addDays(mondayOf(today), 7))}
-              </span>
+              The first week you build goes in here when it is over
             </p>
           )
         )}

@@ -175,9 +175,10 @@ export default function OgLifeApp() {
   // where its contents were left.
   const arrival = useArrival()
   const opened = screen === 'notes' ? '' : arrival
+  const albumMonth = searchParams.get('month')
   useLayoutEffect(() => {
     mainRef.current?.scrollTo(0, 0)
-  }, [place, opened, mainRef])
+  }, [place, opened, albumMonth, mainRef])
   const bring = useIntoView(mainRef)
 
   const header = useRef<HeaderHandle>(null)
@@ -308,12 +309,11 @@ export default function OgLifeApp() {
             <AlbumBook
               goals={data.goals}
               ready={data.goalsReady}
-              month={searchParams.get('month')}
+              month={albumMonth}
               today={now}
-              turnTo={(month) => {
-                mainRef.current?.scrollTo(0, 0)
+              turnTo={(month) =>
                 setSearchParams({ screen, month }, { replace: true })
-              }}
+              }
             />
           ) : screen === 'goals' ? (
             <GoalsBook

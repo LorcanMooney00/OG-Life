@@ -62,7 +62,7 @@ export class Shelf {
   constructor(renderer: Renderer, pictures: Pictures) {
     this.gallery = new Gallery(renderer, pictures.tones)
     this.album = new Album(renderer, pictures)
-    this.things = new Things(renderer)
+    this.things = new Things(renderer, pictures.tones)
     this.renderer = renderer
     this.pictures = pictures
   }
@@ -280,8 +280,12 @@ export class Shelf {
 
   /** Where each book and the card are on screen, for the buttons over them. */
   spots(): ShelfSpots {
-    const { deck, gap, k, stout, books, top, album } = this.room!
+    const { deck, gap, k, stout, books, top, album, back, rows } = this.room!
     const { wide, tall } = albumBinding
+    const { eye, width, height } = this.renderer
+    // The album is only looked at from its own shelf, and it stands further away.
+    const near = (eye + back) / (eye + back - album[2])
+    const { look } = rows[2]
     const box = (x: number, y: number, w: number, h: number, z: number) => {
       const [left, upper] = this.renderer.project([x - w / 2, y + h, z])
       const [right, lower] = this.renderer.project([x + w / 2, y, z])
@@ -297,7 +301,12 @@ export class Shelf {
         box(books[i].x, deck, thick * stout + gap, tall * k, books[i].z),
       ),
       card: box(0, top - 22 * k, 164 * k, 64 * k, 43 * k),
-      album: box(album[0], album[1], wide * k, tall * k, album[2]),
+      album: {
+        left: width / 2 + near * (album[0] - (wide * k) / 2),
+        top: height / 2 + look - near * (album[1] + tall * k + look),
+        width: near * wide * k,
+        height: near * tall * k,
+      },
     }
   }
 }

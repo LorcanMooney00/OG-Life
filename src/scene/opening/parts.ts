@@ -9,11 +9,11 @@ import {
   spineMesh,
   type Volume,
 } from '../book'
-import { windowOf } from '../album/cover'
+import { albumShape, stretched, windowOf } from '../album/cover'
 import { clamp, mix, smooth } from '../easing'
 import { Mesh, type Matrix } from '../geometry'
 import { coverSheet, leafSheet } from '../light/sheet'
-import type { Item } from '../renderer'
+import type { Item, Picture } from '../renderer'
 import { EDGES, LEATHER, PAPER, PLAIN, WINDOW } from '../shaders'
 import type { Shot } from './shot'
 import { LEAVES, type Progress } from './timeline'
@@ -23,7 +23,7 @@ import { LEAVES, type Progress } from './timeline'
 
 /** The outside of the book: its spine, its boards and the block of pages. */
 export function outside(
-  { renderer, pictures, shelf, index, times, art, cloth }: Shot,
+  { renderer, pictures, shelf, index, times, art, cloth, ...page }: Shot,
   { t, pull, swing, open }: Progress,
   volume: Volume,
   model: Matrix,
@@ -69,19 +69,33 @@ export function outside(
   ]
   if (!art.album) return book
   // It has another shape on the shelf, and so another cover, which gives way to
-  // this one in the air. The photo keeps its shape all the way.
+  // this one in the air. All there is on them keeps its shape and its place.
   const { cover, photo } = art.album
-  const turned = smooth(clamp((swing - 0.2) / 0.5))
+  const aspect = volume.width / volume.height
+  const turned = smooth(clamp((swing - 0.3) / 0.3))
   const leather = book.find(({ art: on }) => on === art.cover)!
+  const front = (art: Picture, from: number, over: number): Item => ({
+    ...leather,
+    solid: renderer.solid(
+      'open-front' + over,
+      insetMesh(volume, stretched(aspect, from), over),
+    ),
+    art,
+  })
   if (turned < 1) {
     leather.art = cover
-    if (turned) book.push({ ...leather, art: art.cover, faint: turned })
+    book.push(front(cover, albumShape, 0.3))
   }
+  if (turned && swing < 1)
+    book.push({
+      ...front(art.cover, page.width / page.height, 0.6),
+      faint: turned < 1 ? turned : undefined,
+    })
   if (photo)
     book.push({
       solid: renderer.solid(
         'open-photo',
-        insetMesh(volume, windowOf(volume.width / volume.height)),
+        insetMesh(volume, windowOf(aspect), 1),
       ),
       model,
       kind: PAPER,

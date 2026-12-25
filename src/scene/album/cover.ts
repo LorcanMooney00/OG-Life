@@ -10,6 +10,7 @@ import {
   rule,
   type Cover,
 } from '../art'
+import type { Inset } from '../book'
 import { BORDER, WIDE } from '../bricks/frame'
 import { CUT } from '../bricks/photos'
 
@@ -26,14 +27,54 @@ const MIDDLE = 0.385
 const TITLE = 0.675
 const PLATE = 0.86
 
-/** Where on the cover the photo goes, each side as a part of the cover. */
-export function windowOf(aspect: number) {
+/** Where on the cover the photo goes. */
+export function windowOf(aspect: number): Inset {
   const m = Math.min(aspect, 1)
   const [left, right] = [0.18 * m, aspect - 0.065 * m]
   const wide = Math.min(0.84 * (right - left), (0.42 * across) / up)
   const x = (left + right - wide) / 2
   const half = (wide * up) / across / 2
-  return [x / aspect, MIDDLE - half, (x + wide) / aspect, MIDDLE + half]
+  return {
+    columns: [
+      [x / aspect, 0],
+      [(x + wide) / aspect, 1],
+    ],
+    rows: [
+      [MIDDLE - half, 0],
+      [MIDDLE + half, 1],
+    ],
+  }
+}
+
+/** All that is drawn on it, from the top down: how far down it is, and how far it
+ * reaches from there for how wide the cover is. */
+const drawn = [
+  [0, 0.02],
+  [0, 0.15],
+  [MIDDLE, -0.235],
+  [MIDDLE, 0.235],
+  [TITLE, -0.1],
+  [TITLE, 0.07],
+  [PLATE, -0.07],
+  [PLATE, 0.03],
+  [1, -0.14],
+  [1, -0.02],
+]
+
+/**
+ * A cover that was drawn for another shape. Only the bare leather is stretched, so
+ * that all there is on it stays as it was. A cover that is any wider than on the
+ * shelf has no room for that, and is stretched as a whole.
+ */
+export function stretched(aspect: number, from: number): Inset {
+  const [a, b] = [aspect, from].map((n) => Math.min(n, albumShape))
+  return {
+    columns: [
+      [0.02, 0.02],
+      [0.98, 0.98],
+    ],
+    rows: drawn.map(([at, reach]) => [at + reach * a, at + reach * b]),
+  }
 }
 
 /** The cover of the album: its name, and an emblem until there is a photo. */

@@ -54,23 +54,33 @@ export function coverMesh(volume: Volume) {
   return boardMesh(volume, 0.6, volume.board, Math.PI * volume.open)
 }
 
-/** A picture set into the front of the cover, each side as a part of that. */
+/** Where something on the front of the cover is, across and down: each pair is a part
+ * of the cover, and the part of the picture that belongs there. */
+export type Inset = { columns: [number, number][]; rows: [number, number][] }
+
 export function insetMesh(
   { width, height, lip, board, open }: Volume,
-  [left, top, right, bottom]: readonly number[],
+  { columns, rows }: Inset,
+  /** How far it lies above the cover, and above whatever else is on that. */
+  over: number,
 ) {
   const [wide, tall] = [width + 2 + lip, height + 2 * lip]
   const angle = Math.PI * open
   const [s, c] = [Math.sin(angle), Math.cos(angle)]
-  const z = board + 0.3
-  return new Mesh().grid(1, 1, (u, v) => {
-    const x = wide * mix(left, right, u)
-    const y = tall * (0.5 - mix(bottom, top, v))
+  const z = board + over
+  const [across, up] = [columns.length - 1, rows.length - 1]
+  return new Mesh().grid(across, up, (i, j) => {
+    const [x, u] = columns[Math.round(i * across)]
+    const [y, v] = rows[Math.round((1 - j) * up)]
     return [
-      [-width / 2 - 2 + x * c - z * s, y, x * s + z * c],
+      [
+        -width / 2 - 2 + wide * x * c - z * s,
+        tall * (0.5 - y),
+        wide * x * s + z * c,
+      ],
       [-s, 0, c],
       u,
-      1 - v,
+      v,
     ]
   })
 }

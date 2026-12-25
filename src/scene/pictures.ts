@@ -103,11 +103,9 @@ export class Pictures {
         this.renderer.drop(this.pages.title)
         this.renderer.drop(this.pages.ruled)
       }
-      this.pages = {
-        key: paper,
-        title: this.renderer.picture(pageArt(aspect, stock, this.look, cover)),
-        ruled: this.renderer.picture(pageArt(aspect, stock, this.look, null)),
-      }
+      const page = (title: typeof cover | null) =>
+        this.renderer.picture(pageArt(aspect, stock, this.look, title, isAlbum))
+      this.pages = { key: paper, title: page(cover), ruled: page(null) }
     }
     return {
       ...this.pages,

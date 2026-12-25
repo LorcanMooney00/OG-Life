@@ -56,6 +56,20 @@ describe('the picture album', () => {
     ])
   })
 
+  it('has one’s own picture on the first, also after only days', () => {
+    const start = { kind: 'day', repeat: 'daily', start: '2026-12-29' } as const
+    const read = ticked(goal('Read', { ...start, shared: false }), '2026-12-29')
+    const [page] = album([read], new Date(2027, 0, 1))
+    expect([page.month, page.weeks]).toEqual(['2026-12-01', []])
+  })
+
+  it('leaves out a month of which not all goals are loaded any more', () => {
+    const days = { kind: 'day', repeat: 'daily', shared: false } as const
+    const read = goal('Read', { ...days, start: '2026-01-01' })
+    const months = album([ticked(read, '2026-01-30', '2026-02-10')])
+    expect(months.map(({ month }) => month)).toEqual(['2026-02-01'])
+  })
+
   it('puts a picture in for good a week after it is over', () => {
     const goals = [ticked(bins, '2026-12-21', '2026-12-28')]
     const keep = toKeep(goals, today, stoneOf, [])

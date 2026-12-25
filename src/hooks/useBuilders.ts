@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
-import { myStone, otherStone } from '../lib/bricks/stones'
-import type { StoneOf } from '../lib/bricks/tasks'
+import { myStone, stonesFor } from '../lib/bricks/stones'
 import { toYmd } from '../lib/date'
 import { readCache } from '../lib/deviceCache'
 import type { Goal } from '../lib/goals'
@@ -17,10 +16,7 @@ export function useBuilders(goals: Goal[] | undefined, once: boolean) {
   return {
     me,
     stone,
-    stoneOf: useMemo<StoneOf>(
-      () => (by) => (by === id ? stone : otherStone(stone)),
-      [id, stone],
-    ),
+    stoneOf: useMemo(() => stonesFor(id, stone), [id, stone]),
     // A page that is left open starts a new day too.
     today: toYmd(useNow()),
     // Settings has no goals of its own, so there it is the last ones known.

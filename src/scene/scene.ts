@@ -55,7 +55,7 @@ export class Library {
 
   /** Whether anything is moving, so that a photo had better wait. */
   get busy() {
-    return !!this.frame
+    return !!this.frame || this.vanish?.playState === 'running'
   }
 
   /** Takes a photo for the album. Only while nothing is moving. */

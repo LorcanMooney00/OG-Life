@@ -1,7 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Goal } from '../goals'
+import { fetchGoals } from '../goalsData'
+import type { Person } from '../space'
 import { everyRow } from '../supabaseData'
 import { nameOf, toKeep, type Kept } from './album'
+import { myStone, stonesFor } from './stones'
 import type { StoneOf } from './tasks'
 
 type Row = Kept & { created_by: string }
@@ -32,10 +35,12 @@ export async function keepPictures(
     const one = { kind, page, picture } as Kept
     if (!all.has(nameOf(one))) all.set(nameOf(one), one)
   }
-  const mine = rows.filter((row) => row.created_by === me)
-  const missing = toKeep(goals, today, stoneOf, mine).map(
-    (one) => all.get(nameOf(one)) ?? one,
+  for (const one of toKeep(goals, today, stoneOf, [...all.values()]))
+    all.set(nameOf(one), one)
+  const mine = new Set(
+    rows.filter((row) => row.created_by === me).map((row) => nameOf(row)),
   )
+  const missing = [...all.values()].filter((one) => !mine.has(nameOf(one)))
   if (missing.length) {
     const { error } = await client.from('album_pictures').upsert(missing, {
       onConflict: 'created_by,kind,page',
@@ -43,6 +48,28 @@ export async function keepPictures(
     })
     if (error) throw error
   }
-  for (const one of missing) all.set(nameOf(one), one)
   return [...all.values()]
+}
+
+/**
+ * The same with the goals and the birthstones as they are at this moment. Those on
+ * screen can be days old where the app was left open, and this is for good.
+ */
+export async function keepFromServer(
+  client: SupabaseClient,
+  me: Person,
+  partner: Person | undefined,
+  today: Date,
+) {
+  const [goals, people] = await Promise.all([
+    fetchGoals(client),
+    client.from('user_profiles').select('id,stone'),
+  ])
+  if (people.error) throw people.error
+  const now = (person: Person): Person => ({
+    ...person,
+    stone: people.data.find(({ id }) => id === person.id)?.stone,
+  })
+  const stone = myStone(now(me), partner && now(partner))
+  return keepPictures(client, me.id, goals, today, stonesFor(me.id, stone))
 }

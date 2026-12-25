@@ -57,7 +57,7 @@ export class Album {
     renderer.solid('cover' + ALBUM, coverMesh(volume))
     renderer.solid('back' + ALBUM, backMesh(volume))
     renderer.solid('pages' + ALBUM, pagesMesh(volume))
-    renderer.solid('photo' + ALBUM, insetMesh(volume, inset))
+    renderer.solid('photo' + ALBUM, insetMesh(volume, inset, 0.3))
   }
 
   /** Makes the next part of it, and says whether there was one to make. */

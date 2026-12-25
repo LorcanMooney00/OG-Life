@@ -2,7 +2,7 @@
 -- Until this has been run, the app works them out from the goals each time the album is
 -- opened, so a page from long ago would change when an old goal does.
 --
--- It stands on its own and can be run at any time after usage_limits.sql. The app works
+-- It stands on its own and can be run at any time after schema.sql. The app works
 -- with and without it. Safe to run twice: nothing that is there already is changed or lost.
 begin;
 
@@ -25,14 +25,21 @@ revoke all on public.album_pictures from public, anon, authenticated;
 -- Nobody changes a picture or takes one out.
 grant select, insert (kind, page, picture) on public.album_pictures to authenticated;
 
--- Both see the weeks of both, so that the first copy of a week is the one they both have.
--- One's own picture of a month is for nobody else.
+-- Both see what either put in since they were linked, so that the first copy of a week is
+-- the one they both have. One's own picture of a month is for nobody else.
 drop policy if exists album_read on public.album_pictures;
 create policy album_read on public.album_pictures for select to authenticated
   using (created_by = (select auth.uid())
-    or (kind = 'week' and created_by = any ((select private.my_people())::uuid[])));
+    or (kind = 'week' and exists (
+      select 1 from public.partner_links l
+      where l.user_id = (select auth.uid()) and l.partner_id = created_by
+        and l.created_at <= kept_at)));
+-- It is for good, so only what has been over for a week. A day less, as the clock here can
+-- be a day behind the one on the wall.
 drop policy if exists album_add on public.album_pictures;
 create policy album_add on public.album_pictures for insert to authenticated
-  with check (created_by = (select auth.uid()) and page < current_date);
+  with check (created_by = (select auth.uid())
+    and page + case kind when 'week' then interval '7 days' else interval '1 month' end
+      <= current_date - 6);
 commit;
 notify pgrst, 'reload schema';
