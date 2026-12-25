@@ -168,6 +168,10 @@
   inset: 0;
   pointer-events: none;
 }
+/* Where the reader looks, which the scene says with every picture it draws. */
+.shelf-stage[data-drawn] {
+  transform: var(--view);
+}
 .book-slot {
   position: absolute;
   pointer-events: auto;

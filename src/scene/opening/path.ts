@@ -46,6 +46,7 @@ export function path(shot: Shot, now: Progress, volume: Volume) {
     from.position[2] +=
       pull * (shelfWidth * sized * 1.06 + 40 * k) + CLOSER * k * behind
     from.position[1] += pull * 14 * k
+    shelf.view().forEach((n, axis) => (from.position[axis] += n))
     const arc = Math.sin(Math.PI * swing)
     model = place(
       [

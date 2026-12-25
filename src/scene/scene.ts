@@ -2,7 +2,7 @@ import type { Pictures, Place } from '../lib/bricks/pictures'
 import type { Look } from '../lib/notebooks'
 import type { Stock } from './art'
 import { clamp } from './easing'
-import type { Way } from './gaze'
+import type { Motion, Way } from './gaze'
 import { paintMoment } from './opening/moment'
 import { planShot } from './opening/shot'
 import { PACE } from './opening/timeline'
@@ -79,6 +79,11 @@ export class Library {
     this.speed = 0
     let leaving = false
     let last = 0
+    const paint = () => {
+      this.shelf.paint(this.shown)
+      // What there is to press goes along.
+      host.style.setProperty('--view', this.shelf.viewOnPage())
+    }
     const tick = (now: number) => {
       const step = last ? Math.min(40, now - last) : 16
       if (last) this.renderer.pace(now - last)
@@ -94,7 +99,7 @@ export class Library {
       })
       moving = gallery.step(this.still ? Infinity : step) || moving
       moving = gaze.step(step, this.still) || moving
-      this.shelf.paint(this.shown)
+      paint()
       // Whatever is out of sight is made once nothing moves, one at a time.
       if (!moving && this.shelf.prepare()) {
         moving = true
@@ -109,7 +114,7 @@ export class Library {
     const arrange = () => {
       if (!this.mount(host)) return
       place(this.shelf.spots())
-      this.shelf.paint(this.shown)
+      paint()
       this.wake()
     }
     this.frame = 0
@@ -134,11 +139,15 @@ export class Library {
         gallery.grow(place)
         this.wake()
       },
-      /** Looks somewhere else. A finger can hold it anywhere between. */
-      look: (way: Way, held = false) => {
-        gaze.to(way, held)
+      /** Looks somewhere else, which can be anywhere between. */
+      look: (way: Way, motion?: Motion) => {
+        gaze.to(way, motion)
         this.wake()
       },
+      /** Where the view is right now. */
+      at: () => gaze.at,
+      whereIs: (x: number, y: number) =>
+        this.shelf.room ? this.shelf.whereIs(x, y) : undefined,
       /** How far there is to look across, and down to each shelf. */
       reach: () => ({
         across: this.shelf.room?.across ?? 1,
@@ -205,7 +214,12 @@ export class Library {
     const fromShelf = this.picked || launch
     // A book can be chosen before the shelf has quite arrived.
     const late = this.picked ? 1 - this.shown : 0
-    if (!this.picked) this.shelf.raised.fill(0)
+    // Off the shelf it goes from wherever the reader was looking.
+    if (this.picked) this.shelf.gaze.to([0, 0])
+    else {
+      this.shelf.raised.fill(0)
+      this.shelf.gaze.rest()
+    }
     this.picked = false
     const bounds = host.getBoundingClientRect()
     if (!this.mount(host) || !page.width || !page.height) {
@@ -253,6 +267,7 @@ export class Library {
         shelf.raised.forEach((value, i) => {
           if (i !== index) shelf.raised[i] = value * Math.exp(-step / 70)
         })
+        shelf.gaze.step(step, false)
         renderer.pace(now - before)
       }
       before = now

@@ -31,6 +31,8 @@ export function useShelf(
   host: RefObject<HTMLElement | null>,
   goals: Goal[] | undefined,
   open: boolean,
+  /** Told whenever the shelves move under whatever points at them. */
+  moved: () => void,
 ) {
   const { pictures, keep } = useBricks(goals, open)
   const [spots, setSpots] = useState<ShelfSpots | null>(null)
@@ -48,7 +50,12 @@ export function useShelf(
     )
     scene.current = drawn
     around.current = lookAround(element, {
-      look: drawn.look,
+      look(way, motion) {
+        drawn.look(way, motion)
+        moved()
+      },
+      view: drawn.at,
+      whereIs: drawn.whereIs,
       reach: drawn.reach,
       arrived(at) {
         setAt(at)
@@ -90,7 +97,6 @@ export function useShelf(
     pictures,
     /** The picture that is looked at, if it is one. */
     place,
-    atBooks: at === books || at.join() === books.join(),
     leave: () => scene.current?.leave(),
     /** Looks at a picture, or at the books again. */
     lookAt: (place?: Place) => around.current?.go(place ? ways[place] : books),

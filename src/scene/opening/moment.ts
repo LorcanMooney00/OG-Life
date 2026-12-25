@@ -52,7 +52,8 @@ function shelfBehind(
   if (fromShelf && t < land - 120) {
     // The camera drops from the shelf to the desk below it.
     const drop = smooth(clamp((t - start - 330) / 500))
-    const shift: Point = [0, drop * vh * 2.6, CLOSER * k * behind]
+    const [x, y, z] = shelf.view()
+    const shift: Point = [x, y + drop * vh * 2.6, z + CLOSER * k * behind]
     items.push(...shelf.items(place(shift), index, pull))
     crowd = beside(shelf.room!, shelf.raised, index, shift)
     // Gone by the time the shelf is, or it would go out all at once.
