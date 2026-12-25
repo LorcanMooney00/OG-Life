@@ -2,9 +2,9 @@
   background: #6d2a26;
   color: #f6ead0;
 }
-#build {
-  position: absolute;
-  inset: 60% 0 66px;
+.shelf-stage {
+  pointer-events: auto;
+  touch-action: none;
 }
 .tests {
   position: absolute;

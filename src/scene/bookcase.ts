@@ -14,12 +14,13 @@ type Scale = {
   gap: number
 }
 
-/** How much of the height the books have. What is built stands below them. */
-const ABOVE = 0.77
 /** Room for the tab at the bottom of the screen. */
 const TAB = 74
-/** How much what is built needs, across and up, counted in studs. */
-const STUDS = [44, 25.5]
+/** How much room the things of bricks take, across and up, counted in studs. */
+const STUDS = [41, 24.5]
+/** The largest a stud gets, and how much is left free above the flowers. */
+const LARGEST = 10.4
+const OVER = 100
 
 /** Any thinner than this, and a title is too small to read. */
 const THINNEST = 0.64
@@ -28,7 +29,7 @@ const THUMB = 38.5
 
 /** How large to draw the shelf, so that the whole row of books fits. */
 export function scaleOf(width: number, height: number): Scale {
-  const k = Math.min(width / 372, (height * ABOVE) / 800)
+  const k = Math.min(width / 372, height / 800)
   const thick = bindings.map((b) => b.thick)
   const sum = thick.reduce((a, b) => a + b)
   const spaces = thick.length - 1
@@ -51,6 +52,8 @@ export type Room = Scale & {
   /** The shelf below that, and the size of a stud on it. */
   ground: number
   unit: number
+  /** How far down that is to look. */
+  drop: number
   /** The middle of each spine, and how far forward it stands. */
   books: { x: number; z: number }[]
 }
@@ -111,9 +114,10 @@ function potOutline(k: number) {
 export function buildBookcase(renderer: Renderer): Room {
   const { width, height } = renderer
   const { k, stout, gap } = scaleOf(width, height)
-  const deck = height * (0.5 - 0.715 * ABOVE)
-  const ground = -height / 2 + TAB
-  const unit = Math.min(width / STUDS[0], (deck - 36 * k - ground) / STUDS[1])
+  const deck = -height * 0.215
+  const unit = Math.min(width / STUDS[0], LARGEST * k)
+  const ground = deck - (36 + OVER) * k - STUDS[1] * unit
+  const drop = Math.max(0, TAB - height / 2 - ground)
   const top = deck + 498 * k
   let x = 0
   const books = bindings.map(({ thick, out }) => {
@@ -123,12 +127,12 @@ export function buildBookcase(renderer: Renderer): Room {
   })
   const total = x - gap
   for (const book of books) book.x -= total / 2
-  const room = { k, stout, gap, deck, top, ground, unit, books }
+  const room = { k, stout, gap, deck, top, ground, unit, drop, books }
 
   const back = -300 * k
   const front = 40 * k
   const half = width * 1.1 + 200
-  const low = -height * 0.5 - 150 * k
+  const low = -height * 0.5 - drop - 150 * k
   // Wide enough for the pot, too.
   const bay = Math.max(430 * k, total / 2 + 258 * k)
   const grain = 760 * k
@@ -195,7 +199,7 @@ export function buildBookcase(renderer: Renderer): Room {
   const pot = new Mesh()
   if (width / 2 > total / 2 + 226 * k)
     pot.lathe(potOutline(k), total / 2 + 158 * k, deck, -110 * k, 72)
-  nestle({ frame, wall, brass, pot }, room, [width * 0.6, height * 0.64])
+  nestle({ frame, wall, brass, pot }, room, [width * 0.6, height * 0.64 + drop])
   for (const [name, mesh] of Object.entries({ frame, wall, brass, pot }))
     renderer.solid(name, mesh)
 

@@ -18,8 +18,11 @@ export type ShelfSpots = { books: Box[]; card: Box }
  * the shelf it is, and how wide. It comes up from a small one, low down, as the
  * shelf arrives. Sizes are for a 390-wide shelf.
  */
-const POOL: Point = [-15, 90, 480]
-const POOL_FIRST: Point = [-45, 60, 210]
+const POOL: Point = [-15, 195, 480]
+const POOL_FIRST: Point = [-45, 130, 210]
+/** The same on the shelf below, from there up, and how much less tall it is. */
+const POOL_BELOW = 130
+const SQUAT_BELOW = 0.5
 /** The pool is flat, so the boards above and below the books stay dark. The lamp
  * is large, so that a book grows only a little brighter close to it, and hangs
  * lower than over the desk, so it gets in behind the books. */
@@ -27,7 +30,7 @@ const SHELF: Evening = {
   ...EVENING,
   lean: [0.09, -0.29, 0.15],
   large: 1,
-  squat: 0.35,
+  squat: 1,
 }
 /** How much further across it reaches for all that a wide screen shows more. */
 const REACH = 0.2
@@ -44,6 +47,8 @@ export const EDGE = '#e3d3b0'
 /** The bookcase as it looks right now, with the books standing in it. */
 export class Shelf {
   room: Room | null = null
+  /** 0 looks at the books, and 1 at the shelf below them. */
+  look = 0
   /** How far each book is lifted out of the row, from 0 to 1. */
   raised = bindings.map(() => 0)
   readonly garden: Garden
@@ -176,7 +181,8 @@ export class Shelf {
 
   /** The lamp over the books, which comes up as the shelf arrives. */
   light(entrance = 1): Light {
-    const { deck, k } = this.room!
+    const { deck, ground, drop, k } = this.room!
+    const { look } = this
     // A little behind the shelf itself, as a lamp takes a moment to warm.
     const up = entrance * entrance
     const [x, y, wide] = POOL.map((n, i) => mix(POOL_FIRST[i], n, up) * k)
@@ -184,10 +190,15 @@ export class Shelf {
     const reach = 1 + REACH * Math.max(0, across - 1)
     return {
       depth: -CLOSER * k * (1 - entrance),
-      pool: [x, deck + y, wide * reach],
+      // It goes along to wherever the reader looks.
+      pool: [
+        x,
+        mix(deck + y, ground + POOL_BELOW * k, look) + drop * look,
+        wide * reach,
+      ],
       evening: {
         ...SHELF,
-        squat: SHELF.squat * reach,
+        squat: mix(SHELF.squat, SQUAT_BELOW, look) * reach,
         outside: SHELF.outside * reach * reach,
       },
       settle: 0,
@@ -196,9 +207,9 @@ export class Shelf {
   }
 
   paint(entrance: number) {
-    const { k } = this.room!
+    const { k, drop } = this.room!
     this.renderer.draw(
-      this.items(place([0, 0, CLOSER * k * (1 - entrance)])),
+      this.items(place([0, drop * this.look, CLOSER * k * (1 - entrance)])),
       this.pictures.grain,
       this.light(entrance),
     )

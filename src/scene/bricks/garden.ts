@@ -9,8 +9,8 @@ import { bed, frog, made, vase } from './things'
 
 /** Where everything stands, across and forward, counted in studs. */
 const spots = {
-  frog: [-16.6, 0],
-  vase: [-5.6, -1],
+  frog: [-15.8, 0],
+  vase: [-5.2, -1],
   days: [10, 0],
   week: [10, 0],
   bed: [10, 0],

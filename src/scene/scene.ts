@@ -1,12 +1,15 @@
 import type { Look } from '../lib/notebooks'
 import type { Stock } from './art'
-import { clamp } from './easing'
+import { clamp, mix } from './easing'
 import { paintMoment } from './opening/moment'
 import { planShot } from './opening/shot'
 import { PACE } from './opening/timeline'
 import { Pictures } from './pictures'
 import type { Renderer } from './renderer'
 import { Shelf, type ShelfSpots } from './shelf'
+
+/** How slowly the shelf glides when the reader looks up or down. */
+const GLIDE = 110
 
 /**
  * The bookcase and the book that opens, which share one canvas. `shelf` and
@@ -68,6 +71,9 @@ export class Library {
     this.still = !animate
     this.shelf.raised.fill(0)
     this.target = -1
+    this.shelf.look = 0
+    /** Where the reader is looking, and whether a finger holds it there. */
+    const gaze = { goal: 0, held: false }
     this.picked = false
     this.shown = animate ? 0 : 1
     if (animate) this.shelf.garden.glow()
@@ -88,6 +94,15 @@ export class Library {
         moving ||= this.shelf.raised[i] !== goal
       })
       moving = this.shelf.garden.step(step) || moving
+      const { look } = this.shelf
+      if (!gaze.held && look !== gaze.goal) {
+        const next = this.still
+          ? gaze.goal
+          : mix(gaze.goal, look, Math.exp(-step / GLIDE))
+        const there = Math.abs(gaze.goal - next) < 0.002
+        this.shelf.look = there ? gaze.goal : next
+        moving ||= !there
+      }
       this.shelf.paint(this.shown)
       if (moving) this.frame = requestAnimationFrame(tick)
       else last = this.frame = 0
@@ -111,6 +126,15 @@ export class Library {
         change(this.shelf.garden)
         this.wake()
       },
+      /** Looks at the books (0) or below them (1). A finger can hold it between. */
+      look: (to: number, held = false) => {
+        gaze.goal = to
+        gaze.held = held
+        if (held) this.shelf.look = to
+        this.wake()
+      },
+      /** How far a finger has to go from the one to the other. */
+      drop: () => this.shelf.room?.drop ?? 0,
       leave: () => {
         leaving = true
         this.wake()
