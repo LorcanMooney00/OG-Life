@@ -66,6 +66,10 @@ const others = {
   wood1: '#8a5c33',
   garnet: '#6e1220',
   ruby: '#a81131',
+  // And for the robin: snow, as any warmer white is yellow under the lamp, and
+  // the lightest of its feathers.
+  frost: '#dfebfb',
+  bark3: '#76523b',
 }
 /** A shade is in the stone of whoever ticked, and a name is always the same. */
 export type Tone = Shade | keyof typeof others
