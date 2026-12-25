@@ -1,7 +1,8 @@
 import { Fragment } from 'react'
-import { useBegun } from '../../hooks/useBegun'
 import { useDraftLine } from '../../hooks/useDraftLine'
+import { useSinceOpening } from '../../hooks/useSinceOpening'
 import { onOverview } from '../../lib/comingSoon'
+import { isBegun } from '../../lib/draftLine'
 import {
   aimsOn,
   dayToShow,
@@ -15,9 +16,38 @@ import { Count, Tally } from '../Tally'
 import type { Kept } from '../WritingLine'
 import { HomeGoalList } from './HomeGoalList'
 
+/** The goals on the page of today, and whether something is being written there. */
+function usePart(
+  kind: 'day' | 'week' | 'month',
+  goals: Goal[],
+  today: Date,
+  drafts: Kept,
+) {
+  const page = pageOf(kind, today)
+  const list = goalsOn(goals, kind, today)
+  const done = list.filter((goal) => isDone(goal, page)).length
+  const line = useDraftLine(drafts, 'goals ' + kind, page, page)
+  const begun = useSinceOpening(isBegun(drafts[0], line))
+  return { kind, page, list, done, begun, has: list.length > 0 || begun }
+}
+
+/** How much of it is done. */
+function Score({ page, list, done, kind }: ReturnType<typeof usePart>) {
+  if (!list.length) return null
+  const label = `Goals for ${kind === 'day' ? 'today' : 'the ' + kind} done`
+  return (
+    <Fragment key={page}>
+      <div className="tally-room">
+        <Tally done={done} total={list.length} label={label} />
+      </div>
+      <Count done={done} total={list.length} />
+    </Fragment>
+  )
+}
+
 /**
- * Today's goals and what there is to aim for, then this week's goals. Without any
- * for the week that part is left out, and without any at all everything is.
+ * Today's goals and what there is to aim for, then this week's and this month's.
+ * A part with nothing in it is left out, and without any at all everything is.
  */
 export function HomeGoals({
   goals,
@@ -35,35 +65,18 @@ export function HomeGoals({
   /** Turns to a day in the Goals book. */
   open: (date: Date) => void
 }) {
-  const [day, week] = [pageOf('day', today), pageOf('week', today)]
-  const forToday = goalsOn(goals, 'day', today)
-  const forWeek = goalsOn(goals, 'week', today)
-  const aims = aimsOn(goals, today).open
-  const begunToday = useBegun(
-    drafts,
-    useDraftLine(drafts, 'goals day', day, day),
+  const day = usePart('day', goals, today, drafts)
+  const week = usePart('week', goals, today, drafts)
+  const month = usePart('month', goals, today, drafts)
+  // A month is long, so once all of it is done it is gone the next time.
+  const hadLeft = useSinceOpening(month.done < month.list.length)
+  const longer = [week, month].filter(
+    ({ kind, has, begun }) => has && (kind === 'week' || hadLeft || begun),
   )
-  const begunWeek = useBegun(
-    drafts,
-    useDraftLine(drafts, 'goals week', week, week),
-  )
-  const hasWeek = forWeek.length > 0 || begunWeek
-  if (!forToday.length && !aims.length && !begunToday && !hasWeek) return null
-
   // An aim is not counted. It takes months, and "All done" would never come.
-  const tally = (counted: Goal[], page: string, label: string) => {
-    const done = counted.filter((goal) => isDone(goal, page)).length
-    return (
-      counted.length > 0 && (
-        <Fragment key={page}>
-          <div className="tally-room">
-            <Tally done={done} total={counted.length} label={label} />
-          </div>
-          <Count done={done} total={counted.length} />
-        </Fragment>
-      )
-    )
-  }
+  const aims = aimsOn(goals, today).open
+  if (!day.has && !aims.length && !longer.length) return null
+
   const list = {
     today,
     drafts,
@@ -88,30 +101,30 @@ export function HomeGoals({
             <Icon name="next" size={16} />
           </button>
         </h2>
-        {tally(forToday, day, 'Goals for today done')}
+        <Score {...day} />
       </div>
       <HomeGoalList
         {...list}
         kind="day"
-        goals={[...forToday, ...aims]}
+        goals={[...day.list, ...aims]}
         placeholder="Add something for today"
       />
-      {hasWeek && (
-        <>
+      {longer.map((part) => (
+        <Fragment key={part.kind}>
           <div className="week-heading">
             <h3>
-              <span className="underlined">For the week</span>
+              <span className="underlined">For the {part.kind}</span>
             </h3>
-            {tally(forWeek, week, 'Goals for the week done')}
+            <Score {...part} />
           </div>
           <HomeGoalList
             {...list}
-            kind="week"
-            goals={forWeek}
-            placeholder="Add something for this week"
+            kind={part.kind}
+            goals={part.list}
+            placeholder={'Add something for this ' + part.kind}
           />
-        </>
-      )}
+        </Fragment>
+      ))}
     </section>
   )
 }

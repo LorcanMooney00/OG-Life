@@ -5,8 +5,8 @@ import {
   hasWeekday,
   newGoal,
   pageOf,
+  rhythmsOf,
   weekdayOf,
-  weekRhythms,
   type Goal,
   type Rhythm,
 } from './goals'
@@ -39,6 +39,10 @@ export const readLine = (
   date: Date,
 ): Written => (kind === 'aim' ? { title: words } : readRepeat(words, date))
 
+/** What comes too often for the kind of its line is for a shorter time. */
+const kindFor = (line: Goal['kind'], repeat: Rhythm) =>
+  ([line, 'week'] as const).find((kind) => repeat in rhythmsOf[kind]) ?? 'day'
+
 /**
  * The goal that a line makes on the page of that date. Every other week could
  * start in two weeks, and `otherStart` is the one it doesn't start in.
@@ -59,12 +63,12 @@ export function goalFromDraft(
   // Picked by hand, "Once" takes the words as they are.
   const { title, start: named }: Written =
     said.repeat && repeat === 'once' ? { title: words } : said
-  const isForDay = kind === 'day' || !!named || !(repeat in weekRhythms)
+  const itsKind = named ? 'day' : kindFor(kind, repeat)
   const goal = newGoal({
     ...writer,
     title,
-    kind: isForDay ? 'day' : kind,
-    start: pageOf(isForDay ? 'day' : kind, firstDay(named ?? date, repeat)),
+    kind: itsKind,
+    start: pageOf(itsKind, firstDay(named ?? date, repeat)),
     repeat,
   })
   if (!hasWeekday(goal)) return { goal }

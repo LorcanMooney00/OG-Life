@@ -8,7 +8,8 @@ import {
   toYmd,
 } from '../../lib/date'
 import { alertTime, nextAlert } from '../../lib/goalAlert'
-import type { Goal } from '../../lib/goals'
+import { pageOf, turn, type Goal } from '../../lib/goals'
+import { monthName } from '../../lib/months'
 import { weekDates, whichWeek } from '../../lib/weekPlans'
 
 const weekdayAndDate = {
@@ -26,26 +27,39 @@ export const weekdays = Array.from(
   (_, i) => [i, weekday(addDays(mondayOf(new Date()), i))] as const,
 )
 
+/** Any date there can be in a month. The 31st is the last day of a shorter one. */
+export const datesOfMonth = Array.from({ length: 31 }, (_, i) => {
+  const date = i + 1
+  const ending = { 1: 'st', 2: 'nd', 3: 'rd' }[date % 10]
+  const isTeen = date > 10 && date < 14
+  return [
+    i,
+    i === 30 ? 'Last day' : date + ((!isTeen && ending) || 'th'),
+  ] as const
+})
+
 /** "this week", "next week" or, for any other, "4 – 10 Jan". */
 function weekWords(date: Date, today: Date) {
   const name = whichWeek(date, today)
   return name === 'that week' ? weekDates(date) : name
 }
 
-/** The page a goal is on that day: "today", "Tue 29 Dec" or "this week". */
+/** The page a goal is on that day: "today", "Tue 29 Dec", "this week", "January". */
 export function pageName(kind: Goal['kind'], date: Date, today: Date) {
   if (kind === 'week') return weekWords(date, today)
+  if (kind === 'month') return monthName(date, today)
   return toYmd(date) === toYmd(today) ? 'today' : shortDay(date)
 }
 
-/** The Mondays of the next three months, and the one it starts on already. */
-export function weekChoices(start: string, today: Date) {
-  const mondays = Array.from({ length: 13 }, (_, i) =>
-    toYmd(addDays(mondayOf(today), 7 * i)),
+/** The next 13 weeks or months, and the one it starts in already. */
+export function pageChoices(kind: Goal['kind'], start: string, today: Date) {
+  const first = parseYmd(pageOf(kind, today))
+  const pages = Array.from({ length: 13 }, (_, i) =>
+    toYmd(turn(kind, first, i)),
   )
-  return [...new Set([start, ...mondays])].sort().map((monday) => {
-    const name = weekWords(parseYmd(monday), today)
-    return [monday, name[0].toUpperCase() + name.slice(1)] as const
+  return [...new Set([start, ...pages])].sort().map((page) => {
+    const name = pageName(kind, parseYmd(page), today)
+    return [page, name[0].toUpperCase() + name.slice(1)] as const
   })
 }
 

@@ -1,13 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { Answers } from '../../lib/changeGoal'
-import {
-  hasWeekday,
-  rhythms,
-  weekRhythms,
-  type Goal,
-  type Rhythm,
-} from '../../lib/goals'
-import { weekChoices } from './slipWords'
+import { hasWeekday, rhythmsOf, type Goal, type Rhythm } from '../../lib/goals'
+import { pageChoices } from './slipWords'
 import { WhichWeekday } from './WhichWeekday'
 
 /** How often a goal comes, from when and until when. */
@@ -50,7 +44,7 @@ export function GoalDates({
     return (
       <div className="event-schedule">{lastDay('Reach it by', 'No date')}</div>
     )
-  const forWeek = kind === 'week'
+  const first = { day: 'Date', week: 'Week', month: 'Month' }[kind]
   return (
     <div>
       <div className="event-schedule">
@@ -60,13 +54,11 @@ export function GoalDates({
             value={often}
             onChange={(e) => answer({ repeat: e.target.value as Rhythm })}
           >
-            {Object.entries(forWeek ? weekRhythms : rhythms).map(
-              ([rhythm, name]) => (
-                <option key={rhythm} value={rhythm}>
-                  {name}
-                </option>
-              ),
-            )}
+            {Object.entries(rhythmsOf[kind]).map(([rhythm, name]) => (
+              <option key={rhythm} value={rhythm}>
+                {name}
+              </option>
+            ))}
           </select>
         </label>
       </div>
@@ -75,14 +67,14 @@ export function GoalDates({
       )}
       <div className="event-schedule">
         <label>
-          {repeat !== 'once' ? 'Starts' : forWeek ? 'Week' : 'Date'}
-          {forWeek ? (
+          {repeat !== 'once' ? 'Starts' : first}
+          {kind !== 'day' ? (
             <select
               value={start}
               onChange={(e) => answer({ start: e.target.value })}
             >
-              {weekChoices(start, today).map(([monday, name]) => (
-                <option key={monday} value={monday}>
+              {pageChoices(kind, start, today).map(([page, name]) => (
+                <option key={page} value={page}>
                   {name}
                 </option>
               ))}

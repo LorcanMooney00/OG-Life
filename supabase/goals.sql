@@ -1,4 +1,4 @@
--- OG Life: goals, for a day, for any day of a week, or to aim for. Each one is for
+-- OG Life: goals, for a day, any day of a week or a month, or to aim for. Each is for
 -- the person who wrote it, and for their linked partners only while it is shared.
 --
 -- Run after usage_limits.sql, and before publishing the app that has a Goals book.
@@ -18,8 +18,9 @@ create table if not exists public.goals (
   created_by uuid not null default auth.uid() references auth.users(id) on delete cascade,
   title text not null check (char_length(title) between 1 and 240),
   shared boolean not null default false,
-  kind text not null check (kind in ('day', 'week', 'aim')),
-  -- Its first day, the Monday of its first week, or the day an aim was set.
+  kind text not null,
+  -- Its first day, the Monday of its first week, the 1st of its first month, or the day
+  -- an aim was set.
   starts_on date not null,
   repeat text not null default 'once' check (repeat in
     ('once', 'daily', 'weekdays', 'weekends', 'weekly', 'biweekly', 'monthly')),
@@ -28,8 +29,12 @@ create table if not exists public.goals (
   position double precision not null
 );
 create index if not exists goals_by on public.goals (created_by);
+-- By itself, as a table from before there were goals for a month has the older rule.
+alter table public.goals drop constraint if exists goals_kind_check,
+  add constraint goals_kind_check check (kind in ('day', 'week', 'month', 'aim'));
 
--- The days, or the Mondays of the weeks, it is ticked on and those it is left out of.
+-- The days, or the first days of the weeks or months, it is ticked on and those it is
+-- left out of.
 create table if not exists public.goal_checks (
   goal_id uuid not null references public.goals(id) on delete cascade,
   occurrence date not null,

@@ -170,6 +170,50 @@ describe('goals for a week', () => {
   )
 })
 
+describe('goals for a month', () => {
+  const month = (title: string, start: string, changes: Partial<Goal> = {}) =>
+    day(title, start, { kind: 'month', ...changes })
+  const inMonth = (goals: Goal[], ymd: string) =>
+    names(goalsOn(goals, 'month', parseYmd(ymd)))
+  const sheets = month('sheets', '2026-12-01', { repeat: 'monthly' })
+  const attic = month('attic', '2026-12-01')
+
+  it('last from the first day of the month to its last', () => {
+    const book = [sheets, attic]
+    expect(inMonth(book, '2026-11-30')).toEqual([])
+    expect(inMonth(book, '2026-12-01')).toEqual(['sheets', 'attic'])
+    expect(inMonth(book, '2026-12-31')).toEqual(['sheets', 'attic'])
+    expect(inMonth(book, '2027-02-28')).toEqual(['sheets'])
+    expect(pages(sheets, '2026-12-24', 4)).toBe('12-01 01-01 02-01 03-01')
+    const ends = { ...sheets, until: '2027-02-14' }
+    expect(pages(ends, '2026-12-24', 9)).toBe('12-01 01-01 02-01')
+  })
+
+  it('are ticked once for all of it', () => {
+    const done = tick(sheets, pageOf('month', today))
+    expect(isDone(done, '2026-12-01')).toBe(true)
+    expect(isDone(done, '2027-01-01')).toBe(false)
+  })
+
+  it('come up with the first day of the next month they are in', () => {
+    expect(coming([sheets, attic])).toEqual([])
+    expect(coming([sheets], parseYmd('2026-10-31'))).toEqual([
+      ['sheets', '2026-12-01'],
+    ])
+    const skipped = ['2026-12-01', '2027-01-01', '2027-02-01']
+    expect(coming([{ ...sheets, skipped }])).toEqual([['sheets', '2027-03-01']])
+  })
+
+  it('are offered the month after, if they were for once and not done', () => {
+    const left = (now: string) =>
+      names(leftOver([sheets, attic], 'month', parseYmd(now)))
+    expect(left('2026-12-31')).toEqual([])
+    expect(left('2027-01-01')).toEqual(['attic'])
+    expect(left('2027-01-31')).toEqual(['attic'])
+    expect(left('2027-02-01')).toEqual([])
+  })
+})
+
 describe('changing one that repeats', () => {
   const daily = day('it', '2026-12-21', {
     repeat: 'daily',
@@ -291,7 +335,7 @@ it('offers what last week ended without, from Monday to Sunday', () => {
     week('two weeks ago', '2026-12-07'),
     day('for a day', '2026-12-14'),
   ]
-  const offered = (now: Date) => names(leftOver(book, now))
+  const offered = (now: Date) => names(leftOver(book, 'week', now))
   expect(offered(new Date(2026, 11, 21))).toEqual(['last week'])
   expect(offered(new Date(2026, 11, 27, 23, 59))).toEqual(['last week'])
   expect(offered(new Date(2026, 11, 28))).toEqual(['this week'])

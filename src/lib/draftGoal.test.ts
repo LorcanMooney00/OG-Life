@@ -102,6 +102,30 @@ describe('the first day of a goal on its line', () => {
     expect(starts(said, 'week')).toEqual(['day', tuesday, next])
   })
 
+  it('is the first of the month on the line for the month', () => {
+    const on = (text: string, date = today) => {
+      const { goal } = make({ text }, 'month', date)
+      return [goal.title, goal.kind, goal.start, goal.repeat]
+    }
+    const first = '2026-12-01'
+    expect(on('Attic')).toEqual(['Attic', 'month', first, 'once'])
+    const sheets = 'Sheets every month'
+    expect(on(sheets)).toEqual(['Sheets', 'month', first, 'monthly'])
+    const march = parseYmd('2027-03-31')
+    expect(on('Attic', march)).toEqual(['Attic', 'month', '2027-03-01', 'once'])
+    // What comes more often than that is for a shorter time.
+    const monday = '2026-12-21'
+    expect(on('Hoover every week')).toEqual([
+      'Hoover',
+      'week',
+      monday,
+      'weekly',
+    ])
+    const thursday = '2026-12-24'
+    expect(on('Swim every day')).toEqual(['Swim', 'day', thursday, 'daily'])
+    expect(on('Bins every Tuesday')).toEqual(['Bins', 'day', tuesday, 'weekly'])
+  })
+
   it('forgets a day that was picked for another rhythm', () => {
     const picked = { text, weekday: 1, start: tuesday }
     expect(starts(picked)[1]).toBe('2026-12-24')

@@ -13,8 +13,13 @@ export const rhythms = {
 }
 export type Rhythm = keyof typeof rhythms
 const { once, weekly, biweekly, monthly } = rhythms
-/** For what can be done on any day of a week. */
-export const weekRhythms = { once, weekly, biweekly, monthly }
+/** How often each kind can come: at most once in its week or month. */
+export const rhythmsOf: Record<Goal['kind'], Partial<typeof rhythms>> = {
+  day: rhythms,
+  week: { once, weekly, biweekly, monthly },
+  month: { once, monthly },
+  aim: { once },
+}
 
 export type Goal = {
   id: string
@@ -22,9 +27,9 @@ export type Goal = {
   creator: string
   /** Whether a partner sees it too. Nobody else gets to see any other. */
   shared: boolean
-  /** To do on a day, to do on any day of a week, or to reach some time. */
-  kind: 'day' | 'week' | 'aim'
-  /** Its first day, the Monday of its first week, or the day an aim was set. */
+  /** To do on a day, on any day of a week or a month, or to reach some time. */
+  kind: 'day' | 'week' | 'month' | 'aim'
+  /** The first page it is on, see `pageOf`, or the day an aim was set. */
   start: string
   repeat: Rhythm
   /** The last day it comes round, or the day to reach an aim by. */
@@ -61,9 +66,22 @@ export const hasWeekday = ({ kind, repeat }: Goal) =>
 /** Monday is 0. */
 export const weekdayOf = (ymd: string) => (parseYmd(ymd).getDay() + 6) % 7
 
-/** The page a date is on: the day itself or, for a week, its Monday. */
-export const pageOf = (kind: Goal['kind'], date: Date) =>
-  toYmd(kind === 'week' ? mondayOf(date) : date)
+/** The page a date is on: the day itself, or the first day of its week or month. */
+export function pageOf(kind: Goal['kind'], date: Date) {
+  if (kind === 'month') return toYmd(turn(kind, date, 0))
+  return toYmd(kind === 'week' ? mondayOf(date) : date)
+}
+
+/** A day that many pages later. For a month it is the first one. */
+export function turn(kind: Goal['kind'], date: Date, pages = 1) {
+  if (kind === 'month')
+    return new Date(date.getFullYear(), date.getMonth() + pages, 1)
+  return addDays(date, kind === 'week' ? 7 * pages : pages)
+}
+
+/** The last day of the page a date is on. */
+export const lastDayOf = (kind: Goal['kind'], date: Date) =>
+  addDays(turn(kind, parseYmd(pageOf(kind, date))), -1)
 
 const isWeekend = (date: Date) => date.getDay() % 6 === 0
 
@@ -101,7 +119,7 @@ function comesRound(goal: Goal, page: string) {
   }
 }
 
-/** Whether it is there to do on that day, or in the week of that day. */
+/** Whether it is there to do on that day, or in the week or month of that day. */
 export function isOn(goal: Goal, date: Date) {
   const page = pageOf(goal.kind, date)
   return (
@@ -116,7 +134,7 @@ export function isOn(goal: Goal, date: Date) {
 export const inOrder = (goals: Goal[]) =>
   [...goals].sort((a, b) => a.position - b.position || a.id.localeCompare(b.id))
 
-export const goalsOn = (goals: Goal[], kind: 'day' | 'week', date: Date) =>
+export const goalsOn = (goals: Goal[], kind: Goal['kind'], date: Date) =>
   inOrder(goals.filter((goal) => goal.kind === kind && isOn(goal, date)))
 
 /** Once is once, whichever day it was ticked on. */
@@ -156,13 +174,11 @@ function nextPage(goal: Goal, from: Date) {
   const page = pageOf(goal.kind, from)
   const last = goal.repeat === 'once' ? goal.start : goal.until
   if (last && page > last) return null
-  const first = parseYmd(page > goal.start ? page : goal.start)
+  let date = parseYmd(page > goal.start ? page : goal.start)
   // Far enough for one that comes every month, however often it is left out.
-  const enough = 35 * (goal.skipped.length + 1)
-  for (let days = 0; days < enough; days += goal.kind === 'week' ? 7 : 1) {
-    const date = addDays(first, days)
+  const end = addDays(date, 35 * (goal.skipped.length + 1))
+  for (; date < end; date = turn(goal.kind, date))
     if (isOn(goal, date)) return date
-  }
   return null
 }
 
@@ -171,7 +187,7 @@ export function comingUp(goals: Goal[], date: Date) {
   return inOrder(goals)
     .filter((goal) => goal.kind !== 'aim' && !isOn(goal, date))
     .flatMap((goal) => {
-      const next = nextPage(goal, addDays(date, goal.kind === 'week' ? 7 : 1))
+      const next = nextPage(goal, turn(goal.kind, date))
       return next ? [{ goal, date: next }] : []
     })
     .sort((a, b) => +a.date - +b.date)
@@ -188,9 +204,9 @@ export function dayToShow(goal: Goal, open: Date, today: Date) {
   return comingUp([goal], open)[0]?.date ?? parseYmd(goal.start)
 }
 
-/** What last week ended without. Repeats come round by themselves. */
-export const leftOver = (goals: Goal[], today: Date) =>
-  goalsOn(goals, 'week', addDays(today, -7)).filter(
+/** What last week or month ended without. Repeats come round by themselves. */
+export const leftOver = (goals: Goal[], kind: Goal['kind'], today: Date) =>
+  goalsOn(goals, kind, turn(kind, today, -1)).filter(
     ({ repeat, done }) => repeat === 'once' && !done.length,
   )
 

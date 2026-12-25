@@ -1,14 +1,16 @@
 import type { MouseEvent } from 'react'
 import { ignoreSecondTap } from '../lib/onePress'
 
-/** What last week ended without, and the offer to carry it over. */
+/** What last week or month ended without, and the offer to carry it over. */
 export function Leftovers({
   count,
+  from = 'week',
   onShow,
   onMove,
 }: {
   count: number
-  /** Opens last week. */
+  from?: 'week' | 'month'
+  /** Opens last week or month. */
   onShow: () => void
   onMove: () => void
 }) {
@@ -25,10 +27,10 @@ export function Leftovers({
   return (
     <div className="week-left">
       <button type="button" onClick={taking(onShow)}>
-        {count} left from last week
+        {count} left from last {from}
       </button>
       <button type="button" className="ink-link" onClick={taking(onMove)}>
-        Move to this week
+        Move to this {from}
       </button>
     </div>
   )

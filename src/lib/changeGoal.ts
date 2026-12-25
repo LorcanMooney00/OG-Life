@@ -5,8 +5,9 @@ import {
   firstDay,
   hasWeekday,
   isOn,
+  lastDayOf,
   pageOf,
-  weekRhythms,
+  rhythmsOf,
   type Goal,
 } from './goals'
 import { readRepeat } from './writtenRepeat'
@@ -20,18 +21,18 @@ export type Answers = Partial<
 >
 
 /** At most once in any week, so that the week says which time is meant. */
-const isWeekly = ({ repeat }: Goal) => repeat in weekRhythms
+const isWeekly = ({ repeat }: Goal) => repeat in rhythmsOf.week
 
 /**
  * With what the words of a new goal say, as on the lines of a page: "Bins out
  * every other Tuesday". Whatever is picked by hand comes first.
  */
 export function readAnswers(answers: Answers, open: Date): Answers {
-  const { title = '', kind, repeat, start } = answers
+  const { title = '', kind = 'day', repeat, start } = answers
   const said = readRepeat(title, open)
-  const forDay = said.start || !((said.repeat ?? 'once') in weekRhythms)
   if (!said.repeat || repeat === 'once') return answers
-  if (kind === 'aim' || (kind === 'week' && forDay)) return answers
+  if (kind !== 'day' && (said.start || !(said.repeat in rhythmsOf[kind])))
+    return answers
   return {
     ...answers,
     title: said.title,
@@ -63,7 +64,8 @@ function moveToWeekday(
 function settle(goal: Goal): Goal {
   const { kind, start, repeat: said, until } = goal
   if (kind === 'aim') return { ...goal, repeat: 'once' }
-  const repeat = kind === 'day' || isWeekly(goal) ? said : 'weekly'
+  const always = kind === 'month' ? 'monthly' : 'weekly'
+  const repeat = said in rhythmsOf[kind] ? said : always
   return {
     ...goal,
     // A date that is only half typed is left alone.
@@ -78,23 +80,34 @@ function startOf(goal: Goal, kind: Goal['kind'], open: Date, today: Date) {
   if (kind === goal.kind) return goal.start
   if (kind === 'aim') return toYmd(today)
   if (goal.kind === 'aim') return toYmd(open)
-  if (kind === 'week') return goal.start
-  return toYmd(addDays(parseYmd(goal.start), (open.getDay() + 6) % 7))
+  // Of its first week or month, the day that is like the open one.
+  const first = parseYmd(goal.start)
+  if (goal.kind === 'week')
+    return toYmd(addDays(first, (open.getDay() + 6) % 7))
+  if (goal.kind === 'month') {
+    const last = lastDayOf('month', first).getDate()
+    return toYmd(addDays(first, Math.min(open.getDate(), last) - 1))
+  }
+  return goal.start
 }
 
 /** Where something that was ticked on that page is to be found now. */
 function follow(was: Goal, now: Goal, page: string) {
   const day = parseYmd(page)
-  if (now.kind === 'week') return pageOf('week', day)
-  if (!isWeekly(was) || !isWeekly(now)) return page
-  const week = Array.from({ length: 7 }, (_, i) => addDays(mondayOf(day), i))
-  const on = [day, ...week].find((day) => isOn({ ...now, skipped: [] }, day))
-  return on ? toYmd(on) : page
+  const there = pageOf(now.kind, day)
+  const span = was.kind === 'month' ? 'month' : 'week'
+  if (now.kind === 'month' || now.kind === span) return there
+  if (!isWeekly(was) || !isWeekly(now)) return there
+  const first = parseYmd(pageOf(span, day))
+  const length = span === 'week' ? 7 : lastDayOf(span, day).getDate()
+  const days = Array.from({ length }, (_, i) => addDays(first, i))
+  const on = [day, ...days].find((day) => isOn({ ...now, skipped: [] }, day))
+  return on ? pageOf(now.kind, on) : there
 }
 
 /**
- * The ticks move along within their week, or nobody has done what they say. None
- * is carried to a day that is still to come: that is for somebody to tick.
+ * The ticks move along within their week or month, or nobody has done what they
+ * say. None is carried to a day that is still to come: that is for somebody to tick.
  */
 function carryTicks(was: Goal, now: Goal, today: string): Goal {
   const once = now.repeat === 'once'
@@ -115,12 +128,13 @@ function carryTicks(was: Goal, now: Goal, today: string): Goal {
           : done.filter((page) => page === now.start),
       skipped: [],
     }
+  // Leaving out a day does not leave out the week or the month it was in.
+  const fits = was.repeat in rhythmsOf[now.kind]
   return {
     ...now,
     done,
-    // Leaving out a day does not leave out the week it was in.
     skipped:
-      now.kind === was.kind || isWeekly(was)
+      now.kind === was.kind || fits
         ? moved(was.skipped).filter((page) => !done.includes(page))
         : [],
   }
@@ -163,6 +177,6 @@ export function changeGoal(
     answers.start === undefined &&
     page > series.start
   if (!stops) return carryTicks(goal, now, toYmd(today))
-  const last = addDays(parseYmd(page), kind === 'week' ? 6 : 0)
-  return carryTicks(goal, { ...series, until: toYmd(last) }, toYmd(today))
+  const last = toYmd(lastDayOf(kind, open))
+  return carryTicks(goal, { ...series, until: last }, toYmd(today))
 }

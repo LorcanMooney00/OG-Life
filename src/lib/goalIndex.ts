@@ -1,6 +1,7 @@
 import { addressOf } from './addresses'
 import { farDateFormat, parseYmd, toYmd } from './date'
 import { aimsOn, comingUp, isOn, type Goal } from './goals'
+import { monthName } from './months'
 import { whichWeek } from './weekPlans'
 
 const dayAndMonth = farDateFormat({ day: 'numeric', month: 'long' })
@@ -17,6 +18,10 @@ export const aimedAt = ({ until }: Goal, today: Date) =>
 function whenNext(goal: Goal, date: Date, today: Date) {
   if (goal.kind === 'aim') return aimedAt(goal, today)
   if (goal.kind === 'day') return longDay(date, today)
+  if (goal.kind === 'month') {
+    const month = monthName(date, today)
+    return month === 'this month' ? 'any day this month' : 'in ' + month
+  }
   const week = whichWeek(date, today)
   return week === 'that week'
     ? 'in the week of ' + dayAndMonth(date, today)

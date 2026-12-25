@@ -71,6 +71,69 @@ describe('changing a goal on its slip', () => {
     })
   })
 
+  it('takes the ticks of a day along to its month, and back', () => {
+    const monthly = goal({
+      start: '2026-10-24',
+      repeat: 'monthly',
+      done: ['2026-10-24', '2026-12-24'],
+      skipped: ['2026-11-24'],
+    })
+    const months = change(monthly, { kind: 'month' })
+    expect(months).toMatchObject({
+      kind: 'month',
+      start: '2026-10-01',
+      repeat: 'monthly',
+      done: ['2026-10-01', '2026-12-01'],
+      skipped: ['2026-11-01'],
+    })
+    expect(change(months, { kind: 'day' })).toEqual(monthly)
+  })
+
+  it('goes from a week to its month, and back to the week that is open', () => {
+    const weekly = goal({
+      kind: 'week',
+      start: '2026-12-07',
+      repeat: 'weekly',
+      done: ['2026-12-07', '2026-12-14'],
+      skipped: ['2026-12-21'],
+    })
+    const month = change(weekly, { kind: 'month' })
+    // A week that was left out is not the whole month.
+    expect(month).toMatchObject({
+      start: '2026-12-01',
+      repeat: 'monthly',
+      done: ['2026-12-01'],
+      skipped: [],
+    })
+    expect(change(month, { kind: 'week' })).toMatchObject({
+      start: '2026-12-21',
+      repeat: 'monthly',
+      done: ['2026-12-21'],
+    })
+    // The Monday of a week can still be in the month before.
+    const newYear = goal({ kind: 'week', start: '2026-12-28' })
+    const friday = parseYmd('2027-01-01')
+    expect(change(newYear, { kind: 'month' }, friday).start).toBe('2027-01-01')
+  })
+
+  it('is on the last day of a shorter month when it had a later one', () => {
+    const february = goal({ kind: 'month', start: '2027-02-01' })
+    const open = parseYmd('2027-03-31')
+    expect(change(february, { kind: 'day' }, open).start).toBe('2027-02-28')
+  })
+
+  it('stops after the month that is open', () => {
+    const monthly = goal({
+      kind: 'month',
+      start: '2026-10-01',
+      repeat: 'monthly',
+    })
+    expect(change(monthly, { repeat: 'once' })).toEqual({
+      ...monthly,
+      until: '2026-12-31',
+    })
+  })
+
   it('moves ticks within their week when the day changes', () => {
     const tuesdays = goal({
       start: '2026-12-01',
@@ -243,6 +306,15 @@ describe('the words of a new goal on its slip', () => {
     })
   })
 
+  it('takes "every month" for any day of one', () => {
+    const title = 'Change the sheets every month'
+    expect(read({ title, kind: 'month' })).toEqual({
+      title: 'Change the sheets',
+      kind: 'month',
+      repeat: 'monthly',
+    })
+  })
+
   it('puts what was picked by hand first', () => {
     const title = 'Bins out every other Tuesday'
     expect(read({ title, repeat: 'once' })).toEqual({ title, repeat: 'once' })
@@ -256,6 +328,7 @@ describe('the words of a new goal on its slip', () => {
     const swim = { title: 'Swim every Tuesday' }
     expect(read({ ...swim, kind: 'aim' })).toEqual({ ...swim, kind: 'aim' })
     expect(read({ ...swim, kind: 'week' })).toEqual({ ...swim, kind: 'week' })
+    expect(read({ ...swim, kind: 'month' })).toEqual({ ...swim, kind: 'month' })
     expect(read({ title: 'Buy a cake' })).toEqual({ title: 'Buy a cake' })
   })
 })

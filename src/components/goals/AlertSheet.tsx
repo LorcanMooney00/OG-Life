@@ -13,7 +13,7 @@ import { Sheet, SheetClose } from '../Design'
 import { PenChoices } from '../PenChoices'
 import { Bell } from './Bell'
 import { DeviceAlerts } from './DeviceAlerts'
-import { alertWords, weekdays } from './slipWords'
+import { alertWords, datesOfMonth, weekdays } from './slipWords'
 import '../../books/goals-alert.css'
 
 const eveningOrDay = [
@@ -47,19 +47,22 @@ export function AlertSheet({
   // Nothing is kept of what was not picked here, as a partner may change it.
   const [picked, pick] = useState<number>()
   const [typed, setTyped] = useState<Record<string, string>>({})
-  const forWeek = kind === 'week'
-  const choices: readonly (readonly [number, string])[] = forWeek
-    ? weekdays
-    : eveningOrDay
+  const forMonth = kind === 'month'
+  const isLong = forMonth || kind === 'week'
+  const choices: readonly (readonly [number, string])[] = forMonth
+    ? datesOfMonth
+    : isLong
+      ? weekdays
+      : eveningOrDay
   // What is suggested stays as it was, even if the goal changes a little.
   const suggested =
     kind === first.goal.kind ? first.usual : usualAlert(shown, first.now)
   const start = alertTime(shown.alert ?? suggested)
   const days = choices.find(([days]) => days === picked)?.[0] ?? start.days
-  // Any day of a week goes with the same time. An evening and a day do not.
-  const part = forWeek ? 'week' : days < 0 ? 'evening' : 'day'
+  // Any day of a week or month goes with the same time. An evening and a day do not.
+  const part = isLong ? 'any' : days < 0 ? 'evening' : 'day'
   const usual =
-    forWeek || days === start.days ? start.time : days < 0 ? '19:00' : '09:00'
+    isLong || days === start.days ? start.time : days < 0 ? '19:00' : '09:00'
   const time = typed[part] ?? usual
 
   /** The goal as it would be saved. */
@@ -95,14 +98,31 @@ export function AlertSheet({
           </button>
         </div>
         <h2>{title}</h2>
-        <PenChoices
-          legend="Which day"
-          name="alert-day"
-          choices={choices}
-          picked={days}
-          onPick={pick}
-        />
+        {!forMonth && (
+          <PenChoices
+            legend="Which day"
+            name="alert-day"
+            choices={choices}
+            picked={days}
+            onPick={pick}
+          />
+        )}
         <div className="event-schedule">
+          {forMonth && (
+            <label>
+              Day
+              <select
+                value={days}
+                onChange={(e) => pick(Number(e.target.value))}
+              >
+                {choices.map(([day, name]) => (
+                  <option key={day} value={day}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label>
             Time
             <input

@@ -26,6 +26,14 @@ it('says when a goal comes next and opens that page', () => {
   ])
 })
 
+it('says which month a goal is for', () => {
+  const month = { kind: 'month', repeat: 'monthly' } as const
+  const [[now]] = find('2026-12-01', month)
+  expect(now).toBe('Goal · any day this month')
+  expect(find('2027-03-01', month)).toEqual([['Goal · in March', '2027-03-01']])
+  expect(find('2028-03-01', month)[0][0]).toContain('2028')
+})
+
 it('opens an aim on today', () => {
   expect(find('2026-10-01', { kind: 'aim' })).toEqual([
     ['Goal · to aim for', 'today'],
