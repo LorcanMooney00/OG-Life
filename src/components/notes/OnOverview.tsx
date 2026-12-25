@@ -16,7 +16,9 @@ export function OnOverview() {
   if (!page) return null
   return (
     <section>
-      <Flag to="right">Notes</Flag>
+      <Flag to="right" isNews={page.look === 'news'}>
+        Notes
+      </Flag>
       <h2>
         <Link className="chapter" to={addressOf('notes')}>
           <span className="underlined">Notes</span>
