@@ -17,7 +17,7 @@ export function AlbumPhoto({
   const [missing, setMissing] = useState(false)
   useEffect(() => {
     let gone = false
-    void takePhoto(subject).then((url) => {
+    void takePhoto(subject, () => !gone).then((url) => {
       if (gone) return
       setUrl(url)
       setMissing(!url)
