@@ -1,6 +1,6 @@
 /* The wall, the board on it, and how it moves. */
 :root {
-  --wall: #cfc5b2;
+  --wall: #d9d0be;
   --board: #f6f7f5;
   --board-shine: #ffffff;
   --rail: #b9bdbf;
@@ -10,7 +10,7 @@
 :root[data-appearance='dark'] {
   --wall: #1c1712;
   --board: #24302b;
-  --board-shine: #2c3a34;
+  --board-shine: #293630;
   --rail: #5b4330;
   --rail-light: #7c5d43;
   --rail-dark: #33251a;
@@ -44,6 +44,7 @@
   margin-inline: 18px;
 }
 .board {
+  /* How wide a paper is, and how far from the next one across. */
   --note: calc(100vw - 72px);
   --between: 32px;
   position: relative;
@@ -90,9 +91,30 @@
   min-height: 100%;
   padding: 18px 36px 40px;
   background:
-    linear-gradient(90deg, var(--rail-light), var(--rail) 4px, var(--rail-dark) 9px, transparent 9px) 0 0 / 50% 100% no-repeat,
-    linear-gradient(270deg, var(--rail-dark), var(--rail) 5px, var(--rail-light) 9px, transparent 9px) 100% 0 / 50% 100% no-repeat,
-    linear-gradient(112deg, transparent 22%, var(--board-shine) 30% 37%, transparent 46% 61%, var(--board-shine) 66% 69%, transparent 76%),
+    linear-gradient(
+        90deg,
+        var(--rail-light),
+        var(--rail) 4px,
+        var(--rail-dark) 9px,
+        transparent 9px
+      )
+      0 0 / 50% 100% no-repeat,
+    linear-gradient(
+        270deg,
+        var(--rail-dark),
+        var(--rail) 5px,
+        var(--rail-light) 9px,
+        transparent 9px
+      )
+      100% 0 / 50% 100% no-repeat,
+    linear-gradient(
+      112deg,
+      transparent 22%,
+      var(--board-shine) 30% 37%,
+      transparent 46% 61%,
+      var(--board-shine) 66% 69%,
+      transparent 76%
+    ),
     var(--board);
 }
 .app-frame .board-column {
@@ -106,10 +128,22 @@
 .board-column:not([data-side='middle']):not(:has(> section)) {
   display: none;
 }
+@media (max-width: 360px) {
+  .board {
+    --note: calc(100vw - 64px);
+    --between: 30px;
+  }
+}
 @media (min-width: 681px) {
   .board {
     --note: 380px;
     --between: 44px;
+  }
+}
+/* Room for all three next to each other. */
+@media (min-width: 1080px) {
+  .board {
+    --note: clamp(300px, (100vw - 160px) / 3, 400px);
   }
 }
 @media (pointer: fine) {

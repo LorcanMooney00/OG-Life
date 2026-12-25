@@ -1,17 +1,25 @@
 /**
- * A page marker that sticks out from the edge of a paper, so that its name is
- * in sight while the paper is not. It says what can be read there as well.
+ * What is in sight of a paper while the paper itself is not. Each side of the
+ * board has one, a page marker on its first paper, or it would get crowded.
  */
 export function Flag({
   to,
+  isNews,
   children,
 }: {
-  /** Which side of the board it sticks out to, or `up` from a paper below. */
+  /** Which side of its paper it sticks out from. `up` is the head of a paper. */
   to: 'left' | 'right' | 'up'
+  /** Someone else wrote it, so it has a marker wherever it hangs. */
+  isNews?: boolean
   children: string
 }) {
   return (
-    <span className="board-flag" data-to={to} aria-hidden="true">
+    <span
+      className="board-flag"
+      data-to={to}
+      data-news={isNews || undefined}
+      aria-hidden="true"
+    >
       <span>{children}</span>
     </span>
   )
