@@ -373,6 +373,10 @@ export function AppHeader({
               className="shelf-stage"
               data-drawn={spots !== null || undefined}
               inert={browsing}
+              // Whatever a keyboard comes to is in sight, before it says so.
+              onFocusCapture={(e) => {
+                if (e.target.matches(':focus-visible')) around.lookAt()
+              }}
             >
               <div className="book-row" ref={row}>
                 {books.map((book, i) => {
@@ -391,9 +395,8 @@ export function AppHeader({
                         onPointerMove={() => setLifted(i)}
                         onPointerLeave={() => setLifted(-1)}
                         onFocus={(e) => {
-                          if (!e.currentTarget.matches(':focus-visible')) return
-                          around.lookAt()
-                          setLifted(i)
+                          if (e.currentTarget.matches(':focus-visible'))
+                            setLifted(i)
                         }}
                         onBlur={() => setLifted(-1)}
                         onClick={() => choose(book.url)}

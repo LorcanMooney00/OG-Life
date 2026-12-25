@@ -7,13 +7,14 @@ vi.stubGlobal('window', new EventTarget())
 /** The shelves, and where somebody looked in turn. */
 function shelves() {
   const host = Object.assign(new EventTarget(), {
-    ...{ clientWidth: 390, clientHeight: 844 },
-    ...{ querySelector: () => null, closest: () => null },
+    querySelector: () => null,
+    closest: () => null,
     setPointerCapture: () => {},
   })
   const seen: string[] = []
   let last: { way: Way; motion?: Motion } = { way: [0, 0] }
   let onItsWay: Way | undefined
+  let pointerType = 'touch'
   const { tapped } = lookAround(host as unknown as HTMLElement, {
     look: (way, motion) => (last = { way, motion }),
     view: () => onItsWay ?? last.way,
@@ -26,9 +27,10 @@ function shelves() {
     arrived: (at) => seen.push(at.join()),
   })
   const send = (type: string, at: number, more: object) => {
-    const event = new Event(type)
+    const event = new Event(type, { cancelable: true })
     Object.defineProperty(event, 'timeStamp', { value: at })
     host.dispatchEvent(Object.assign(event, more))
+    return event
   }
   /** What a trackpad says 60 times a second, and when it is done. */
   const push = (from: number, rows: number[], axis: 'deltaX' | 'deltaY') => {
@@ -40,8 +42,16 @@ function shelves() {
   const finger = (type: string, at: number, x: number, y = 400, id = 1) =>
     send('pointer' + type, at, {
       ...{ pointerId: id, isPrimary: id === 1, buttons: 1 },
-      ...{ clientX: x, clientY: y },
+      ...{ clientX: x, clientY: y, pointerType },
     })
+  /** Whether a press without a swipe gets through to what is there. */
+  const press = (type = 'touch') => {
+    pointerType = type
+    finger('down', 9000, 200)
+    finger('up', 9040, 200)
+    pointerType = 'touch'
+    return !send('click', 9041, { detail: 1 }).defaultPrevented
+  }
   /** Goes `far` in ten moves of `pace` ms, and is lifted `rest` ms after. */
   const swipe = (far: number, pace: number, rest = 0, down = 0) => {
     finger('down', 0, 200)
@@ -50,7 +60,17 @@ function shelves() {
     finger('up', 10 * pace + rest, 200 + far, 400 + down)
   }
   const late = (way?: Way) => void (onItsWay = way)
-  return { seen, push, swipe, finger, tapped, late, last: () => last }
+  return {
+    send,
+    seen,
+    push,
+    swipe,
+    finger,
+    press,
+    tapped,
+    late,
+    last: () => last,
+  }
 }
 const even = [
   3, 5, 7, 10, 14, 19, 25, 32, 40, 47, 52, 55, 55, 52, 46, 38, 30, 22,
@@ -152,6 +172,32 @@ describe('with a trackpad', () => {
     expect(last().way).toEqual([1, 0])
     push(7000, back(runOut), 'deltaX')
     expect(last().way).toEqual([0, 0])
+  })
+  it('knows the way of a push that begins crooked, or that turns', () => {
+    const { send, push, last } = shelves()
+    send('wheel', 5000, { deltaX: 1, deltaY: 1 })
+    push(5016, even, 'deltaY')
+    expect(last().way).toEqual([0, 1])
+    const end = push(7000, [30, 40, 50, 30], 'deltaX')
+    expect(last().way[0]).toBeCloseTo(0.5)
+    push(end + 80, back(even), 'deltaY')
+    expect(last().way).toEqual([1, 0])
+  })
+  it('lets go of the straightening for a finger or a key', () => {
+    const { finger, push, last } = shelves()
+    push(5000, [10, 40, 50, 20], 'deltaX')
+    finger('down', 5070, 200)
+    finger('move', 5080, 180)
+    finger('move', 5100, 150)
+    vi.runAllTimers()
+    expect(last().motion).toEqual({ held: true })
+    expect(last().way[0]).toBeCloseTo(0.5)
+  })
+  it('lets a mouse click on what still glides, and a finger only stop it', () => {
+    const { swipe, press, late } = shelves()
+    swipe(120, 10)
+    late([-0.8, 0])
+    expect([press(), press('mouse')]).toEqual([false, true])
   })
   it('takes one step down for a push, however evenly it gathers speed', () => {
     const { seen, push } = shelves()

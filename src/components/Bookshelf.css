@@ -147,6 +147,8 @@
   inset: 0;
   position: fixed;
   overflow: hidden;
+  /* Nothing scrolls it to a button that is beside the screen. */
+  overflow: clip;
   max-width: none;
   max-height: none;
   width: 100%;

@@ -21,6 +21,9 @@ const PAUSE = 650
 /** It is at its strongest by then, and this long without it is a new push. */
 const PEAK = 250
 const QUIET = 150
+/** It has to go this far before it is clear which way, and this strong to turn. */
+const CLEAR = 4
+const STRONG = 8
 
 const keys = ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown']
 
@@ -54,7 +57,10 @@ export function lookAround(
   /** Where the view is, or will be. */
   let at: Way = [0, 0]
   let told = at
+  /** Straightens the shelf once a trackpad is quiet, unless it goes elsewhere. */
+  let rest: ReturnType<typeof setTimeout> | undefined
   const go = (way: Way, motion?: Motion) => {
+    clearTimeout(rest)
     at = way
     look(at, motion)
     const near: Way = [flat(at[0]), flat(at[1])]
@@ -121,10 +127,13 @@ export function lookAround(
     if (onTab || covered()) return
     finger = e.pointerId
     from = spotOf(e)
-    began = view()
     limits = room(at[0], 0)
-    caught = Math.abs(began[0] - at[0]) > 0.03 && began[1] === at[1]
-    if (caught) go(began, { held: true })
+    clearTimeout(rest)
+    const now = view()
+    const glides = Math.abs(now[0] - at[0]) > 0.03 && now[1] === at[1]
+    // A mouse is quick enough to click on what still moves.
+    caught = glides && e.pointerType !== 'mouse'
+    if (caught) go(now, { held: true })
   }
   const move = (e: PointerEvent) => {
     if (e.pointerId !== finger) return
@@ -138,6 +147,7 @@ export function lookAround(
       host.setPointerCapture(finger)
       // From here on, or it would jump that far.
       from = spot
+      began = view()
       return
     }
     const time = Math.max(1, e.timeStamp - last.at)
@@ -146,9 +156,9 @@ export function lookAround(
     const speed = last.speed + (now - last.speed) * Math.min(1, time / 40)
     last = { spot: spot[axis], at: e.timeStamp, speed }
     // Past either end it follows less and less, so nobody feels a wall.
-    const start = axis ? at[1] : began[0]
-    const to = start + (axis ? shelves(gone[1]) : gone[0] / reach().across)
-    const inside = between(to, axis ? room(start, 1) : limits)
+    const by = axis ? shelves(gone[1]) : gone[0] / reach().across
+    const to = began[axis] + by
+    const inside = between(to, axis ? room(at[1], 1) : limits)
     const over = to - inside
     const there = inside + over / (3 + 12 * Math.abs(over))
     if (axis) look([at[0], there], { held: true })
@@ -157,7 +167,10 @@ export function lookAround(
   const up = (e: PointerEvent) => {
     if (e.pointerId !== finger) return
     finger = -1
-    if (axis < 0) return caught ? letGo(0, limits) : undefined
+    if (axis < 0) {
+      if (caught || at[0] !== flat(at[0])) letGo(0, limits)
+      return
+    }
     // It rested before it was lifted.
     const speed = e.timeStamp - last.at > 80 ? 0 : last.speed
     if (!axis) return letGo(speed, limits)
@@ -182,28 +195,34 @@ export function lookAround(
   }
 
   let push = {
-    stepped: 0,
-    at: 0,
-    axis: 0,
-    heading: 0,
-    weakest: 0,
-    room: [0, 0],
+    ...{ stepped: 0, at: 0, heading: 0, weakest: 0 },
+    /** The way it goes, once that is clear, and how far it has gone until then. */
+    ...{ axis: -1, gone: [0, 0], room: [0, 0] },
   }
-  let rest: ReturnType<typeof setTimeout> | undefined
   const wheel = (e: WheelEvent) => {
+    const now = e.timeStamp
     const moved = [e.deltaX, e.deltaY]
-    const isNew = e.timeStamp - push.at > QUIET
-    // One push goes one way, however crooked it is.
-    const way = isNew
-      ? Number(Math.abs(moved[1]) > Math.abs(moved[0]))
-      : push.axis
-    if (isNew) push = { ...push, axis: way, room: room(at[0], 0) }
+    const [along, beside] = [push.axis, 1 - push.axis].map((i) =>
+      Math.abs(moved[i] ?? 0),
+    )
+    const turns = push.axis >= 0 && beside > STRONG && beside > 2 * along
+    if (turns || now - push.at > QUIET)
+      push = { ...push, axis: -1, gone: [0, 0], room: room(at[0], 0) }
+    push.at = now
     if (covered()) return
-    if (way) return wheelDown(e.timeStamp, moved[1], isNew)
-    push.at = e.timeStamp
-    const to = between(at[0] + moved[0] / reach().across, push.room)
-    go([to, at[1]], { glide: 40 })
-    clearTimeout(rest)
+    // One push goes one way, however crooked it is.
+    const isFirst = push.axis < 0
+    if (isFirst) {
+      push.gone = push.gone.map((n, i) => n + moved[i])
+      const [x, y] = push.gone.map(Math.abs)
+      if (Math.max(x, y) < CLEAR) return
+      push.axis = Number(y > x)
+    }
+    const by = isFirst ? push.gone : moved
+    if (push.axis) return wheelDown(now, by[1], isFirst)
+    go([between(at[0] + by[0] / reach().across, push.room), at[1]], {
+      glide: 40,
+    })
     rest = setTimeout(() => letGo(0, push.room), QUIET)
   }
   /** From shelf to shelf, one for a push. */
@@ -216,7 +235,7 @@ export function lookAround(
     let weakest = isNew ? 0 : push.weakest
     const again = by <= 1.5 * weakest || now - stepped < PAUSE
     if (weakest) weakest = now - stepped < PEAK ? by : Math.min(weakest, by)
-    push = { ...push, at: now, heading, weakest }
+    push = { ...push, heading, weakest }
     if (by < 8 || again) return
     push = { ...push, stepped: now, weakest: by }
     step(1, heading)
