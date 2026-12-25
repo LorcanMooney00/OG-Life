@@ -1,0 +1,52 @@
+import type { ReactNode } from 'react'
+import { Flag } from './Flag'
+import type { Side } from './keepView'
+import { useBoard } from './useBoard'
+
+/**
+ * The board over the bookcase, with papers in three columns. It is wider than a
+ * phone, and moves under a finger. Whatever is in sight can be read and ticked.
+ */
+export function Board({ left, middle, right }: Record<Side, ReactNode>) {
+  const { board, lookAt, show } = useBoard()
+  const column = (side: Side, papers: ReactNode) => (
+    <div
+      className="overview board-column"
+      data-side={side}
+      onClick={(e) => {
+        const flag = (e.target as Element).closest<HTMLElement>('.board-flag')
+        // The head of a paper that hangs further down, right after it.
+        if (flag?.dataset.to === 'up') show(flag.nextElementSibling!)
+        else if (flag) lookAt(side)
+      }}
+    >
+      {papers}
+    </div>
+  )
+  return (
+    <div
+      ref={board}
+      className="board"
+      // It scrolls by itself, and pulling it down only refreshes at the top.
+      data-scrolls=""
+      role="region"
+      aria-label="Overview"
+      tabIndex={0}
+    >
+      <div className="board-surface">
+        {column('left', left)}
+        {column(
+          'middle',
+          <>
+            <div className="board-home">
+              <Flag to="left">Today</Flag>
+              <Flag to="right">Today</Flag>
+            </div>
+            {middle}
+          </>,
+        )}
+        {column('right', right)}
+      </div>
+    </div>
+  )
+}

@@ -9,6 +9,7 @@ import {
   pageOf,
   type Goal,
 } from '../../lib/goals'
+import { Flag } from '../board/Flag'
 import { Icon } from '../Design'
 import { Count, Tally } from '../Tally'
 import type { Kept } from '../WritingLine'
@@ -108,8 +109,13 @@ export function HomeGoals({
     open: () => open(today),
   }
 
+  const left = [day, ...longer].reduce(
+    (sum, { list, done }) => sum + list.length - done,
+    0,
+  )
   return (
     <section>
+      <Flag to="right">{left ? `Goals · ${left} to go` : 'Goals'}</Flag>
       <div className="week-heading">
         <h2>
           <button className="chapter" onClick={list.open}>

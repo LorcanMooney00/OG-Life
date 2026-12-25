@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom'
 import { useMemo, useState } from 'react'
 import { useSpace } from '../lib/space'
+import { Board } from './board/Board'
+import { Celebrations } from './Celebrations'
 import { OverviewSetup, EveningPlanner, ActivityFeed } from './SharedHome'
 import { Icon, WeekStrip } from './Design'
-import { PlanText } from './PlanLine'
 import { HomeGoals } from './goals/HomeGoals'
 import { OnOverview as NotesOnOverview } from './notes/OnOverview'
 import { ReminderSheet } from './reminders/ReminderSheet'
@@ -17,12 +18,7 @@ import {
 } from '../hooks/useRemindersInDays'
 import { useWritten } from '../hooks/useWritten'
 import { byDay, countOf } from '../lib/byDay'
-import {
-  addDays,
-  anniversaryCountdownLabel,
-  parseYmd,
-  toYmd,
-} from '../lib/date'
+import { addDays, parseYmd, toYmd } from '../lib/date'
 import { mondayOf } from '../lib/calendarGrid'
 import { findUpcomingAnniversaries } from '../lib/calendarOccurrences'
 import type { Goal } from '../lib/goals'
@@ -127,8 +123,7 @@ export function HomeView({
     ? { at: '#partner', words: 'Invite a partner' }
     : !(books || hand || paper) && { at: '#notebooks', words: 'Make it yours' }
   return (
-    <div className="overview">
-      <OverviewSetup />
+    <>
       {planning && (
         <EveningPlanner
           today={today}
@@ -148,124 +143,113 @@ export function HomeView({
           onClose={() => openReminder(null)}
         />
       )}
-      <div
-        className="date-entry"
-        data-wallpaper={
-          photo ? (photo === 'dusk' ? 'dusk' : 'photo') : undefined
-        }
-      >
-        <h1>
-          {title
-            .split(date)
-            .flatMap((words, i) =>
-              i ? [<span key={i}>{date}</span>, words] : words,
+      <Board
+        left={
+          <>
+            {calendarReady && goalsReady && (
+              <HomeGoals
+                goals={goals}
+                today={today}
+                drafts={drafts}
+                onChange={onGoalsChange}
+                onWritten={onWritten}
+                open={(date) => openBook('goals', date)}
+              />
             )}
-          <Flourish />
-        </h1>
-        {photo && (
-          <span
-            className="photo-print"
-            aria-hidden="true"
-            style={{ backgroundImage: 'url(' + artwork + ')' }}
-          />
-        )}
-      </div>
-      <WeekStrip
-        date={today}
-        counts={new Map([...ownDays].map(([ymd, on]) => [ymd, on.length]))}
-        words={(ymd) => countOf(ownDays.get(ymd) ?? [])}
-        onSelect={openDay}
-      />
-      <TodayLines
-        today={today}
-        things={days.get(key) ?? []}
-        written={written}
-        ready={calendarReady}
-        failed={agendaFailed}
-        reminders={reminders}
-        onOpenReminder={openReminder}
-        openBook={openBook}
-      />
-      {calendarReady && (
-        <>
-          <ThisWeek
-            today={today}
-            events={events}
-            leftovers={leftovers}
-            drafts={drafts}
-            onMoveLeftovers={onMoveLeftovers}
-            onAddEvent={onAddEvent}
-            openTodos={openTodos}
-          />
-          {goalsReady && (
-            <HomeGoals
-              goals={goals}
-              today={today}
-              drafts={drafts}
-              onChange={onGoalsChange}
-              onWritten={onWritten}
-              open={(date) => openBook('goals', date)}
-            />
-          )}
-          <Upcoming
-            today={today}
-            plans={[...days.values()].flat().filter(({ ymd }) => ymd > key)}
-            goals={goals}
-            reminders={reminders}
-            onOpenReminder={openReminder}
-            written={written}
-            onGoalsChange={onGoalsChange}
-            onFindEvenings={() => setPlanning(true)}
-            openBook={openBook}
-          />
-        </>
-      )}
-      {celebrations.length > 0 && (
-        <section>
-          <h2>
-            <span className="underlined">Celebrations</span>
-          </h2>
-          {celebrations.map(({ occurrence, daysUntil, yearsSince }) => (
-            <button
-              key={occurrence.event.id + occurrence.ymd}
-              className="writing-line"
-              onClick={() => openDay(occurrence.date)}
+            <NotesOnOverview />
+          </>
+        }
+        middle={
+          <>
+            <OverviewSetup />
+            <div
+              className="date-entry"
+              data-wallpaper={
+                photo ? (photo === 'dusk' ? 'dusk' : 'photo') : undefined
+              }
             >
-              <PlanText
-                note={
-                  <>
-                    {anniversaryCountdownLabel(daysUntil)}
-                    {yearsSince > 0
-                      ? ' · ' +
-                        yearsSince +
-                        (yearsSince === 1 ? ' year' : ' years')
-                      : ''}
-                  </>
-                }
-              >
-                {occurrence.event.title}
-              </PlanText>
-            </button>
-          ))}
-        </section>
-      )}
-      {space.prefs.showShopping && (
-        <OnOverview
-          items={items}
-          ready={shoppingReady}
-          onChange={onShoppingChange}
-          open={openShopping}
-        />
-      )}
-      <NotesOnOverview />
-      {space.prefs.showActivity && <ActivityFeed today={today} />}
-      {offer && (
-        <Link className="chapter" to={'/app/settings' + offer.at}>
-          Settings
-          <small>{offer.words}</small>
-          <Icon name="next" size={16} />
-        </Link>
-      )}
-    </div>
+              <h1>
+                {title
+                  .split(date)
+                  .flatMap((words, i) =>
+                    i ? [<span key={i}>{date}</span>, words] : words,
+                  )}
+                <Flourish />
+              </h1>
+              {photo && (
+                <span
+                  className="photo-print"
+                  aria-hidden="true"
+                  style={{ backgroundImage: 'url(' + artwork + ')' }}
+                />
+              )}
+            </div>
+            <WeekStrip
+              date={today}
+              counts={
+                new Map([...ownDays].map(([ymd, on]) => [ymd, on.length]))
+              }
+              words={(ymd) => countOf(ownDays.get(ymd) ?? [])}
+              onSelect={openDay}
+            />
+            <TodayLines
+              today={today}
+              things={days.get(key) ?? []}
+              written={written}
+              ready={calendarReady}
+              failed={agendaFailed}
+              reminders={reminders}
+              onOpenReminder={openReminder}
+              openBook={openBook}
+            />
+            {calendarReady && (
+              <ThisWeek
+                today={today}
+                events={events}
+                leftovers={leftovers}
+                drafts={drafts}
+                onMoveLeftovers={onMoveLeftovers}
+                onAddEvent={onAddEvent}
+                openTodos={openTodos}
+              />
+            )}
+            {space.prefs.showShopping && (
+              <OnOverview
+                items={items}
+                ready={shoppingReady}
+                onChange={onShoppingChange}
+                open={openShopping}
+              />
+            )}
+            {offer && (
+              <Link className="chapter" to={'/app/settings' + offer.at}>
+                Settings
+                <small>{offer.words}</small>
+                <Icon name="next" size={16} />
+              </Link>
+            )}
+          </>
+        }
+        right={
+          <>
+            {calendarReady && (
+              <Upcoming
+                today={today}
+                plans={[...days.values()].flat().filter(({ ymd }) => ymd > key)}
+                goals={goals}
+                reminders={reminders}
+                onOpenReminder={openReminder}
+                written={written}
+                onGoalsChange={onGoalsChange}
+                onFindEvenings={() => setPlanning(true)}
+                openBook={openBook}
+              />
+            )}
+            <Celebrations on={celebrations} openDay={openDay} />
+            {space.prefs.showActivity && <ActivityFeed today={today} />}
+          </>
+        }
+      />
+    </>
   )
 }

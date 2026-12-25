@@ -4,6 +4,7 @@ import { addressOf } from '../../lib/addresses'
 import { pageForOverview } from '../../lib/notes/contents'
 import { useNotes } from '../../lib/notes/useNotes'
 import { ignoreSecondTap } from '../../lib/onePress'
+import { Flag } from '../board/Flag'
 import { Icon } from '../Design'
 import { PlanText } from '../PlanLine'
 import { useWho } from './useWho'
@@ -15,6 +16,9 @@ export function OnOverview() {
   if (!page) return null
   return (
     <section>
+      <Flag to="right" isNews={page.look === 'news'}>
+        Notes
+      </Flag>
       <h2>
         <Link className="chapter" to={addressOf('notes')}>
           <span className="underlined">Notes</span>

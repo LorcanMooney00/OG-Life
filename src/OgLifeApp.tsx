@@ -229,6 +229,8 @@ export default function OgLifeApp() {
           addEvent={(event) => {
             handleEventsChange([...events, event])
             if (screen === 'calendar') showAdded(event)
+            else if (screen === 'home' && event.forWeek)
+              bring(`[data-plan='${event.id}']`)
           }}
           addReminder={(reminder) => {
             addReminder(reminders, reminder)

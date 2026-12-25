@@ -7,6 +7,7 @@ import {
   type PointerEvent,
   type Ref,
 } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { addressOf, indexOf } from '../lib/addresses'
 import { animateBooks } from '../lib/bookAnimation'
@@ -22,6 +23,7 @@ import { FullscreenShortcut } from './FullscreenShortcut'
 import { NotesLabel } from './notes/NotesLabel'
 import { useFeet } from './notes/useFeet'
 import { usePlace } from './notes/usePlace'
+import { boardOver, useLookUp } from './shelf/board'
 import { leftFor } from './shelf/places'
 import { PictureButtons } from './shelf/PictureButtons'
 import { useShelf } from './shelf/useShelf'
@@ -93,6 +95,7 @@ export function AppHeader({
   const [lifted, setLifted] = useState(-1)
   const [open, setOpen] = useState(false)
   const around = useShelf(shelf, goals, open, () => setLifted(-1))
+  const lookUp = useLookUp()
   const { spots, pictures, place } = around
   const hold = useRef<number | undefined>(undefined)
   const pressedAt = useRef(0)
@@ -140,6 +143,14 @@ export function AppHeader({
       dismiss()
       return
     }
+    if (boardOver(dialog)) {
+      // Both at once, so that the shelf stays in sight as it changes hands.
+      flushSync(() => {
+        dismiss()
+        lookUp()
+      })
+      return
+    }
     dialog.inert = true
     around.leave()
     fadeTo(0, 280, dismiss)
@@ -160,14 +171,17 @@ export function AppHeader({
     dialog.showModal()
     openedAt.current = performance.now()
     pressedHere.current = false
-    if (animateBooks()) {
+    // The board stays in sight while the reader looks down from it.
+    const board = boardOver(dialog)
+    if (animateBooks() && !board) {
       fade.current = dialog.animate([{ opacity: 0 }, { opacity: 1 }], {
         duration: 260,
         fill: 'both',
         easing: 'ease-out',
       })
     }
-    setOpen(true)
+    if (board) flushSync(() => setOpen(true))
+    else setOpen(true)
     haptic()
   }
   useImperativeHandle(ref, () => ({
@@ -199,7 +213,7 @@ export function AppHeader({
     }
     // Chosen while the shelf is still appearing: let it finish, but quickly.
     if (fade.current?.playState === 'running') fadeTo(1, 110, leave)
-    else leave()
+    else around.whenThere(leave)
   }
   function start(e: PointerEvent<HTMLButtonElement>) {
     if (!e.isPrimary || e.button !== 0) return
@@ -224,9 +238,12 @@ export function AppHeader({
   // The spines are unequal widths. Hit-test their live horizontal positions
   // so a finger can stay below the titles while dragging across the shelf.
   function target(e: PointerEvent<HTMLButtonElement>) {
+    // The shelf's own tab, as the one that was pressed may go up with the board.
+    const tab = shelf.current?.querySelector(':scope > .hold-notch')
     if (
       !row.current ||
-      e.clientY > e.currentTarget.getBoundingClientRect().top - 16
+      !tab ||
+      e.clientY > tab.getBoundingClientRect().top - 16
     )
       return -1
     return Array.from(row.current.children).findIndex((child) => {

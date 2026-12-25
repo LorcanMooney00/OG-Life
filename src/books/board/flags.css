@@ -1,0 +1,115 @@
+/* Page markers, for whatever is just out of sight. They go once it is not. */
+.board-flag {
+  --flag: #6d2a26;
+  position: absolute;
+  z-index: 2;
+  inset-block: 14px;
+  width: 26px;
+  pointer-events: none;
+  transition: opacity 200ms;
+}
+.board-flag > span {
+  position: sticky;
+  top: 44px;
+  display: block;
+  width: 26px;
+  max-height: 210px;
+  padding: 10px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  background: var(--flag);
+  color: #fdf6e4;
+  font: 400 16px/26px var(--print);
+  text-align: center;
+  box-shadow: 0 2px 4px #24150447;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.board-flag[data-to='right'] {
+  left: calc(100% - 1px);
+}
+.board-flag[data-to='left'] {
+  right: calc(100% - 1px);
+}
+.board-flag:not([data-to='up']) > span {
+  border-radius: 0 5px 5px 0;
+}
+/* Read from the bottom up, as on the spine of a book that is turned round. */
+.board-flag[data-to='left'] > span {
+  rotate: 180deg;
+}
+[data-side='right'] .board-flag {
+  --flag: #7a4329;
+}
+.board-flag[data-news] {
+  --flag: #274b58;
+}
+.board-home > .board-flag {
+  --flag: #2f4f40;
+}
+/* One a side is enough to say that there is more. */
+.board .overview > section ~ section > .board-flag:not([data-news]) {
+  display: none;
+}
+[data-looking='left'] [data-side='left'] .board-flag,
+[data-looking='middle'] .board-home .board-flag,
+[data-looking='right'] [data-side='right'] .board-flag {
+  opacity: 0;
+}
+[data-looking='left'] [data-side='left'] .board-flag > span,
+[data-looking='middle'] .board-home .board-flag > span,
+[data-looking='right'] [data-side='right'] .board-flag > span {
+  pointer-events: none;
+}
+
+/* The head of the paper below. It peeps over the foot of the board until the
+   paper itself is there, which then hangs right in front of it. */
+.board-flag[data-to='up'] {
+  --head: 40px;
+  position: sticky;
+  z-index: 1;
+  inset: auto;
+  bottom: 0;
+  flex: none;
+  width: auto;
+  height: var(--head);
+  /* Low enough behind the paper to keep its shadow there as well. */
+  margin: calc(var(--apart) + 12px) 2px
+    calc(-1 * (var(--head) + var(--apart) + 12px));
+  background: var(--grain), var(--sheet);
+  box-shadow:
+    inset 0 1px var(--rim),
+    0 -1px 2px #24150440,
+    0 -8px 12px -6px #24150473;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.board-flag[data-to='up'] > span {
+  position: static;
+  width: auto;
+  padding: 0 var(--inset);
+  writing-mode: horizontal-tb;
+  background: none;
+  box-shadow: none;
+  color: var(--pen-ink);
+  font: 400 var(--text-entry) / var(--head) var(--writing);
+  text-align: left;
+}
+.board-flag[data-to='up'] + section {
+  z-index: 2;
+}
+/* From here on the headings themselves can be seen: first those on the right, and
+   of the middle, and then all of them. */
+@media (min-width: 760px) {
+  .board-flag[data-to='left'],
+  .board-home {
+    display: none;
+  }
+}
+@media (min-width: 1080px) {
+  .board-flag[data-to='right'] {
+    display: none;
+  }
+}
