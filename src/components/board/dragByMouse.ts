@@ -1,27 +1,65 @@
-/** What a mouse presses, or writes in, rather than takes hold of. */
-const CONTROLS = 'a, button, input, textarea, select, label, [role=checkbox]'
+/** What a mouse writes in or chooses from, rather than takes hold of. */
+const FIELDS = 'input, textarea, select, [contenteditable]'
+/** Any less than this is a click by an unsteady hand. */
+const FIRM = 5
+/** No glide takes longer than this. */
+const GLIDE = 600
 
 /** Moves the board along with a mouse, as a finger does by itself. */
-export function dragByMouse(view: HTMLElement) {
-  function hold(down: PointerEvent) {
-    const onControl = (down.target as Element).closest(CONTROLS)
-    if (down.pointerType !== 'mouse' || down.button !== 0 || onControl) return
-    // Or it would select the words that it passes.
-    down.preventDefault()
-    const from = [view.scrollLeft + down.clientX, view.scrollTop + down.clientY]
+export function dragByMouse(
+  view: HTMLElement,
+  /** Where to straighten it once it is let go of, if anywhere. */
+  nearly: () => number | undefined,
+) {
+  let snap: ReturnType<typeof setTimeout> | undefined
+  /** The columns pull at the board, but not while it is held. */
+  const pull = (on: boolean) => {
+    clearTimeout(snap)
+    view.style.scrollSnapType = on ? '' : 'none'
+  }
+
+  function press(down: PointerEvent) {
+    const inField = (down.target as Element).closest(FIELDS)
+    if (down.pointerType !== 'mouse' || down.button !== 0 || inField) return
     const over = new AbortController()
     const { signal } = over
-    view.dataset.held = ''
-    const move = (e: PointerEvent) =>
-      view.scrollTo(from[0] - e.clientX, from[1] - e.clientY)
-    const letGo = () => {
-      delete view.dataset.held
-      over.abort()
+    const from = [down.clientX, down.clientY]
+    const at = [view.scrollLeft, view.scrollTop]
+    const held = () => 'held' in view.dataset
+
+    function move(e: PointerEvent) {
+      const [x, y] = [e.clientX - from[0], e.clientY - from[1]]
+      if (!held()) {
+        if (Math.hypot(x, y) < FIRM) return
+        view.dataset.held = ''
+        pull(false)
+      }
+      view.scrollTo(at[0] - x, at[1] - y)
     }
+    function letGo() {
+      over.abort()
+      if (!held()) return
+      delete view.dataset.held
+      view.scrollTo({ left: nearly(), behavior: 'smooth' })
+      snap = setTimeout(pull, GLIDE, true)
+      // What it was held by is not pressed.
+      const drop = (e: Event) => {
+        e.preventDefault()
+        e.stopPropagation()
+      }
+      window.addEventListener('click', drop, { capture: true, once: true })
+      setTimeout(() => window.removeEventListener('click', drop, true))
+    }
+    // Or it would pick up the words and links that it is held by.
+    for (const type of ['selectstart', 'dragstart'])
+      window.addEventListener(type, (e) => e.preventDefault(), { signal })
     window.addEventListener('pointermove', move, { signal })
-    window.addEventListener('pointerup', letGo, { signal })
-    window.addEventListener('blur', letGo, { signal })
+    for (const type of ['pointerup', 'pointercancel', 'blur'])
+      window.addEventListener(type, letGo, { signal })
   }
-  view.addEventListener('pointerdown', hold)
-  return () => view.removeEventListener('pointerdown', hold)
+  view.addEventListener('pointerdown', press)
+  return () => {
+    clearTimeout(snap)
+    view.removeEventListener('pointerdown', press)
+  }
 }
