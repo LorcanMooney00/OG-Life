@@ -72,7 +72,8 @@ export function AlbumBook({
             {photos.map((subject) =>
               'own' in subject ? (
                 <AlbumPhoto
-                  key={subject.own.page}
+                  // A month can begin on a Monday, like a week.
+                  key={'own ' + subject.own.page}
                   subject={subject}
                   about={'Your own picture of ' + monthName(first)}
                 >
