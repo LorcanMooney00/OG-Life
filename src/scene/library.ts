@@ -1,6 +1,7 @@
 import type { Subject } from '../lib/bricks/album'
 import type { Look } from '../lib/notebooks'
 import { handFont } from './art'
+import { keepShown } from './keepShown'
 import { Renderer } from './renderer'
 import { loadRoom } from './roomArt'
 import { Library } from './scene'
@@ -90,3 +91,8 @@ export function prepareLibrary() {
 export function readyLibrary() {
   return library && !library.renderer.lost ? library : null
 }
+
+/** Draws on the canvas, and again if the device takes the graphics away. */
+export const showOnCanvas = (
+  show: (library: Library, isAgain: boolean) => () => void,
+) => keepShown({ ready: readyLibrary, prepare: prepareLibrary }, show)

@@ -12,11 +12,11 @@ import type { Goal } from '../../lib/goals'
 import { haptic } from '../../lib/haptics'
 import type { Way } from '../../scene/gaze'
 import {
-  prepareLibrary,
-  readyLibrary,
+  showOnCanvas,
   type ShelfScene,
   type ShelfSpots,
 } from '../../scene/library'
+import type { Library } from '../../scene/scene'
 import { takePhotos } from '../album/photos'
 import { useAlbum } from '../album/useAlbum'
 import { halt } from '../board/glide'
@@ -51,13 +51,14 @@ export function useShelf(
     const newest = pages.at(-1)
     if (newest) takePhotos(newest, stone)
   })
-  const show = useEffectEvent((element: HTMLElement) => {
-    const drawn = readyLibrary()!.showShelf(
+  const show = useEffectEvent((library: Library, isAgain: boolean) => {
+    const element = host.current!
+    const drawn = library.showShelf(
       element,
       animateBooks(),
       pictures!,
       setSpots,
-      boardBeside(element),
+      isAgain ? null : boardBeside(element),
       halt(),
     )
     scene.current = drawn
@@ -76,24 +77,17 @@ export function useShelf(
         else if (stop) drawn.glow(stop)
       },
     })
-  })
-  useLayoutEffect(() => {
-    const element = host.current
-    if (!open || !element) return
-    let gone = false
-    const begin = () => {
-      if (!gone && readyLibrary()) show(element)
-    }
-    if (readyLibrary()) begin()
-    else void prepareLibrary().then(begin)
     return () => {
-      gone = true
       around.current?.stop()
-      scene.current?.stop()
+      drawn.stop()
       around.current = scene.current = null
       setSpots(null)
       setAt(books)
     }
+  })
+  useLayoutEffect(() => {
+    if (!open || !host.current) return
+    return showOnCanvas((library, isAgain) => show(library, isAgain))
   }, [open, host])
   useEffect(() => {
     if (pictures) scene.current?.show(pictures)
