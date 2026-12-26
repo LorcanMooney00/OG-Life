@@ -68,7 +68,10 @@ float past(vec3 p, vec3 way, vec3 from, vec3 to){
   // How far inside each side: right, top, left and foot. Within the outline all is dark,
   // and beside it the front of the box is in the way, as soft as that is far off.
   vec4 inside = vec4(size - q, size + q);
-  vec4 side = max(eased((inside + deep * vec4(-lean, lean)) / (LARGE * deep + least)), step(0., inside));
+  vec4 side = max((inside + deep * vec4(-lean, lean)) / (LARGE * deep + least), step(0., inside) * 2. - 1.);
+  // Most of what is there is nowhere near it.
+  if (min(min(side.x, side.y), min(side.z, side.w)) <= -1.) return 1.;
+  side = eased(side);
   // The two corners in between cast a slanting edge, which begins sharp at the wall.
   float steep = max(length(lean), .001);
   vec2 aside = vec2(-lean.y, lean.x) / steep;
@@ -123,9 +126,10 @@ float nook(vec3 p){
 // The board is thin, and hangs too high to matter to anything but the wall behind it.
 vec2 roomy(vec3 p){ return nook(p) * vec2(leaves(p, boxFrom[0], boxTo[0]), 1); }
 
-// Whether a spot is so close to the board that it is in any shade of that.
+// Whether a spot is so close to the board that it is in any shade of that, which falls to
+// both sides of it and down.
 bool byBoard(vec3 p){
-  vec2 off = abs(p.xy - .5 * (boxFrom[1].xy + boxTo[1].xy)) - .5 * (boxTo[1].xy - boxFrom[1].xy);
-  return max(off.x, off.y) < 170.;
+  float aside = max(boxFrom[1].x - p.x, p.x - boxTo[1].x);
+  return p.y < boxTo[1].y && max(aside, boxFrom[1].y - p.y) < 170.;
 }
 `
