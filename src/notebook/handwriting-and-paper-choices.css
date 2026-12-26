@@ -101,16 +101,8 @@ i[data-paper='lined'] {
   border-image-source: none;
   border-color: transparent;
 }
-:root[data-paper='lined'] .overview > section {
-  padding-bottom: 0;
-  border-color: transparent;
-}
 :root[data-paper='lined'] .activity-row {
   border-color: transparent;
-}
-:root[data-paper='lined'] .overview .measure:not(.tally) {
-  background: none;
-  margin-top: -2px;
 }
 :root[data-paper='lined'] .workspace {
   position: relative;

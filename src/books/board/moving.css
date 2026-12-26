@@ -15,7 +15,8 @@
   overflow: auto;
   overscroll-behavior: contain;
   scroll-snap-type: x proximity;
-  /* What is brought into view is clear of the head of the paper below. */
+  /* What is brought into view is clear of the tray, and at its foot there is room for
+     the choices that open under a line that is written on. */
   scroll-padding-block: calc(var(--frame) + 18px) calc(var(--foot) + 52px);
   scrollbar-width: none;
   outline: none;

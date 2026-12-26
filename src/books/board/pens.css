@@ -9,8 +9,8 @@
 }
 :root[data-appearance='dark'] .board {
   --black: #f1f3ee;
-  --worn: #b7beba;
-  --blue: #93c5ff;
+  --worn: #c9cfcc;
+  --blue: #a5cfff;
   --green: #8be0a6;
   --red: #ffa095;
 }
@@ -68,9 +68,6 @@
 }
 
 /* The week: what there is on a day in blue, and today in red. */
-.app-frame .board .overview .page-strip {
-  background: none;
-}
 .app-frame .board .overview .page-strip button > span:first-of-type {
   font-family: var(--writing);
 }
@@ -128,11 +125,6 @@
   opacity: 1;
 }
 /* The same goes for what there is still to get. */
-.app-frame .board .overview .measure:not(.tally) {
-  position: relative;
-  height: 10px;
-  background: none;
-}
 .app-frame .board .overview .measure:not(.tally)::before {
   content: '';
   position: absolute;
@@ -142,31 +134,10 @@
   mask: var(--pen-under) 0 0 / 100% 100%;
   opacity: 0.3;
 }
-.app-frame .board .overview .measure span {
-  position: relative;
-  -webkit-mask: var(--inked) 0 0 / 700px 10px no-repeat;
-  mask: var(--inked) 0 0 / 700px 10px no-repeat;
-  clip-path: inset(2px 0 round 3px);
-}
-/* Whoever did something is told apart by the letter. */
-.app-frame .board .overview .activity-row .portrait {
-  color: var(--black);
-}
-
-/* A box that is drawn never has four corners alike. */
-.app-frame .board .overview .invite-banner {
-  text-align: left;
-}
-.app-frame .board .overview .invite-banner::before {
-  border: 2.5px solid;
-  border-radius: 10px 15px 8px 13px / 13px 8px 14px 9px;
-  background: none;
-  -webkit-mask: none;
-  mask: none;
-}
-
 /* The photo is held by one flat magnet. */
 .app-frame .board .overview .photo-print::after {
+  content: '';
+  position: absolute;
   inset: -7px auto auto calc(50% - 10px);
   width: 20px;
   height: 20px;

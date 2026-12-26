@@ -33,8 +33,10 @@ export function OnOverview({ items, ready, onChange, open }: Props) {
   const meta = left.length ? left.length + ' to get' : 'All bought'
   return (
     <>
-      {/* In sight at the foot of the board until the list itself is. */}
-      <Flag to="up">{'Shopping · ' + meta}</Flag>
+      {/* At the foot of the board until the heading is in sight. */}
+      <Flag to="up">
+        {left.length ? 'Shopping · ' + left.length : 'Shopping'}
+      </Flag>
       <section>
         <div className="shop-summary">
           <Chapter title="Shopping" meta={meta} open={open} />
