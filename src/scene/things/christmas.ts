@@ -1,4 +1,5 @@
 import { atop } from './atop'
+import { cocoa } from './christmas/cocoa'
 import {
   bunch,
   ends,
@@ -46,6 +47,10 @@ export const christmas: Record<string, Thing> = {
   lantern: {
     ...{ make: lantern, places: on(1, 2, [0, -110]), size: 1 },
     ...{ room: [250, 270, 80], foot: [50, 160, 50] },
+  },
+  cocoa: {
+    ...{ make: cocoa, places: beyond(1, 2, [0, -105]), size: 1 },
+    ...{ room: [106, 142, 0], foot: [84, 40, 40] },
   },
   vase: { make: vase, places: inVase, size: 1, room: [110, 190, 45] },
   ...Object.fromEntries(
