@@ -178,7 +178,9 @@ export class Wall extends Turn {
   }
 
   step(ms: number) {
-    if (this.hung?.page.hasSlid()) this.hung.again()
+    const page = this.hung?.page
+    // If it has grown as well, the board has yet to settle, and `watch` sees to it.
+    if (page?.hasSlid() && !page.hasGrown()) this.hung!.again()
     const { left, fresh } = this
     const isMoving = super.step(ms)
     // It is all made up for when the reader gets there, or sooner.

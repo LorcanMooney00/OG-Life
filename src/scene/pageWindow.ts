@@ -48,10 +48,11 @@ export class PageWindow {
   readonly shadow: string = ''
   /** Where on the page the middle of its writing begins. */
   readonly middle: number = 0
-  /** What has another size when something comes, goes or grows on the board. */
+  /** What has another size when something comes, goes or grows on the board, or
+   * above it on the page. */
   readonly parts: HTMLElement[] = []
   private sizes: number[]
-  private scrolled: number[]
+  private stood: number[]
   private page: HTMLElement
   private board: HTMLElement | null
   private top: HTMLElement | null
@@ -82,7 +83,7 @@ export class PageWindow {
       board.style.overflow = 'hidden'
       board.scrollTo({ left, top, behavior: 'instant' })
     }
-    this.scrolled = [board?.scrollLeft ?? 0, board?.scrollTop ?? 0]
+    this.stood = this.standing()
     const { x, y } = page.getBoundingClientRect()
     const spotOf = (el: HTMLElement | null) => {
       const { left, top, width, height } = (el ?? page).getBoundingClientRect()
@@ -93,7 +94,9 @@ export class PageWindow {
     const surface = spotOf(this.surface)
     this.light = spotOf(this.shine)
     this.columns = [...page.querySelectorAll<HTMLElement>('.board-column')]
-    this.parts = [find('.whiteboard'), ...this.columns].filter((el) => !!el)
+    this.parts = [board, find('.whiteboard'), ...this.columns].filter(
+      (el) => !!el,
+    )
     this.sizes = this.measured()
     this.middle = spotOf(find('[data-side="middle"]')).left
     const held = this.columns.map((column) => {
@@ -148,7 +151,20 @@ export class PageWindow {
   }
 
   private measured() {
-    return this.parts.flatMap((el) => [el.offsetWidth, el.offsetHeight])
+    return this.parts.flatMap((el) => {
+      const more = el === this.board ? 2 * this.beyond : 0
+      return [el.offsetWidth - more, el.offsetHeight - more]
+    })
+  }
+
+  /** Where the board is scrolled to, and how far down the page it begins. */
+  private standing() {
+    const { page, board, beyond } = this
+    if (!board) return []
+    const { top, width } = page.getBoundingClientRect()
+    const down = board.getBoundingClientRect().top - top
+    const { scrollLeft, scrollTop } = board
+    return [scrollLeft, scrollTop, (down * page.offsetWidth) / width + beyond]
   }
 
   /** Whether something came, went or grew on the board since it was measured. */
@@ -156,12 +172,10 @@ export class PageWindow {
     return this.measured().some((n, i) => Math.abs(n - this.sizes[i]) > 1)
   }
 
-  /** Whether it was moved since. Chrome still adds the last of a glide. */
+  /** Whether it was moved since. Chrome still adds the last of a glide, and a page
+   * that was pulled down goes back up once it is refreshed. */
   hasSlid() {
-    const { board, scrolled } = this
-    if (!board) return false
-    const now = [board.scrollLeft, board.scrollTop]
-    return now.some((n, i) => Math.abs(n - scrolled[i]) >= 1)
+    return this.standing().some((n, i) => Math.abs(n - this.stood[i]) >= 1)
   }
 
   /**
