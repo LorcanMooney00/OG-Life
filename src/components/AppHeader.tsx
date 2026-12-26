@@ -141,16 +141,16 @@ export function AppHeader({
   function close() {
     const dialog = shelf.current
     if (!dialog?.open || dialog.inert) return
-    if (!animateBooks()) {
-      dismiss()
-      return
-    }
     if (boardBeside(dialog)) {
       // Both at once, so that the shelf stays in sight as it changes hands.
       flushSync(() => {
         dismiss()
         turnToBoard()
       })
+      return
+    }
+    if (!animateBooks()) {
+      dismiss()
       return
     }
     dialog.inert = true

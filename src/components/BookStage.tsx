@@ -66,6 +66,7 @@ export function BookStage({ children }: { children: ReactNode }) {
     turned.current = turns
     if (!root) return
     if (!animateBooks() || (hasReplaced && launch)) {
+      if (again) readyLibrary()?.faceBoard()
       // The shelf still needs its artwork, but nothing has to wait for it.
       const later = window.setTimeout(() => void prepareLibrary(), 600)
       return () => clearTimeout(later)
@@ -137,7 +138,7 @@ export function BookStage({ children }: { children: ReactNode }) {
     return finish
   }, [index, isBoard, turns])
   useLayoutEffect(() => {
-    const board = isBoard && animateBooks() && boardIn(stage.current!)
+    const board = isBoard && boardIn(stage.current!)
     if (board) return drawBoard(board)
   }, [isBoard])
   return (

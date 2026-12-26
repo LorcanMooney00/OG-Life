@@ -1,6 +1,7 @@
 import { Areas, type Area, type Column } from './areas'
 import { watchHands } from './hands'
 import { isAway } from './mover'
+import { drawnOf, type Drawn } from './place'
 import { putThere } from './putThere'
 import type { Box, Wall } from './rest'
 
@@ -21,6 +22,7 @@ export function keepView(view: HTMLElement, settled: () => void) {
   const hands = watchHands(view)
   let columns: Column[] = []
   let stops: number[] = []
+  let drawn: Drawn
   /** Which one is looked at, and how far beside it, as on the way to another. */
   let looking: { area: Area; nth: number } = { area: 'goals', nth: 0 }
   let beside = 0
@@ -70,7 +72,8 @@ export function keepView(view: HTMLElement, settled: () => void) {
     if (isWanting) later = window.setTimeout(tidy, AGAIN)
     columns = areas.columns()
     stops = columns.map(stopOf)
-    there.pens(columns)
+    drawn = drawnOf(view, columns)
+    there.pens(drawn.pens)
     cancelAnimationFrame(soon)
     soon = requestAnimationFrame(watchRows)
 
@@ -157,6 +160,7 @@ export function keepView(view: HTMLElement, settled: () => void) {
     straight: (x: number) =>
       stops.find((stop) => Math.abs(stop - x) < BESIDE) ?? x,
     wall,
+    drawn: () => drawn,
     stop() {
       clearTimeout(later)
       cancelAnimationFrame(soon)

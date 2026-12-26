@@ -33,10 +33,11 @@ vec3 linear(vec3 c){ return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), s
 vec3 screen(vec3 c){ return mix(c * 12.92, 1.055 * pow(max(c, 1e-6), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
 ${lamp}${sky}${shade}${daylight}${glow}
 // All the light on a spot that faces that way, with so much of the lamp in sight, and so
-// open to the room.
-vec3 lit(vec3 p, vec3 n, float seen, float open){
-  return lamplit(p, n) * seen + soft(p, n) * open + sunny(p, n) + glowing(p, n);
+// open to the room and to the floor.
+vec3 lit(vec3 p, vec3 n, float seen, vec2 open){
+  return lamplit(p, n) * seen + soft(p, n, open) + sunny(p, n) + glowing(p, n);
 }
+vec3 lit(vec3 p, vec3 n, float seen, float open){ return lit(p, n, seen, vec2(open)); }
 // The same for something that is read. It changes less there from one end to the other, and
 // has no colour, so that paper-white stays white and black stays black.
 vec3 calm(vec3 light){ return vec3(mix(1., dot(light, vec3(.2126, .7152, .0722)), lively)); }

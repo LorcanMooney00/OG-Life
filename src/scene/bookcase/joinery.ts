@@ -88,11 +88,37 @@ export function mirrored(mesh: Mesh, [start, first]: Pair) {
   for (let i = first; i < last; i += 3)
     corners.push(corners[i] + by, corners[i + 2] + by, corners[i + 1] + by)
 }
-/** Where a mesh ends by now, for `mirrored`. */
+/** Where a mesh ends by now, for `mirrored` and `again`. */
 export const mark = ({ data, corners }: Mesh): Pair => [
   data.length,
   corners.length,
 ]
+/** Adds what is between these two marks once more, so far to the right of it. */
+export function again(
+  { data, corners }: Mesh,
+  [start, first]: Pair,
+  [end, last]: Pair,
+  by: number,
+) {
+  const on = (data.length - start) / STRIDE
+  for (let i = start; i < end; i++) data.push(data[i])
+  for (let i = data.length - end + start; i < data.length; i += STRIDE)
+    data[i] += by
+  for (let i = first; i < last; i++) corners.push(corners[i] + on)
+}
+
+/** What is left of the light so far away from something that stands out so much. */
+export const openBy = (far: number, out: number) =>
+  out > 0 ? (1 + far / Math.hypot(far, out)) / 2 : 1
+/** Takes light from all that was added since `start`, by where it is. */
+export function dim(
+  { data }: Mesh,
+  start: number,
+  light: (x: number, y: number, z: number) => number,
+) {
+  for (let i = start; i < data.length; i += STRIDE)
+    data[i + 8] *= light(data[i], data[i + 1], data[i + 2])
+}
 
 export type Rect = [left: number, low: number, right: number, high: number]
 type Face = { z: number; open?: number; upright?: boolean; shift?: Pair }
@@ -137,16 +163,11 @@ export function panel(
   mesh: Mesh,
   [left, low, right, high]: Rect,
   { z, upright, shift = [0, 0] }: Face,
-  outline: Spot[] = SUNK,
 ) {
-  const [wide, tall] = [right - left, high - low]
-  const spots = outline.slice(0, -1)
-  const [across, deep] = outline.at(-1)!
-  // As far in as there is room for, up to where all of it is in the open.
-  const inner = Math.min(across, Math.min(wide, tall) / 2 - 0.5)
+  const [inner, deep] = SUNK.at(-1)!
   mould(
     mesh,
-    [...spots, [inner, deep]],
+    SUNK,
     [
       [left, low],
       [right, low],

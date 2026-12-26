@@ -23,10 +23,10 @@ void main(){
   // picture, turned and larger.
   float cloud = texture(plaster, vec2(dot(st, vec2(.94, -.34)), dot(st, vec2(.34, .94))) / 2.6).b - .502;
   vec3 n = normalize(vec3(-slope.x, slope.y, 1));
-  float open_ = roomy(at);
+  vec2 open_ = roomy(at);
   vec3 light = lit(at, n, shaded(at, toLamp(at)), open_);
   // It is dull, but not quite: even in the shade it shows a little of the warm room.
-  vec3 shine = vec3(.017, .0145, .012) * soft(at, n) * open_;
+  vec3 shine = vec3(.017, .0145, .012) * soft(at, n, open_);
   result = shown(colour * (1. + .05 * cloud) * light + shine);
 }`
 

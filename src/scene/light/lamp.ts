@@ -1,6 +1,7 @@
 import { mix } from '../easing'
 import type { Point } from '../geometry'
 import type { Frame, Light, Program } from '../renderer'
+import { bindApart } from './apart'
 
 /** What kind of evening it is: how the lamp hangs, and the room around it. */
 export type Evening = {
@@ -87,15 +88,17 @@ export function between(from: Light, to: Light, t: number): Light {
     },
     settle: over(from.settle, to.settle),
     dim: over(from.dim, to.dim),
+    apart: to.apart && { ...to.apart, part: to.apart.part * t },
   }
 }
 
 /** Hands a shader what `lamp` reads. */
 export function bindLamp(
   gl: WebGL2RenderingContext,
-  { at }: Program,
+  program: Program,
   { view, lamp, hung, form, evening, cool }: Frame,
 ) {
+  const { at } = program
   gl.uniform3fv(at('lamp'), lamp)
   gl.uniform3fv(at('hung'), hung)
   gl.uniform3fv(at('form'), form)
@@ -103,6 +106,7 @@ export function bindLamp(
   gl.uniform1f(at('cool'), cool)
   gl.uniform3fv(at('pool'), view.pool)
   gl.uniform1f(at('settle'), view.settle)
+  bindApart(gl, program, view.apart)
 }
 
 /**
@@ -172,7 +176,7 @@ float onPaper(float falloff){
 float cooled(){ return 1. - sqrt(max(1. - settle, 0.)); }
 
 vec3 lampColour(){
-  vec3 warm = mix(vec3(1., .8167, .5833), vec3(1., .96, .9), cool);
+  vec3 warm = mix(vec3(1., .8167, .5833), vec3(1., .98, .96), cool);
   return mix(warm, vec3(1), cooled()) * mix(1.2, 1., evened());
 }
 
