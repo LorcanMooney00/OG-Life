@@ -3,7 +3,6 @@ import {
   contentsPage,
   isAllTold,
   lastWritten,
-  pagesForOverview,
   tornBy,
   type Shown,
 } from './contents'
@@ -128,6 +127,8 @@ describe('contentsPage', () => {
   it('does not tell of ticks', () => {
     const was = cork.replace('☑ Chargers', '☐ Chargers')
     expect(withNews('cork', was)).toBe('2 left: Boots, Mince pies')
+    const news = { cork: { by: 'sam', was } }
+    expect(rowOf('cork', { news }).look).toBeUndefined()
   })
 })
 
@@ -200,28 +201,5 @@ describe('isAllTold', () => {
     expect(isAllTold(tree, { by: 'sam', was: 'The tree' })).toBe(true)
     expect(isAllTold(tree, { by: 'sam', was: boiler.body })).toBe(false)
     expect(isAllTold(tree, { by: 'sam', was: long })).toBe(false)
-  })
-})
-
-describe('the pages on the Overview', () => {
-  const shown = (news: Shown['news'], pages = notes) =>
-    pagesForOverview({ notes: pages, torn: [party], news }, who, now)
-      .map(({ id }) => id)
-      .join()
-  it('are those with news, and then those at the front', () => {
-    const news = { sofa: { by: 'sam' }, films: { by: 'sam' } }
-    expect(shown(news)).toBe('films,sofa,boiler')
-  })
-  it('are never any others', () => {
-    expect(shown({})).toBe('boiler')
-    const others = notes.filter(({ front }) => !front)
-    expect(shown({ party: { by: 'sam' } }, others)).toBe('')
-  })
-  it('have one with news only once', () => {
-    expect(shown({ boiler: { by: 'sam' } })).toBe('boiler')
-  })
-  it('are not those that only had their boxes ticked', () => {
-    const was = cork.replace('☐ Boots', '☑ Boots')
-    expect(shown({ cork: { by: 'sam', was } })).toBe('boiler')
   })
 })

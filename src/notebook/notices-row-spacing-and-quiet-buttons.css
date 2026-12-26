@@ -38,11 +38,10 @@
   font-family: var(--writing);
 }
 .overview > section,
-.overview > .home-card.panel,
 .overview > .chapter {
   padding-block: 10px;
 }
-.overview section > :is(a, button).writing-line {
+.overview section > button.writing-line {
   font-size: var(--text-entry);
   line-height: 28px;
 }
@@ -51,7 +50,7 @@
 .partner-tools > .partner-row:first-child {
   border: 0;
 }
-/* Leave room for event dots only where a week has some. */
+/* Leave room for the marks only where a week has some. */
 .page-strip:not(:has(.ink-marks i)) .ink-marks {
   display: none;
 }

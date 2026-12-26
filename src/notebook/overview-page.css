@@ -44,13 +44,6 @@
 .date-entry {
   padding: 0 0 10px;
 }
-.overview .page-strip {
-  padding-block: 3px;
-}
-.overview .page-strip button {
-  padding-block: 5px;
-  gap: 1px;
-}
 .week-heading {
   display: flex;
   align-items: center;

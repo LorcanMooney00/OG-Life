@@ -11,20 +11,12 @@ export type Person = {
   /** Null until it is known. See `myStone`. */
   stone?: Stone | null
 }
-export type Activity = {
-  id: string
-  actor: string
-  action: string
-  subject: string
-  created_at: string
-}
 export type Invitation = { other_id: string; email: string; incoming: boolean }
 export type Preferences = {
   accent: 'iris' | 'forest' | 'ocean' | 'plum' | 'clay'
   wallpaper: string
   title: string
   onboarded: boolean
-  showActivity: boolean
   showShopping: boolean
   /** Ticks made before they could be shared. Uploaded, then removed. */
   checkedEvents?: Record<string, boolean>
@@ -44,7 +36,6 @@ export const defaults: Preferences = {
   wallpaper: '',
   title: '',
   onboarded: false,
-  showActivity: true,
   showShopping: true,
   markedDay: '',
 }
@@ -62,13 +53,11 @@ export type Space = {
   me: Person
   partners: Person[]
   invites: Invitation[]
-  activity: Activity[]
   ready: boolean
   online: boolean
   error: string
   /** After saving something, ask for a `fresh` look. */
   refresh: (fresh?: boolean) => Promise<void>
-  refreshActivity: () => Promise<void>
   prefs: Preferences
   /** Returns false when this device could not store the change. */
   customize: (changes: Partial<Preferences>) => boolean

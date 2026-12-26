@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { AlbumBook } from './components/album/AlbumBook'
 import { useKeepPictures } from './components/album/useKeepPictures'
@@ -88,21 +82,6 @@ export default function OgLifeApp() {
     () => void data.refresh(),
     screen === 'shopping' ? 20_000 : 90_000,
   )
-
-  // The activity feed is written by the server as each change arrives. Wait
-  // until a run of ticks is over, then ask once.
-  const refreshActivity = useEffectEvent(() => void space.refreshActivity())
-  const saving = sync.pending > 0
-  const saved = useRef(false)
-  useEffect(() => {
-    if (saving) {
-      saved.current = true
-      return
-    }
-    if (!saved.current) return
-    const id = window.setTimeout(refreshActivity, 3000)
-    return () => window.clearTimeout(id)
-  }, [saving])
 
   useEffect(fetchWritingSoon, [])
 
