@@ -256,8 +256,14 @@ export function buildBookcase(renderer: Renderer): Room {
   const far = Math.max(width, height) * 3
   renderer.solid('desk', deskMesh(far, Math.max(720, height)))
   // From further away none of it is out of sight but what is behind the frieze and the
-  // drawers, and all of the parts take their share of the light.
-  const all = [...frame.boxes.filter((_, i) => i !== LID), ...blocksOf(k, body)]
+  // drawers, and all of the parts take their share of the light. Around the books, which
+  // the first boards are for, it has to look the same as from up close.
+  const all = [
+    ...frame.boxes.flatMap(({ from, to }, i): Block[] =>
+      i === LID ? [] : [{ from, to, near: i < LID }],
+    ),
+    ...blocksOf(k, body),
+  ]
   const { brow, under } = body
   const whole: Room['whole'] = {
     boards: () => {
