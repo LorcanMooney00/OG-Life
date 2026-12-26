@@ -114,10 +114,17 @@ function nails(room: Room) {
   const first = -Math.ceil(COLUMNS * count)
   const line = (y: number, by: number) => {
     const on = Math.floor(last - by - NONE) - first + 1
-    const all = Array.from({ length: on }, (_, n) => first + n + by)
+    const all = Array.from({ length: on }, (_, n) => first + n + by).filter(
+      (at) => at > NONE - last,
+    )
     // Counted from further to the left, so that none of them is below nothing.
-    const i = 8 * count + first
-    return [...all, last].map((at, n) => ({ i: i + n, y, at, apart }))
+    const i = 8 * count + Math.round(all[0] - by)
+    return [-last, ...all, last].map((at, n) => ({
+      i: i - 1 + n,
+      y,
+      at,
+      apart,
+    }))
   }
   const under = (row: number) => rows[row].y + (6 - BOARD) * k
   return [line(top - 9 * k, 0.5), line(under(0), 0), line(under(1), 0.5)]

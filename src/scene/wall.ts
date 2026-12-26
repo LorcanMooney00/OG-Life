@@ -215,6 +215,7 @@ export class Wall extends Turn {
       near: mix(board!.near, before.near, old),
       ends: mix(1, before.ends, old),
       plane: board!.plane,
+      shelf: board!.shelf,
     }
   }
 

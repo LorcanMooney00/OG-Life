@@ -1,5 +1,5 @@
 /** How long a turn from the books to the board takes, or back. */
-const PACE = 1080
+const PACE = 1900
 /** The rest of the way, for somebody who does not want to wait for it. */
 export const HURRY = 170
 /** So much of the time that one picture took counts at once, in milliseconds. */
@@ -43,6 +43,11 @@ export class Turn {
   /** Goes on by as long as the last picture took. Says whether it has further to go. */
   step(ms: number) {
     const { from, to, speed, time, gone } = this.move
+    // TRIAL: held still for pictures, see `walk`.
+    if ('stage' in globalThis) {
+      this.at = 0.5
+      return true
+    }
     if (!time) return false
     const some = Math.min(ms, LONG)
     const clock = (this.move.clock += this.move.isSlow ? ms : some)

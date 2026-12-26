@@ -1,4 +1,4 @@
-import { clamp, mix } from './easing'
+import { clamp } from './easing'
 import type { Way } from './gaze'
 import type { Point } from './geometry'
 import { viewFrom, type Shelves } from './view'
@@ -9,6 +9,7 @@ type Bookcase = Shelves & {
   /** Where its right end is, and its top, and the floor that it stands on. */
   end: number
   cap: number
+  foot: number
   floor: number
   /** The wall behind it, which the board hangs on. */
   rear: number
@@ -38,15 +39,11 @@ const SMALLEST = 0.2
 
 /** By then the reader is as far back as they go, in front of the board, and from
  * then on they step closer. */
-const BACK = 0.44
 const THERE = 0.54
-const CLOSER = 0.54
 const EVEN = 0.78
 
 // The turn itself is slow at both ends. So each of these only rests at the end
 // that lies in the middle of it.
-const slowing = (t: number) => Math.sin((Math.PI / 2) * clamp(t))
-const gathering = (t: number) => 1 - Math.cos((Math.PI / 2) * clamp(t))
 const swinging = (t: number) => (1 - Math.cos(Math.PI * clamp(t))) / 2
 
 /** Evens the turn out a little, so that a tap is answered sooner and the whole
@@ -61,7 +58,14 @@ export const along = (turned: number) => swinging(evened(clamp(turned)) / THERE)
 /** Where the board hangs beside the bookcase, and from where it is looked at. At the
  * end the reader is as close to it as to the page, so a pixel of that is one here. */
 export function standing(
-  { k, end, floor, rear }: Pick<Bookcase, 'k' | 'end' | 'floor' | 'rear'>,
+  {
+    k,
+    end,
+    floor,
+    rear,
+    cap,
+    foot,
+  }: Pick<Bookcase, 'k' | 'end' | 'floor' | 'rear' | 'cap' | 'foot'>,
   [width, height, eye]: number[],
   spot: Spot,
   /** How far over the rail the board ends. */
@@ -81,6 +85,10 @@ export function standing(
       (height - TAB) / (top - floor + 2 * AROUND),
     ),
   )
+  const small = Math.min(
+    width / (2 * end + 190 * k),
+    (height - TAB) / (cap - foot + 330 * k),
+  )
   const middle = Math.max(
     (top + floor - TAB / near) / 2,
     top + AROUND - height / 2 / near,
@@ -94,13 +102,23 @@ export function standing(
      * always in sight. */
     whole: [left + spot.width / 2, middle],
     near,
+    /** All of the bookcase, and how large it is with some of the wall around it. */
+    shelf: {
+      ...{ middle: (cap + foot) / 2 - TAB / 2 / small, small },
+      end,
+      cap,
+      foot,
+    },
     /** How large the page is in the end. */
     ends: 1,
   }
 }
 export type Standing = ReturnType<typeof standing>
 /** What the way there depends on. */
-export type Path = Pick<Standing, 'page' | 'whole' | 'near' | 'ends' | 'plane'>
+export type Path = Pick<
+  Standing,
+  'page' | 'whole' | 'near' | 'ends' | 'plane' | 'shelf'
+>
 
 /**
  * How far everything is moved for a reader who has `turned` that part of the way
@@ -108,20 +126,37 @@ export type Path = Pick<Standing, 'page' | 'whole' | 'near' | 'ends' | 'plane'>
  * go past the end of the bookcase, see the whole board, and step right up to it.
  */
 export function walk(
-  { page, whole, near, ends, plane }: Path,
+  { page, whole, near, ends, plane, shelf }: Path,
   eye: number,
   turned: number,
 ): Point {
-  const at = evened(clamp(turned))
-  const closer = gathering((at - CLOSER) / (1 - CLOSER))
-  const past = along(turned)
-  const away = slowing(at / BACK)
-  const [x, y] = whole.map((n, i) => mix(n * past, page[i], closer))
-  // As much smaller in each moment, or it would rush off at first. From the books
-  // the wall is further away than the reader ends up from the board.
-  const first = (eye - plane) / eye
-  const back = first ** (1 - away) * near ** -away
-  const far = back ** (1 - closer) * ends ** -closer
+  const t = clamp(turned)
+  const ease = (from: number, to: number) => {
+    const n = clamp((t - from) / (to - from))
+    return n * n * n * (n * (6 * n - 15) + 10)
+  }
+  // TRIAL: `stage` holds the reader still for pictures, see kit-room. It goes before
+  // any of this is live.
+  const { stage } = globalThis as { stage?: number[] }
+  const [out, over, closer, aside, above] = stage ?? [
+    ease(0, 0.46),
+    ease(0.26, 0.74),
+    ease(0.54, 1),
+  ]
+  const { middle, small, end, cap, foot } = shelf
+  const sizes = [(eye - plane) / eye, 1 / small, 1 / near, 1 / ends]
+  const [f, g, h, e] = sizes.map(Math.log)
+  const far = Math.exp(f + (g - f) * out + (h - g) * over + (e - h) * closer)
+  const part = (n: number, from: number, to: number) =>
+    clamp((Math.exp(n) - Math.exp(from)) / (Math.exp(to) - Math.exp(from) || 1))
+  const back = part(f + (g - f) * out, f, g)
+  const up = part(h + (e - h) * closer, h, e)
+  let [x, y] = [0, middle].map((from, i) => {
+    const across = from * back + (whole[i] - from) * over
+    return across + (page[i] - whole[i]) * up
+  })
+  if (aside || above)
+    [x, y] = [(aside ?? 0) * end, above ? (above > 0 ? cap : foot) : middle]
   return [-x, -y, eye - plane - eye * far]
 }
 
@@ -155,7 +190,7 @@ function seenFrom(
     const top = (height / 2) * far - y
     to = Math.max(to, half - x + SPARE)
     up = Math.max(up, top + SPARE)
-    if (top > room.cap) from = Math.min(from, -half - x - SPARE)
+    from = Math.min(from, -half - x - SPARE)
     const under = path.floor + y
     // Where the lower edge of the screen meets it.
     const seen = eye - z + (under * 2 * eye) / height - room.rear
