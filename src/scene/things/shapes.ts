@@ -11,6 +11,8 @@ export type Part = {
   grainScale?: number
   /** Turned about its own middle, once it is known what time it is. */
   hand?: { at: Point; turnsADay: number }
+  /** Whirls about this point while the shelf moves, and is still when that is. */
+  whirl?: Point
 }
 
 /** Adds what `draw` makes, in one tone and moved by `to`. */

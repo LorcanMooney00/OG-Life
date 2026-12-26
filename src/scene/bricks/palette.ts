@@ -70,6 +70,11 @@ const others = {
   // the lightest of its feathers.
   frost: '#dfebfb',
   bark3: '#76523b',
+  // And for Christmas.
+  fir0: '#142c1d',
+  fir1: '#1e4229',
+  fir2: '#2d5a37',
+  fir3: '#4c7a4c',
 }
 /** A shade is in the stone of whoever ticked, and a name is always the same. */
 export type Tone = Shade | keyof typeof others

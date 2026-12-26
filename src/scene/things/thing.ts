@@ -1,0 +1,30 @@
+import type { Around } from '../around'
+import type { Point } from '../geometry'
+import type { Part } from './shapes'
+
+export type Room = { k: number; top: number } & Pick<
+  Around,
+  'side' | 'rows' | 'album'
+>
+/** One spot where a thing is, how it is turned, and how much larger it is there. */
+export type Place = { at: Point; turn?: number; larger?: number }
+/** What people put on their shelves. */
+export type Thing = {
+  make: () => Part[]
+  places: (room: Room) => Place[]
+  size: number
+  /** Half its width, its height, and how far it hangs down. */
+  room: [wide: number, high: number, hangs: number]
+  /** What of it stands on the shelf, for the shade around its foot. */
+  foot?: [wide: number, high: number, deep: number]
+}
+
+/**
+ * Left (-1) or right (1) of the middle, and on which shelf: 1 is right below the
+ * books. Then how far from the middle of that spot and from the front it is.
+ */
+export const on =
+  (way: -1 | 1, row: number, [x, z]: [x: number, z: number], turn?: number) =>
+  ({ k, side, rows }: Room): Place[] => [
+    { at: [way * side + x * k, rows[row].y, z * k], turn },
+  ]

@@ -7,7 +7,16 @@ import { NOISE, noiseTile } from './light/noise'
 import { around, Shadows, type Box } from './light/shadow'
 import type { Sheet } from './light/sheet'
 import * as whole from './light/whole'
-import { fragment, LEATHER, PLAIN, vertex, WINDOW, WOOD } from './shaders'
+import {
+  fragment,
+  GLASS,
+  GLOW,
+  LEATHER,
+  PLAIN,
+  vertex,
+  WINDOW,
+  WOOD,
+} from './shaders'
 
 export type Picture = { texture: WebGLTexture; width: number; height: number }
 type Solid = {
@@ -45,6 +54,8 @@ export type Item = {
   /** The curl of a cover or a leaf, which its shadow is worked out from. */
   sheet?: Sheet
 }
+/** Whether what is behind it shows through. It goes last. */
+export const isClear = ({ kind }: Item) => kind === GLASS || kind === GLOW
 export type Light = {
   /** The middle of the pool of lamplight, and how wide it is. */
   pool: Point
@@ -450,16 +461,19 @@ export class Renderer {
 
   private shapes(items: Item[], program: Program) {
     for (const item of items)
-      if (item.kind !== WINDOW && !item.faint) this.put(item, program)
+      if (item.kind !== WINDOW && !item.faint && !isClear(item))
+        this.put(item, program)
     this.gl.bindVertexArray(null)
   }
 
   /** Lets what is behind the next things show through them, or stops that. */
-  private see(faint: number) {
+  private see(faint: number, clear = false) {
     const { gl } = this
-    gl.depthMask(!faint)
-    if (!faint) return gl.disable(gl.BLEND)
+    gl.depthMask(!faint && !clear)
+    if (!faint && !clear) return gl.disable(gl.BLEND)
     gl.enable(gl.BLEND)
+    // Light that is added, over as much as that leaves of what is behind it.
+    if (clear) return gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
     gl.blendColor(0, 0, 0, faint)
     gl.blendFuncSeparate(
       gl.CONSTANT_ALPHA,
@@ -489,9 +503,10 @@ export class Renderer {
       gl.uniform1i(program.at('order'), item.sheet?.order ?? 0)
       gl.uniform1f(program.at('grainScale'), item.grainScale ?? 1)
       gl.uniform3fv(program.at('colour'), linear(item.colour ?? '#ffffff'))
-      if (item.faint) this.see(item.faint)
+      const through = item.faint || isClear(item)
+      if (through) this.see(item.faint ?? 0, isClear(item))
       this.put(item, program)
-      if (item.faint) this.see(0)
+      if (through) this.see(0)
     }
     gl.bindVertexArray(null)
   }
