@@ -11,7 +11,8 @@ import { NOISE, noiseTile } from './light/noise'
 import { around, Shadows, type Box } from './light/shadow'
 import type { Sheet } from './light/sheet'
 import * as whole from './light/whole'
-import { buffers, build, orderOf, wrongWith, type Program } from './program'
+import { buffers, build, orderOf, type Program } from './program'
+import { built, drawn, leaveOut } from './ready'
 import { Floor } from './room/floor'
 import { Panelling } from './room/panelling'
 import type { Materials } from './room/materials'
@@ -122,8 +123,6 @@ export type Stage = {
 
 const alone = Array<number>(12).fill(0)
 const clear = Array<number>(40).fill(0)
-
-const pause = () => new Promise((done) => setTimeout(done, 4))
 
 const colours = new Map<string, number[]>()
 function linear(hex: string) {
@@ -246,7 +245,7 @@ export class Renderer {
 
   /** Until then `picture` would make the whole page wait. */
   canCarve() {
-    return this.built([this.whole])
+    return built(this.gl, [this.whole])
   }
 
   /**
@@ -255,12 +254,18 @@ export class Renderer {
    * have their turn first.
    */
   async ready() {
-    const { shadows, mirror, bloom, main } = this
+    const { gl, shadows, mirror, bloom, main } = this
     const frame = this.scrap()
     const passes = mirror ? [shadows, mirror, bloom] : [shadows, bloom]
-    await this.built(passes.flatMap((pass) => pass.programs))
-    if (this.flurry) await this.built([this.flurry])
-    await this.leaveOut(this.painters.flatMap(({ programs }) => programs))
+    await built(
+      gl,
+      passes.flatMap((pass) => pass.programs),
+    )
+    if (this.flurry) await built(gl, [this.flurry])
+    await leaveOut(
+      gl,
+      this.painters.flatMap((painter) => painter.programs),
+    )
     shadows.draw(frame)
     mirror?.draw(frame)
     bloom.gather(frame)
@@ -268,52 +273,11 @@ export class Renderer {
     this.room(frame, [0, 0, 0])
     // With these still on their way, asking after the main one would make the
     // whole page wait for them.
-    await this.drawn()
-    await this.built([main])
+    await drawn(gl)
+    await built(gl, [main])
     this.paint(frame, this.white)
-    await this.drawn()
+    await drawn(gl)
     if (this.lost) throw new Error('Lost the graphics context')
-  }
-
-  /**
-   * Asking for a result makes the whole page wait for it, so this only ever
-   * asks whether one is there yet.
-   */
-  private async finished(programs: Program[]) {
-    const { gl } = this
-    const aside = gl.getExtension('KHR_parallel_shader_compile')
-    const busy = ({ program }: Program) =>
-      !gl.getProgramParameter(program, aside!.COMPLETION_STATUS_KHR)
-    while (aside && programs.some(busy)) await pause()
-  }
-
-  /** There are no books without any of these. */
-  private async built(programs: Program[]) {
-    await this.finished(programs)
-    const wrong = programs.map((one) => wrongWith(this.gl, one)).join(' ')
-    if (wrong.trim())
-      throw new Error('Could not build the book renderer. ' + wrong)
-  }
-
-  /** What this device can't build of these is left out, and the books still come. */
-  private async leaveOut(programs: Program[]) {
-    await this.finished(programs)
-    for (const program of programs) {
-      const wrong = wrongWith(this.gl, program)
-      program.isLeftOut = !!wrong
-      if (wrong) console.warn('The room lacks what a shader draws. ' + wrong)
-    }
-  }
-
-  /** Waits for everything asked for so far, without freezing the page. */
-  private async drawn() {
-    const { gl } = this
-    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
-    if (!sync) return
-    gl.flush()
-    while (gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.UNSIGNALED)
-      await pause()
-    gl.deleteSync(sync)
   }
 
   /**

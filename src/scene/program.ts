@@ -36,14 +36,6 @@ export function build(
   }
 }
 
-/** Why the device can't build it, or nothing if it can. */
-export function wrongWith(gl: WebGL2RenderingContext, { program }: Program) {
-  if (gl.getProgramParameter(program, gl.LINK_STATUS)) return ''
-  const shaders = gl.getAttachedShaders(program) ?? []
-  const said = shaders.map((shader) => gl.getShaderInfoLog(shader))
-  return [gl.getProgramInfoLog(program), ...said].filter(Boolean).join(' ')
-}
-
 /** One number for all corners of a mesh, to tell them from those of another. The same
  * part often has as many again in a room of another size, but others. */
 export function orderOf(corners: Uint32Array) {
