@@ -1,7 +1,7 @@
 import { Mesh, STRIDE } from '../geometry'
 import type { Block, Plan } from '../room/plan'
 import { frame, strip, walnutPlaces } from './frame'
-import { ledge } from './rail'
+import { ledge, ledgeEnds } from './rail'
 import { DEEP } from './shapes'
 import { sleeves } from './sleeves'
 
@@ -16,7 +16,8 @@ export function made() {
   strip(brass, small)
   sleeves(brass, small, cut)
   frame(walnut, small, cut)
-  ledge(walnut, brass, small)
+  ledge(walnut, small)
+  ledgeEnds(brass, small)
   return { walnut, brass }
 }
 
