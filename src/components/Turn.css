@@ -22,8 +22,10 @@
   will-change: transform;
 }
 /* `Mover` and `wall` move these two for a while. Safari paints all of the writing anew
-   when one of them gets a transform or loses it, so they always have one. */
-[data-drawn] :is(.board, .whiteboard) {
+   when one of them gets a transform or loses it, so they always have one, also before the
+   room is there. */
+.board,
+.whiteboard {
   transform: translate(0);
 }
 
