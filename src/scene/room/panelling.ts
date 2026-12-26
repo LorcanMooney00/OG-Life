@@ -10,7 +10,7 @@ const main = `
 uniform vec3 colour;
 void main(){
   vec3 way = toLamp(at);
-  result = shown(colour * lit(at, normalize(facing), shaded(at, way), 1.));
+  result = shown(colour * lit(at, normalize(facing), shaded(at, way), roomy(at)));
 }`
 
 /** The painted wood from the rail down to the floor. */
