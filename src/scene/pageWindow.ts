@@ -9,6 +9,9 @@ const PAST = 120
 const SPARE = 600
 /** How far the surface of the board goes on behind the tray. */
 const TUCKED = 20
+/** The picture of the tray is empty for so much at its foot, and the frame at the
+ * sides goes on behind it. */
+const EMPTY = 3
 
 /**
  * The page is a window onto the board, which can be much larger than a screen.
@@ -176,7 +179,7 @@ export class PageWindow {
     const beyond = Number(board.dataset.beyond)
     const [up, low] = [
       beyond - view.top + first,
-      beyond + this.under + end - last,
+      beyond + this.under + end - last + EMPTY,
     ].map((n) => Math.max(0, n))
     board.style.clipPath =
       (above || below) && open < 1 ? `inset(${up}px 0 ${low}px)` : ''
