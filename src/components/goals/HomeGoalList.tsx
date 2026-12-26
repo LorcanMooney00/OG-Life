@@ -30,7 +30,7 @@ export function HomeGoalList({
   onWrite: (goals: Goal[]) => void
   open: () => void
 }) {
-  const { shown, isNew, more } = useLeftFirst(
+  const { shown, isNew } = useLeftFirst(
     goals,
     pageOf(kind, today),
     ({ id }) => id,
@@ -54,11 +54,6 @@ export function HomeGoalList({
           open={open}
         />
       ))}
-      {more > 0 && (
-        <button className="ink-link" onClick={open}>
-          See {more} more
-        </button>
-      )}
       <GoalDraft
         kind={kind}
         today={today}

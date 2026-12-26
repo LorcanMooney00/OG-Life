@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useMemo, useState } from 'react'
 import { useSpace } from '../lib/space'
 import { Board } from './board/Board'
-import { Flag } from './board/Flag'
+import { WallHead } from './board/WallHead'
 import { Celebrations } from './Celebrations'
 import { OverviewSetup, EveningPlanner, ActivityFeed } from './SharedHome'
 import { Icon, WeekStrip } from './Design'
@@ -152,12 +152,32 @@ export function HomeView({
         />
       )}
       <Board
-        left={
+        head={<WallHead today={today} />}
+        soon={
           <>
-            <section data-pen="blue" aria-label="Week">
-              <Flag to="right">
-                {things.length ? 'Today · ' + things.length : 'Today'}
-              </Flag>
+            {calendarReady && (
+              <Upcoming
+                today={today}
+                plans={[...days.values()].flat().filter(({ ymd }) => ymd > key)}
+                goals={goals}
+                reminders={reminders}
+                onOpenReminder={openReminder}
+                written={written}
+                onGoalsChange={onGoalsChange}
+                onFindEvenings={() => setPlanning(true)}
+                openBook={openBook}
+              />
+            )}
+            <Celebrations on={celebrations} openDay={openDay} />
+          </>
+        }
+        today={
+          <>
+            <section
+              data-pen="blue"
+              data-sign={things.length ? 'Today · ' + things.length : 'Today'}
+              aria-label="Week"
+            >
               <WeekStrip
                 date={today}
                 counts={
@@ -188,23 +208,9 @@ export function HomeView({
                 openTodos={openTodos}
               />
             )}
-            {calendarReady && (
-              <Upcoming
-                today={today}
-                plans={[...days.values()].flat().filter(({ ymd }) => ymd > key)}
-                goals={goals}
-                reminders={reminders}
-                onOpenReminder={openReminder}
-                written={written}
-                onGoalsChange={onGoalsChange}
-                onFindEvenings={() => setPlanning(true)}
-                openBook={openBook}
-              />
-            )}
-            <Celebrations on={celebrations} openDay={openDay} />
           </>
         }
-        middle={
+        goals={
           <>
             <OverviewSetup />
             <div
@@ -248,16 +254,18 @@ export function HomeView({
             )}
           </>
         }
-        right={
+        shopping={
+          space.prefs.showShopping && (
+            <OnOverview
+              items={items}
+              ready={shoppingReady}
+              onChange={onShoppingChange}
+              open={openShopping}
+            />
+          )
+        }
+        notes={
           <>
-            {space.prefs.showShopping && (
-              <OnOverview
-                items={items}
-                ready={shoppingReady}
-                onChange={onShoppingChange}
-                open={openShopping}
-              />
-            )}
             <NotesOnOverview />
             {space.prefs.showActivity && <ActivityFeed today={today} />}
           </>

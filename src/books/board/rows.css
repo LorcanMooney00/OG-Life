@@ -10,6 +10,9 @@
   --date: 13.2;
   --half-date: 7;
 }
+.app-frame .board .overview > .chapter {
+  margin-top: 18px;
+}
 /* A little closer together on a phone, for a whole day to be in sight, and for the
    same reason on a wide screen that is not tall. */
 @media (max-width: 680px) {
@@ -21,14 +24,20 @@
   .board {
     --apart: 20px;
   }
+  .app-frame .board .overview > .chapter {
+    min-height: 44px;
+    margin-top: 6px;
+    padding-block: 0;
+  }
 }
-.app-frame .board .overview.board-column > section {
+.app-frame .board .overview > section {
   margin-top: var(--apart);
   padding: 0;
 }
 .app-frame
   .board
-  .overview:not([data-side='middle'])
+  [data-area]:not([data-area='goals'])
+  > .overview
   > section:not(section ~ section) {
   margin-top: 0;
 }
@@ -37,9 +46,6 @@
   max-width: calc(100% + 12px);
   margin-inline: -6px;
   padding-inline: 6px;
-}
-.app-frame .board .overview > .chapter {
-  margin-top: 18px;
 }
 /* Beside a long heading it takes two lines. */
 .app-frame .board .overview .week-heading .ink-link {
@@ -54,16 +60,6 @@
 /* The loop round "All done" stays clear of what is written beside the column. */
 .board .week-heading > .count:last-child {
   margin-right: 11px;
-}
-
-/* The first and the last column stay clear of the frame. */
-@media (max-width: 1079px) {
-  .app-frame .board .overview[data-side='left'] {
-    padding-left: 8px;
-  }
-  .app-frame .board .overview[data-side='right'] {
-    padding-right: 8px;
-  }
 }
 
 /* Room for the stroke under a heading, inside what its ink is thinned in. */

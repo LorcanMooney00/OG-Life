@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { thingOn, type Dated } from '../lib/byDay'
 import { comingSoon } from '../lib/comingSoon'
 import { addDays, dateFormat, formatClockTime, toYmd } from '../lib/date'
@@ -6,7 +6,6 @@ import type { Goal } from '../lib/goals'
 import type { Reminders } from '../lib/reminderList'
 import type { Reminder } from '../lib/reminders'
 import { attendee, useSpace } from '../lib/space'
-import { Flag } from './board/Flag'
 import type { OpenBook } from './calendar/pages'
 import { Icon } from './Design'
 import { GoalLine } from './goals/GoalLine'
@@ -14,7 +13,6 @@ import { JustMe } from './goals/JustMe'
 import { PlanLine } from './PlanLine'
 import { ReminderLine } from './reminders/ReminderLine'
 
-const ROOM = 5
 const shortDay = dateFormat({
   weekday: 'short',
   day: 'numeric',
@@ -37,7 +35,7 @@ export function Upcoming({
   plans: Dated[]
   goals: Goal[]
   reminders: Reminders
-  /** Those written just now, which there is always room for. */
+  /** Those written just now. */
   written: string[]
   onGoalsChange: (goals: Goal[]) => void
   onOpenReminder: (reminder: Reminder) => void
@@ -45,7 +43,6 @@ export function Upcoming({
   openBook: OpenBook
 }) {
   const space = useSpace()
-  const [all, setAll] = useState(false)
   const tomorrow = addDays(today, 1)
   // Only the next time of something that repeats, or it could fill the list.
   const next = plans.filter(
@@ -102,55 +99,41 @@ export function Upcoming({
     })),
   ].sort((a, b) => +a.date - +b.date)
   if (!rows.length) return null
-  const shown = rows.filter(
-    ({ id }, i) => all || i < ROOM || written.includes(id),
-  )
   return (
-    <>
-      <Flag to="up">{`Upcoming · ${rows.length}`}</Flag>
-      <section className="upcoming" data-pen="blue">
-        <div className="week-heading">
-          <h2>
-            <button
-              className="chapter"
-              onClick={() => openBook('agenda', today)}
-            >
-              <span className="underlined">Upcoming</span>{' '}
-              <Icon name="next" size={16} />
-            </button>
-          </h2>
-          <button className="ink-link" onClick={onFindEvenings}>
-            Find free evenings
+    <section
+      className="upcoming"
+      data-pen="blue"
+      data-sign={'Upcoming · ' + rows.length}
+    >
+      <div className="week-heading">
+        <h2>
+          <button className="chapter" onClick={() => openBook('agenda', today)}>
+            <span className="underlined">Upcoming</span>{' '}
+            <Icon name="next" size={16} />
           </button>
-        </div>
-        {shown.map(({ id, date, line }, i) => {
-          const again = +(shown[i - 1]?.date ?? 0) === +date
-          return (
-            <Fragment key={id}>
-              {line(
-                <>
-                  {again && <i aria-hidden="true">”</i>}
-                  <span className={again ? 'sr-only' : ''}>
-                    {toYmd(date) === toYmd(tomorrow)
-                      ? 'Tomorrow'
-                      : shortDay(date)}
-                  </span>
-                </>,
-                written.includes(id),
-              )}
-            </Fragment>
-          )
-        })}
-        {(all || shown.length < rows.length) && (
-          <button
-            className="ink-link"
-            aria-expanded={all}
-            onClick={() => setAll(!all)}
-          >
-            {all ? 'See fewer' : `See ${rows.length - shown.length} more`}
-          </button>
-        )}
-      </section>
-    </>
+        </h2>
+        <button className="ink-link" onClick={onFindEvenings}>
+          Find free evenings
+        </button>
+      </div>
+      {rows.map(({ id, date, line }, i) => {
+        const again = +(rows[i - 1]?.date ?? 0) === +date
+        return (
+          <Fragment key={id}>
+            {line(
+              <>
+                {again && <i aria-hidden="true">”</i>}
+                <span className={again ? 'sr-only' : ''}>
+                  {toYmd(date) === toYmd(tomorrow)
+                    ? 'Tomorrow'
+                    : shortDay(date)}
+                </span>
+              </>,
+              written.includes(id),
+            )}
+          </Fragment>
+        )
+      })}
+    </section>
   )
 }

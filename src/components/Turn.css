@@ -1,14 +1,7 @@
-/* The turn between the bookcase and the board that stands beside it. `wall` moves
-   the page and the room around it, and the canvas is clear beside the bookcase. */
+/* The turn between the bookcase and the board that hangs on the wall beside it. `wall`
+   moves the page and the room around it, and the canvas is clear beside the bookcase. */
 .book-stage[data-between] {
   overflow: clip;
-}
-.book-stage[data-board][data-between]:not([data-put-back]) {
-  /* As behind the board at rest, for the end, when the wall of the room goes. */
-  background:
-    var(--skirting) 0 calc(100% + 40px) / 100% 120px no-repeat,
-    radial-gradient(120% 90% at 30% 0, var(--lamp)),
-    var(--wall);
 }
 [data-between] > .bound-volume {
   will-change: transform;
@@ -21,69 +14,67 @@
 }
 [data-between] .app-frame :is(.app-scroll, .workspace):has(.board) {
   overflow: visible;
-  min-height: 0;
 }
 /* Larger by the same on all sides, for the view and for what is in it, so it is
    still scrolled to where it was. */
 [data-between] .board[data-beyond] {
-  margin: calc(-1 * var(--beyond));
+  inset: calc(-1 * (var(--more) + var(--beyond)));
 }
 [data-between] .board[data-beyond] > .board-room {
-  padding: var(--beyond) calc(var(--beyond) + var(--beside));
+  padding: calc(var(--beyond) + var(--more) + var(--over))
+    calc(var(--beyond) + var(--more) + var(--aside))
+    calc(var(--beyond) + var(--more) + var(--under));
 }
-/* Nothing sticks to the edges of so large a view, and Safari would have it all over
-   the board on the way. The frame, the tray and the light in the enamel are moved
-   instead, and a column is held as far down as it was. */
-[data-between] :is(.whiteboard-top, .whiteboard-tray, .whiteboard-shine) {
-  position: relative;
-  inset: auto;
+/* The wall is that of the room, with the shadow of the board on it. What was the wall
+   here is a plain sheet under the enamel, within the frame, which takes up no memory:
+   where a phone has none left for the enamel, one sees that instead of a dark hole. */
+[data-between] .board-plaster {
+  --out: calc(var(--beyond) + var(--more) + var(--frame));
+  inset: calc(var(--out) + var(--over) + var(--above))
+    calc(var(--out) + var(--aside))
+    calc(var(--out) + var(--under) + var(--below));
+  background: var(--surface);
   will-change: transform;
 }
-/* The board ends at its tray, and the wall and the stand are those of the room. */
-:is([data-between], [data-landed]) .whiteboard {
+/* The board has to be a layer of its own, or it is drawn on one as large as all that is
+   open around it. */
+[data-between] .whiteboard {
+  box-shadow: none;
   background: none;
+  will-change: transform;
 }
-:is([data-between], [data-landed]) .whiteboard-shine {
-  clip-path: inset(0 0 var(--tucked));
-}
+/* Only a picture, which Chrome never draws larger than that is. As a part of the board
+   it was as large as all of the writing once more. */
 [data-between] .whiteboard-shine {
-  /* Only a picture, which Chrome never draws larger than it is. */
   border-radius: 0;
-  transform-origin: 0 0;
-}
-[data-between] .whiteboard-shine:has(canvas) {
-  background: none;
-}
-.whiteboard-shine > canvas {
-  width: 100%;
-  height: 100%;
   will-change: transform;
+}
+/* A long board ends where nobody sees it at rest, and its frame and tray are there. */
+[data-between] :is(.whiteboard-shine, .board-surface) {
+  clip-path: inset(var(--above) 0 var(--below));
+}
+[data-between] .whiteboard-top {
+  transform: translateY(var(--above));
+}
+[data-between] .whiteboard-tray {
+  transform: translateY(calc(-1 * var(--below)));
 }
 [data-between] .whiteboard::before,
 [data-between] .whiteboard::after {
-  bottom: calc(var(--under) + 10px);
-}
-[data-between] :is(.whiteboard-wall, .whiteboard-side) {
-  visibility: hidden;
+  top: calc(12px + var(--above));
+  bottom: calc(12px + var(--below));
 }
 [data-between] .app-frame .board-column {
-  position: relative;
-  top: var(--held, 0);
   /* So that the others are still there when one of them comes or grows. */
   will-change: transform;
-}
-/* These are for what is out of sight, and all of the board will be in sight. They go
-   at once, as there is no edge of the screen for them to keep to. */
-[data-between] .board-flag {
-  opacity: 0;
-  transition: none;
 }
 /* What is not part of the room is gone in the meantime. The tab at the foot of the
    screen doesn't move: the shelf's own is there, or the one that leaves with a
    book. */
 [data-between]
   .app-frame
-  > :is(.running-head, .hold-notch, .corner, .page-stock) {
+  > :is(.running-head, .hold-notch, .corner, .page-stock),
+[data-between] .board .running-head {
   opacity: 0;
   pointer-events: none;
 }
@@ -107,10 +98,12 @@
   visibility: hidden;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .app-frame:has(.board) > :is(.corner, .running-head) {
+  .app-frame:has(.board) > .corner,
+  .app-frame:has(.board) .running-head {
     transition: opacity 220ms ease-out;
   }
-  [data-between] .app-frame > :is(.corner, .running-head) {
+  [data-between] .app-frame > .corner,
+  [data-between] .app-frame .running-head {
     transition-duration: 120ms;
   }
 }

@@ -1,21 +1,15 @@
 /* The room around the board, as the reader sees it on the way there. Everything has
    its place in the same space as the bookcase: `--x`, `--y` and `--z` are where the
    upper left corner is, with `--y` counted upwards. `wall` sets the numbers that
-   they are worked out from. The wall and the stand are the same pictures as around
-   the board at rest, and lie right over those when the reader gets there. */
+   they are worked out from. The wall is the same pictures as around the board at rest,
+   and lies right over those when the reader gets there. */
 :root {
   --dusk: 29 15 6;
   --night: transparent;
-  --enamel: url('/board/surface.webp');
-  --post-left: url('/board/left.webp');
-  --post-right: url('/board/right.webp');
 }
 :root[data-appearance='dark'] {
   --dusk: 0 0 0;
   --night: #0a0705a6;
-  --enamel: url('/board/surface-dark.webp');
-  --post-left: url('/board/left-dark.webp');
-  --post-right: url('/board/right-dark.webp');
 }
 .beside {
   display: none;
@@ -26,30 +20,29 @@
 [data-between] > .beside {
   display: block;
 }
-.beside-room,
-.board-leg {
+.beside-room {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-}
-.beside-room {
   will-change: transform;
 }
+/* These are small pictures. `--across` and `--down` are how large one sees them, and
+   `--wide` and `--high` how large they are laid out, which `roomPictures` says. */
 .beside canvas {
+  --larger-by:
+    calc(var(--across) / var(--wide)), calc(var(--down) / var(--high));
   position: absolute;
   left: 50%;
   top: 50%;
+  width: calc(var(--wide) * 1px);
+  height: calc(var(--high) * 1px);
   transform-origin: 0 0;
   transform: translate3d(
       calc(var(--x) * 1px),
       calc(var(--y) * -1px),
       calc(var(--z, 0) * 1px)
     )
-    rotateX(var(--lies, 0deg)) rotateZ(var(--leans, 0deg))
-    scale(var(--sx, 1), var(--sy, 1));
-}
-/* These are small pictures that only get larger, see `roomPictures`. */
-.beside canvas {
+    rotateX(var(--lies, 0deg)) scale(var(--larger-by));
   will-change: transform;
 }
 
@@ -61,31 +54,43 @@
   left: 50%;
   top: 50%;
   transform: translate3d(
-      calc((var(--px) + var(--moved, 0)) * 1px),
+      calc((var(--px) + var(--moved)) * 1px),
       calc(var(--py) * -1px),
       calc(var(--rear) * 1px)
     )
-    scale(calc((var(--eye) - var(--rear)) / var(--eye)));
+    scale(var(--larger));
 }
 .beside .beside-far canvas {
-  left: calc((var(--wide) / -2 - var(--reachLeft)) * 1px);
-  width: calc((var(--wide) + var(--reachLeft) + var(--reachRight)) * 1px);
-  transform: none;
+  --across: calc(var(--to) - var(--from));
+  left: calc(var(--from) * 1px);
+  transform: scale(var(--larger-by));
 }
 .beside .beside-far > .far-wall {
-  top: calc((var(--high) / -2 - var(--reachUp)) * 1px);
-  height: calc((var(--high) + var(--reachUp)) * 1px);
+  --down: calc(var(--ground) - var(--up));
+  top: calc(var(--up) * 1px);
 }
 .beside .beside-far > .far-panel {
-  top: calc(var(--panel) * 1px);
-  height: calc((var(--ground) - var(--panel)) * 1px);
+  --down: calc(var(--ground) - var(--panelTop));
+  top: calc(var(--panelTop) * 1px);
 }
-/* What the board keeps the light off, which is as large as the board itself. */
+/* What the board keeps the light off, which is as large as the board itself, and
+   goes along while that is not quite in its place yet. */
 .beside .beside-far > .far-cast {
-  left: calc((var(--left) - var(--px) - var(--around)) * 1px);
-  top: calc((var(--py) - var(--top) - var(--around)) * 1px - 3px);
-  width: calc((var(--width) + 2 * var(--around)) * 1px);
-  height: calc((var(--height) + 2 * var(--around)) * 1px - 2px);
+  --across: calc(var(--width) + 2 * var(--around));
+  --down: calc(var(--height) + 2 * var(--around));
+  left: calc((var(--cornerLeft) - var(--around)) * 1px);
+  top: calc((var(--boardTop) - var(--around)) * 1px);
+  transform: translateY(calc(var(--raised) / var(--larger) * -1px))
+    scale(var(--larger-by));
+}
+
+/* What one sees of the wall at rest. It comes up over the others right before the end. */
+.beside .beside-far > .far-end {
+  --across: calc(var(--endLeft) * -2);
+  --down: calc(var(--endTop) * -2);
+  left: calc(var(--endLeft) * 1px);
+  top: calc(var(--endTop) * 1px);
+  visibility: hidden;
 }
 
 /* The floor lies flat, from the wall to the lower edge of the screen when the reader
@@ -96,74 +101,14 @@
   --y: var(--floor);
   --z: calc(var(--rear) + var(--begins));
   --lies: 90deg;
-  width: calc((var(--to) - var(--from) + 6) * 1px);
-  height: calc((var(--deep) + 6) * 1px);
+  --across: calc(var(--to) - var(--from) + 6);
+  --down: calc(var(--deep) + 6);
 }
 /* The bookcase keeps the light off the wall beside it. */
 .beside-shade {
   --x: var(--end);
   --y: var(--cap);
   --z: calc(var(--rear) + 2);
-  --sx: calc(4.4 * var(--k));
-  --sy: calc((var(--cap) - var(--floor)) / 100);
-  width: 100px;
-  height: 100px;
-}
-
-/* The stand: a tube on either side with a knob to turn the board, and a foot on two
-   castors. The picture of the tube is 64px wide, and the frame of the board, which is
-   part of the page, begins 42px into it. */
-.board-leg {
-  --middle: calc(var(--left) + var(--moved, 0) - 10);
-}
-.board-leg[data-end='right'] {
-  --middle: calc(var(--left) + var(--moved, 0) + var(--width) + 10);
-}
-.leg-post {
-  --x: calc(var(--middle) - 32);
-  --y: calc(var(--top) - var(--hung) + 120);
-  width: 42px;
-  height: calc((var(--y) - var(--floor) - 34) * 1px);
-}
-.board-leg[data-end='right'] .leg-post {
-  --x: calc(var(--middle) - 10);
-}
-.leg-foot,
-.board-bar {
-  width: 14px;
-}
-.leg-foot {
-  --x: calc(var(--middle) - 7);
-  --y: calc(var(--floor) + 38);
-  --z: -150;
-  --lies: 90deg;
-  height: 300px;
-}
-.board-bar {
-  --x: calc(var(--left) + var(--moved, 0) - 10);
-  --y: calc(var(--floor) + 102);
-  --z: -1;
-  --leans: -90deg;
-  --sy: calc((var(--width) + 20) / 100);
-  height: 100px;
-}
-.leg-castor {
-  --x: calc(var(--middle) - 16);
-  --y: calc(var(--floor) + 41);
-  --z: 150;
-  width: 32px;
-  height: 41px;
-}
-/* The end of the foot is on the far side of this one. */
-.leg-castor[data-back] {
-  --z: -130;
-  clip-path: inset(13px 0 0);
-}
-.leg-cast {
-  --x: calc(var(--middle) - 40);
-  --y: calc(var(--floor) + 1);
-  --z: -190;
-  --lies: 90deg;
-  width: 100px;
-  height: 400px;
+  --across: calc(440 * var(--k));
+  --down: calc(var(--cap) - var(--floor));
 }

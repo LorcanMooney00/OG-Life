@@ -4,7 +4,6 @@ export const loaded = new Map<string, HTMLImageElement>()
 export const addressIn = (value: string) =>
   /url\(["']?([^"')]+)/.exec(value)?.[1]
 export const FLOOR = '/board/floor.webp'
-export const CASTOR = '/board/castor.webp'
 
 async function load(address: string) {
   const image = new Image()
@@ -16,18 +15,17 @@ async function load(address: string) {
 /** What the room looks like in the light that is chosen. */
 export function colours() {
   const style = getComputedStyle(document.documentElement)
-  const [wall, skirting, lamp, dusk, night, enamel, left, right] = [
-    ...['--wall', '--skirting', '--lamp', '--dusk', '--night'],
-    ...['--enamel', '--post-left', '--post-right'],
+  const [wall, skirting, panel, lamp, dusk, night] = [
+    ...['--wall', '--skirting', '--panel', '--lamp', '--dusk', '--night'],
   ].map((name) => style.getPropertyValue(name).trim())
-  return { wall, skirting, lamp, dusk, night, enamel, posts: [left, right] }
+  return { wall, skirting, panel, lamp, dusk, night }
 }
 
 /** Fetches whatever isn't here yet. Without a picture there is only its colour. */
 export function loadRoom() {
-  const { wall, skirting, enamel, posts } = colours()
-  const styled = [wall, skirting, enamel, ...posts].map(addressIn)
-  const missing = [FLOOR, CASTOR, ...styled].filter(
+  const { wall, skirting } = colours()
+  const styled = [wall, skirting].map(addressIn)
+  const missing = [FLOOR, ...styled].filter(
     (address) => address && !loaded.has(address),
   )
   return Promise.allSettled(missing.map((address) => load(address!)))

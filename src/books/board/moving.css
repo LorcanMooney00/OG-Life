@@ -1,64 +1,46 @@
-/* How the whiteboard moves, and how large everything on it is. */
+/* The wall is larger than the screen, and moves under a finger with the board on it.
+   Also how large everything on the board is. How it is laid out is in areas.css. */
 .board {
-  /* The whiteboard: its frame, how far the writing stays from that, what is in
-     sight from the frame at its foot down, and the wall and stand beside it. */
+  /* The frame, and how far the writing stays from it. */
   --frame: 14px;
-  --clear: 8px;
-  --foot: calc(36px + var(--below));
-  --beside: 40px;
+  --clear: 16px;
+  /* What one sees at most of the wall around the board: beside it, over it, and
+     under it, down to where the panel begins and past the tab. */
+  --aside: 40px;
+  --over: calc(58px + env(safe-area-inset-top));
+  --rail: 132px;
+  --under: calc(var(--tab) + 58px);
+  /* So much of the wall is there on each side beyond the screen, for whoever steps
+     back or pulls at the end of it. */
+  --more: calc(4vmax + 48px);
+  /* From the edge of all that up to what is clear of the tab. */
+  --foot: calc(var(--more) + var(--tab) + 14px);
   /* How wide a column is, and how far from the next one across. */
   --note: calc(100vw - 72px);
   --between: 40px;
-  position: relative;
-  flex: 1;
-  min-height: 0;
+  position: absolute;
+  inset: calc(-1 * var(--more));
   overflow: auto;
   overscroll-behavior: none;
-  /* It keeps its place by itself, and Safari would do so once more in the turn. */
+  /* It keeps its place by itself. */
   overflow-anchor: none;
-  /* Only a column that is close by pulls at it. With `mandatory`, Chrome turns to the
-     next one with every push up or down. */
-  scroll-snap-type: x proximity;
-  /* What is brought into view is clear of the tray, and at its foot there is room for
-     the choices that open under a line that is written on. */
-  scroll-padding-block: calc(var(--frame) + 18px) calc(var(--foot) + 52px);
+  /* `lookOver` moves it, in any direction, and steps back with this. Two fingers make
+     the page larger, as anywhere. */
+  touch-action: pinch-zoom;
+  will-change: transform;
+  /* What is brought into view is clear of the edges of the screen, and at its foot
+     there is room for the choices that open under a line that is written on. */
+  scroll-padding: calc(var(--more) + var(--clear-top) + 22px)
+    calc(var(--more) + 16px) calc(var(--foot) + 52px);
   scrollbar-width: none;
   outline: none;
 }
 .board::-webkit-scrollbar {
   display: none;
 }
-.board:focus-visible {
-  outline: 2px solid var(--pine);
-  outline-offset: -2px;
-  isolation: isolate;
-}
-/* The ring is around the frame, and not behind it. */
-.board:focus-visible > .board-room {
-  position: relative;
-  z-index: -1;
-}
 .board[data-held],
 .board[data-held] * {
   cursor: grabbing;
-}
-.app-frame .board-column {
-  flex: none;
-  width: var(--note);
-  scroll-snap-align: center;
-  /* Short ones stay in sight beside a long one, so there is no empty corner. */
-  position: sticky;
-  top: min(
-    calc(var(--frame) + 18px),
-    calc(var(--room, 100vh) - var(--tall, 0px) - var(--foot) - 40px)
-  );
-}
-/* However hard the push, nobody is taken past today. */
-.board-column[data-side='middle'] {
-  scroll-snap-stop: always;
-}
-.board-column:not([data-side='middle']):not(:has(> section)) {
-  display: none;
 }
 @media (max-width: 360px) {
   .board {
@@ -70,19 +52,16 @@
   .board {
     --note: 380px;
     --between: 44px;
+    --over: 84px;
+    --under: calc(var(--tab) + 46px);
   }
 }
-/* Room for all three next to each other. */
+/* Goals and what is on either side of them, and at both edges a piece of the next one,
+   for everybody to see that the board goes on. */
 @media (min-width: 1080px) {
   .board {
-    --note: clamp(286px, (100vw - 220px) / 3, 400px);
-    --between: 56px;
-    --beside: clamp(32px, (100vw - 1356px) / 2, 40px);
+    --note: clamp(320px, 26vw, 380px);
   }
-}
-/* While a finger swipes it across, and until it rests: `straighten.ts`. */
-.board[data-swiped] {
-  scroll-snap-type: x mandatory;
 }
 @media (pointer: fine) {
   .board {

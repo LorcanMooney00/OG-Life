@@ -1,0 +1,48 @@
+/** How large the wall is for whoever has stepped back all the way. */
+const SMALLEST = 0.93
+/** So little is no movement yet, and this much more is all of one. */
+const TINY = 8
+const FAR = 120
+/** This slow it is as good as at rest, and this fast it is moving. In pixels for each
+ * millisecond. */
+const REST = 0.04
+const FAST = 0.45
+/** How slowly it steps back, and closer again: it is almost there after three times
+ * as long. */
+const BACK = 65
+const CLOSER = 95
+
+const part = (n: number) => Math.max(0, Math.min(1, n))
+const smooth = (n: number) => n * n * (3 - 2 * n)
+
+/**
+ * Whoever moves the wall steps back a little, the further it goes, and closer again
+ * when it comes to rest.
+ */
+export class StepBack {
+  /** How far back one stands, from 0 to 1. */
+  back = 0
+  private gone = 0
+  private speed = 0
+
+  get scale() {
+    return 1 - (1 - SMALLEST) * this.back
+  }
+
+  /** The wall was moved so far in so many milliseconds. A hand that `holds` it still
+   * stays where it is, and nobody steps back who is `writing`. */
+  step(moved: number, ms: number, holds: boolean, writing: boolean) {
+    this.gone += moved
+    this.speed += (moved / ms - this.speed) * (1 - Math.exp(-ms / 50))
+    const isFast = holds ? 1 : part((this.speed - REST) / (FAST - REST))
+    const goal = writing ? 0 : smooth(part((this.gone - TINY) / FAR)) * isFast
+    const slowly = goal > this.back ? BACK : CLOSER
+    this.back += (goal - this.back) * (1 - Math.exp(-ms / slowly))
+    if (!goal && this.back < 0.004) this.back = 0
+  }
+
+  /** The next movement begins from here. */
+  rest() {
+    this.back = this.gone = this.speed = 0
+  }
+}

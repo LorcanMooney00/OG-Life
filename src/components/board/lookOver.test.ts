@@ -1,0 +1,109 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { isByHand } from './dropPress'
+import { lookOver } from './lookOver'
+import type { Mover } from './mover'
+
+const finger = { pointerType: 'touch', width: 20, pressure: 0.5 }
+
+/** The part of a mover that a hand needs. */
+class Hung {
+  at = [0, 0]
+  scale = 1
+  isGliding = false
+  isHeld = false
+  hold() {
+    this.isHeld = true
+    this.isGliding = false
+  }
+  drag([x, y]: number[]) {
+    this.at = [this.at[0] + x, this.at[1] + y]
+  }
+}
+let page: EventTarget
+let board: EventTarget
+let hung: Hung
+const letGo = vi.fn()
+
+const send = (type: string, x: number, y: number, ms: number, by: object) => {
+  const event = Object.assign(new Event(type, { cancelable: true }), {
+    ...{ clientX: x, clientY: y, button: 0, buttons: 1, isPrimary: true },
+    ...{ pointerId: 1, detail: 1, ...by },
+  })
+  Object.defineProperty(event, 'timeStamp', { value: ms })
+  page.dispatchEvent(event)
+  board.dispatchEvent(event)
+  return event
+}
+/** Goes that far in ten steps, and says whether it still presses something then. */
+const push = (across: number, down: number, by: object = finger) => {
+  send('pointerdown', 200, 500, 0, by)
+  for (let i = 1; i <= 10; i++)
+    send(
+      'pointermove',
+      200 + across * i * 0.1,
+      500 + down * i * 0.1,
+      i * 10,
+      by,
+    )
+  send('pointerup', 200 + across, 500 + down, 105, by)
+  return !send('click', 200 + across, 500 + down, 106, by).defaultPrevented
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.stubGlobal('window', (page = new EventTarget()))
+  vi.stubGlobal('PointerEvent', Event)
+  board = Object.assign(new EventTarget(), { closest: () => null, dataset: {} })
+  hung = new Hung()
+  letGo.mockClear()
+  lookOver(board as HTMLElement, hung as unknown as Mover, letGo)
+})
+afterEach(() => {
+  vi.runAllTimers()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+it('moves the board along with a finger, slantwise too, and presses nothing', () => {
+  expect(push(-100, -80)).toBe(false)
+  const [x, y] = hung.at
+  // It takes a moment to be sure.
+  expect(x).toBeGreaterThan(75)
+  expect(x / y).toBeCloseTo(100 / 80)
+  const [{ speed }] = letGo.mock.lastCall!
+  expect(speed[0]).toBeGreaterThan(0.6)
+})
+it('goes straight up and down, or across, for a hand that is not quite', () => {
+  push(12, -160)
+  expect(hung.at[0]).toBe(0)
+  hung.at = [0, 0]
+  push(-160, 12)
+  expect(hung.at[1]).toBe(0)
+})
+it('leaves a tap alone', () => {
+  expect(push(2, -3)).toBe(true)
+  expect(hung.isHeld).toBe(false)
+  expect(letGo).not.toHaveBeenCalled()
+})
+it('stops one that glides, presses nothing, and lets it come to rest', () => {
+  hung.isGliding = true
+  expect(push(0, 0)).toBe(false)
+  expect(letGo).toHaveBeenCalledOnce()
+  vi.runAllTimers()
+  expect(push(0, 0)).toBe(true)
+})
+it('lets a screen reader press while it glides', () => {
+  hung.isGliding = true
+  expect(push(0, 0, { pointerType: 'mouse', width: 1, pressure: 0 })).toBe(true)
+})
+it('knows a hand from a screen reader', () => {
+  const by = (pointerType: string, width: number, pressure: number) =>
+    isByHand({ pointerType, width, pressure })
+  expect(by('mouse', 1, 0.5)).toBe(true)
+  // An iPhone without a sense of pressure, and an Android without one of size.
+  expect(by('touch', 40, 0)).toBe(true)
+  expect(by('touch', 0, 1)).toBe(true)
+  // VoiceOver and TalkBack.
+  expect(by('touch', 0, 0)).toBe(false)
+  expect(by('mouse', 1, 0)).toBe(false)
+})

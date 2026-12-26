@@ -7,33 +7,44 @@ import {
   penOn,
   type Colours,
 } from './roomArt'
-import { drawCastor, drawFootShade, drawPost, drawTube } from './standPictures'
 import type { Piece } from './walk'
 
-// The wall, the floor, the shadows and the stand of the board, each drawn once on a canvas as
+// The wall, the floor and the shadows, each drawn once on a canvas as
 // small as the reader sees it on the way. As styles Chrome would draw them again and
 // again, and larger than the screen, until a phone has no memory left for the board.
 
 /** Dots for each pixel of the wall and of the shadows, and for each unit of the floor,
  * and how many there are at the most. */
 const FINE = 0.5
-const SOFT = 0.25
+const SOFT = 0.5
 const ROUGH = 0.45
 const MOST = 1e6
+/** So wide and high it is laid out at the least, for its edges not to be blurred. */
+const LEAST = 64
 /** How wide the pictures of the plaster and of the floor are laid. */
 const PLASTER = 480
 const PLANKS = 1800
+/** Where the light on the wall is from the corner of the board, and how large, as in
+ * `whiteboard.css`. */
+const LAMP = [320, -60, 1100, 800]
 /** How far the pieces of the floor lie over each other. */
 export const OVER = 6
 /** How far around the board there may be any of its shadow. */
 export const AROUND = 60
 
-/** The wall in pixels of the screen, as at rest: how far it goes on beside the screen
- * and above it, and from where to where its lower part is panelled. */
+/** The wall in pixels of the page, from the middle of that as at rest: from where to
+ * where it goes, from where to where its lower part is panelled, and where the corner
+ * of the board is. */
 export type WallSize = Record<
-  'wide' | 'high' | 'reachLeft' | 'reachRight' | 'reachUp' | 'panel' | 'ground',
+  'from' | 'to' | 'up' | 'panelTop' | 'ground' | 'cornerLeft' | 'cornerTop',
   number
 >
+
+type BoardSize = { width: number; height: number; shadow: string }
+/** What is in sight at rest: its corner, with that of all of the board, and how far
+ * below that the rail is. */
+export type EndSize = BoardSize &
+  Record<'left' | 'top' | 'cornerLeft' | 'cornerTop' | 'rail', number>
 
 const dots = (fine: number, [width, height]: number[]) => {
   const each = Math.min(fine, Math.sqrt(MOST / width / height))
@@ -64,35 +75,80 @@ function laid(
   return pattern
 }
 
-/** The plaster, which begins at the corner of the screen, in the light of the lamp. */
-function drawWall(
-  canvas: HTMLCanvasElement,
-  { wide, high, reachLeft, reachRight, reachUp }: WallSize,
+/** The plaster in the light of the lamp, both from the corner of the board, on as much
+ * of the wall as that. */
+function plaster(
+  pen: CanvasRenderingContext2D,
+  { cornerLeft, cornerTop }: Pick<WallSize, 'cornerLeft' | 'cornerTop'>,
+  [left, top, width, height]: number[],
   { wall, lamp }: Colours,
 ) {
-  const size = [reachLeft + wide + reachRight, reachUp + high]
-  const pen = penOn(canvas, size, dots(FINE, size))
-  pen.translate(reachLeft, reachUp)
-  const plaster = loaded.get(addressIn(wall) ?? '')
-  pen.fillStyle = laid(pen, plaster, PLASTER, wall.split(' ').at(-1)!)
-  pen.fillRect(-reachLeft, -reachUp, size[0], size[1])
-  pen.translate(wide * 0.3, 0)
-  pen.scale(wide * 1.2, high * 0.9)
+  pen.save()
+  pen.translate(cornerLeft, cornerTop)
+  const image = loaded.get(addressIn(wall) ?? '')
+  pen.fillStyle = laid(pen, image, PLASTER, wall.split(' ').at(-1)!)
+  pen.fillRect(left - cornerLeft, top - cornerTop, width, height)
+  const [x, y, across, down] = LAMP
+  pen.translate(x, y)
+  pen.scale(across, down)
   const light = pen.createRadialGradient(0, 0, 0, 0, 0, 1)
-  for (const [, colour, at] of lamp.matchAll(/(#\w+)(?:\s+(\d+)%)?/g))
-    light.addColorStop(Number(at ?? 0) / 100, colour)
+  for (const [i, stop] of lamp.split(',').entries()) {
+    const [colour, at = i ? '100%' : '0%'] = stop.trim().split(/\s+/)
+    light.addColorStop(parseFloat(at) / 100, colour)
+  }
   pen.fillStyle = light
-  pen.fillRect(-9, -9, 18, 18)
+  pen.fillRect(-1, -1, 2, 2)
+  pen.restore()
+}
+
+/** The shadows of a board that is there, as large as that. They are cast by something
+ * far beside the canvas, or they would be hollow. */
+function shade(
+  pen: CanvasRenderingContext2D,
+  [left, top, width, height]: number[],
+  shadow: string,
+) {
+  const aside = 2 * width
+  const { a, d } = pen.getTransform()
+  pen.save()
+  for (const one of shadow.split(/,(?![^(]*\))/)) {
+    const [colour] = /\w+\([^)]*\)/.exec(one) ?? ['transparent']
+    const [x, y, blur, spread] = [...one.matchAll(/(-?[\d.]+)px/g)].map(
+      ([, n]) => Number(n),
+    )
+    pen.shadowColor = colour
+    pen.shadowBlur = blur * a
+    pen.shadowOffsetX = (aside + x) * a
+    pen.shadowOffsetY = y * d
+    pen.fillRect(
+      left - aside - spread,
+      top - spread,
+      width + 2 * spread,
+      height + 2 * spread,
+    )
+  }
+  pen.restore()
+}
+
+function drawWall(
+  canvas: HTMLCanvasElement,
+  { from, to, up, ground, ...corner }: WallSize,
+  colour: Colours,
+) {
+  const size = [to - from, ground - up]
+  const pen = penOn(canvas, size, dots(FINE, size))
+  pen.translate(-from, -up)
+  plaster(pen, corner, [from, up, ...size], colour)
 }
 
 /** The panelled part, down from the rail behind the tray, with the skirting at its
  * foot. It is the same all along, so it is only a strip that is made wider. */
 function drawPanel(
   canvas: HTMLCanvasElement,
-  { panel, ground }: Pick<WallSize, 'panel' | 'ground'>,
+  { panelTop, ground }: Pick<WallSize, 'panelTop' | 'ground'>,
   { skirting }: Colours,
 ) {
-  const height = ground - panel
+  const height = ground - panelTop
   const pen = penOn(canvas, [1, height], [4, 2])
   const image = loaded.get(addressIn(skirting) ?? '')
   if (!image) return
@@ -102,29 +158,29 @@ function drawPanel(
   }
 }
 
-/** What the board keeps the light off, with the shadow that it has at rest. It is cast
- * by something beside the canvas, or it would be hollow. */
+/** What the board keeps the light off, with the shadows that it has at rest. */
 function drawCast(
   canvas: HTMLCanvasElement,
-  { width, height, shadow }: { width: number; height: number; shadow: string },
+  { width, height, shadow }: BoardSize,
 ) {
   const size = [width + 2 * AROUND, height + 2 * AROUND]
   const pen = penOn(canvas, size, dots(SOFT, size))
-  const [colour] = /^\w+\([^)]*\)/.exec(shadow) ?? ['transparent']
-  const [x, y, blur, spread] = [...shadow.matchAll(/(-?[\d.]+)px/g)].map(
-    ([, n]) => Number(n),
-  )
-  const { a, d } = pen.getTransform()
-  pen.shadowColor = colour
-  pen.shadowBlur = blur * a
-  pen.shadowOffsetX = (size[0] + x) * a
-  pen.shadowOffsetY = y * d
-  pen.fillRect(
-    AROUND - size[0] - spread,
-    AROUND - spread,
-    width + 2 * spread,
-    height + 2 * spread,
-  )
+  shade(pen, [AROUND, AROUND, width, height], shadow)
+}
+
+/** All of the wall that is in sight at rest, as sharp as it is then. */
+function drawEnd(canvas: HTMLCanvasElement, end: EndSize, colour: Colours) {
+  const { left, top, width, height, cornerLeft, cornerTop, shadow } = end
+  const size = [-2 * left, -2 * top]
+  const pen = penOn(canvas, size, dots(devicePixelRatio, size))
+  pen.translate(-left, -top)
+  plaster(pen, end, [left, top, ...size], colour)
+  const image = loaded.get(addressIn(colour.skirting) ?? '')
+  const rail = cornerTop + height + end.rail
+  if (image) pen.drawImage(image, left, rail, size[0], 120)
+  pen.fillStyle = colour.panel
+  pen.fillRect(left, rail + 120, size[0], size[1])
+  shade(pen, [cornerLeft, cornerTop, width, height], shadow)
 }
 
 /** The bookcase keeps the light off the wall beside it. */
@@ -166,6 +222,18 @@ function drawFloor(
   }
 }
 
+/** Lays it out no larger than its dots are, and the styles make it as large as it is to
+ * be. Android draws a canvas as large as it is laid out, however few dots it has: it had
+ * no memory left for the board, and nothing past 8192 dots. */
+function layOut({ width, height, style }: HTMLCanvasElement) {
+  const size = { wide: width, high: height }
+  for (const [name, dots] of Object.entries(size))
+    style.setProperty(
+      '--' + name,
+      String(Math.max(LEAST, dots / devicePixelRatio)),
+    )
+}
+
 /** What is on each canvas. They leave with the board when a book is opened. */
 const drawn = new WeakMap<HTMLCanvasElement, string>()
 
@@ -173,16 +241,15 @@ const drawn = new WeakMap<HTMLCanvasElement, string>()
 export function drawRoom(
   around: HTMLElement,
   wall: WallSize,
-  board: { width: number; height: number; shadow: string },
+  board: BoardSize,
+  end: EndSize,
   floor: Piece[],
-  /** How long the tube is on either side of the board. */
-  post: number,
 ) {
   const colour = colours()
   const had = loaded.size
   // Once more with what is still on its way, as after another light was chosen.
   void loadRoom().then(() => {
-    if (loaded.size > had) drawRoom(around, wall, board, floor, post)
+    if (loaded.size > had) drawRoom(around, wall, board, end, floor)
   })
   const draw = <Size>(
     name: string,
@@ -193,32 +260,19 @@ export function drawRoom(
       .querySelectorAll<HTMLCanvasElement>('canvas.' + name)
       .forEach((canvas, i) => {
         const next = JSON.stringify([sizes[i], colour, ...loaded.keys()])
-        if (next === drawn.get(canvas)) return
-        drawn.set(canvas, next)
-        // The browser may empty it while the app is out of sight.
-        canvas.oncontextrestored = () => drawn.delete(canvas)
-        paint(canvas, sizes[i], colour)
+        if (next !== drawn.get(canvas)) {
+          drawn.set(canvas, next)
+          // The browser may empty it while the app is out of sight.
+          canvas.oncontextrestored = () => drawn.delete(canvas)
+          paint(canvas, sizes[i], colour)
+        }
+        layOut(canvas)
       })
-  const { panel, ground } = wall
+  const { panelTop, ground } = wall
   draw('far-wall', drawWall, wall)
-  draw('far-panel', drawPanel, { panel, ground })
+  draw('far-panel', drawPanel, { panelTop, ground })
   draw('far-cast', drawCast, board)
+  draw('far-end', drawEnd, end)
   draw('beside-shade', drawShade, null)
   draw('beside-floor', drawFloor, ...floor)
-  const [left, right] = colour.posts
-  draw(
-    'leg-post',
-    drawPost,
-    { of: left, height: post },
-    { of: right, height: post },
-  )
-  draw(
-    'leg-foot',
-    drawTube,
-    { of: left, height: 300 },
-    { of: right, height: 300 },
-  )
-  draw('board-bar', drawTube, { of: left, height: 100 })
-  draw('leg-castor', drawCastor, null, null, null, null)
-  draw('leg-cast', drawFootShade, null, null)
 }

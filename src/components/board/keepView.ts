@@ -1,87 +1,171 @@
-/** The left of the board, the middle or the right of it. */
-export type Side = 'left' | 'middle' | 'right'
+import { Areas, type Area, type Column } from './areas'
+import { watchHands } from './hands'
+import { putThere } from './putThere'
+import type { Box, Wall } from './rest'
 
-type Column = HTMLElement & { dataset: { side: Side } }
+/** A line begins further in than its column. */
+const BESIDE = 24
+/** From here on several columns are in sight at once. */
+const WIDE = 681
+/** So often it is asked whether the reader is still busy, if anything waits for that. */
+const AGAIN = 500
 
 /**
  * Keeps the board where the reader looks, whatever comes, goes or grows on it. It
- * starts in the middle.
+ * starts at Goals.
  */
-export function keepView(view: HTMLElement) {
-  const columns = [...view.querySelectorAll<Column>('[data-side]')]
-  const inUse = () => columns.filter((column) => column.offsetWidth)
-  const middle = columns.find(({ dataset }) => dataset.side === 'middle')!
-  const find = (side: Side) =>
-    inUse().find(({ dataset }) => dataset.side === side) ?? middle
-  /** How much more of the room it shows on each side, while the reader is on the way
-   * to it. That changes nothing about where they look. */
-  const beyond = () => Number(view.dataset.beyond ?? 0)
-  const widthOf = () => view.clientWidth - 2 * beyond()
-  /** How far a column is from the left end of the room, however it is scaled. */
-  const leftOf = (el: HTMLElement): number => {
-    const parent = el.offsetParent as HTMLElement | null
-    return el.offsetLeft + (parent && parent !== view ? leftOf(parent) : 0)
-  }
-  /** How far the board is moved for a column to be in front of the reader. The
-   * ends of the board may not let it get quite there. */
-  const stopOf = (column: Column) => {
-    const to = leftOf(column) + (column.offsetWidth - view.clientWidth) / 2
-    return Math.max(0, Math.min(view.scrollWidth - view.clientWidth, to))
-  }
+export function keepView(view: HTMLElement, settled: () => void) {
+  const areas = new Areas(view)
+  const there = putThere(view)
+  const hands = watchHands(view)
+  let columns: Column[] = []
+  let stops: number[] = []
   /** Which one is looked at, and how far beside it, as on the way to another. */
-  let looking: Side = 'middle'
+  let looking: { area: Area; nth: number } = { area: 'goals', nth: 0 }
   let beside = 0
   /** Where that column stood at the time, and how wide the view was. */
   let stood = 0
   let width = 0
+  let later = 0
+  let soon = 0
 
-  const say = (side: Side) => {
-    looking = side
-    if (view.dataset.looking !== side) view.dataset.looking = side
+  /** How much more of the room it shows on each side, while the reader is on the way
+   * to it. That changes nothing about where they look. */
+  const beyond = () => Number(view.dataset.beyond ?? 0)
+  const widthOf = () => view.clientWidth - 2 * beyond()
+  /** How far the board is moved for a column to be in front of the reader. The
+   * ends of the board may not let it get quite there. */
+  const stopOf = ({ left, right }: Box) => {
+    const to = (left + right - view.clientWidth) / 2
+    return Math.max(0, Math.min(view.scrollWidth - view.clientWidth, to))
+  }
+  const home = () => columns.findIndex(({ area }) => area === 'goals')
+  /** The column that was looked at, or what is left of its area, or else Goals. */
+  const find = () => {
+    const same = columns.filter(({ area }) => area === looking.area)
+    const column = same.find(({ nth }) => nth === looking.nth) ?? same.at(-1)
+    return column ? columns.indexOf(column) : home()
+  }
+  const say = (at: number) => {
+    const { area, nth } = columns[at]
+    looking = { area, nth }
+    there.signs(columns, at)
+  }
+  /** Which column is the nearest. Where all of them are in sight, it is Goals. */
+  const nearest = () => {
+    const away = stops.map((stop) => Math.abs(view.scrollLeft - stop))
+    const least = Math.min(...away)
+    return away[home()] === least ? home() : away.indexOf(least)
   }
   const look = () => {
     // It has another size, which moved it before `settle` heard of it.
     if (view.clientWidth !== width) return
-    const away = (column: Column) => view.scrollLeft - stopOf(column)
-    // Where all of them are in sight, it is the middle.
-    const nearest = inUse().reduce(
-      (best, column) =>
-        Math.abs(away(column)) < Math.abs(away(best)) ? column : best,
-      middle,
-    )
-    beside = away(nearest)
-    stood = stopOf(nearest)
-    say(nearest.dataset.side)
+    const at = nearest()
+    beside = view.scrollLeft - stops[at]
+    stood = stops[at]
+    say(at)
   }
-  /** Puts the board back to where it was looked at, if that has moved. */
+  /** Lays the board out, and puts it back to where it was looked at. */
   const settle = () => {
-    const column = find(looking)
-    const isSame = column.dataset.side === looking && widthOf() === width
+    const isWanting = areas.arrange(hands.mood())
+    changes.takeRecords()
+    clearTimeout(later)
+    if (isWanting) later = window.setTimeout(tidy, AGAIN)
+    columns = areas.columns()
+    stops = columns.map(stopOf)
+    there.pens(columns)
+    cancelAnimationFrame(soon)
+    soon = requestAnimationFrame(watchRows)
+
+    const at = find()
+    const { area, nth } = columns[at]
+    const isSame =
+      area === looking.area && nth === looking.nth && widthOf() === width
     // Nothing has moved it but the reader, which Safari only tells later.
-    if (isSame && stopOf(column) === stood) look()
+    if (isSame && stops[at] === stood) look()
     else {
       if (!isSame) beside = 0
       width = widthOf()
-      stood = stopOf(column)
+      stood = stops[at]
       view.scrollLeft = stood + beside
-      say(column.dataset.side)
+      say(at)
     }
-    // Papers that are shorter than the screen stay in sight beside long ones.
-    view.style.setProperty('--room', view.clientHeight - 2 * beyond() + 'px')
-    for (const { offsetHeight, style } of inUse())
-      style.setProperty('--tall', offsetHeight + 'px')
+    if (!('beyond' in view.dataset)) settled()
+  }
+  /** Any of them can get taller, as when choices open under a line. Not right away, as
+   * nothing new can be watched while it is told of what has changed. */
+  const watchRows = () => {
+    const rows = columns.flatMap((column) => column.rows.map(({ el }) => el))
+    for (const el of watched)
+      if (!rows.includes(el)) {
+        watch.unobserve(el)
+        watched.delete(el)
+      }
+    for (const el of rows)
+      if (!watched.has(el)) {
+        watched.add(el)
+        watch.observe(el)
+      }
+  }
+  /** Rows may change their columns as soon as the reader isn't busy any more. */
+  const tidy = () => {
+    if (hands.mood() !== 'busy') return settle()
+    later = window.setTimeout(tidy, AGAIN)
+  }
+  /** What of the board one can come to rest at. */
+  const wall = (): Wall => {
+    const beside = -view.offsetLeft
+    const over = -view.offsetTop
+    const { clientWidth, clientHeight, scrollWidth, scrollHeight } = view
+    const { paddingTop } = getComputedStyle(view.parentElement!)
+    const { offsetHeight: tab } = document.querySelector<HTMLElement>(
+      '.app-frame > .hold-notch',
+    )!
+    const written = columns.filter(({ rows }) => rows.length)
+    return {
+      end: [scrollWidth - clientWidth, scrollHeight - clientHeight],
+      stops: written.map(stopOf),
+      isWide: clientWidth - 2 * beside >= WIDE,
+      writing: written.map(({ left, top, right, bottom }) => ({
+        ...{ left: left - beside, right: right - beside },
+        ...{ top: top - over, bottom: bottom - over },
+      })),
+      sight: {
+        ...{ left: 0, right: clientWidth - 2 * beside },
+        top: parseFloat(paddingTop),
+        bottom: clientHeight - 2 * over - tab,
+      },
+    }
   }
 
+  const changes = new MutationObserver(settle)
+  changes.observe(view.querySelector('.board-surface')!, {
+    ...{ subtree: true, childList: true, characterData: true },
+    attributeFilter: ['data-sign', 'data-news'],
+  })
   const watch = new ResizeObserver(settle)
-  for (const el of [view, ...columns]) watch.observe(el)
+  const watched = new Set<HTMLElement>()
+  watch.observe(view)
   view.addEventListener('scroll', look, { passive: true })
+  settle()
   return {
-    settle,
-    stopOf: (side: Side) => stopOf(find(side)),
-    /** The same for each column there is, from the left. */
-    stops: () => inUse().map(stopOf),
+    /** If something has changed that it hasn't heard of yet. */
+    settle() {
+      if (changes.takeRecords().length) settle()
+    },
+    home: () => stops[home()],
+    /** Where a sign leads to. */
+    beyondSign: (way: -1 | 1) => stops[there.to(way) ?? find()],
+    /** Right in front of a column, if it is only a little beside that. */
+    straight: (x: number) =>
+      stops.find((stop) => Math.abs(stop - x) < BESIDE) ?? x,
+    wall,
     stop() {
+      clearTimeout(later)
+      cancelAnimationFrame(soon)
+      changes.disconnect()
       watch.disconnect()
+      hands.stop()
       view.removeEventListener('scroll', look)
     },
   }

@@ -3,7 +3,6 @@ import { useSpace, relativeTime } from '../lib/space'
 import { addDays, formatShortDayLabel, toYmd } from '../lib/date'
 import { collectOccurrencesInRange } from '../lib/calendarOccurrences'
 import type { CalendarEvent } from '../types'
-import { Flag } from './board/Flag'
 import { Icon, Sheet, SheetClose } from './Design'
 import { Portrait, Setup } from './Personalize'
 import { EventSheet } from './EventSheet'
@@ -129,17 +128,18 @@ export function OverviewSetup() {
   )
 }
 
+/** What it tells of is on the board or in a book, so the last few are enough. */
+const LATEST = 8
+
 export function ActivityFeed({ today }: { today: Date }) {
   const { me, partners, activity } = useSpace()
-  const [all, setAll] = useState(false)
   if (!activity.length) return null
   return (
     <section className="panel home-card activity">
-      <Flag to="left">Activity</Flag>
       <h2>
         <span className="underlined">Recent activity</span>
       </h2>
-      {activity.slice(0, all ? 30 : 3).map((row) => {
+      {activity.slice(0, LATEST).map((row) => {
         const person = [me, ...partners].find((p) => p.id === row.actor)
         return (
           <div
@@ -157,14 +157,6 @@ export function ActivityFeed({ today }: { today: Date }) {
           </div>
         )
       })}
-      {activity.length > 3 && (
-        <button
-          className="text-action card-action"
-          onClick={() => setAll(!all)}
-        >
-          {all ? 'Show less' : 'View all activity'}
-        </button>
-      )}
     </section>
   )
 }

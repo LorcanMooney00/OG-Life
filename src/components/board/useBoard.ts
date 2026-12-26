@@ -1,28 +1,60 @@
 import { useEffectEvent, useLayoutEffect, useRef } from 'react'
 import { useArrival } from '../../hooks/useArrival'
-import { dragByMouse } from './dragByMouse'
-import { glide } from './glide'
-import { keepView, type Side } from './keepView'
-import { straighten } from './straighten'
+import { glide, setMover } from './glide'
+import { keepView } from './keepView'
+import { lookOver } from './lookOver'
+import { Mover } from './mover'
+import { restOf, type Push } from './rest'
+import { wheelAcross } from './wheelAcross'
+
+/** From how near a column the board is straightened. With the page enlarged the reader
+ * looks at a part of it, and stays right there. */
+const nearlyOf = (usual?: number) =>
+  (window.visualViewport?.scale ?? 1) > 1.05 ? 0 : usual
 
 /** Where on the board the reader looks, and the ways to look elsewhere. */
 export function useBoard() {
   const board = useRef<HTMLDivElement>(null)
   const kept = useRef<ReturnType<typeof keepView>>(null)
+  const shrunk = useRef(() => {})
   const move = (to: ScrollToOptions) =>
-    glide(board.current!, (behavior) =>
-      board.current!.scrollTo({ behavior, ...to }),
+    glide(board.current!, () =>
+      board.current!.scrollTo({ behavior: 'instant', ...to }),
     )
 
   useLayoutEffect(() => {
-    const view = keepView(board.current!)
+    const view = keepView(board.current!, () => shrunk.current())
     kept.current = view
-    const letGo = dragByMouse(board.current!, view.stops)
-    const leave = straighten(board.current!, view.stops)
+    const letGo = (push: Push) => {
+      const to = restOf({ ...push, nearly: nearlyOf() }, view.wall())
+      mover.glide(to, push.speed)
+    }
+    /** Goes to what is written, or to a column that is nearly in front as well. */
+    const comeToRest = (usual?: number) => {
+      mover.find()
+      const { at } = mover
+      const nearly = nearlyOf(usual)
+      const to = restOf({ from: at, at, speed: [0, 0], nearly }, view.wall())
+      if (to.some((n, i) => Math.abs(n - at[i]) > 1)) mover.glide(to)
+    }
+    const mover = new Mover(board.current!, (by) =>
+      // Keys move it bit by bit, and only the reader knows how far.
+      comeToRest(by === 'keydown' ? 0 : undefined),
+    )
+    // What is ticked off goes, and the reader may be left with an empty board.
+    shrunk.current = () => {
+      const isWriting = document.activeElement?.matches('input, textarea')
+      if (!mover.isMoving && !isWriting) comeToRest(0)
+    }
+    setMover(mover, view.straight)
+    const leave = lookOver(board.current!, mover, letGo)
+    const unwheel = wheelAcross(board.current!, mover, () => comeToRest())
     return () => {
       view.stop()
-      letGo()
       leave()
+      unwheel()
+      mover.stop()
+      setMover()
     }
   }, [])
   // Before it is painted, and before anything new on it is brought into view.
@@ -32,7 +64,7 @@ export function useBoard() {
   const arrival = useArrival()
   const opened = useRef(arrival)
   const startAgain = useEffectEvent(() =>
-    move({ left: kept.current!.stopOf('middle'), top: 0 }),
+    move({ left: kept.current!.home(), top: 0 }),
   )
   useLayoutEffect(() => {
     if (opened.current === arrival) return
@@ -42,16 +74,8 @@ export function useBoard() {
 
   return {
     board,
-    /** Brings that side of the board in front of the reader. */
-    lookAt: (side: Side) => move({ left: kept.current!.stopOf(side) }),
-    /** Moves it until a section is in sight, or as much of it as there is room for. */
-    show: (section: Element) =>
-      glide(board.current!, (behavior) =>
-        section.scrollIntoView({
-          block: 'nearest',
-          inline: 'center',
-          behavior,
-        }),
-      ),
+    /** Brings what the sign on that side says in front of the reader, from its top. */
+    follow: (way: -1 | 1) =>
+      move({ left: kept.current!.beyondSign(way), top: 0 }),
   }
 }
