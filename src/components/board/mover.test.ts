@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { followMover, placeOf, setMover } from './glide'
+import { followMover, glide, placeOf, setMover } from './glide'
 import { Mover } from './mover'
 import type { Drawn } from './place'
 
@@ -182,4 +182,19 @@ it('stays where it is while the reader is on the way to the shelf', () => {
 it('is nowhere while no board is open', () => {
   setMover()
   expect(placeOf()).toBeUndefined()
+})
+
+it('is brought to what is looked for, right in front of its column', () => {
+  setMover(mover, { straight: (x) => x + 9, drawn: () => drawn })
+  Object.assign(view, {
+    scrollTo: ({ left, top }: { left: number; top: number }) =>
+      Object.assign(view, { scrollLeft: left, scrollTop: top }),
+  })
+  glide(view as unknown as HTMLElement, () => (view.scrollLeft = 700))
+  show(60)
+  expect(mover.at).toEqual([709, 0])
+  // It is in sight now, and is only a little too far down.
+  glide(view as unknown as HTMLElement, () => (view.scrollTop = 40))
+  show(60)
+  expect(mover.at).toEqual([709, 40])
 })

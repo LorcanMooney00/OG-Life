@@ -5,9 +5,9 @@ import { both, type Point } from './rest'
 const LINE = 33
 /** Turned again so soon, it is still the same push. */
 const GOES_ON = 250
-/** What goes this much more one way than the other goes only that way, and how much of
- * the way so far counts for that with each step. */
-const MOSTLY = 2
+/** What goes this much more one way than the other goes only that way, as with a finger,
+ * and how much of the way so far counts for that with each step. */
+const MOSTLY = 2.8
 const COUNTS = 0.8
 /** How slowly the board follows, as the shelf does: it is almost there after three
  * times as long. */

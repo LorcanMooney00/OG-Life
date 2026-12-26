@@ -5,6 +5,17 @@ import { glide } from '../board/glide'
 /** Where the line of a to-do is on the page. */
 export const todoLine = (id: string) => `.cal-todos [data-plan="${id}"]`
 
+/** Another side of the board comes right in front of the reader. What can be read already
+ * stays where it is, and is only moved clear of what is over or under it. */
+function showOnBoard(board: HTMLElement, line: Element) {
+  const { left, width } = line.getBoundingClientRect()
+  const { scrollLeft } = board
+  line.scrollIntoView({
+    ...{ block: 'nearest', inline: 'center', behavior: 'instant' },
+  })
+  if (left >= 0 && left + width / 2 <= innerWidth) board.scrollLeft = scrollLeft
+}
+
 /**
  * Brings what was just written, moved or unfolded into view, as soon as it can be
  * seen on the page. It may first have to wait for its week to open.
@@ -24,17 +35,12 @@ export function useIntoView(root: RefObject<HTMLElement | null>) {
     if (!found || !found.getClientRects().length) return
     wanted.current = ''
     const board = found.closest<HTMLElement>('.board')
-    // Another side of the board comes right in front of the reader.
-    const inline = board ? 'center' : 'nearest'
-    const go = (behavior: ScrollBehavior) =>
-      found.scrollIntoView({ block: 'nearest', inline, behavior })
-    if (board) glide(board, () => go('instant'))
-    else
-      go(
-        matchMedia('(prefers-reduced-motion: reduce)').matches
-          ? 'instant'
-          : 'smooth',
-      )
+    if (board) return glide(board, () => showOnBoard(board, found))
+    const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches
+    found.scrollIntoView({
+      ...{ block: 'nearest', inline: 'nearest' },
+      behavior: isCalm ? 'instant' : 'smooth',
+    })
   })
   return (place: string) => {
     wanted.current = place
