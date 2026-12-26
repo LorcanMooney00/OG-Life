@@ -1,4 +1,5 @@
 import { atop } from './atop'
+import { candlesticks } from './christmas/candlesticks'
 import {
   bunch,
   ends,
@@ -15,7 +16,7 @@ import { tail } from './christmas/tail'
 import { tree } from './christmas/tree'
 import { inVase, vase } from './christmas/vase'
 import { onCrown, trimming, wreath } from './christmas/wreath'
-import { on, type Thing } from './thing'
+import { beyond, on, type Thing } from './thing'
 
 const inGlobe: Omit<Thing, 'make'> = {
   ...{ places: on(1, 1, [0, -145]), size: 1.36, room: [99, 196, 10] },
@@ -41,6 +42,10 @@ export const christmas: Record<string, Thing> = {
   lantern: {
     ...{ make: lantern, places: on(1, 2, [0, -110]), size: 1 },
     ...{ room: [250, 270, 80], foot: [50, 160, 50] },
+  },
+  candlesticks: {
+    ...{ make: candlesticks, places: beyond(1, 0, [0, -120]), size: 1 },
+    ...{ room: [250, 460, 60], foot: [70, 30, 44] },
   },
   vase: { make: vase, places: inVase, size: 1, room: [110, 190, 45] },
   ...Object.fromEntries(
