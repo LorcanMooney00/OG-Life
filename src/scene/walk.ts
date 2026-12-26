@@ -39,17 +39,18 @@ const TAB = 74
 const NEARER = 0.7
 /** The parts of the way, by how far the reader has turned. They step back until they
  * see the room, which is where the app starts, stay for a moment, go along the wall,
- * and step up to the board. */
-export const BACK = 0.29
-const OVER = [0.36, 0.74]
-const UP = 0.71
+ * and step up to the board. The first is the longest, as they come from so close. */
+export const BACK = 0.48
+const OVER = [0.54, 0.9]
+const UP = 0.81
 
-/** Sets off as fast as the turn does, and comes to rest slowly. */
-const slowing = (t: number) => 1 - (1 - clamp(t)) ** 3
+/** Sets off as fast as the turn does, goes on evenly and comes to rest slowly. The turn
+ * begins with the square of the time, so the root of that goes by the clock. */
+const evenly = (t: number) => clamp(t) * (3 - 2 * Math.sqrt(clamp(t)))
 
 /** How much of the step back is done. By then the reader looks at no shelf any more,
  * but at the bookcase. */
-export const along = (turned: number) => slowing(turned / BACK)
+export const along = (turned: number) => evenly(turned / BACK)
 
 /** Where the board hangs beside the bookcase, and from where both are looked at. */
 export function standing(
@@ -157,7 +158,7 @@ export function walk(
   const parts = [
     along(t),
     smooth(clamp((t - OVER[0]) / (OVER[1] - OVER[0]))),
-    1 - slowing((1 - t) / (1 - UP)),
+    1 - evenly((1 - t) / (1 - UP)),
   ]
   const views = [from, room, whole, page]
   const seen = { ...from }
