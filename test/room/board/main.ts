@@ -6,7 +6,7 @@ import { dressLibrary, prepareLibrary } from '../../../src/scene/library'
 import type { Pictures } from '../../../src/scene/pictures'
 import { planOf } from '../../../src/scene/room/plan'
 import type { Shelf } from '../../../src/scene/shelf'
-import { standing } from '../../../src/scene/walk'
+import { movedFor, standing } from '../../../src/scene/walk'
 
 const asked = new URLSearchParams(location.search)
 document.documentElement.dataset.appearance = asked.get('look') ?? 'light'
@@ -31,15 +31,7 @@ shelf.build()
 while (shelf.prepare());
 const { eye, width, height } = renderer
 const room = shelf.room!
-/** How much further the bookcase stands from it than it does. */
-const more = +(asked.get('apart') ?? 0) * room.k
-const board = standing(
-  { ...room, end: room.end + more },
-  [width, height, eye],
-  spot,
-  132,
-)
-board.shelf.end = room.end
+const board = standing(room, [width, height, eye], spot, 132)
 const pens = { blue: 0.12, green: 0.5, black: 0.7 }
 const plan = planOf(
   room,
@@ -57,28 +49,23 @@ const arrange = () => {
 }
 arrange()
 
+/** Where one looks at from there, and how large everything is then. */
 function placeOf(tag: string): number[] {
-  const { left, top, page, whole, near } = board
-  const { end, cap, foot, middle, small } = board.shelf
+  const { left, top, page, whole, room: all } = board
+  const { end, cap, foot } = room
   const [right, low] = [left + board.width, top - board.height]
-  const mix = (a: number, b: number, t: number) => a + (b - a) * t
+  const seen = ({ x, y, far }: typeof page) => [x, y, 1 / far]
   const places: Record<string, number[]> = {
-    shelf: [0, middle, small],
-    between: [
-      whole[0] / 2,
-      mix(middle, whole[1], 0.5),
-      Math.sqrt(small * near),
-    ],
-    board: [...whole, near],
+    all: seen(all),
+    board: seen(whole),
+    rest: seen(page),
     top: [0, cap, 0.5],
     foot: [0, foot, 0.5],
-    right: [end, middle, 0.5],
-    rest: [...page, 1],
     'corner-tl': [left + 60, top - 60, 1],
     'corner-tr': [right - 60, top - 60, 1],
     'corner-bl': [left + 60, low + 60, 1],
     'corner-br': [right - 60, low + 60, 1],
-    ledge: [page[0], low + 40, 1],
+    ledge: [page.x, low + 40, 1],
     gap: [(end + left) / 2, (top + low) / 2, 0.8],
   }
   return places[tag] ?? tag.split(':').map(Number)
@@ -96,7 +83,7 @@ function draw() {
 }
 function see(where: string) {
   const [x, y, size] = placeOf(where)
-  shift = [-x, -y, eye - board.plane - eye / size]
+  shift = movedFor({ x, y, far: 1 / size }, board.plane, eye)
   draw()
 }
 
