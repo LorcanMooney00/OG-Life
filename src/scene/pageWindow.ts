@@ -37,7 +37,7 @@ export class PageWindow {
   private page: HTMLElement
   private board: HTMLElement | null
   private top: HTMLElement | null
-  private foot: HTMLElement | null
+  private tray: HTMLElement | null
   private shine: HTMLElement | null
   private light: Spot
   private columns: HTMLElement[]
@@ -47,7 +47,7 @@ export class PageWindow {
     const find = (name: string) => page.querySelector<HTMLElement>(name)
     const board = (this.board = find('.board'))
     this.top = find('.whiteboard-top')
-    this.foot = find('.whiteboard-foot')
+    this.tray = find('.whiteboard-tray')
     this.shine = find('.whiteboard-shine')
     const { x, y } = page.getBoundingClientRect()
     const spotOf = (el: HTMLElement | null) => {
@@ -64,11 +64,11 @@ export class PageWindow {
       return column.getBoundingClientRect().top - top - parseFloat(paddingTop)
     })
     const side = find('.whiteboard-side')
-    if (board && this.foot && side) {
-      const tray = spotOf(this.foot.querySelector('i'))
-      const foot = spotOf(this.foot)
-      this.shadow = getComputedStyle(find('.whiteboard')!).boxShadow
-      this.under = foot.top + foot.height - tray.top - tray.height
+    if (board && this.tray && side) {
+      const tray = spotOf(this.tray)
+      const wall = find('.whiteboard-wall')!
+      this.shadow = getComputedStyle(wall, '::before').boxShadow
+      this.under = view.top + view.height - tray.top - tray.height
       const hung = parseFloat(getComputedStyle(side, '::before').height)
       this.hungAtRest = view.top + hung - spot.top
       this.hung = (hung / view.height) * spot.height
@@ -94,10 +94,10 @@ export class PageWindow {
 
   /** The page is an ordinary one again. */
   close() {
-    const { page, board, top, foot, shine } = this
+    const { page, board, top, tray, shine } = this
     page.parentElement?.removeAttribute('data-between')
     page.style.transform = ''
-    for (const el of [top, foot, shine]) if (el) el.style.transform = ''
+    for (const el of [top, tray, shine]) if (el) el.style.transform = ''
     for (const { style } of this.columns) style.removeProperty('--held')
     if (!board) return
     delete board.dataset.beyond
@@ -128,7 +128,7 @@ export class PageWindow {
     const above = Math.max(0, first - spot.top)
     const below = Math.max(0, spot.top + spot.height - last)
     if (this.top) this.top.style.transform = `translateY(${above}px)`
-    if (this.foot) this.foot.style.transform = `translateY(${-below}px)`
+    if (this.tray) this.tray.style.transform = `translateY(${-below}px)`
     this.risen = -below
     const seen = this.hidden ? clamp(1 - (above + below) / this.hidden) : 1
     this.slid = (this.hungAtRest - this.hung) * (1 - seen)

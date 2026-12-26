@@ -205,11 +205,37 @@ def skirting():
     shoot(f'{OUT}/skirting-{mode}.png', *flat((0, 120), (0, 120), 8, scale), False)
 
 
+def floor(w=1800, plank=62, rows=8, over=160):
+    """A tile of the floor from above, for the reader who turns to the board. Every row
+    begins somewhere else, and across it joins itself like the plaster."""
+    B.box('gap', (w * 3, plank * rows * 2, 2), (w / 2, plank * rows / 2, -3), M['gap'], 0)
+    for i in range(-1, rows + 1):
+        for k in range(-1, 4):
+            B.box('plank', (899, plank - 1, 4), (k * 900 + (i % rows * 733) % 900 + 450, plank * (i + 0.5), -2), M['floor'], 0.6, 2)
+    camera(((w + over) / 2, plank * rows / 2, 3000), (0, 0, 0), ortho=w + over)
+    path = f'{OUT}/floor-{mode}.png'
+    shoot(path, round((w + over) * scale), round(plank * rows * scale), False)
+    a, n = pixels(path), round(over * scale)
+    k = np.linspace(0, 1, n)[None, :, None]
+    a[:, :n] = a[:, :n] * k + a[:, -n:] * (1 - k)
+    save(path, a[:, :-n])
+
+
+def castor():
+    """The front end of a foot on its castor, without the rest of the tube behind it."""
+    B.feet(M, 0, 0)
+    for o in list(bpy.data.objects):
+        if o.name.split('.')[0] in ('crossbar', 'foot'):
+            bpy.data.objects.remove(o)
+    tube('foot', (0, -150, 34), (0, -147, 34), 6.5, M['white'])
+    shoot(f'{OUT}/castor-{mode}.png', *flat((-16, 16), (-28, 20), 10, scale))
+
+
 if what in PARTS:
     part(what)
 elif what in ('today', 'black', 'green'):
     things(what)
-elif what in ('enamel', 'traces', 'wall', 'skirting'):
+elif what in ('enamel', 'traces', 'wall', 'skirting', 'floor', 'castor'):
     globals()[what]()
 elif what in ('front', 'angle'):
     w, h = 1060, 690

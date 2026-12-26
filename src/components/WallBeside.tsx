@@ -12,10 +12,9 @@ export const WallBeside = () => (
     <div className="beside-room">
       <div className="beside-far">
         <i className="far-wall" data-fades="" />
-        <i className="far-panel" data-fades="" />
+        <i className="far-panel" data-fades="" data-rises="" />
         <i className="far-skirting" />
-        <i className="far-cast" data-fades="" />
-        <i className="far-cast" data-comes="" />
+        <i className="far-cast" data-rises="" />
       </div>
       <i className="beside-shade" data-fades="" />
       <i className="beside-floor" />

@@ -35,42 +35,26 @@
 /* Nothing sticks to the edges of so large a view, and Safari would have it all over
    the board on the way. The frame, the tray and the light in the enamel are moved
    instead, and a column is held as far down as it was. */
-[data-between] :is(.whiteboard-top, .whiteboard-foot, .whiteboard-shine) {
+[data-between] :is(.whiteboard-top, .whiteboard-tray, .whiteboard-shine) {
   position: relative;
   inset: auto;
   will-change: transform;
 }
+/* The board ends at its tray, and the wall and the stand are those of the room. */
+[data-between] .whiteboard {
+  background: none;
+}
 [data-between] .whiteboard-shine {
+  background-color: var(--surface);
   transform-origin: 0 0;
   clip-path: inset(0 0 calc(var(--under) + 20px));
 }
-/* The board ends at its tray, and the wall and the stand are those of the room. */
-[data-between] :is(.whiteboard, .whiteboard-foot) {
-  background: none;
-  box-shadow: none;
-}
-[data-between] .whiteboard::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 calc(var(--under) + 20px);
-  background: var(--surface);
-}
-[data-between] .whiteboard-side {
+[data-between] .whiteboard::before,
+[data-between] .whiteboard::after {
   bottom: calc(var(--under) + 10px);
-  clip-path: inset(0 0 0 42px);
 }
-[data-between] .whiteboard-side[data-end='right'] {
-  clip-path: inset(0 42px 0 0);
-}
-[data-between] .whiteboard-side::before {
-  position: static;
-  height: 100%;
-  /* What it is like below the knob, all the way up. */
-  border-image: none;
-  background: var(--side) 0 100% / 64px 320%;
-}
-[data-between] .whiteboard-side::after {
-  display: none;
+[data-between] :is(.whiteboard-wall, .whiteboard-side) {
+  visibility: hidden;
 }
 [data-between] .app-frame .board-column {
   position: relative;
