@@ -1,5 +1,6 @@
 import type { Program } from '../program'
-import type { Block, Plan } from './plan'
+import type { Plan } from './plan'
+import { bindShade, shade } from './shade'
 
 /**
  * The light that wall, floor and whiteboard are in: one large lamp high on the left, in
@@ -10,35 +11,42 @@ import type { Block, Plan } from './plan'
 /** Which way the lamp is, as over the shelf, and how far off. */
 const LAMP = [-0.5, 0.62, 0.86]
 const AWAY = 5200
-/** Its colour and that of the room, and what is left of it far from its middle. */
+/**
+ * The colour of the lamp and of the room's own light, which together are white in the
+ * middle of its pool, and what is left of each far from there.
+ */
 const LOOKS = {
-  light: { lamp: [0.66, 0.62, 0.55], sky: [0.42, 0.43, 0.45], dim: 0.62 },
-  dark: { lamp: [0.98, 0.76, 0.52], sky: [0.3, 0.3, 0.34], dim: 0.24 },
+  // By day the shadows are lit by what walls and floor throw back, which is warm.
+  light: {
+    ...{ lamp: [0.5, 0.525, 0.565], sky: [0.5, 0.475, 0.435] },
+    dim: [0.3, 0.8],
+  },
+  // In the evening there is hardly anything but the lamp.
+  dark: {
+    ...{ lamp: [0.78, 0.74, 0.66], sky: [0.22, 0.26, 0.34] },
+    dim: [0.1, 0.62],
+  },
 }
 
 export function bindLight(
   gl: WebGL2RenderingContext,
-  { at }: Program,
+  program: Program,
   plan: Plan,
 ) {
-  const { bookcase, board, isDark, wall } = plan
+  const { at } = program
+  const { bookcase, board, isDark, wall, k } = plan
   const { lamp, sky, dim } = LOOKS[isDark ? 'dark' : 'light']
-  // Its light falls between the two, a little over the middle.
-  const middle = [(bookcase.right + board.left) / 2, board.top]
-  const [x, y, z] = LAMP.map((n) => n * AWAY)
-  gl.uniform3f(at('lampAt'), middle[0] + x, middle[1] + y, wall + z)
-  gl.uniform4f(at('poolAt'), middle[0], middle[1], 2600, 1700)
-  gl.uniform4f(at('lampTone'), lamp[0], lamp[1], lamp[2], dim)
+  // Its light falls between the two, a little over the middle, and as wide as both.
+  const across = (board.right - bookcase.left) / 2
+  const [x, y] = [board.left + 0.1 * across, board.top + 240 * k]
+  const [toX, toY, toZ] = LAMP
+  gl.uniform3f(at('lampAt'), x + toX * AWAY, y + toY * AWAY, wall + toZ * AWAY)
+  gl.uniform4f(at('poolAt'), x, y, 1.05 * across, 1500 * k)
+  gl.uniform3f(at('poolLeans'), toX / toZ, toY / toZ, wall)
+  gl.uniform3fv(at('lampTone'), lamp)
   gl.uniform3fv(at('skyTone'), sky)
-  const boxes: Block[] = [bookcase, board]
-  gl.uniform3fv(
-    at('boxFrom'),
-    boxes.flatMap(({ left, foot }) => [left, foot, wall]),
-  )
-  gl.uniform3fv(
-    at('boxTo'),
-    boxes.flatMap(({ right, top, front }) => [right, top, front]),
-  )
+  gl.uniform2fv(at('dim'), dim)
+  bindShade(gl, program, plan)
 }
 
 /**
@@ -47,53 +55,47 @@ export function bindLight(
  */
 export const light = `
 uniform vec3 viewer;            // Where the reader's eyes are.
-uniform vec3 lampAt, skyTone;
-uniform vec4 poolAt, lampTone;  // Its middle and how far it reaches. What is left outside.
-uniform vec3 boxFrom[2], boxTo[2]; // The bookcase and the board, which cast a shadow.
-const float LARGE = .11;        // The lamp, for its distance: how soft shadows get.
+uniform vec3 lampAt, lampTone, skyTone;
+uniform vec4 poolAt;            // The middle of its light on the wall, and how far it reaches.
+uniform vec3 poolLeans;         // How it slants, and where the wall is.
+uniform vec2 dim;               // What is left of the lamp and of the room outside.
+const float STRAIGHT = ${(LAMP[2] / Math.hypot(...LAMP)).toFixed(4)}; // How squarely it falls on the wall.
 
 vec3 linear(vec3 c){ return pow(c, vec3(2.2)); }
 vec3 toLamp(vec3 p){ return normalize(lampAt - p); }
-
-// How much of the lamp one sees from there, past a box on the wall.
-float past(vec3 p, vec3 way, vec3 from, vec3 to){
-  float hidden = 0., deep = to.z - p.z;
-  if (deep <= .5) return 1.;
-  for (int i = 0; i < 8; i++) {
-    float t = deep * (float(i) + .5) / 8. / way.z;
-    vec2 q = p.xy + way.xy * t, r = vec2(max(LARGE * t, .8));
-    vec2 inside = smoothstep(from.xy - r, from.xy + r, q) * (1. - smoothstep(to.xy - r, to.xy + r, q));
-    hidden = max(hidden, inside.x * inside.y);
-  }
-  return 1. - hidden;
+${shade}
+// How bright it is there, from 1 in the middle of the pool to 0 far outside. What stands
+// before the wall is lit like the spot behind it that it keeps the light off.
+float near(vec3 p){
+  vec2 away = (p.xy - poolLeans.xy * (p.z - poolLeans.z) - poolAt.xy) / poolAt.zw;
+  float part = 1. / (1. + dot(away, away));
+  return part * sqrt(part);
 }
-// The same past everything. What is part of the bookcase or the board leaves that out.
-float shaded(vec3 p, vec3 way){
-  return past(p, way, boxFrom[0], boxTo[0]) * past(p, way, boxFrom[1], boxTo[1]);
-}
-// How bright the lamp is there.
-float pooled(vec3 p){
-  vec2 d = (p.xy - poolAt.xy) / poolAt.zw;
-  return mix(lampTone.w, 1., exp(-dot(d, d)));
-}
+float pooled(vec3 p){ return mix(dim.x, 1., near(p)); }
 // All the light on a spot that faces that way, with so much of the lamp in sight, and so
 // open to the room.
 vec3 lit(vec3 p, vec3 n, float seen, float open){
-  vec3 way = toLamp(p);
-  float key = max(dot(n, way), 0.) / way.z;
-  return skyTone * open * (.8 + .2 * n.z + .12 * n.y) + lampTone.rgb * key * pooled(p) * seen;
+  float pool = near(p), key = max(dot(n, toLamp(p)), 0.) / STRAIGHT;
+  // Where the shadow begins, the light that is left is a little warmer.
+  vec3 lamp = lampTone * (seen + seen * (1. - seen) * vec3(.14, 0, -.12));
+  return skyTone * (mix(dim.y, 1., pool) * open * (.8 + .2 * n.z + .12 * n.y)) + lamp * (key * mix(dim.x, 1., pool));
 }
+// The same for something that is read, where it hardly changes from one end to the other.
+vec3 calm(vec3 light){ return mix(vec3(1), light, .3); }
 // What shines on it from the room: the lamp, a window and the dim rest. Rough is wider.
 vec3 around(vec3 r, vec3 p, float rough){
   float wide = .02 + rough * rough;
   float lamp = exp((dot(r, toLamp(p)) - 1.) / wide * 2.) / (1. + 6. * rough);
   vec2 pane = abs(vec2(r.x - .55, r.y - .12)) - vec2(.16, .34);
   float window = smoothstep(.02 + rough * .5, -.02, max(pane.x, pane.y)) * step(0., r.z) * .5;
-  return skyTone * (.35 + .25 * r.y) + lampTone.rgb * lamp * 1.6 + skyTone * window;
+  return skyTone * (.35 + .25 * r.y) + lampTone * lamp * 1.6 + skyTone * window;
 }
+
+// Different at every dot, and even over a few of them, to hide the steps of the screen.
+float speck(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 vec4 shown(vec3 c){
   c = mix(c, 1. - exp(-(c - .9) / .1) * .1, step(.9, c));
-  float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5;
+  float grain = speck(gl_FragCoord.xy) + speck(gl_FragCoord.yx + 41.) - 1.;
   return vec4(pow(max(c, 0.), vec3(1. / 2.2)) + grain / 255., 1);
 }
 `

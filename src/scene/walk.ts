@@ -18,7 +18,7 @@ type Bookcase = Shelves & {
 export type Spot = Record<'left' | 'top' | 'width' | 'height', number>
 
 /** From the bookcase to the frame of the board. */
-const APART = 128
+const APART = 240
 /** Nothing of the bookcase, nor what sticks out at its top, is in sight at rest. */
 const CLEAR = 24
 /** How far the front of the board is from the wall. */
