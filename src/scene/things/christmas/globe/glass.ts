@@ -36,6 +36,6 @@ export const glass = (middle: Point) =>
  * is dark. It thins out towards the edge, or it would not look like glass. */
 export const night = (middle: Point) =>
   half(middle, -1, [24, 12], ([, y, z]) => {
-    const deep = Math.min(1, -z * 2.6)
+    const deep = Math.min(1, -z * 8)
     return 1 - 0.95 * deep * (1 - 0.1 * Math.max(0, y))
   })

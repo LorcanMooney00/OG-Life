@@ -40,11 +40,11 @@ const upstairs: Light[] = [
 const ahead: Point = [0, 0, 1]
 /** The open front, as if it were a row of lights, and the windows at the sides. */
 const out: Light[] = [
-  { at: [-27, -20, FRONT + 1], bright: 6, near: 13, way: ahead },
-  { at: [-14, -20, FRONT + 1], bright: 13, near: 13, way: ahead },
-  { at: [HEARTH - 7, -20, FRONT + 1], bright: 32, near: 14, way: ahead },
-  { at: [HEARTH + 7, -20, FRONT + 1], bright: 29, near: 14, way: ahead },
-  { at: [28, -20, FRONT + 1], bright: 8, near: 13, way: ahead },
+  { at: [-27, -20, FRONT + 1], bright: 9, near: 15, way: ahead },
+  { at: [-14, -20, FRONT + 1], bright: 20, near: 15, way: ahead },
+  { at: [HEARTH - 7, -20, FRONT + 1], bright: 46, near: 16, way: ahead },
+  { at: [HEARTH + 7, -20, FRONT + 1], bright: 42, near: 16, way: ahead },
+  { at: [28, -20, FRONT + 1], bright: 11, near: 15, way: ahead },
   { at: [0, 16, FRONT + 1], bright: 14, near: 17, way: ahead },
   { at: [OUTER + 1, -14, -6], bright: 14, near: 15, way: [1, 0, 0] },
   { at: [-OUTER - 1, -14, -6], bright: 14, near: 15, way: [-1, 0, 0] },
@@ -89,8 +89,8 @@ export function cabin(middle: Point) {
     { at: ROCKER, r: 6.5 },
   ]
   light(outside, { lights: out, cold: evening, facing, keeps: 0.3 })
-  light(room, { lights: indoors, blobs, room: 0.13, facing })
-  light(attic, { lights: upstairs, room: 0.13, facing })
+  light(room, { lights: indoors, blobs, room: 0.08, facing })
+  light(attic, { lights: upstairs, room: 0.1, facing })
   const all = copy(copy(seen(outside), seen(room)), seen(attic))
   return add(new Mesh(), (m) => copy(m, all), { to: place(middle, 1, TURN) })
 }

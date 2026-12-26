@@ -89,8 +89,8 @@ export function fir(
       last = spokes
       if (!tip) continue
       // The snow on it, with a ridge in the middle.
-      const broad = step * (0.24 + 0.16 * chance(n, 3))
-      const [near, far] = [0.34, 0.8 + 0.14 * chance(n, 4)]
+      const broad = step * (0.17 + 0.12 * chance(n, 3))
+      const [near, far] = [0.4, 0.76 + 0.14 * chance(n, 4)]
       const lift = long * 0.05 + 0.25
       const row = (t: number, half: number, more: number, open: number) => {
         const [out, y] = [
@@ -121,7 +121,7 @@ export function fir(
     }
   }
   const top: [number, number][] = [
-    [tall * 0.03, tall * 0.9],
+    [tall * 0.014, tall * 0.94],
     [0, tall],
   ]
   paint(mesh, 'snow', (m) => m.lathe(top, ...at, 5))

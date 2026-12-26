@@ -43,7 +43,7 @@ vec4 glass(vec3 v){
   bool cold = grainScale == 0.;
   if (!behind) {
     vec3 r = reflect(-v, n);
-    if (cold) shine = .95 * soft(r, normalize(vec3(-.66, .62, -.42)), vec2(.7, .36))
+    if (cold) shine = 1.1 * soft(r, normalize(vec3(-.66, .62, -.42)), vec2(.7, .36))
       + .5 * soft(r, normalize(vec3(.78, -.42, -.46)), vec2(.42, .09));
     else shine = .62 * pane(r, normalize(vec3(-.67, .72, -.17)), vec2(.26, .34), .08)
       + .34 * pane(r, normalize(vec3(.9, -.34, -.26)), vec2(.08, .26), .001);

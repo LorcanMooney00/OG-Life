@@ -50,7 +50,7 @@ void polish(inout Surface s){
 #endif
     s.rough = mix(ROUGH_WOOD.x, ROUGH_WOOD.y, min(dull + 1. - shut, 1.));
     // Rubbed until it shines, as what is turned on a lathe can be.
-    if (grainScale > 1.) s.rough *= .5;
+    if (grainScale > 1.) s.rough *= .42;
     s.gloss = .04 * mix(.35, 1.1, shut) * grainScale;
   } else if (kind == BRICK) {
     s.rough = ROUGH_BRICK; s.gloss = .045;

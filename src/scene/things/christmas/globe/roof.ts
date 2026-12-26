@@ -18,7 +18,7 @@ export function roof(mesh: Mesh) {
     const full = Math.sqrt(Math.min(1, 0.02 + end * 8))
     const edge = Math.sqrt(Math.max(0, 1 - Math.abs(across) ** 12))
     const heap =
-      1 + 0.14 * Math.sin(x * 0.21 + v * 5) + 0.12 * Math.sin(x * 0.47)
+      1 + 0.08 * Math.sin(x * 0.21 + v * 5) + 0.06 * Math.sin(x * 0.47 + v * 3)
     // The ridge is snowed over, so it is not sharp either.
     const slope = top - SLOPE * (Math.sqrt(x * x + 18) - 2.4)
     const sag = 1.1 * Math.sin(x * 0.42 + v * 9) * (1 - full)

@@ -5,9 +5,9 @@
  */
 const paints = {
   fir0: ['#050d0c', '#1c1c08'],
-  fir1: ['#0a1d18', '#3c3d14'],
-  fir2: ['#17382e', '#6b6428'],
-  shade: ['#36589f', '#e07a22'],
+  fir1: ['#10291f', '#3c3d14'],
+  fir2: ['#1f4a38', '#6b6428'],
+  shade: ['#3f66b6', '#e07a22'],
   snow: ['#7299df', '#ee8c30'],
   frost: ['#b4cdfb', '#fb9d42'],
   log0: ['#3c3240', '#843f12'],
@@ -47,12 +47,21 @@ export function globeArt() {
   canvas.width = names.length * WIDE
   canvas.height = WIDE
   const pen = canvas.getContext('2d')!
-  Object.values(paints).forEach(([cold, lit], i) => {
-    const fade = pen.createLinearGradient(0, 0.5, 0, WIDE - 0.5)
-    fade.addColorStop(0, cold)
-    fade.addColorStop(1, lit)
-    pen.fillStyle = fade
-    pen.fillRect(i * WIDE, 0, WIDE, WIDE)
-  })
+  const fill = (row: 0 | 1, top: number, high: number) => {
+    // Snow has no steps between its three.
+    const across = pen.createLinearGradient(0, 0, canvas.width, 0)
+    Object.entries(paints).forEach(([name, colours], i) => {
+      const isSnow = name === 'shade' || name === 'snow' || name === 'frost'
+      for (const side of isSnow ? [0.5] : [0, 1])
+        across.addColorStop((i + side) / names.length, colours[row])
+    })
+    pen.fillStyle = across
+    pen.fillRect(0, top, canvas.width, high)
+  }
+  fill(0, 0, WIDE)
+  for (let y = 1; y < WIDE; y++) {
+    pen.globalAlpha = y / (WIDE - 1)
+    fill(1, y, 1)
+  }
   return canvas
 }
