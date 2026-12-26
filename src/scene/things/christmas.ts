@@ -38,6 +38,10 @@ export const christmas: Record<string, Thing> = {
     ...{ fetch, places: beyond(-1, 0, [0, -120], 34), size: 0.97 },
     ...{ room: [60, 342, 0], foot: [42, 60, 42] },
   },
+  train: {
+    ...{ fetch, places: beyond(-1, 1, [0, -110]), size: 1 },
+    ...{ room: [106, 104, 0], foot: [84, 40, 30] },
+  },
   shine: { make: around, ...inGlobe, room: [140, 196, 40] },
   globe: { make: globe, ...inGlobe, set: 'globe', foot: [95, 45, 95] },
   winter: { make: winter, ...inGlobe, set: 'globe' },
@@ -60,6 +64,10 @@ export const christmas: Record<string, Thing> = {
   candlesticks: {
     ...{ fetch, places: beyond(1, 0, [0, -120]), size: 1 },
     ...{ room: [250, 460, 60], foot: [70, 30, 44] },
+  },
+  cocoa: {
+    ...{ fetch, places: beyond(1, 2, [0, -105]), size: 1 },
+    ...{ room: [106, 142, 0], foot: [84, 40, 40] },
   },
   vase: { make: vase, places: inVase, size: 1, room: [110, 190, 45] },
   ...Object.fromEntries(
