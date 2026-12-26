@@ -3,7 +3,6 @@ import { mix, smooth } from './easing'
 import type { Point } from './geometry'
 import type { Renderer } from './renderer'
 import { planOf, type Pens, type Plan } from './room/plan'
-import { trialView } from './trial'
 import { Turn } from './turn'
 import {
   movedFor,
@@ -227,11 +226,11 @@ export class Wall extends Turn {
   /** How everything is moved for a reader who has turned that far from the shelves:
    * across, up, and back. `gazed` is the same before that. */
   view(gazed: Point): Point {
-    const { at, board, room } = this
-    if (!at || !board || !room) return gazed
+    const { at, board } = this
+    if (!at || !board) return gazed
     const { eye } = this.renderer
     const seen = walk(this.path(), viewAt(gazed, board.plane, eye), at)
-    return movedFor(trialView(board, room) ?? seen, board.plane, eye)
+    return movedFor(seen, board.plane, eye)
   }
 
   /**

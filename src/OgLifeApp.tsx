@@ -14,6 +14,7 @@ import type { PlanPage } from './components/calendar/pages'
 import { useIntoView } from './components/calendar/useIntoView'
 import { GoalsBook } from './components/goals/GoalsBook'
 import { HomeView } from './components/HomeView'
+import { LeftOut } from './components/LeftOut'
 import { fetchWritingSoon } from './components/notes/editor/fetchWriting'
 import { NotesBook } from './components/notes/NotesBook'
 import { PullToRefreshIndicator } from './components/PullToRefreshIndicator'
@@ -289,6 +290,7 @@ export default function OgLifeApp() {
             }}
             dismiss={data.dismissRejected}
           />
+          <LeftOut />
           {screen === 'notes' && !asked && (
             <RemindersMoved
               reminders={data.reminders}

@@ -1,5 +1,5 @@
 import { Mesh, place, type Point } from '../geometry'
-import { BRASS, BRICK, PAPER, WOOD } from '../shaders'
+import { BRASS, BRICK, PAPER, WOOD } from '../kinds'
 import { add, type Part } from './shapes'
 
 /** Where the middle of the dial is, and how large it is. */

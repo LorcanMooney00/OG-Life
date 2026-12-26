@@ -1,7 +1,7 @@
 import { Mesh, place, type Matrix } from '../geometry'
+import { BRASS, WOOD } from '../kinds'
 import type { Making } from '../light/nestle'
 import type { Item, Picture, Renderer } from '../renderer'
-import { BRASS, WOOD } from '../shaders'
 import { matters, type Extent } from '../sight'
 import { base } from './base'
 import { brackets, DOWN } from './brackets'

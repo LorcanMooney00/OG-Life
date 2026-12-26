@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { buildBookcase } from '../bookcase'
 import type { Way } from '../gaze'
-import { place } from '../geometry'
+import { place, STRIDE } from '../geometry'
 import { eyeAt, type Picture, type Renderer } from '../renderer'
 import { viewFrom } from '../view'
+import { christmas } from './christmas'
+import { everyday } from './everyday'
 import { Things } from './things'
 
 vi.mock('./christmas/globe/colours', async (real) => ({
@@ -57,4 +59,24 @@ it('lets it snow only where one sees that, though the globe is drawn before', ()
   expect(things.ball).toBe(null)
   expect(drawn(GLOBE)).toEqual([true, true])
   expect(things.ball).not.toBe(null)
+})
+
+it('has nothing that goes further back than to either side', () => {
+  const renderer = {
+    ...{ width: 1440, height: 900, eye: eyeAt(1440, 900), solid: () => {} },
+  } as unknown as Renderer
+  const room = buildBookcase(renderer)
+  for (const thing of [christmas, everyday].flatMap((all) =>
+    Object.values(all),
+  ))
+    for (const { mesh } of thing.make())
+      for (const { turn } of thing.places(room)) {
+        const [, , z0, , , , z1, , , , z2] = place([0, 0, 0], 1, turn)
+        let back = 0
+        for (let i = 0; i < mesh.data.length; i += STRIDE) {
+          const [x, y, z] = mesh.data.slice(i, i + 3)
+          back = Math.min(back, z0 * x + z1 * y + z2 * z)
+        }
+        expect(-back).toBeLessThan(thing.room[0])
+      }
 })

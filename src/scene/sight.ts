@@ -12,20 +12,25 @@ const REACH = 240
  * Whether any of it is in the picture once it is moved by `model`, or near enough for its
  * shadow, which comes from the left and from above. All of this is on that wall, as one sees
  * more of it than of anything before it.
+ *
+ * The lamp over the shelves throws a shadow further to the right and down than one looks
+ * past those edges of the picture. So from in front of them, what is out of sight over there
+ * doesn't matter, and it is enough to look as far back as the thing itself goes: `back`.
  */
 export function matters(
   { eye, width, height }: Pick<Renderer, 'eye' | 'width' | 'height'>,
   model: Matrix,
   { k, rear }: { k: number; rear: number },
   { left, right, low, high }: Extent,
+  back = rear,
 ) {
   const [x, y, z] = [model[12], model[13], model[14]]
-  const far = (eye - rear - z) / eye
-  const [w, h] = [(width / 2) * far, (height / 2) * far]
+  const [wall, own] = [rear, back].map((at) => (eye - at - z) / eye)
+  const [w, h] = [width / 2, height / 2]
   return (
-    left + x < w &&
-    right + x > -w - REACH * k &&
-    low + y < h + REACH * k &&
-    high + y > -h
+    left + x < w * own &&
+    high + y > -h * own &&
+    right + x > -w * wall - REACH * k &&
+    low + y < h * wall + REACH * k
   )
 }

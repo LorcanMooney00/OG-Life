@@ -1,5 +1,5 @@
 import { Mesh, place } from '../../geometry'
-import { BRASS, BRICK, PLAIN } from '../../shaders'
+import { BRASS, BRICK, PLAIN } from '../../kinds'
 import { add, type Part } from '../shapes'
 import { body, corner, HIGH } from './case'
 import { hatbox, label, writing } from './hatbox'

@@ -1,4 +1,5 @@
 import type { Subject } from '../lib/bricks/album'
+import { heavy, isLeftOut } from '../lib/heavy'
 import type { Look } from '../lib/notebooks'
 import { painted } from '../lib/pause'
 import { handFont } from './art'
@@ -46,6 +47,7 @@ export function dressAlbum(subject?: Subject) {
 async function startRenderer(first?: Promise<void>) {
   await Promise.race([first, new Promise<void>((go) => (hurry = go))])
   await painted()
+  heavy('start', () => !library || library.busy)
   const made = new Renderer(
     matchMedia('(pointer: coarse), (max-width: 680px)').matches,
   )
@@ -57,6 +59,7 @@ async function startRenderer(first?: Promise<void>) {
 /** Null when this device cannot draw the books. The app works without them. What there is
  * to see `first` has its time, unless somebody asks as well who has nothing to wait for. */
 export function prepareLibrary(first?: Promise<void>) {
+  if (isLeftOut('start')) return Promise.resolve(null)
   // Everything on it is gone, so start again, even if it had yet to finish.
   if (renderer?.lost) {
     renderer.canvas.remove()

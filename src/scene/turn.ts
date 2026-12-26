@@ -47,11 +47,6 @@ export class Turn {
 
   /** Goes on by as long as the last picture took. Says whether it has further to go. */
   step(ms: number) {
-    // TRIAL: held still for pictures, see `trial`.
-    if ('stage' in globalThis && this.move.time) {
-      this.at = 0.5
-      return true
-    }
     const { from, to, speed, time, gone } = this.move
     if (!time) return false
     const some = Math.min(ms, LONG)

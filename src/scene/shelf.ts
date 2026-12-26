@@ -8,6 +8,7 @@ import { Parts } from './bookcase/parts'
 import { Gallery } from './bricks/gallery'
 import { mix } from './easing'
 import { Gaze, type Way } from './gaze'
+import { BRASS, EDGES, LEATHER, PAPER, PLAIN, WOOD } from './kinds'
 import { lookingDown, viewFrom } from './view'
 import { along } from './walk'
 import { Things } from './things/things'
@@ -17,7 +18,6 @@ import { beside } from './light/occlusion'
 import type { Pictures } from './pictures'
 import { onBookcase } from './room/shelfLight'
 import { isClear, type Item, type Light, type Renderer } from './renderer'
-import { BRASS, EDGES, LEATHER, PAPER, PLAIN, WOOD } from './shaders'
 import { Wall } from './wall'
 
 type Box = { left: number; top: number; width: number; height: number }
@@ -36,7 +36,7 @@ const SQUAT_BELOW = 0.5
 /** The pool is flat, so the boards above and below the books stay dark. The lamp
  * is large, so that a book grows only a little brighter close to it, and hangs
  * lower than over the desk, so it gets in behind the books. */
-const SHELF: Evening = {
+export const SHELF: Evening = {
   ...EVENING,
   lean: [0.09, -0.29, 0.15],
   large: 1,
