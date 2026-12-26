@@ -21,9 +21,11 @@
   --more: calc(7.5vmax + 48px);
   /* From the edge of all that up to what is clear of the tab. */
   --foot: calc(var(--more) + var(--tab) + 14px);
-  /* How wide a column is, and how far from the next one across. */
-  --note: calc(100vw - 72px);
-  --between: 40px;
+  /* How wide a column is, and how far from the next one across. With Goals in the middle
+     of a phone there is a piece of the next one on either side, for everybody to see that
+     the board goes on: as much of it as a box to tick takes. */
+  --note: max(100vw - 100px, 288px);
+  --between: max((100vw - var(--note)) / 2 - 24px, 20px);
   position: absolute;
   inset: calc(-1 * var(--more));
   overflow: auto;
@@ -50,8 +52,7 @@
 }
 @media (max-width: 360px) {
   .board {
-    --note: calc(100vw - 64px);
-    --between: 36px;
+    --note: max(100vw - 90px, 256px);
   }
 }
 @media (min-width: 681px) {
