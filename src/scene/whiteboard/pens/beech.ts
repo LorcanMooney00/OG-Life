@@ -5,10 +5,10 @@ import { polished } from './polished'
 /** The eraser: its wood from the pores to where it is lightest, its felt the same way,
  * and the two inks that are in that. */
 export const COLOURS = {
-  pores: tone('#a26d3d', '#5b3e27'),
-  beech: tone('#dcb480', '#947149'),
-  shade: tone('#38342f', '#151413'),
-  threads: tone('#b8afa2', '#67625d'),
+  pores: tone('#a26d3d', '#93622f'),
+  beech: tone('#dcb480', '#d3a869'),
+  shade: tone('#38342f', '#2a2724'),
+  threads: tone('#b8afa2', '#a09890'),
   blue: tone('#1a49a6', '#7fa9da'),
   black: tone('#24282b', '#cfd0ca'),
 }

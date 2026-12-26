@@ -7,7 +7,7 @@ import { polished } from './polished'
  * in just its colour would be pale, so it is a stronger one. */
 const TONES = {
   blue: [tone('#1a49a6', '#78b3ff'), 0.16],
-  green: [tone('#07582f', '#72df93'), 0.16],
+  green: [tone('#07582f', '#6ee09a'), 0.16],
   red: [tone('#bf211d', '#ff8d76'), 0.16],
   black: [tone('#24282b', '#f1f3ee'), 0.16],
   body: [tone('#f3efe4', '#2b2927'), 0.4],
