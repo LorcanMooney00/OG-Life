@@ -5,6 +5,7 @@ import type { Mover } from './mover'
 
 const finger = { pointerType: 'touch', width: 20, pressure: 0.5 }
 
+const letGo = vi.fn()
 /** The part of a mover that a hand needs. */
 class Hung {
   at = [0, 0]
@@ -18,11 +19,11 @@ class Hung {
   drag([x, y]: number[]) {
     this.at = [this.at[0] + x, this.at[1] + y]
   }
+  letGo = letGo
 }
 let page: EventTarget
 let board: EventTarget
 let hung: Hung
-const letGo = vi.fn()
 
 const send = (type: string, x: number, y: number, ms: number, by: object) => {
   const event = Object.assign(new Event(type, { cancelable: true }), {
@@ -53,10 +54,12 @@ beforeEach(() => {
   vi.useFakeTimers()
   vi.stubGlobal('window', (page = new EventTarget()))
   vi.stubGlobal('PointerEvent', Event)
-  board = Object.assign(new EventTarget(), { closest: () => null, dataset: {} })
+  board = Object.assign(new EventTarget(), {
+    ...{ closest: () => null, dataset: {}, scrollTop: 100 },
+  })
   hung = new Hung()
   letGo.mockClear()
-  lookOver(board as HTMLElement, hung as unknown as Mover, letGo)
+  lookOver(board as HTMLElement, hung as unknown as Mover)
 })
 afterEach(() => {
   vi.runAllTimers()
@@ -70,8 +73,26 @@ it('moves the board along with a finger, slantwise too, and presses nothing', ()
   // It takes a moment to be sure.
   expect(x).toBeGreaterThan(75)
   expect(x / y).toBeCloseTo(100 / 80)
-  const [{ speed }] = letGo.mock.lastCall!
+  const [speed] = letGo.mock.lastCall!
   expect(speed[0]).toBeGreaterThan(0.6)
+})
+it('is as fast as the hand was, also for a short swipe or a last step that is none', () => {
+  const swipe = (steps: number[]) => {
+    let [x, at] = [300, 0]
+    send('pointerdown', x, 300, at, finger)
+    for (const by of steps) {
+      send('pointermove', (x -= by), 300, (at += 12), finger)
+    }
+    send('pointerup', x, 300, at + 4, finger)
+    return letGo.mock.lastCall![0][0]
+  }
+  // Two pixels in each millisecond. The first step only tells that it is a swipe.
+  expect(swipe([24, 24, 24, 24, 24])).toBeCloseTo(2, 0)
+  expect(swipe([24, 24, 24])).toBeGreaterThan(1.6)
+  // In an app Android runs ahead of the finger, and then waits for it.
+  expect(swipe([24, 24, 24, 24, 24, 1])).toBeGreaterThan(1.7)
+  // Someone who really stops has stopped.
+  expect(swipe([24, 24, 24, 24, 24, 0, 0, 0, 0, 0, 0])).toBeLessThan(0.5)
 })
 it('goes straight up and down, or across, for a hand that is not quite', () => {
   push(12, -160)
@@ -80,15 +101,35 @@ it('goes straight up and down, or across, for a hand that is not quite', () => {
   push(-160, 12)
   expect(hung.at[1]).toBe(0)
 })
+it('follows a hand that turns a corner, without being lifted', () => {
+  send('pointerdown', 300, 300, 0, finger)
+  for (let i = 1; i <= 30; i++)
+    send('pointermove', 300 - i * 9, 300 + i, i * 10, finger)
+  expect(hung.at[1]).toBe(0)
+  const [across] = hung.at
+  for (let i = 1; i <= 12; i++)
+    send('pointermove', 30, 330 + i * 9, 300 + i * 10, finger)
+  expect(hung.at[0]).toBe(across)
+  // It took a moment to be sure of that as well.
+  expect(hung.at[1]).toBeLessThan(-80)
+})
+it('leaves it to the page to be pulled down from the very top', () => {
+  push(0, 120)
+  expect(hung.at[1]).toBeLessThan(-90)
+  hung.at = [0, 0]
+  Object.assign(board, { scrollTop: 0 })
+  push(0, 120)
+  expect(hung.at[1]).toBeCloseTo(0)
+})
 it('leaves a tap alone', () => {
   expect(push(2, -3)).toBe(true)
   expect(hung.isHeld).toBe(false)
   expect(letGo).not.toHaveBeenCalled()
 })
-it('stops one that glides, presses nothing, and lets it come to rest', () => {
+it('stops one that glides, presses nothing, and leaves it there', () => {
   hung.isGliding = true
   expect(push(0, 0)).toBe(false)
-  expect(letGo).toHaveBeenCalledOnce()
+  expect(letGo).toHaveBeenCalledExactlyOnceWith([0, 0])
   vi.runAllTimers()
   expect(push(0, 0)).toBe(true)
 })

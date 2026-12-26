@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from 'react'
 import { haptic } from '../lib/haptics'
+import { isAboveKeyboard } from '../lib/keyboard'
 import { ignoreSecondTap } from '../lib/onePress'
 import { PenChoices } from './PenChoices'
 
@@ -56,13 +57,17 @@ export function WritingLine<R extends string>({
 }: Props<R>) {
   const [drafts, setDrafts] = kept
   const field = useRef<HTMLInputElement>(null)
-  // It keeps its place on the screen while the list grows above it.
+  // It keeps its place on the screen while the list grows above it. The board stays where
+  // it is, and the pen goes on to the next line, for as long as that can be seen.
   const place = useRef<number | null>(null)
   useLayoutEffect(() => {
     if (place.current === null) return
-    const { top } = field.current!.getBoundingClientRect()
-    const scroller = field.current!.closest('[data-scrolls], .app-scroll')!
-    scroller.scrollTop += top - place.current
+    const line = field.current!
+    const { top } = line.getBoundingClientRect()
+    const scroller = line.closest('[data-scrolls], .app-scroll')!
+    if (scroller.matches('.board') && isAboveKeyboard(line))
+      line.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    else scroller.scrollTop += top - place.current
     place.current = null
   })
   const options = Object.keys(choices ?? {}) as R[]

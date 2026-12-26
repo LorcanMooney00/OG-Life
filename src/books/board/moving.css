@@ -5,20 +5,28 @@
      is 6px wider than that, and the ledge with the pens hangs 32px under the board. */
   --frame: 18px;
   --clear: 14px;
-  /* What one sees at most of the wall around the board: beside it, over it, and
-     under it, until the ledge is clear of the tab. */
+  /* What one sees of the wall around the board where a push ends that goes to its ends:
+     beside it, over it, and under it, until the ledge is clear of the tab. */
   --aside: 46px;
   --over: calc(64px + env(safe-area-inset-top));
   --rail: 132px;
   --under: calc(var(--tab) + 66px);
+  /* From there one can look on over the wall, so much further to either side, up, and
+     down. The bookcase would come into sight only after that, and on a phone the headings
+     are still there then. */
+  --look-aside: min(28vw, 18vh);
+  --look-up: 13vh;
+  --look-down: 9vh;
   /* So much of the wall is there on each side beyond the screen, for whoever steps
      back or pulls at the end of it. */
-  --more: calc(4vmax + 48px);
+  --more: calc(7.5vmax + 48px);
   /* From the edge of all that up to what is clear of the tab. */
   --foot: calc(var(--more) + var(--tab) + 14px);
-  /* How wide a column is, and how far from the next one across. */
-  --note: calc(100vw - 72px);
-  --between: 40px;
+  /* How wide a column is, and how far from the next one across. With Goals in the middle
+     of a phone there is a piece of the next one on either side, for everybody to see that
+     the board goes on: as much of it as a box to tick takes. */
+  --note: max(100vw - 100px, 288px);
+  --between: max((100vw - var(--note)) / 2 - 24px, 20px);
   position: absolute;
   inset: calc(-1 * var(--more));
   overflow: auto;
@@ -28,6 +36,10 @@
   /* `lookOver` moves it, in any direction, and steps back with this. Two fingers make
      the page larger, as anywhere. */
   touch-action: pinch-zoom;
+  /* A finger that rests on the words before it moves would pick them up, and the
+     browser would keep it. */
+  user-select: none;
+  -webkit-user-select: none;
   will-change: transform;
   /* What is brought into view is clear of the edges of the screen, and at its foot
      there is room for the choices that open under a line that is written on. */
@@ -45,8 +57,7 @@
 }
 @media (max-width: 360px) {
   .board {
-    --note: calc(100vw - 64px);
-    --between: 36px;
+    --note: max(100vw - 90px, 256px);
   }
 }
 @media (min-width: 681px) {
@@ -80,16 +91,26 @@
   }
 }
 
-/* All of the wall that one can get to see, and the board on it. This is only how large
-   they are. What they look like is drawn under the writing. */
+/* The wall right around the board, and the board on it. This is only how large they are.
+   What they look like is drawn under the writing. */
 .board-room {
   position: relative;
+  margin: var(--look-up) 0 0 var(--look-aside);
   display: flex;
   width: max-content;
   min-width: 100%;
   min-height: 100%;
   padding: calc(var(--more) + var(--over)) calc(var(--more) + var(--aside))
     calc(var(--more) + var(--under));
+}
+/* On the right and at the foot a margin wouldn't count as something to look at. */
+.board-room::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 100%;
+  width: var(--look-aside);
+  height: var(--look-down);
 }
 .whiteboard {
   position: relative;

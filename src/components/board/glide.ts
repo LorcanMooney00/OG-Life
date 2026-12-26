@@ -45,7 +45,9 @@ export function glide(board: HTMLElement, go: () => void) {
   go()
   const to = spotOf()
   board.scrollTo({ left, top, behavior: 'instant' })
-  mover.glide([laid.straight(to[0]), to[1]])
+  // Nobody asked for more than that.
+  const x = to[0] === left ? left : laid.straight(to[0])
+  mover.glide([x, to[1]])
 }
 
 /** Has the board stand still at once, as large as ever, and says how large it was. */

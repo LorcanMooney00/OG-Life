@@ -171,13 +171,6 @@ export class Areas {
     return under(today, later, pixels(rowGap))
   }
 
-  /** From the edge of the wall to the first column at the end of the board. */
-  around() {
-    const room = getComputedStyle(this.surface.closest('.board-room')!)
-    const { paddingLeft } = getComputedStyle(this.surface)
-    return pixels(room.paddingLeft) + pixels(paddingLeft)
-  }
-
   /**
    * Where the columns are right now, from left to right, and how far down each of them
    * is written on. One that was ticked off only just now is still there, without any

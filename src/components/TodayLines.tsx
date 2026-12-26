@@ -32,10 +32,7 @@ export function TodayLines({
   const space = useSpace()
   if (ready && !things.length) return null
   return (
-    <section
-      data-pen="blue"
-      data-sign={things.length ? 'Today · ' + things.length : undefined}
-    >
+    <section data-pen="blue">
       <Chapter
         title="Today"
         meta={ready ? countOf(things) : ''}
