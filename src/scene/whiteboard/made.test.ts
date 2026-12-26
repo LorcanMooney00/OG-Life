@@ -143,9 +143,10 @@ describe.each(Object.entries(BOARDS))('the frame of a board %s', (_, size) => {
     const [from, to] = box(1)
     // The ledge is a piece of its own, which the number of the piece says.
     const frame = grain.filter(({ u }) => u < 3.5)
-    expect(Math.min(...frame.map(({ x }) => x))).toBeGreaterThan(from[0] - 0.1)
-    expect(Math.max(...frame.map(({ x }) => x))).toBeLessThan(to[0] + 0.1)
-    expect(Math.max(...frame.map(({ y }) => y))).toBeCloseTo(to[1], 0)
+    // Its shade begins 1 further in, or that would show outside the round corners.
+    expect(Math.min(...frame.map(({ x }) => x))).toBeCloseTo(from[0] - 1, 0)
+    expect(Math.max(...frame.map(({ x }) => x))).toBeCloseTo(to[0] + 1, 0)
+    expect(Math.max(...frame.map(({ y }) => y))).toBeCloseTo(to[1] + 1, 0)
     expect(Math.max(...frame.map(({ z }) => z))).toBeCloseTo(to[2], 0)
     expect(Math.max(...grain.map(({ z }) => z))).toBeCloseTo(box(2)[1][2], 0)
   })
