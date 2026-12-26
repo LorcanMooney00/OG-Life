@@ -265,18 +265,18 @@ export class Shelf {
       },
       settle: 0,
       dim: mix(LIGHT_FIRST, SHELF_LIGHT, up),
-      isOpen: this.wall.isHung,
     }
   }
 
   paint(entrance: number) {
     const [x, y, z] = this.view()
-    if (!this.wall.follow([x, y, z], this.room!)) return
+    const isSeen = this.wall.follow([x, y, z], this.room!)
     const closer = CLOSER * this.room!.k * (1 - entrance)
     this.renderer.draw(
-      this.items(place([x, y, z + closer])),
+      isSeen ? this.items(place([x, y, z + closer])) : [],
       this.pictures.grain,
       this.light(entrance),
+      this.wall.isHung ? [x, y, z] : undefined,
     )
   }
 

@@ -9,7 +9,7 @@ import { paintMoment } from './opening/moment'
 import { planShot } from './opening/shot'
 import { PACE } from './opening/timeline'
 import { Pictures as Artwork } from './pictures'
-import type { Renderer } from './renderer'
+import type { Picture, Renderer } from './renderer'
 import { Pane } from './snow/pane'
 import { Snowfall } from './snow/snowfall'
 import { Shelf, type ShelfSpots } from './shelf'
@@ -47,12 +47,7 @@ export class Library {
    * was only being hurried to its end. */
   private leaveTurn = () => {}
 
-  constructor(
-    look: Look,
-    renderer: Renderer,
-    wood: HTMLImageElement,
-    grain: HTMLImageElement,
-  ) {
+  constructor(look: Look, renderer: Renderer, wood: Picture, grain: Picture) {
     this.renderer = renderer
     this.pictures = new Artwork(look, renderer, wood, grain)
     this.shelf = new Shelf(renderer, this.pictures)
@@ -108,7 +103,9 @@ export class Library {
     const { canvas, width, height, eye } = this.renderer
     const { wall, room } = this.shelf
     const show = () => this.shelf.paint(this.shown)
-    wall.hang(board, canvas, room!, [width, height, eye], show)
+    wall.hang(board, canvas, room!, [width, height, eye], show, (plan) => {
+      for (const painter of this.renderer.painters) painter.arrange(plan)
+    })
   }
 
   /** Shows the bookcase and keeps it drawn until the returned function runs. */

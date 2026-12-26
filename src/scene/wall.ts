@@ -12,6 +12,7 @@ import {
   type Standing,
 } from './walk'
 import { PageWindow } from './pageWindow'
+import { planOf, type Pens, type Plan } from './room/plan'
 import { AROUND, drawRoom } from './roomPictures'
 
 /** A few pixels are no other line. */
@@ -68,6 +69,8 @@ export class Wall extends Turn {
     room: Room,
     size: [width: number, height: number, eye: number],
     show: () => void,
+    /** Puts the room and the board in their places. */
+    arrange: (plan: Plan) => void,
   ) {
     const isAnew = this.hung?.of === page && String(size) === String(this.size)
     this.keep()
@@ -86,6 +89,7 @@ export class Wall extends Turn {
     const board = new PageWindow(page, isAnew ? this.hung!.page.beyond : 0)
     this.size = size
     this.board = standing(room, size, board.spot, board.rail)
+    arrange(planOf(room, this.board, room.rear, this.pensOn(page)))
     const before =
       kept?.path ??
       (this.scale < 1 ? { ...this.board, ends: this.scale } : undefined)
@@ -117,7 +121,7 @@ export class Wall extends Turn {
       last,
       floors,
       watch: watch!,
-      again: () => this.hang(page, canvas, room, size, show),
+      again: () => this.hang(page, canvas, room, size, show, arrange),
     }
     if (!isAnew) for (const part of board.parts) watch!.observe(part)
     this.before = before
@@ -163,6 +167,17 @@ export class Wall extends Turn {
     for (const [name, n] of Object.entries(numbers))
       around.style.setProperty('--' + name, String(n))
     drawRoom(around, wall, { width, height, shadow }, end, pieces)
+  }
+
+  /** Where on its ledge the pens lie. */
+  private pensOn(page: HTMLElement) {
+    const board = page.querySelector<HTMLElement>('.whiteboard')
+    const pens: Pens = {}
+    for (const pen of ['blue', 'green', 'black'] as const) {
+      const at = parseFloat(board?.style.getPropertyValue(`--${pen}-pen`) ?? '')
+      if (!isNaN(at)) pens[pen] = this.board!.left + at
+    }
+    return pens
   }
 
   rest(at: number, scale = 1) {
@@ -254,6 +269,14 @@ export class Wall extends Turn {
   /** How far this moves the shelves: across, up, and back. */
   shift(): Point {
     if (!this.at || !this.board) return [0, 0, 0]
+    // TRIAL: from where a picture is taken, see kit-room: the middle of it on the wall,
+    // and how large the board is there. It goes before any of this is live.
+    const { stage } = globalThis as { stage?: (board: Standing) => Point }
+    if (stage) {
+      const [x, y, size] = stage(this.board)
+      const [, , eye] = this.size
+      return [-x, -y, eye - this.board.plane - eye / size]
+    }
     return walk(this.path(), this.size[2], this.at)
   }
 
@@ -263,7 +286,7 @@ export class Wall extends Turn {
    */
   follow([x, y, z]: Point, bookcase: Room) {
     if (!this.hung || !this.board) return true
-    const { page, canvas, around, room, last, floors } = this.hung
+    const { page, around, room, last, floors } = this.hung
     const { end, rear } = bookcase
     const { plane } = this.board
     const [width, height, eye] = this.size
@@ -290,7 +313,6 @@ export class Wall extends Turn {
         : 'hidden'
     // From in front of the board, the last one sees of it is its far edge.
     const isSeen = ((end + x) * eye) / (eye - z - rear) > -width / 2
-    canvas.style.visibility = isSeen ? '' : 'hidden'
     return isSeen
   }
 }

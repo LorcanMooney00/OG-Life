@@ -99,3 +99,26 @@
     transition-duration: 120ms;
   }
 }
+
+/* TRIAL: the scene draws the room and the board, and the page is only the writing. */
+[data-between] > .beside {
+  display: none;
+}
+[data-between].book-stage > .book-canvas {
+  z-index: 0;
+}
+[data-between].book-stage > .bound-volume {
+  position: relative;
+  z-index: 1;
+}
+[data-between]
+  :is(.whiteboard-shine, .whiteboard-top, .whiteboard-tray, .board-plaster) {
+  visibility: hidden;
+}
+[data-between] .whiteboard::before,
+[data-between] .whiteboard::after {
+  visibility: hidden;
+}
+[data-between] .board-surface {
+  background: none;
+}

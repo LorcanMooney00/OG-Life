@@ -35,16 +35,11 @@ export class Pictures {
   private cover: { key: string; art: Picture } | null = null
   private pages: { key: string; title: Picture; ruled: Picture } | null = null
 
-  constructor(
-    look: Look,
-    renderer: Renderer,
-    wood: HTMLImageElement,
-    grain: HTMLImageElement,
-  ) {
+  constructor(look: Look, renderer: Renderer, wood: Picture, grain: Picture) {
     this.look = look
     this.renderer = renderer
-    this.wood = this.renderer.picture(wood, 'wood')
-    this.grain = this.renderer.picture(grain, 'grain')
+    this.wood = wood
+    this.grain = grain
     this.card = this.renderer.picture(cardArt())
     this.tones = this.renderer.picture(paletteArt())
     this.photos = new Photos(renderer, this.tones, this.grain)

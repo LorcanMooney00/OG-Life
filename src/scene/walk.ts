@@ -141,15 +141,8 @@ export function walk(
     const n = clamp((t - from) / (to - from))
     return n * n * n * (n * (6 * n - 15) + 10)
   }
-  // TRIAL: `stage` holds the reader still for pictures, see kit-room. It goes before
-  // any of this is live.
-  const { stage } = globalThis as { stage?: number[] }
-  const [out, over, closer, aside, above] = stage ?? [
-    ease(0, 0.46),
-    ease(0.26, 0.74),
-    ease(0.54, 1),
-  ]
-  const { middle, small, end, cap, foot } = shelf
+  const [out, over, closer] = [ease(0, 0.46), ease(0.26, 0.74), ease(0.54, 1)]
+  const { middle, small } = shelf
   const sizes = [(eye - plane) / eye, 1 / small, 1 / near, 1 / ends]
   const [f, g, h, e] = sizes.map(Math.log)
   const far = Math.exp(f + (g - f) * out + (h - g) * over + (e - h) * closer)
@@ -157,12 +150,10 @@ export function walk(
     clamp((Math.exp(n) - Math.exp(from)) / (Math.exp(to) - Math.exp(from) || 1))
   const back = part(f + (g - f) * out, f, g)
   const up = part(h + (e - h) * closer, h, e)
-  let [x, y] = [0, middle].map((from, i) => {
+  const [x, y] = [0, middle].map((from, i) => {
     const across = from * back + (whole[i] - from) * over
     return across + (page[i] - whole[i]) * up
   })
-  if (aside || above)
-    [x, y] = [(aside ?? 0) * end, above ? (above > 0 ? cap : foot) : middle]
   return [-x, -y, eye - plane - eye * far]
 }
 

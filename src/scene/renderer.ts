@@ -10,8 +10,14 @@ import { around, Shadows, type Box } from './light/shadow'
 import type { Sheet } from './light/sheet'
 import * as whole from './light/whole'
 import { buffers, build, type Program } from './program'
+import { Floor } from './room/floor'
+import { Panelling } from './room/panelling'
+import type { Painter } from './room/plan'
+import { Walls } from './room/walls'
 import * as flurry from './snow/flurry'
 import { Weather } from './snow/weather'
+import { Pens } from './whiteboard/pens'
+import { Whiteboard } from './whiteboard/whiteboard'
 import {
   fragment,
   GLASS,
@@ -74,8 +80,6 @@ export type Light = {
   /** 0 is lamplight, 1 is the plain light of the finished page. */
   settle: number
   dim: number
-  /** Set when there is more behind the canvas, which shows around everything. */
-  isOpen?: boolean
 }
 
 export type { Program }
@@ -145,7 +149,9 @@ export class Renderer {
   private slow = 0
 
   private light: boolean
-  private stage: Stage
+  readonly stage: Stage
+  /** The room around the bookcase, and the whiteboard in it. */
+  readonly painters: Painter[]
 
   constructor(light: boolean) {
     this.light = light
@@ -186,6 +192,10 @@ export class Renderer {
     if (!light) this.mirror = new Mirror(stage)
     this.bloom = new Bloom(stage, this.shadows)
     if (isChristmas(new Date())) this.flurries()
+    // What is in front goes first, so that nothing is worked out twice.
+    this.painters = [Pens, Whiteboard, Panelling, Walls, Floor].map(
+      (Part) => new Part(this),
+    )
     this.noises = gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D, this.noises)
     gl.texImage2D(
@@ -240,6 +250,7 @@ export class Renderer {
     const passes = mirror ? [shadows, mirror, bloom] : [shadows, bloom]
     await this.built(passes.flatMap((pass) => pass.programs))
     if (this.flurry) await this.built([this.flurry])
+    await this.built(this.painters.flatMap((painter) => painter.programs))
     shadows.draw(frame)
     mirror?.draw(frame)
     bloom.gather(frame)
@@ -369,9 +380,7 @@ export class Renderer {
     return solid
   }
 
-  saved(name: string) {
-    return this.solids.get(name)!
-  }
+  saved = (name: string) => this.solids.get(name)!
 
   resize(width: number, height: number) {
     this.width = width
@@ -502,19 +511,20 @@ export class Renderer {
     gl.bindVertexArray(null)
   }
 
-  draw(items: Item[], grain: Picture, view: Light) {
+  /** With a `shift` the room around it is drawn as well, moved by that. */
+  draw(items: Item[], grain: Picture, view: Light, shift?: Point) {
     if (this.lost) return
     const frame = this.frame(items, view)
     this.shadows.draw(frame)
     this.mirror?.draw(frame)
     this.bloom.gather(frame)
-    this.paint(frame, grain)
+    this.paint(frame, grain, shift)
   }
 
   /** How the reader sees the scene. */
   camera(): Matrix {
     const { eye, width, height } = this
-    const [near, far] = [eye * 0.2, eye * 5]
+    const [near, far] = [eye * 0.2, eye * 9]
     const a = (far + near) / (far - near)
     return new Float32Array([
       ...[(2 * eye) / width, 0, 0, 0],
@@ -531,13 +541,14 @@ export class Renderer {
   }
 
   /** The picture itself, once the passes above have left theirs. */
-  private paint(frame: Frame, grain: Picture) {
+  private paint(frame: Frame, grain: Picture, shift?: Point) {
     const { items, view, camera, eye } = frame
     const { gl, main, stage } = this
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.viewport(0, 0, this.canvas.width, this.canvas.height)
-    gl.clearColor(0, 0, 0, view.isOpen ? 0 : 1)
+    gl.clearColor(0, 0, 0, 1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    if (shift) for (const painter of this.painters) painter.draw(frame, shift)
     const on = Math.min(view.dim / FULL, 1) * (1 - view.settle)
     const { width: wide } = this.canvas
     for (const { model, weather } of items)

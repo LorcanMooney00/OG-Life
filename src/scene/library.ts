@@ -73,7 +73,10 @@ export function prepareLibrary() {
       // Asked any sooner, Safari would hold the page until every shader is
       // built, and the pictures above could not arrive in the meantime.
       await renderer.canCarve()
-      const made = new Library(look!, renderer, wood, grain)
+      const walnut = renderer.picture(wood, 'wood')
+      const hide = renderer.picture(grain, 'grain')
+      await Promise.all(renderer.painters.map((part) => part.load(walnut)))
+      const made = new Library(look!, renderer, walnut, hide)
       await renderer.ready()
       // Someone may have renamed a book in the meantime.
       made.dress(look!)
