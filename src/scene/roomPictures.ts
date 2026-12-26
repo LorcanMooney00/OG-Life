@@ -7,10 +7,9 @@ import {
   penOn,
   type Colours,
 } from './roomArt'
-import { drawCastor, drawFootShade, drawPost, drawTube } from './standPictures'
 import type { Piece } from './walk'
 
-// The wall, the floor, the shadows and the stand of the board, each drawn once on a canvas as
+// The wall, the floor and the shadows, each drawn once on a canvas as
 // small as the reader sees it on the way. As styles Chrome would draw them again and
 // again, and larger than the screen, until a phone has no memory left for the board.
 
@@ -28,10 +27,12 @@ export const OVER = 6
 /** How far around the board there may be any of its shadow. */
 export const AROUND = 60
 
-/** The wall in pixels of the screen, as at rest: how far it goes on beside the screen
- * and above it, and from where to where its lower part is panelled. */
+/** The wall in pixels of the page, from the middle of that as at rest: from where to
+ * where it goes, from where to where its lower part is panelled, and where the corner
+ * of the board is. */
 export type WallSize = Record<
-  'wide' | 'high' | 'reachLeft' | 'reachRight' | 'reachUp' | 'panel' | 'ground',
+  | ('wide' | 'high' | 'from' | 'to' | 'up')
+  | ('panel' | 'ground' | 'cornerLeft' | 'cornerTop'),
   number
 >
 
@@ -64,19 +65,19 @@ function laid(
   return pattern
 }
 
-/** The plaster, which begins at the corner of the screen, in the light of the lamp. */
+/** The plaster, which begins at the corner of the board, in the light of the lamp. */
 function drawWall(
   canvas: HTMLCanvasElement,
-  { wide, high, reachLeft, reachRight, reachUp }: WallSize,
+  { wide, high, from, to, up, ground, cornerLeft, cornerTop }: WallSize,
   { wall, lamp }: Colours,
 ) {
-  const size = [reachLeft + wide + reachRight, reachUp + high]
+  const size = [to - from, ground - up]
   const pen = penOn(canvas, size, dots(FINE, size))
-  pen.translate(reachLeft, reachUp)
+  pen.translate(cornerLeft - from, cornerTop - up)
   const plaster = loaded.get(addressIn(wall) ?? '')
   pen.fillStyle = laid(pen, plaster, PLASTER, wall.split(' ').at(-1)!)
-  pen.fillRect(-reachLeft, -reachUp, size[0], size[1])
-  pen.translate(wide * 0.3, 0)
+  pen.fillRect(from - cornerLeft, up - cornerTop, size[0], size[1])
+  pen.translate(wide * -0.2 - cornerLeft, high / -2 - cornerTop)
   pen.scale(wide * 1.2, high * 0.9)
   const light = pen.createRadialGradient(0, 0, 0, 0, 0, 1)
   for (const [, colour, at] of lamp.matchAll(/(#\w+)(?:\s+(\d+)%)?/g))
@@ -175,14 +176,12 @@ export function drawRoom(
   wall: WallSize,
   board: { width: number; height: number; shadow: string },
   floor: Piece[],
-  /** How long the tube is on either side of the board. */
-  post: number,
 ) {
   const colour = colours()
   const had = loaded.size
   // Once more with what is still on its way, as after another light was chosen.
   void loadRoom().then(() => {
-    if (loaded.size > had) drawRoom(around, wall, board, floor, post)
+    if (loaded.size > had) drawRoom(around, wall, board, floor)
   })
   const draw = <Size>(
     name: string,
@@ -205,20 +204,14 @@ export function drawRoom(
   draw('far-cast', drawCast, board)
   draw('beside-shade', drawShade, null)
   draw('beside-floor', drawFloor, ...floor)
-  const [left, right] = colour.posts
-  draw(
-    'leg-post',
-    drawPost,
-    { of: left, height: post },
-    { of: right, height: post },
-  )
-  draw(
-    'leg-foot',
-    drawTube,
-    { of: left, height: 300 },
-    { of: right, height: 300 },
-  )
-  draw('board-bar', drawTube, { of: left, height: 100 })
-  draw('leg-castor', drawCastor, null, null, null, null)
-  draw('leg-cast', drawFootShade, null, null)
+}
+
+/** The light in the enamel of the board, laid over the element that has it as a style.
+ * Chrome would draw that anew in every picture. */
+export function layEnamel(on: HTMLElement) {
+  const image = loaded.get(addressIn(colours().enamel) ?? '')
+  if (!image) return
+  const canvas = document.createElement('canvas')
+  penOn(canvas, [image.width, image.height], [1, 1]).drawImage(image, 0, 0)
+  on.replaceChildren(canvas)
 }

@@ -1,4 +1,4 @@
-import { layEnamel } from './standPictures'
+import { layEnamel } from './roomPictures'
 import type { Spot } from './walk'
 
 /** What it may show around the board, should that grow in the meantime. */

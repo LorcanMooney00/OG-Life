@@ -1,10 +1,8 @@
 import './WallBeside.css'
 
-const ends = ['left', 'right']
-
 /**
- * What is around the board while the reader turns to it: the wall, the floor, and
- * the stand that carries it. `wall` in the scene puts it all in its place and moves
+ * What is around the board while the reader turns to it: the wall that it hangs on,
+ * and the floor. `wall` in the scene puts it all in its place and moves
  * it along with the shelves, and `roomPictures` draws what is on a canvas.
  */
 export const WallBeside = () => (
@@ -20,16 +18,6 @@ export const WallBeside = () => (
       <canvas className="beside-floor" />
       <canvas className="beside-floor" />
       <canvas className="beside-floor" />
-      {ends.map((end) => (
-        <div key={end} className="board-leg" data-end={end}>
-          <canvas className="leg-cast" />
-          <canvas className="leg-castor" data-back="" />
-          <canvas className="leg-foot" />
-          <canvas className="leg-post" />
-          <canvas className="leg-castor" />
-        </div>
-      ))}
-      <canvas className="board-bar" />
     </div>
   </div>
 )
