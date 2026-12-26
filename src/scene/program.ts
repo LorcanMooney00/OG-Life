@@ -3,6 +3,8 @@ import { STRIDE } from './geometry'
 export type Program = {
   program: WebGLProgram
   at: (name: string) => WebGLUniformLocation | null
+  /** This device can't build it. What it is for is left out then. */
+  isLeftOut?: boolean
 }
 
 /** Asks for a shader. Whether it could be built is only known later. */
@@ -32,6 +34,14 @@ export function build(
       return found.get(name)!
     },
   }
+}
+
+/** Why the device can't build it, or nothing if it can. */
+export function wrongWith(gl: WebGL2RenderingContext, { program }: Program) {
+  if (gl.getProgramParameter(program, gl.LINK_STATUS)) return ''
+  const shaders = gl.getAttachedShaders(program) ?? []
+  const said = shaders.map((shader) => gl.getShaderInfoLog(shader))
+  return [gl.getProgramInfoLog(program), ...said].filter(Boolean).join(' ')
 }
 
 /** One number for all corners of a mesh, to tell them from those of another. The same

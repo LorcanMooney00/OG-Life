@@ -10,7 +10,7 @@ import { NOISE, noiseTile } from './light/noise'
 import { around, Shadows, type Box } from './light/shadow'
 import type { Sheet } from './light/sheet'
 import * as whole from './light/whole'
-import { buffers, build, orderOf, type Program } from './program'
+import { buffers, build, orderOf, wrongWith, type Program } from './program'
 import { Floor } from './room/floor'
 import { Panelling } from './room/panelling'
 import type { Materials } from './room/materials'
@@ -264,7 +264,7 @@ export class Renderer {
     const passes = mirror ? [shadows, mirror, bloom] : [shadows, bloom]
     await this.built(passes.flatMap((pass) => pass.programs))
     if (this.flurry) await this.built([this.flurry])
-    await this.built(this.painters.flatMap((painter) => painter.programs))
+    await this.leaveOut(this.painters.flatMap(({ programs }) => programs))
     shadows.draw(frame)
     mirror?.draw(frame)
     bloom.gather(frame)
@@ -283,20 +283,30 @@ export class Renderer {
    * Asking for a result makes the whole page wait for it, so this only ever
    * asks whether one is there yet.
    */
-  private async built(programs: Program[]) {
+  private async finished(programs: Program[]) {
     const { gl } = this
     const aside = gl.getExtension('KHR_parallel_shader_compile')
     const busy = ({ program }: Program) =>
       !gl.getProgramParameter(program, aside!.COMPLETION_STATUS_KHR)
     while (aside && programs.some(busy)) await pause()
-    for (const { program } of programs)
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-        throw new Error(
-          'Could not build the book renderer. ' +
-            (gl.getAttachedShaders(program) ?? [])
-              .map((shader) => gl.getShaderInfoLog(shader))
-              .join(' '),
-        )
+  }
+
+  /** There are no books without any of these. */
+  private async built(programs: Program[]) {
+    await this.finished(programs)
+    const wrong = programs.map((one) => wrongWith(this.gl, one)).join(' ')
+    if (wrong.trim())
+      throw new Error('Could not build the book renderer. ' + wrong)
+  }
+
+  /** What this device can't build of these is left out, and the books still come. */
+  private async leaveOut(programs: Program[]) {
+    await this.finished(programs)
+    for (const program of programs) {
+      const wrong = wrongWith(this.gl, program)
+      program.isLeftOut = !!wrong
+      if (wrong) console.warn('The room lacks what a shader draws. ' + wrong)
+    }
   }
 
   /** Waits for everything asked for so far, without freezing the page. */
@@ -588,7 +598,8 @@ export class Renderer {
     const { gl, main, stage } = this
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.viewport(0, 0, this.canvas.width, this.canvas.height)
-    gl.clearColor(0, 0, 0, 1)
+    // Where a part of the room is left out, one sees the page, which has its colour.
+    gl.clearColor(0, 0, 0, shift ? 0 : 1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     if (shift) this.room(frame, shift)
     const on = Math.min(view.dim / FULL, 1) * (1 - view.settle)
