@@ -1,5 +1,4 @@
-import { mondayOf } from '../calendarGrid'
-import { addDays, toYmd } from '../date'
+import { toYmd } from '../date'
 import { pageOf, type Goal } from '../goals'
 import { progressOf, type Part, type Progress } from './progress'
 import type { Stone } from './stones'
@@ -45,12 +44,8 @@ export type Pictures = {
   own: Picture
   /** The stone of whoever looks. */
   stone: Stone
-  /** The last weeks there was anything to do in, the oldest first. */
-  past: Week[]
 }
 
-/** How many of the weeks before there is room for. */
-const PAST = 4
 /** A month is long, so a little less than all of it makes one's own picture. */
 const ENOUGH = 0.75
 
@@ -75,7 +70,8 @@ function weekOf(goals: Goal[], date: Date, stoneOf: StoneOf, built: Built) {
     lake: both('lake', tasks, days),
     lanterns: both('lanterns', days, tasks),
     left: [...tasks, ...days].filter(({ done }) => !done).length,
-    number: Math.round(+mondayOf(date) / (7 * 86_400_000)),
+    // The same wherever on earth it is asked.
+    number: Math.round(+new Date(page) / (7 * 86_400_000)),
   }
 }
 
@@ -116,12 +112,31 @@ export function picturesOf(
     week: weekOf(shared, today, stoneOf, built),
     own: picture('own', pageOf('month', today), forMonth, built, ENOUGH),
     stone,
-    // What nobody built in time is simply there, as far as the week got.
-    past: Array.from({ length: PAST }, (_, i) =>
-      weekOf(shared, addDays(today, 7 * (i - PAST)), stoneOf, {}),
-    ).filter((week) => week.lake.has),
   }
 }
+
+/** The week of a day once it is over. What nobody built in time simply stands. */
+export const weekOver = (goals: Goal[], date: Date, stoneOf: StoneOf) =>
+  weekOf(
+    goals.filter((goal) => goal.shared),
+    date,
+    stoneOf,
+    {},
+  )
+
+/** One's own picture of a month, in the same way. */
+export const monthOver = (goals: Goal[], date: Date, stoneOf: StoneOf) =>
+  picture(
+    'own',
+    pageOf('month', date),
+    tasksOfMonth(
+      goals.filter((goal) => !goal.shared),
+      date,
+      stoneOf,
+    ),
+    {},
+    ENOUGH,
+  )
 
 /** The one or two that are built in one place. */
 const builtIn = ({ day, week, own }: Pictures, place: Place) =>

@@ -1,3 +1,10 @@
+type Binding = {
+  thick: number
+  tall: number
+  cloth: string
+  emblem: string
+}
+
 // In the order of `books`. `thick` and `tall` are the size of the spine on a
 // shelf 800 high, and `out` is how far it stands in front of the row. All of
 // them are slimmer on a phone, which is too narrow for them. `emblem` is drawn
@@ -52,3 +59,16 @@ export const bindings = [
       'M50 4 58 42 96 50 58 58 50 96 42 58 4 50 42 42ZM50 4V96M4 50H96M71 29 58 42M71 71 58 58M29 71 42 58M29 29 42 42M50 24A26 26 0 1 1 49.9 24',
   },
 ]
+
+/** The picture album. It stands on its own and shows its cover, which is `wide`. */
+export const albumBinding = {
+  thick: 46,
+  tall: 318,
+  wide: 250,
+  cloth: '#29365a',
+  emblem:
+    'M65 22A15 15 0 1 0 35 22A15 15 0 1 0 65 22M91.6 41.3A15 15 0 1 0 61.6 41.3A15 15 0 1 0 91.6 41.3M81.5 72.7A15 15 0 1 0 51.5 72.7A15 15 0 1 0 81.5 72.7M48.5 72.7A15 15 0 1 0 18.5 72.7A15 15 0 1 0 48.5 72.7M38.4 41.3A15 15 0 1 0 8.4 41.3A15 15 0 1 0 38.4 41.3M58 50A8 8 0 1 0 42 50A8 8 0 1 0 58 50',
+}
+
+export const bindingOf = (index: number): Binding =>
+  bindings[index] ?? albumBinding

@@ -1,16 +1,17 @@
 import { parseYmd, toYmd } from './date'
-import { books, type BookId } from './notebooks'
+import { volumes, type VolumeId } from './notebooks'
 import { whichWeek } from './weekPlans'
 
-export const indexOf = (id: BookId) => books.findIndex((book) => book.id === id)
+export const indexOf = (id: VolumeId) =>
+  volumes.findIndex((volume) => volume.id === id)
 
-/** A book, or the second page of the Calendar, which opens on a month. */
-export type Place = BookId | 'agenda'
+/** What opens from the shelves, or the second page of the Calendar. */
+export type Place = VolumeId | 'agenda'
 const AGENDA = '/app?screen=calendar&page=agenda'
 
 /** The address of a book, or of one page in it. */
 export function addressOf(place: Place, page: Record<string, string> = {}) {
-  const url = place === 'agenda' ? AGENDA : books[indexOf(place)].url
+  const url = place === 'agenda' ? AGENDA : volumes[indexOf(place)].url
   const at = new URLSearchParams(page).toString()
   return at ? url + '&' + at : url
 }
@@ -18,7 +19,7 @@ export function addressOf(place: Place, page: Record<string, string> = {}) {
 /** The book that an address opens. Settings has a path of its own. */
 export function bookAt(search: string | URLSearchParams) {
   const id = new URLSearchParams(search).get('screen')
-  const found = books.find((book) => book.id === id)
+  const found = volumes.find((volume) => volume.id === id)
   return !found || found.id === 'settings' ? 'home' : found.id
 }
 

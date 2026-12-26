@@ -6,6 +6,8 @@ import {
   useState,
 } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
+import { AlbumBook } from './components/album/AlbumBook'
+import { useKeepPictures } from './components/album/useKeepPictures'
 import { AppHeader, type HeaderHandle } from './components/AppHeader'
 import { CalendarBook } from './components/calendar/CalendarBook'
 import type { PlanPage } from './components/calendar/pages'
@@ -75,6 +77,7 @@ export default function OgLifeApp() {
   const month = calendarDate.getMonth()
   const data = usePlannerData(space.me.id, year, month)
   const { shopping, events, sync } = data
+  useKeepPictures(data.goals, data.goalsFromServer)
   const refreshAll = async () => {
     await Promise.all([space.refresh(true), data.refresh()])
   }
@@ -172,9 +175,10 @@ export default function OgLifeApp() {
   // where its contents were left.
   const arrival = useArrival()
   const opened = screen === 'notes' ? '' : arrival
+  const albumMonth = searchParams.get('month')
   useLayoutEffect(() => {
     mainRef.current?.scrollTo(0, 0)
-  }, [place, opened, mainRef])
+  }, [place, opened, albumMonth, mainRef])
   const bring = useIntoView(mainRef)
 
   const header = useRef<HeaderHandle>(null)
@@ -208,7 +212,7 @@ export default function OgLifeApp() {
         items={shopping}
         goals={data.goals}
         reminders={data.reminders}
-        onAdd={() => setAction('menu')}
+        onAdd={screen === 'album' ? undefined : () => setAction('menu')}
         savedNote={savedNote}
       />
       {action && (
@@ -303,7 +307,17 @@ export default function OgLifeApp() {
               <button onClick={clearInstallMessage}>Dismiss</button>
             </div>
           )}
-          {screen === 'goals' ? (
+          {screen === 'album' ? (
+            <AlbumBook
+              goals={data.goals}
+              ready={data.goalsReady}
+              month={albumMonth}
+              today={now}
+              turnTo={(month) =>
+                setSearchParams({ screen, month }, { replace: true })
+              }
+            />
+          ) : screen === 'goals' ? (
             <GoalsBook
               goals={data.goals}
               ready={data.goalsReady}

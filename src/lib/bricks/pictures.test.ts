@@ -43,11 +43,8 @@ describe('the pictures on the shelves', () => {
 
   it('never lets a private goal into a shared picture, or the other way', () => {
     const secret = goal('Present', { shared: false, repeat: 'once' })
-    const { day, week, own, past } = look([secret])
-    expect([day.has, week.lake.has, own.has, past.length]).toEqual([
-      ...[false, false, true],
-      0,
-    ])
+    const { day, week, own } = look([secret])
+    expect([day.has, week.lake.has, own.has]).toEqual([false, false, true])
     expect(look([bed]).own.has).toBe(false)
   })
 
@@ -116,22 +113,6 @@ describe('the pictures on the shelves', () => {
       ...{ stone: 'emerald', stoneOf: () => 'ruby', built },
     })
     expect(tomorrow.day).toMatchObject({ laid: 0, earned: 0, has: true })
-  })
-
-  it('keeps the last four weeks there was something to do in, gaps too', () => {
-    const since = { start: '2026-11-30', repeat: 'weekly' } as const
-    const long = goal('Bins', { kind: 'week', ...since })
-    const { past } = look([ticked(long, 'me', '2026-12-28', '2026-12-14')])
-    expect(past.map(({ lake }) => [lake.page, lake.earned])).toEqual([
-      ['2026-12-07', 0],
-      ['2026-12-14', 1],
-      ['2026-12-21', 0],
-      ['2026-12-28', 1],
-    ])
-    expect(past.map(({ number }) => number - past[0].number)).toEqual([
-      0, 1, 2, 3,
-    ])
-    expect(look([bed]).past).toEqual([])
   })
 
   it('has a month of one’s own, whole with three quarters of its points', () => {

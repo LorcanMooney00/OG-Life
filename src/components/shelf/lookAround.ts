@@ -185,6 +185,10 @@ export function lookAround(
     if (axis > 0) step(1, 0)
     else letGo(0, limits)
   }
+  /** Or Android takes it for a scroll of its own, and loses the next tap. */
+  const isOurs = (e: TouchEvent) => {
+    if (finger >= 0 && axis >= 0) e.preventDefault()
+  }
   /** The end of a swipe is no tap on the book it happens to end on. */
   const click = (e: MouseEvent) => {
     if ((axis < 0 && !caught) || !e.detail) return
@@ -253,6 +257,7 @@ export function lookAround(
   host.addEventListener('pointermove', move, on)
   host.addEventListener('pointerup', up, on)
   host.addEventListener('pointercancel', cancel, on)
+  host.addEventListener('touchmove', isOurs, { ...on, passive: false })
   host.addEventListener('click', click, { ...on, capture: true })
   host.addEventListener('wheel', wheel, { ...on, passive: true })
   window.addEventListener('keydown', key, on)

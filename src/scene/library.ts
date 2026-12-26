@@ -1,3 +1,4 @@
+import type { Subject } from '../lib/bricks/album'
 import type { Look } from '../lib/notebooks'
 import { handFont } from './art'
 import { Renderer } from './renderer'
@@ -14,12 +15,19 @@ let library: Library | null = null
 let renderer: Renderer | null = null
 let loading: Promise<Library | null> | null = null
 let look: Look | null = null
+let onAlbum: Subject | undefined
 
 /** Binds the books with someone's own names, cloth, handwriting and paper. */
 export function dressLibrary(next: Look) {
   look = next
   void document.fonts.load('400 20px ' + handFont(next.hand))
   readyLibrary()?.dress(next)
+}
+
+/** Puts the last week that is over on the cover of the album. */
+export function dressAlbum(subject?: Subject) {
+  onAlbum = subject
+  readyLibrary()?.dressAlbum(subject)
 }
 
 function image(src: string) {
@@ -67,6 +75,7 @@ export function prepareLibrary() {
       await renderer.ready()
       // Someone may have renamed a book in the meantime.
       made.dress(look!)
+      made.dressAlbum(onAlbum)
       return (library = made)
     })
     .catch((error) => {
