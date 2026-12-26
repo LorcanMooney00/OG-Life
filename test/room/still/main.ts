@@ -50,7 +50,7 @@ async function make(form: string, isDark: boolean): Promise<Light> {
   // These are the same on every screen.
   if (form === 'narrow') {
     const { lightest } = wall
-    await keepPicture(of('plaster'), plasterOf(look, screen, k, lightest))
+    await keepPicture(of('plaster'), plasterOf(look, k, screen, lightest))
     await keepPicture(
       of('panelling'),
       panellingOf(look, k, screen, wall, paint),

@@ -1,5 +1,6 @@
 import type { Subject } from '../lib/bricks/album'
 import type { Look } from '../lib/notebooks'
+import { painted } from '../lib/pause'
 import { handFont } from './art'
 import { image } from './image'
 import { keepShown } from './keepShown'
@@ -18,7 +19,10 @@ export type ShelfScene = ReturnType<Library['showShelf']>
 
 let library: Library | null = null
 let renderer: Renderer | null = null
+let started: Promise<Renderer> | null = null
 let loading: Promise<Library | null> | null = null
+/** Has the renderer start without waiting any longer. */
+let hurry = () => {}
 let look: Look | null = null
 let onAlbum: Subject | undefined
 
@@ -35,30 +39,26 @@ export function dressAlbum(subject?: Subject) {
   readyLibrary()?.dressAlbum(subject)
 }
 
-/** Waits until the page can be read, which all of this would hold up. */
-const painted = () =>
-  new Promise<void>((done) => {
-    const soon = () => void setTimeout(done)
-    if (document.hidden) soon()
-    else requestAnimationFrame(soon)
-  })
-
-/** Shaders take a while to build, so they start before the artwork is here. */
-async function startRenderer() {
+/** Shaders take a while to build, so they start before the artwork is here, but after
+ * the page can be read, which all of this would hold up. */
+async function startRenderer(first?: Promise<void>) {
+  await Promise.race([first, new Promise<void>((go) => (hurry = go))])
   await painted()
-  return (renderer ??= new Renderer(
+  const made = new Renderer(
     matchMedia('(pointer: coarse), (max-width: 680px)').matches,
-  ))
+  )
+  renderer = made
+  await made.furnish()
+  return made
 }
 
-/** Null when this device cannot draw the books. The app works without them. */
-export function prepareLibrary() {
+/** Null when this device cannot draw the books. The app works without them. What there is
+ * to see `first` has its time, unless somebody asks as well who has nothing to wait for. */
+export function prepareLibrary(first?: Promise<void>) {
   // Everything on it is gone, so start again, even if it had yet to finish.
   if (renderer?.lost) {
     renderer.canvas.remove()
-    renderer = null
-    library = null
-    loading = null
+    renderer = library = started = loading = null
   }
   const fonts = [
     '500 20px Literata',
@@ -67,8 +67,9 @@ export function prepareLibrary() {
     '400 20px Kalam',
     '700 20px Kalam',
   ]
+  if (!first) hurry()
   loading ??= Promise.all([
-    startRenderer(),
+    (started ??= startRenderer(first)),
     image('/walnut.webp'),
     image('/leather.webp'),
     fetchMaterials(),
@@ -80,7 +81,7 @@ export function prepareLibrary() {
       await renderer.canCarve()
       const walnut = renderer.picture(wood, 'wood')
       const hide = renderer.picture(grain, 'grain')
-      renderer.materials = makeMaterials(images, walnut, (image) =>
+      renderer.materials = await makeMaterials(images, walnut, (image) =>
         renderer.picture(image),
       )
       const made = new Library(look!, renderer, walnut, hide)
@@ -106,7 +107,12 @@ export function readyLibrary() {
 /** Draws on the canvas, and again if the device takes the graphics away. */
 export const showOnCanvas = (
   show: (library: Library, isAgain: boolean) => () => void,
-) => keepShown({ ready: readyLibrary, prepare: prepareLibrary }, show)
+  first?: () => Promise<void>,
+) =>
+  keepShown(
+    { ready: readyLibrary, prepare: () => prepareLibrary(first?.()) },
+    show,
+  )
 
 /**
  * Draws the room around the board for as long as the page with it is open, which the
@@ -133,4 +139,4 @@ export const drawBoard = (page: BoardPage) =>
       document.removeEventListener('visibilitychange', again)
       library.leaveBoard()
     }
-  })
+  }, page.shown)

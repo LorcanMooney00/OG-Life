@@ -1,9 +1,8 @@
+import { pause } from '../lib/pause'
 import type { Program } from './program'
 
 // A shader takes a while to build and to draw for the first time. Asking for a result makes
 // the whole page wait for it, so all of this only ever asks whether one is there yet.
-
-const pause = () => new Promise((done) => setTimeout(done, 4))
 
 /** Waits for everything asked for so far. */
 export async function drawn(gl: WebGL2RenderingContext) {

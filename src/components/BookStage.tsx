@@ -71,6 +71,8 @@ export function BookStage({ children }: { children: ReactNode }) {
     const isThere = isBoard && (launch || !readyLibrary())
     if (!animateBooks() || isThere || (hasReplaced && launch)) {
       if (again) readyLibrary()?.faceBoard()
+      // The board asks for the scene by itself, see `drawBoard`.
+      if (isBoard) return
       // The shelf still needs its artwork, but nothing has to wait for it.
       const later = window.setTimeout(() => void prepareLibrary(), 600)
       return () => clearTimeout(later)
