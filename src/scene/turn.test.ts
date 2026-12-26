@@ -54,10 +54,22 @@ describe('turning to the board', () => {
       let pictures = 1
       while (turn.step(took)) pictures++
       expect(turn.at).toBe(1)
-      // The last picture is on its way already when the time is up.
-      expect(pictures * took).toBeLessThan(1170 + took)
+      // The first slow one is let pass, and the last is on its way when time is up.
+      expect(pictures * took).toBeLessThan(1170 + 2 * took)
     },
   )
+
+  it.each([400, 700])('skips nothing when an early one takes %i ms', (took) => {
+    const turn = new Turn()
+    turn.rest(1)
+    turn.go(0)
+    turn.step(FRAME)
+    turn.step(took)
+    expect(turn.at).toBeGreaterThan(0.99)
+    const each = steps(passes(turn))
+    expect(turn.at).toBe(0)
+    expect(Math.min(...each)).toBeGreaterThan(-0.04)
+  })
 
   it('skips nothing after a single slow picture', () => {
     const turn = new Turn()

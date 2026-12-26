@@ -2,8 +2,7 @@
 const PACE = 1080
 /** The rest of the way, for somebody who does not want to wait for it. */
 export const HURRY = 170
-/** So much of the time that one picture took counts at once, in milliseconds. After
- * a single slow one nothing of the way is skipped. */
+/** So much of the time that one picture took counts at once, in milliseconds. */
 const LONG = 40
 /** But it is never further behind the clock than by this part of the turn, or a slow
  * device would take seconds. It shows fewer pictures, and arrives as soon. */
@@ -15,7 +14,12 @@ export class Turn {
   at = 0
   /** How fast that changes, in a millisecond. */
   private speed = 0
-  private move = { from: 0, to: 0, speed: 0, time: 0, gone: 0, clock: 0 }
+  private move = {
+    ...{ from: 0, to: 0, speed: 0, time: 0, gone: 0, clock: 0 },
+    /** Whether there was a slow picture yet. The first one, which often comes right
+     * at the start, stops the clock, and nothing of the way is skipped for it. */
+    isSlow: false,
+  }
 
   /** Is there without a move. */
   rest(at: number) {
@@ -28,15 +32,17 @@ export class Turn {
   go(to: number, pace = PACE) {
     const time = pace * Math.max(0.5, Math.sqrt(Math.abs(to - this.at)))
     const { at: from, speed } = this
-    this.move = { from, to, speed, time, gone: 0, clock: 0 }
+    this.move = { from, to, speed, time, gone: 0, clock: 0, isSlow: false }
   }
 
   /** Goes on by as long as the last picture took. Says whether it has further to go. */
   step(ms: number) {
     const { from, to, speed, time, gone } = this.move
     if (!time) return false
-    const clock = (this.move.clock += ms)
-    this.move.gone = Math.max(gone + Math.min(ms, LONG), clock - LATE * time)
+    const some = Math.min(ms, LONG)
+    const clock = (this.move.clock += this.move.isSlow ? ms : some)
+    this.move.isSlow ||= ms > LONG
+    this.move.gone = Math.max(gone + some, clock - LATE * time)
     const t = Math.min(1, this.move.gone / time)
     if (t === 1) {
       this.rest(to)

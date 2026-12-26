@@ -408,6 +408,8 @@ export class Library {
     let elapsed = 0
     let before = 0
     let over = false
+    /** At the start of the app the books are seen for a moment first. */
+    let waits = launch
     const paint = () => {
       shelf.paint(this.shown)
       // Until it stands still, a finger would lift from another line than it pressed.
@@ -449,16 +451,19 @@ export class Library {
       const step = Math.min(40, took)
       if (before) renderer.pace(took)
       before = now
-      const waited = elapsed >= (launch ? SHOWN_FIRST : 0)
-      elapsed += step
+      elapsed += waits ? took : step
       this.approach(1, 10.5, step)
       shelf.raised.forEach((value, i) => {
         shelf.raised[i] = value * Math.exp(-step / 70)
       })
-      // Whatever comes into sight on the way is made before anything moves.
-      if (!waited) shelf.prepare()
-      if (!waited && !over && elapsed >= SHOWN_FIRST) wall.go(1)
-      const isThere = !wall.step(took) && wall.at === 1
+      let isThere = false
+      if (waits && !over) {
+        // Whatever comes into sight on the way is made before anything moves, and
+        // several at once when a picture took long, or time would be up too soon.
+        for (let ms = took; ms >= 0 && shelf.prepare(); ms -= 25);
+        waits = elapsed < SHOWN_FIRST
+        if (!waits) wall.go(1)
+      } else isThere = !wall.step(took) && wall.at === 1
       if (isThere || renderer.lost) return over ? end() : stop()
       paint()
       this.frame = requestAnimationFrame(tick)
