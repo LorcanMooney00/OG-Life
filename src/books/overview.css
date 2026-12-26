@@ -1,17 +1,7 @@
-/* Overview: a daily journal page. Strokes and inks come from pen.css.
-   The date is the title and today is bracketed in the accent pen. What can be
-   done on any day is a list, and the days to come are a diary to tick too. */
-.app-frame .overview {
-  --under-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M0.57 4Q1.79 4 2.81 4Q3.82 4.01 5.91 4.05Q7.99 4.09 11.61 4.2Q15.23 4.31 19.95 4.49Q24.66 4.68 29.83 4.71Q35 4.73 40.65 4.58Q46.3 4.43 52.38 4.16Q58.47 3.89 64.25 3.74Q70.03 3.59 75.69 3.34Q81.36 3.09 86.71 2.81Q92.07 2.52 95.79 2.31L99.51 2.09L99.49 1.51Q92.04 1.55 86.68 1.6Q81.31 1.65 75.64 1.73Q69.97 1.81 64.2 1.98Q58.42 2.15 52.34 2.2Q46.26 2.24 40.63 2.26Q35 2.27 29.85 2.19Q24.71 2.11 20 2.05Q15.29 1.99 11.65 1.95Q8.01 1.91 5.87 2.03Q3.74 2.15 2.69 2.34Q1.65 2.53 1.04 2.67L0.43 2.8Z'/%3E%3C/svg%3E");
-  --under-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M0.47 2.64Q2.65 2.95 4.38 3.15Q6.12 3.35 9.06 3.49Q11.99 3.63 16.7 3.67Q21.41 3.7 27.31 3.68Q33.21 3.66 39.1 3.72Q44.99 3.77 50.69 3.94Q56.39 4.11 62.1 4.28Q67.82 4.44 72.9 4.46Q77.98 4.47 82.4 4.43Q86.81 4.38 90.58 4.28Q94.35 4.18 96.93 4.11L99.5 4.04L99.5 3.16Q94.35 3.03 90.59 2.92Q86.82 2.81 82.42 2.67Q78.02 2.53 72.95 2.26Q67.89 2 62.17 1.8Q56.46 1.6 50.74 1.51Q45.01 1.43 39.11 1.46Q33.2 1.5 27.3 1.57Q21.4 1.65 16.7 1.71Q12.01 1.77 9.09 1.77Q6.18 1.77 4.45 1.76Q2.72 1.76 1.63 1.76L0.53 1.76Z'/%3E%3C/svg%3E");
-  --under-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M0.56 4.43Q2.27 4.39 3.64 4.34Q5.02 4.3 7.53 4.22Q10.04 4.14 14.23 3.97Q18.43 3.79 23.77 3.77Q29.11 3.75 34.56 3.7Q40.01 3.65 45.35 3.62Q50.68 3.59 56.14 3.54Q61.59 3.5 66.79 3.63Q71.99 3.76 77.25 3.7Q82.51 3.64 87.52 3.53Q92.53 3.42 96.01 3.35L99.5 3.27L99.5 2.53Q92.54 2.21 87.54 1.98Q82.53 1.75 77.27 1.6Q72.01 1.44 66.8 1.49Q61.6 1.54 56.14 1.44Q50.69 1.35 45.34 1.35Q39.99 1.35 34.53 1.47Q29.07 1.59 23.73 1.84Q18.38 2.08 14.17 2.17Q9.96 2.26 7.44 2.44Q4.91 2.62 3.52 2.83Q2.14 3.05 1.29 3.21L0.44 3.37Z'/%3E%3C/svg%3E");
-  --hook: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 25' preserveAspectRatio='none'%3E%3Cpath d='M11.2 1.26Q10.15 1.12 9.39 1.03Q8.62 0.94 7.88 0.98Q7.15 1.01 6.43 1.17Q5.72 1.32 4.99 1.65Q4.26 1.98 3.68 2.59Q3.1 3.2 2.79 3.96Q2.47 4.72 2.32 5.64Q2.17 6.56 2.17 7.79Q2.16 9.02 2.17 10.58Q2.18 12.14 2.17 13.77Q2.17 15.4 2.22 17.1Q2.26 18.8 2.27 20.61Q2.27 22.43 2.26 23.71L2.25 25L4.95 25Q4.95 22.43 4.95 20.61Q4.96 18.79 4.99 17.06Q5.01 15.34 4.88 13.69Q4.75 12.05 4.66 10.53Q4.57 9.02 4.66 7.89Q4.75 6.76 4.83 6.03Q4.91 5.29 5.03 4.85Q5.16 4.41 5.38 4.11Q5.6 3.81 6.03 3.62Q6.45 3.43 7.01 3.26Q7.56 3.1 8.17 2.93Q8.78 2.75 9.48 2.63Q10.18 2.5 10.69 2.42L11.2 2.34Z'/%3E%3C/svg%3E");
-  --pull: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 100' preserveAspectRatio='none'%3E%3Cpath d='M2.64 -0.2Q2.32 -0.91 2.31 -0.58Q2.3 -0.25 2.28 1.79Q2.27 3.83 2.11 7.81Q1.95 11.78 1.78 16.71Q1.61 21.65 1.69 26.91Q1.77 32.17 2.02 38.01Q2.27 43.86 2.44 49.43Q2.62 55.01 2.58 60.01Q2.54 65.02 2.43 69.67Q2.32 74.33 2.27 78.51Q2.21 82.68 2.19 86.54Q2.17 90.39 2.21 93.46Q2.25 96.54 2.31 98.21Q2.36 99.88 2.34 100.31Q2.33 100.74 2.31 100.85L2.28 100.95L4.92 101.05Q4.89 100.77 4.88 100.32Q4.87 99.87 4.89 98.18Q4.91 96.49 4.83 93.43Q4.75 90.36 4.66 86.52Q4.56 82.69 4.65 78.54Q4.73 74.39 4.95 69.74Q5.16 65.08 5.27 60.04Q5.38 54.99 5.27 49.38Q5.15 43.76 4.95 37.92Q4.76 32.08 4.67 26.87Q4.59 21.66 4.61 16.75Q4.63 11.85 4.73 7.88Q4.83 3.91 4.9 1.85Q4.97 -0.21 4.95 -0.62Q4.93 -1.03 4.74 -1.42L4.56 -1.8Z'/%3E%3C/svg%3E");
-  --foot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 25' preserveAspectRatio='none'%3E%3Cpath d='M2.29 -0.99Q2.4 1.55 2.41 3.36Q2.42 5.16 2.33 6.89Q2.24 8.61 2.19 10.32Q2.14 12.03 2.08 13.69Q2.02 15.36 2.06 16.7Q2.09 18.05 2.32 19.06Q2.54 20.08 2.94 20.89Q3.33 21.7 3.92 22.35Q4.51 23.01 5.25 23.46Q6 23.9 6.8 24.13Q7.61 24.36 8.42 24.24Q9.24 24.12 9.97 23.75Q10.71 23.38 11.19 23.1L11.67 22.82L11.53 22.38Q10.44 22.48 9.72 22.52Q9 22.56 8.44 22.46Q7.89 22.36 7.36 22.18Q6.84 22.01 6.35 21.72Q5.87 21.43 5.56 20.99Q5.25 20.56 5.07 19.99Q4.89 19.42 4.78 18.6Q4.68 17.78 4.59 16.57Q4.5 15.37 4.59 13.76Q4.68 12.15 4.8 10.42Q4.92 8.69 4.88 6.93Q4.83 5.17 4.82 3.36Q4.82 1.55 4.86 0.27L4.91 -1.01Z'/%3E%3C/svg%3E");
-  --dash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 8'%3E%3Cpath d='M2.16 5.37Q3.53 5.25 4.49 5.17Q5.45 5.1 6.53 5.03Q7.61 4.96 8.95 4.99Q10.28 5.03 11.63 4.87Q12.97 4.71 14.35 4.38Q15.72 4.05 16.7 3.74L17.67 3.44L17.53 2.56Q15.5 2.6 14.14 2.66Q12.77 2.72 11.5 2.7Q10.23 2.69 8.89 2.7Q7.55 2.7 6.34 2.8Q5.13 2.89 4.13 3.26Q3.13 3.62 2.49 3.93L1.84 4.23Z'/%3E%3C/svg%3E");
-  --tick-box: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round' d='M3.6 5.1 19.5 4.4 20 20.1 4.1 20.6Z'/%3E%3C/svg%3E");
-  --inked: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 700 8' preserveAspectRatio='none'%3E%3Cpath d='M-0.01 5.02Q9.07 5.43 15.55 5.72Q22.03 6 28.52 6.18Q35 6.36 40.84 6.31Q46.68 6.26 52.52 6.1Q58.35 5.94 64.18 5.8Q70.01 5.67 75.84 5.62Q81.67 5.57 87.5 5.54Q93.33 5.51 99.16 5.52Q104.99 5.52 110.82 5.58Q116.65 5.64 122.49 5.73Q128.32 5.83 134.16 5.88Q140 5.93 145.83 5.92Q151.67 5.91 157.51 5.87Q163.35 5.83 169.18 5.77Q175.02 5.71 180.86 5.61Q186.7 5.51 192.53 5.38Q198.36 5.25 204.19 5.17Q210.02 5.09 215.85 5.08Q221.68 5.07 227.51 5.1Q233.34 5.13 239.17 5.17Q245 5.21 250.82 5.28Q256.65 5.35 262.48 5.43Q268.31 5.52 274.15 5.56Q279.98 5.61 285.82 5.6Q291.66 5.58 297.49 5.53Q303.33 5.49 309.17 5.44Q315 5.39 320.84 5.33Q326.68 5.27 332.51 5.2Q338.35 5.14 344.18 5.1Q350.01 5.07 355.84 5.09Q361.66 5.11 367.49 5.16Q373.32 5.2 379.15 5.26Q384.98 5.32 390.81 5.39Q396.63 5.46 402.47 5.54Q408.3 5.63 414.14 5.7Q419.98 5.77 425.81 5.83Q431.65 5.89 437.49 5.94Q443.32 5.98 449.16 6.02Q455 6.05 460.84 6.06Q466.68 6.08 472.52 6.07Q478.35 6.06 484.19 6.03Q490.02 6.01 495.85 5.96Q501.69 5.91 507.52 5.85Q513.35 5.79 519.18 5.74Q525 5.7 530.83 5.68Q536.66 5.67 542.49 5.68Q548.32 5.69 554.16 5.7Q559.99 5.71 565.83 5.74Q571.66 5.76 577.5 5.78Q583.34 5.8 589.18 5.79Q595.02 5.77 600.85 5.7Q606.69 5.62 612.53 5.51Q618.36 5.4 624.2 5.29Q630.03 5.17 635.86 5.05Q641.69 4.93 647.52 4.8Q653.35 4.68 659.17 4.61Q665 4.54 671.47 4.57Q677.95 4.6 684.43 4.67Q690.91 4.75 695.44 4.81L699.98 4.86L700.02 2.26Q690.95 2.1 684.46 2Q677.98 1.89 671.49 1.83Q665 1.77 659.16 1.77Q653.32 1.77 647.48 1.8Q641.64 1.84 635.81 1.9Q629.97 1.96 624.14 2.06Q618.3 2.16 612.47 2.28Q606.64 2.41 600.81 2.5Q594.98 2.59 589.16 2.63Q583.33 2.68 577.5 2.69Q571.67 2.7 565.84 2.69Q560.01 2.68 554.17 2.63Q548.34 2.58 542.51 2.51Q536.67 2.43 530.84 2.39Q525 2.36 519.16 2.39Q513.32 2.42 507.48 2.5Q501.65 2.57 495.81 2.67Q489.98 2.76 484.15 2.9Q478.31 3.03 472.48 3.19Q466.65 3.34 460.83 3.44Q455 3.53 449.17 3.51Q443.34 3.49 437.51 3.4Q431.68 3.31 425.85 3.19Q420.02 3.07 414.19 2.91Q408.36 2.75 402.53 2.55Q396.7 2.36 390.86 2.22Q385.02 2.08 379.18 2.04Q373.34 1.99 367.51 2Q361.67 2.01 355.83 2.04Q349.99 2.07 344.16 2.11Q338.32 2.16 332.49 2.21Q326.65 2.27 320.82 2.29Q315 2.3 309.17 2.25Q303.34 2.19 297.51 2.09Q291.68 1.99 285.85 1.89Q280.02 1.8 274.19 1.71Q268.36 1.63 262.52 1.56Q256.69 1.49 250.85 1.48Q245 1.47 239.16 1.54Q233.32 1.61 227.49 1.74Q221.65 1.87 215.81 2.01Q209.98 2.16 204.14 2.32Q198.3 2.47 192.47 2.64Q186.64 2.8 180.81 2.94Q174.98 3.07 169.15 3.15Q163.32 3.23 157.49 3.27Q151.66 3.32 145.83 3.32Q140 3.32 134.18 3.29Q128.35 3.25 122.51 3.19Q116.68 3.13 110.85 3.07Q105.01 3.01 99.17 2.95Q93.34 2.89 87.5 2.83Q81.67 2.77 75.83 2.73Q69.99 2.69 64.16 2.65Q58.32 2.6 52.48 2.57Q46.65 2.53 40.82 2.56Q35 2.59 28.52 2.74Q22.04 2.88 15.56 3.08Q9.08 3.28 4.54 3.43L0.01 3.57Z'/%3E%3C/svg%3E");
-}
+/* Overview: what is written on the whiteboard, and how it is laid out. The strokes
+   and the colours are in board/strokes.css and board/pens.css. The date is the
+   title and today is bracketed. What can be done on any day is a list, and the
+   days to come are a diary to tick too. */
 
 /* The date, with the day's photo mounted beside it when there is one. */
 .app-frame .overview .date-entry {
@@ -57,7 +47,6 @@
 .app-frame .overview .photo-print {
   position: relative;
   --print-edge: #fdfaf1;
-  --corner: #4b392a;
   flex: 0 0 min(40%, 220px);
   aspect-ratio: 4 / 3;
   border: 6px solid var(--print-edge);
@@ -74,26 +63,11 @@
 }
 :root[data-appearance='dark'] .app-frame .overview .photo-print {
   --print-edge: #e6dfd0;
-  --corner: #8d7355;
 }
-/* Paper corners hold it to the page. */
-.app-frame .overview .photo-print::after {
-  content: '';
-  position: absolute;
-  inset: -9px;
-  background:
-    linear-gradient(135deg, var(--corner) 50%, transparent 51%) 0 0,
-    linear-gradient(225deg, var(--corner) 50%, transparent 51%) 100% 0,
-    linear-gradient(45deg, var(--corner) 50%, transparent 51%) 0 100%,
-    linear-gradient(315deg, var(--corner) 50%, transparent 51%) 100% 100%;
-  background-size: 17px 17px;
-  background-repeat: no-repeat;
-}
-
-/* The week sits straight under the date's flourish, so it needs no line above. */
+/* The week has no lines round it, as it has in the Calendar. */
 .app-frame .overview .page-strip {
   padding-block: 2px 7px;
-  background: var(--pencil) 0 100% / 100% 4px no-repeat;
+  background: none;
 }
 
 /* Headings are underlined by hand, no two quite alike. */
@@ -133,10 +107,6 @@
   color: var(--muted);
   font-size: var(--text-entry);
 }
-:root[data-paper='lined'] .app-frame .overview > .chapter {
-  margin-top: 0;
-  padding-block: 0;
-}
 
 /* Today: bracketed in the margin. */
 .app-frame .overview .daily-lines {
@@ -154,11 +124,11 @@
   -webkit-mask:
     var(--hook) 0 0 / 12px 25px no-repeat,
     var(--pull) 0 24px / 12px calc(100% - 48px) no-repeat,
-    var(--foot) 0 100% / 12px 25px no-repeat;
+    var(--heel) 0 100% / 12px 25px no-repeat;
   mask:
     var(--hook) 0 0 / 12px 25px no-repeat,
     var(--pull) 0 24px / 12px calc(100% - 48px) no-repeat,
-    var(--foot) 0 100% / 12px 25px no-repeat;
+    var(--heel) 0 100% / 12px 25px no-repeat;
 }
 .app-frame .overview .event-line {
   align-items: start;
@@ -215,28 +185,6 @@
   margin: 0;
   line-height: 24px;
   text-align: left;
-}
-:root[data-paper='lined'] .app-frame .overview .plan-text {
-  align-items: start;
-}
-:root[data-paper='lined'] .app-frame .overview .plan-text small {
-  position: relative;
-  line-height: 44px;
-}
-/* These two sit lower on the line than the printed hand beside them. */
-:root[data-paper='lined'][data-hand='flowing']
-  .app-frame
-  .overview
-  .plan-text
-  small {
-  top: 2px;
-}
-:root[data-paper='lined'][data-hand='typed']
-  .app-frame
-  .overview
-  .plan-text
-  small {
-  top: 4px;
 }
 .app-frame .overview .list-ink small,
 .app-frame .overview .activity-row small {
@@ -312,23 +260,19 @@
   line-height: 28px;
 }
 
-/* Shopping: the pencil line is inked over as things are bought. */
+/* Shopping: the line under it is gone over as things are bought. */
 .app-frame .overview .measure:not(.tally) {
-  height: 8px;
+  position: relative;
+  height: 10px;
   margin: -4px 0 6px;
   pointer-events: none;
-  background: var(--pencil) 0 50% / 100% 4px no-repeat;
+  background: none;
 }
 .app-frame .overview .measure span {
-  -webkit-mask: var(--inked) 0 0 / 700px 8px no-repeat;
-  mask: var(--inked) 0 0 / 700px 8px no-repeat;
-  clip-path: polygon(
-    0 0,
-    calc(100% - 14px) 0,
-    100% 50%,
-    calc(100% - 9px) 100%,
-    0 100%
-  );
+  position: relative;
+  -webkit-mask: var(--inked) 0 0 / 700px 10px no-repeat;
+  mask: var(--inked) 0 0 / 700px 10px no-repeat;
+  clip-path: inset(2px 0 round 3px);
 }
 .app-frame .overview section:has(> .measure) .underlined::after,
 .app-frame .overview .show-items::before {
@@ -341,6 +285,7 @@
   min-height: 44px;
   padding-block: 8px;
   align-items: baseline;
+  line-height: 28px;
 }
 .app-frame .overview .activity-row .portrait {
   width: 20px;
@@ -348,11 +293,8 @@
   border-radius: 0;
   background: none;
   box-shadow: none;
-  color: var(--pine);
-  font: 400 var(--text-heading)/28px var(--writing);
-}
-.app-frame .overview .activity-row[data-mine] .portrait {
   color: var(--pen-ink);
+  font: 400 var(--text-heading)/28px var(--writing);
 }
 .app-frame .overview .activity-row .portrait:has(img) {
   align-self: center;
@@ -391,97 +333,16 @@
   margin: 2px 0 14px;
   border-radius: 0;
   background: none;
+  text-align: left;
 }
+/* A box that is drawn never has four corners alike. */
 .app-frame .overview .invite-banner::before {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: currentColor;
-  -webkit-mask: var(--pen-box) 0 0 / 100% 100%;
-  mask: var(--pen-box) 0 0 / 100% 100%;
-}
-
-/* On lined paper every row is one line deep, or two when the words wrap, so the
-   printed lines stay evenly spaced all the way down. Each is drawn just under
-   the words, and headings are underlined along it. */
-:root[data-paper='lined'] .app-frame .workspace > .overview {
-  --below: 3px;
-  --lines: repeating-linear-gradient(
-    transparent 0 40px,
-    var(--rule-ink) 40px 41px,
-    transparent 41px 44px
-  );
-}
-:root[data-paper='lined'] .app-frame .overview > section {
-  padding-block: 0;
-}
-:root[data-paper='lined'] .app-frame .overview > .page-strip + section {
-  padding-top: 10px;
-}
-:root[data-paper='lined']
-  .app-frame
-  .overview
-  :is(
-    section > h2,
-    .week-heading,
-    .shop-summary,
-    .ink-link,
-    .event-line,
-    .writing-line:not(.plan-line),
-    .activity-row
-  ),
-:root[data-paper='lined'] .app-frame .overview > .chapter {
-  min-height: 44px;
-}
-:root[data-paper='lined']
-  .app-frame
-  .overview
-  :is(
-    section > h2,
-    .week-heading,
-    .shop-summary,
-    section > :is(.ink-link, .text-action),
-    .daily-lines > .ink-link,
-    .event-line,
-    .writing-line:not(.plan-line),
-    .activity-row
-  ),
-:root[data-paper='lined'] .app-frame .overview > .chapter {
-  border-image: var(--lines) fill 0 / 0 / 0 var(--bleed);
-}
-/* A link is only as wide as its words, so its line has further to go. */
-:root[data-paper='lined'] .app-frame .overview :is(.ink-link, .text-action) {
-  --bleed: 100vw 0 100px;
-}
-:root[data-paper='lined'] .app-frame .overview .week-left .ink-link {
-  border-image-source: none;
-}
-:root[data-paper='lined'] .app-frame .workspace > .overview::after {
-  background: var(--lines);
-}
-:root[data-paper='lined']
-  .app-frame
-  .overview
-  :is(.event-line .plan-line, .writing-line, .list-ink, .activity-row) {
-  padding-block: 0;
-  line-height: 44px;
-}
-:root[data-paper='lined'] .app-frame .overview .daily-lines {
-  margin-top: 0;
-}
-:root[data-paper='lined'] .app-frame .overview .measure:not(.tally) {
-  margin: -8px 0 0;
-  background: none;
-}
-:root[data-paper='lined'] .app-frame .overview .underlined::after {
-  bottom: -8px;
-}
-:root[data-paper='lined']
-  .app-frame
-  .overview
-  :is(.ink-link, section > .text-action)::after {
-  top: calc(50% + 15.5px);
+  border: 2.5px solid;
+  border-radius: 10px 15px 8px 13px / 13px 8px 14px 9px;
 }
 
 @media (prefers-reduced-motion: no-preference) {

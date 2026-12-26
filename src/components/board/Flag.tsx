@@ -17,18 +17,17 @@ export function Flag({
 }) {
   const flag = useRef<HTMLSpanElement>(null)
   const [there, setThere] = useState(true)
-  // Not for a heading that is in sight itself, as high up as this ends.
+  // Not for a heading that is in sight itself, from the foot of this one up. Where
+  // the board is moved to, up or sideways, makes no difference.
   useEffect(() => {
     if (to !== 'up') return
     const { nextElementSibling, firstElementChild } = flag.current!
-    const tray = parseFloat(getComputedStyle(firstElementChild!).bottom)
+    const foot = parseFloat(getComputedStyle(firstElementChild!).bottom)
     const seen = new IntersectionObserver(
-      ([{ boundingClientRect, rootBounds }]) =>
-        setThere(boundingClientRect.bottom <= rootBounds!.bottom + 1),
+      ([{ isIntersecting }]) => setThere(isIntersecting),
       {
         root: flag.current!.closest('.board'),
-        rootMargin: `0px 0px ${-tray}px`,
-        threshold: [0, 0.98],
+        rootMargin: `99999px 9999px ${-foot}px`,
       },
     )
     seen.observe(nextElementSibling!.firstElementChild!)

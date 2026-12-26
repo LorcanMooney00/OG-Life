@@ -3,6 +3,8 @@
 .board-flag {
   position: absolute;
   inset-block: 0;
+  /* As low beside a column with one thing in it as beside a full one. */
+  min-height: 240px;
   width: 28px;
   color: var(--black);
   pointer-events: none;
@@ -80,7 +82,7 @@
 }
 .board-flag[data-to='up'] > span {
   top: auto;
-  bottom: calc(var(--foot) + 14px);
+  bottom: calc(var(--foot) + 10px);
   flex-direction: row-reverse;
 }
 .board-flag[data-to='up'] > span::before {

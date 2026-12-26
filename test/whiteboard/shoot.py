@@ -4,6 +4,7 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from stuff import *
 import board as B
+import pens as P
 import mathutils
 
 what, mode, samples, scale, OUT = sys.argv[sys.argv.index('--') + 1:]
@@ -33,11 +34,23 @@ def whole(w, h, floor, depth):
     z = -h / 2 - 1
     B.tray(M, w - 8, z)
     # As they lie on a phone, where the columns are 358 from each other.
-    B.eraser(M, (84, -17, z - 3.3), 1.5)
-    for ink, x, y, turn, roll in (('blue', -122, -21, 2.5, 0.4), ('red', -44, -13, -3.5, 1.2), ('ink', -393, -17, 3, 0.6), ('green', 323, -17, -2, 0.6)):
-        B.pen(M, ink, (x, y, z + 1.8), turn, roll)
+    lay(z, 'today')
+    lay(z, 'black', -358)
+    lay(z, 'green', 358)
     B.feet(M, w / 2 + 10, floor)
     B.room(M, floor, depth)
+
+
+def lay(z, which, x=0):
+    """Puts something down on a tray at `z`, as somebody does who has just used it."""
+    if which == 'today':
+        P.pen(M, 'blue', (x - 88, -20.5, z - 3.4), 6.5, 'right', up=20, clip=66)
+        P.pen(M, 'red', (x - 8, -16.5, z - 3.3), -4.5, 'left', up=27, clip=38)
+        P.eraser(M, (x + 84, -18.8, z - 3.4), 2)
+    elif which == 'black':
+        P.pen(M, 'ink', (x, -18.5, z - 3.3), -5.5, 'right', up=16, clip=84)
+    else:
+        P.pen(M, 'green', (x, -17.5, z - 3.3), 7.5, 'left', up=30, clip=55)
 
 
 def flat(x, up, tilt, scale):
@@ -99,21 +112,32 @@ def things(name):
     B.frame(M, 900, H)
     B.tray(M, 900, z)
     catches('surface')
-    if name == 'today':
-        B.pen(M, 'blue', (-122, -21, z + 1.7), 2.5, 0.4)
-        B.pen(M, 'red', (-44, -13, z + 1.9), -3.5, 1.2)
-        B.eraser(M, (84, -17, z - 3.3), 1.5)
-        x = (-142, 142)
-    else:
-        B.pen(M, {'black': 'ink', 'green': 'green'}[name], (-35, -17, z + 1.8), {'black': 3, 'green': -2}[name], 0.6)
-        x = (-55, 55)
+    lay(z, name)
+    x = (-142, 142) if name == 'today' else (-55, 55)
     path = f'{OUT}/{name}-{mode}.png'
     shoot(path, *flat(x, PARTS['foot'][1], TILT, scale))
+    a = pixels(path)
+    a[..., :3] *= (1 - 0.5 * contact(path, x))[..., None]
+    save(path, a)
     fade(path, 14 * scale, 'left', 'right')
     # Nothing on the tray reaches over the frame behind it.
     a = pixels(path)
     a[-round(17.5 * scale):, :, 3] = 0
     save(path, a)
+
+
+def contact(path, x):
+    """The soft shadow right under them. Metal has hardly any, but this tray is matt."""
+    dull = material('dull', '#808080', 0.9)
+    for o in bpy.data.objects:
+        if o.name.split('.')[0] in ('frame', 'tray'):
+            o.data.materials.clear()
+            o.data.materials.append(dull)
+            o.is_shadow_catcher = True
+        elif o.type == 'MESH' and o.name != 'surface':
+            o.is_holdout = True
+    shoot(path + '.shade.png', *flat(x, PARTS['foot'][1], TILT, scale))
+    return pixels(path + '.shade.png')[..., 3]
 
 
 def pixels(path):
@@ -196,6 +220,9 @@ def wall(size=480, over=120):
     a = a[:, :-n]
     a[:n] = a[:n] * k[:, None, None] + a[-n:] * (1 - k)[:, None, None]
     a = a[:-n]
+    if dark:  # So little light leaves hardly anything of the grain.
+        light = a[..., :3].mean(2, keepdims=True)
+        a[..., :3] = a[..., :3].mean((0, 1)) * (1 + 2.4 * (light / light.mean() - 1))
     save(path, a)
 
 
