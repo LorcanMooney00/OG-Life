@@ -50,9 +50,6 @@
 .board-sign[data-area='goals'] {
   color: var(--green);
 }
-.board-sign[data-news] {
-  color: var(--red);
-}
 
 /* A phone on its side, or with its keyboard open, is too low for a sign to begin
    beside the date. */

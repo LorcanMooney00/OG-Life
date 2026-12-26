@@ -2,8 +2,7 @@ import type { Area, Column } from './areas'
 import type { Box } from './rest'
 
 const INKS: Record<Area, keyof Pens> = {
-  ...{ soon: 'blue', today: 'blue', goals: 'green' },
-  ...{ shopping: 'black', notes: 'black' },
+  ...{ soon: 'blue', today: 'blue', goals: 'green', shopping: 'black' },
 }
 
 /** How far from the left edge of the board each pen lies, if anything is written with

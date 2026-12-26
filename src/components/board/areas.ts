@@ -5,7 +5,7 @@ import { rowsOf, type Written } from './rowsOf'
 
 /** What the board is divided into, from left to right. Goals are always there, and what
  * matters most today is right beside them. */
-export const AREAS = ['soon', 'today', 'goals', 'shopping', 'notes'] as const
+export const AREAS = ['soon', 'today', 'goals', 'shopping'] as const
 export type Area = (typeof AREAS)[number]
 
 /** A column of an area, `nth` counted from 0, and where it is in the room. */

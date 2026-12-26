@@ -141,7 +141,7 @@ export function keepView(view: HTMLElement, settled: () => void) {
   const changes = new MutationObserver(settle)
   changes.observe(view.querySelector('.board-surface')!, {
     ...{ subtree: true, childList: true, characterData: true },
-    attributeFilter: ['data-sign', 'data-news'],
+    attributeFilter: ['data-sign'],
   })
   const watch = new ResizeObserver(settle)
   const watched = new Set<HTMLElement>()
