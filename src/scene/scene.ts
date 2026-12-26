@@ -11,9 +11,9 @@ import { PACE } from './opening/timeline'
 import { Pictures as Artwork } from './pictures'
 import type { Renderer } from './renderer'
 import { Shelf, type ShelfSpots } from './shelf'
-import { HURRY } from './wall'
+import { HURRY } from './turn'
 
-/** How long the shelf is on show when the app starts on the board over it. */
+/** How long the shelf is on show when the app starts on the board beside it. */
 const SHOWN_FIRST = 480
 /** How quickly the shelf takes the place of a page that was open. */
 const PUT_BACK = 170
@@ -40,6 +40,9 @@ export class Library {
   private still = false
   /** Ends whatever still moves on the canvas, as the shelf takes its place. */
   private giveWay = () => {}
+  /** Tidies up after a turn that something else comes in between of, also when it
+   * was only being hurried to its end. */
+  private leaveTurn = () => {}
 
   constructor(
     look: Look,
@@ -90,28 +93,38 @@ export class Library {
     return true
   }
 
+  /** Lets the board go along with the shelves, from wherever the reader is. */
+  private hang(board: HTMLElement) {
+    const { canvas, width, height, eye } = this.renderer
+    const { wall, room } = this.shelf
+    wall.hang(board, canvas, room!, [width, height, eye])
+  }
+
   /** Shows the bookcase and keeps it drawn until the returned function runs. */
   showShelf(
     host: HTMLElement,
     animate: boolean,
     pictures: Pictures,
     place: (spots: ShelfSpots) => void,
-    /** The board over it, if that is where the reader looks down from. */
+    /** The board beside it, if that is where the reader turns from. */
     board?: HTMLElement | null,
   ) {
     cancelAnimationFrame(this.frame)
-    this.giveWay()
-    this.still = !animate
-    this.shelf.raised.fill(0)
-    this.target = -1
     const { gaze, gallery, wall } = this.shelf
-    gaze.rest()
-    wall.leave()
-    wall.rest(board ? 1 : 0)
-    if (board) {
-      wall.hang(board, this.renderer.canvas)
-      wall.go(0)
+    /** Whoever turns back halfway to the board does so from there. */
+    const isBack = !!board && wall.isHung
+    this.giveWay()
+    this.leaveTurn()
+    this.still = !animate
+    this.target = -1
+    if (isBack) gaze.to([0, 0])
+    else {
+      this.shelf.raised.fill(0)
+      gaze.rest()
+      wall.leave()
+      wall.rest(board ? 1 : 0)
     }
+    if (board) wall.go(0)
     let landed = () => {}
     gallery.show(pictures)
     this.picked = false
@@ -125,8 +138,9 @@ export class Library {
       host.style.setProperty('--view', this.shelf.viewOnPage())
     }
     const tick = (now: number) => {
-      const step = last ? Math.min(40, now - last) : 16
-      if (last) this.renderer.pace(now - last)
+      const took = last ? now - last : 16
+      const step = Math.min(40, took)
+      if (last) this.renderer.pace(took)
       last = now
       let moving = this.approach(Number(!leaving), leaving ? 14 : 10.5, step)
       this.shelf.raised.forEach((value, i) => {
@@ -139,9 +153,9 @@ export class Library {
       })
       moving = gallery.step(this.still ? Infinity : step) || moving
       moving = gaze.step(step, this.still) || moving
-      const down = wall.isHung && !wall.step(step)
+      const isThere = wall.isHung && !wall.step(took)
       moving ||= wall.isHung
-      if (down) wall.leave()
+      if (isThere) wall.leave()
       // Whatever is out of sight is made once nothing moves, one at a time. A photo
       // is taken on the same canvas, so the shelf is painted after that.
       if (!moving && this.shelf.prepare()) {
@@ -149,22 +163,31 @@ export class Library {
         last = 0
       }
       paint()
-      if (down) landed()
+      if (isThere) landed()
       if (moving) this.frame = requestAnimationFrame(tick)
       else last = this.frame = 0
     }
     this.wake = () => {
       if (!this.frame) this.frame = requestAnimationFrame(tick)
     }
+    /** The size that it is arranged for. */
+    let known = ''
     const arrange = () => {
       if (!this.mount(host)) return
+      known = this.renderer.width + ',' + this.renderer.height
+      if (board && wall.at) this.hang(board)
       place(this.shelf.spots())
       paint()
       this.wake()
     }
     this.frame = 0
     arrange()
-    const watch = new ResizeObserver(arrange)
+    // It begins with the size that is known already, and all of the page would be
+    // measured again for that.
+    const watch = new ResizeObserver(([{ contentRect }]) => {
+      const { width, height } = contentRect
+      if (width + ',' + height !== known) arrange()
+    })
     // The clock goes on while nobody touches the shelf.
     const minute = setInterval(() => this.wake(), 20_000)
     watch.observe(host)
@@ -202,7 +225,12 @@ export class Library {
         leaving = true
         this.wake()
       },
-      /** Has a look down from the board over with quickly, before `done`. */
+      /** Has a turn from the board over with quickly. Says whether there is one. */
+      hurry: () => {
+        if (wall.isHung) wall.go(0, HURRY)
+        return wall.isHung
+      },
+      /** The same, before `done`. */
       land: (done: () => void) => {
         if (!wall.isHung) return done()
         wall.go(0, HURRY)
@@ -264,6 +292,7 @@ export class Library {
   ) {
     cancelAnimationFrame(this.frame)
     this.frame = 0
+    this.leaveTurn()
     this.shelf.wall.leave()
     this.shelf.wall.rest(0)
     const fromShelf = this.picked || launch
@@ -342,8 +371,8 @@ export class Library {
     return stop
   }
 
-  /** From the books up to the board on the wall over them, which is the `page`. */
-  lookUp(
+  /** From the books to the board that stands beside them, which is the `page`. */
+  turnToBoard(
     host: HTMLElement,
     page: HTMLElement,
     { launch, again }: { launch: boolean; again: boolean },
@@ -351,6 +380,7 @@ export class Library {
   ) {
     cancelAnimationFrame(this.frame)
     this.frame = 0
+    this.leaveTurn()
     const { renderer, shelf } = this
     const { wall } = shelf
     const isSeen = this.picked || launch || again
@@ -359,38 +389,52 @@ export class Library {
       shelf.gaze.rest()
       this.shown = 1
     }
-    // The shelf can be closed again before the reader has quite looked down.
+    // The shelf can be closed again before the reader has quite turned to it.
     if (!again) wall.rest(0)
     this.picked = false
     if (!this.mount(host)) {
       done()
       return () => {}
     }
-    wall.hang(page, renderer.canvas)
+    this.hang(page)
+    // On a screen of another size nothing would be in its place any more.
+    const watch = new ResizeObserver(() => {
+      const { width, height } = host.getBoundingClientRect()
+      if (width !== renderer.width || height !== renderer.height)
+        if (over) end()
+        else stop()
+    })
 
     let elapsed = 0
     let before = 0
     let over = false
     const paint = () => {
-      // Until it stands still, a finger would lift from another line than it pressed.
-      this.covering = !over && wall.at < 0.99
       shelf.paint(this.shown)
+      // Until it stands still, a finger would lift from another line than it pressed.
+      this.covering = !wall.isThere
       const there = isSeen ? 1 : clamp(elapsed / PUT_BACK)
       renderer.canvas.style.opacity = String(there)
       host.toggleAttribute('data-put-back', there < 1)
     }
+    /** Leaves nothing of the turn behind but the canvas. */
+    const tidy = () => {
+      this.covering = false
+      watch.disconnect()
+      wall.leave()
+      host.removeAttribute('data-put-back')
+      this.leaveTurn = () => {}
+    }
+    this.leaveTurn = tidy
     const end = () => {
       cancelAnimationFrame(this.frame)
       this.frame = 0
-      wall.leave()
-      host.removeAttribute('data-put-back')
+      tidy()
       renderer.canvas.style.opacity = ''
       if (renderer.canvas.parentElement === host) renderer.canvas.remove()
     }
     const stop = (gently = false) => {
       if (over) return
       over = true
-      this.covering = false
       if (gently && !renderer.lost) wall.go(1, HURRY)
       else end()
       done()
@@ -398,12 +442,12 @@ export class Library {
     this.giveWay = () => {
       if (over) return
       over = true
-      this.covering = false
       done()
     }
     const tick = (now: number) => {
-      const step = before ? Math.min(40, now - before) : 0
-      if (before) renderer.pace(now - before)
+      const took = before ? now - before : 0
+      const step = Math.min(40, took)
+      if (before) renderer.pace(took)
       before = now
       const waited = elapsed >= (launch ? SHOWN_FIRST : 0)
       elapsed += step
@@ -411,14 +455,17 @@ export class Library {
       shelf.raised.forEach((value, i) => {
         shelf.raised[i] = value * Math.exp(-step / 70)
       })
+      // Whatever comes into sight on the way is made before anything moves.
+      if (!waited) shelf.prepare()
       if (!waited && !over && elapsed >= SHOWN_FIRST) wall.go(1)
-      const isThere = !wall.step(step) && wall.at === 1
+      const isThere = !wall.step(took) && wall.at === 1
       if (isThere || renderer.lost) return over ? end() : stop()
       paint()
       this.frame = requestAnimationFrame(tick)
     }
     if (!launch) wall.go(1)
     paint()
+    watch.observe(host)
     this.frame = requestAnimationFrame(tick)
     return stop
   }

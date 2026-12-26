@@ -13,6 +13,10 @@ export function keepView(view: HTMLElement) {
   const middle = columns.find(({ dataset }) => dataset.side === 'middle')!
   const find = (side: Side) =>
     inUse().find(({ dataset }) => dataset.side === side) ?? middle
+  /** How much more of the room it shows on each side, while the reader is on the way
+   * to it. That changes nothing about where they look. */
+  const beyond = () => Number(view.dataset.beyond ?? 0)
+  const widthOf = () => view.clientWidth - 2 * beyond()
   /** How far a column is from the left end of the room, however it is scaled. */
   const leftOf = (el: HTMLElement): number => {
     const parent = el.offsetParent as HTMLElement | null
@@ -52,18 +56,18 @@ export function keepView(view: HTMLElement) {
   /** Puts the board back to where it was looked at, if that has moved. */
   const settle = () => {
     const column = find(looking)
-    const isSame = column.dataset.side === looking && view.clientWidth === width
+    const isSame = column.dataset.side === looking && widthOf() === width
     // Nothing has moved it but the reader, which Safari only tells later.
     if (isSame && stopOf(column) === stood) look()
     else {
       if (!isSame) beside = 0
-      width = view.clientWidth
+      width = widthOf()
       stood = stopOf(column)
       view.scrollLeft = stood + beside
       say(column.dataset.side)
     }
     // Papers that are shorter than the screen stay in sight beside long ones.
-    view.style.setProperty('--room', view.clientHeight + 'px')
+    view.style.setProperty('--room', view.clientHeight - 2 * beyond() + 'px')
     for (const { offsetHeight, style } of inUse())
       style.setProperty('--tall', offsetHeight + 'px')
   }

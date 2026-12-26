@@ -11,23 +11,26 @@ import { animateBooks } from '../lib/bookAnimation'
 import { hasReplaced } from '../lib/newVersion'
 import { ONE_PRESS } from '../lib/onePress'
 import { dressLibrary, prepareLibrary, readyLibrary } from '../scene/library'
-import { LookUpProvider } from './shelf/board'
+import { TurnProvider } from './shelf/board'
 import { useCovers } from './useCovers'
-import './LookUp.css'
+import { WallBeside } from './WallBeside'
+import './Turn.css'
 
-/** Ignores the click that belongs to the press happening now, and no other. */
+/** Ignores the click that belongs to the press happening now, and the next ones
+ * for as long as the page is still on its way. */
 function dropClick(root: HTMLElement) {
   function drop(e: MouseEvent) {
     if (!e.detail) return
     e.preventDefault()
     e.stopPropagation()
   }
+  function next() {
+    if (readyLibrary()?.covering) return
+    root.removeEventListener('click', drop, true)
+    window.removeEventListener('pointerdown', next, true)
+  }
   root.addEventListener('click', drop, true)
-  window.addEventListener(
-    'pointerdown',
-    () => root.removeEventListener('click', drop, true),
-    { capture: true, once: true },
-  )
+  window.addEventListener('pointerdown', next, true)
 }
 
 // Keep the camera and the binding mounted when the route changes. A turn is
@@ -42,20 +45,20 @@ export function BookStage({ children }: { children: ReactNode }) {
   const dressed = JSON.stringify(look)
   // Before the opening below, so the book that opens is the one they made.
   useLayoutEffect(() => dressLibrary(JSON.parse(dressed)), [dressed])
-  // The Overview is no book but the board that hangs over the bookcase.
+  // The Overview is no book but the board that stands beside the bookcase.
   const isBoard = index === indexOf('home')
   const previous = useRef(index)
   const stage = useRef<HTMLDivElement>(null)
-  /** How often the shelf was closed again under the board. */
-  const [looks, lookUp] = useReducer((n: number) => n + 1, 0)
-  const looked = useRef(looks)
+  /** How often the shelf was closed again beside the open board. */
+  const [turns, turn] = useReducer((n: number) => n + 1, 0)
+  const turned = useRef(turns)
   useLayoutEffect(() => {
     const root = stage.current
     const from = previous.current
-    const again = looks !== looked.current
+    const again = turns !== turned.current
     const launch = from === index && !again
     previous.current = index
-    looked.current = looks
+    turned.current = turns
     if (!root) return
     if (!animateBooks() || (hasReplaced && launch)) {
       // The shelf still needs its artwork, but nothing has to wait for it.
@@ -94,7 +97,7 @@ export function BookStage({ children }: { children: ReactNode }) {
       if (library.picked || again) began = performance.now()
       const page = root!.querySelector<HTMLElement>('.bound-volume')!
       if (isBoard) {
-        stop = library.lookUp(root!, page, { launch, again }, finish)
+        stop = library.turnToBoard(root!, page, { launch, again }, finish)
         return
       }
       const style = getComputedStyle(root!)
@@ -125,25 +128,31 @@ export function BookStage({ children }: { children: ReactNode }) {
     if (readyLibrary()) play()
     else void prepareLibrary().then(play)
     return finish
-  }, [index, isBoard, looks])
+  }, [index, isBoard, turns])
   return (
-    <LookUpProvider value={lookUp}>
+    <TurnProvider value={turn}>
       <div
         ref={stage}
         className="book-stage desk"
         data-board={isBoard || undefined}
         style={{ '--binding': cover.cloth } as CSSProperties}
       >
-        <div className="bound-volume">
-          {children}
-          {isBoard && <div className="wall-foot" aria-hidden="true" />}
-        </div>
-        <div className="hold-notch leaving-notch" aria-hidden="true">
+        {isBoard && <WallBeside />}
+        <div className="bound-volume">{children}</div>
+        <div
+          className="hold-notch leaving-notch"
+          aria-hidden="true"
+          // On the way to the board it is there instead of the page's own.
+          onPointerDown={() => {
+            const own = '.app-frame > .hold-notch'
+            if (isBoard) stage.current!.querySelector<HTMLElement>(own)!.click()
+          }}
+        >
           <i />
           <span>{cover.name}</span>
           <small>{isBoard ? 'All books' : 'Close'}</small>
         </div>
       </div>
-    </LookUpProvider>
+    </TurnProvider>
   )
 }
