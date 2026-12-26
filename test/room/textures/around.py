@@ -1,8 +1,11 @@
 """The room behind the reader, as things see it that shine: around.py <day|evening> <out.webp>
 
 A few large soft lights on a plain ground, which is all that a surface needs to look
-polished. The brass has nearly the same ones in src/scene/whiteboard/behind.ts, fitted to
-how it has to gleam. On paint, pens and enamel they are so soft that they need not agree.
+polished. The numbers in here are those that day.webp and evening.webp were made with.
+They are the first ones of the brass, which has been fitted once more since: the ones of
+the app now are in src/scene/whiteboard/behind.ts. Paint, pens and enamel show these so
+softly that the two need not agree. The two tones of the enamel and the evening tone of
+the panelling were measured with these pictures, and would change with new ones.
 
 One picture holds it four times, one under the other: as a surface of roughness 0, 1/3,
 2/3 and 1 sees it. Across is the way round, with the reader in the middle and the right of
@@ -15,8 +18,9 @@ H, W = 128, 256
 MOST = 12
 ROUGH = [0, 1 / 3, 2 / 3, 1]
 
-# What is above, below and behind the wall. Then each light: how far to the right and up it
-# is from straight to the reader, in degrees, how large to each side, how soft, and its colour.
+# As baked, not as the app has them now, see above. What is above, below and behind the
+# wall, then each light: how far to the right and up it is from straight to the reader, in
+# degrees, how large to each side, how soft, and its colour.
 ROOMS = {
     'day': dict(
         plain=[(0.74, 0.73, 0.71), (0.30, 0.23, 0.16), (0.3, 0.3, 0.3)],
