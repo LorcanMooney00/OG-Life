@@ -1,31 +1,36 @@
 import { describe, expect, test } from 'vitest'
 import type { Point } from '../geometry'
-import { SIZE } from '../size'
 import { lampIn } from './lamp'
 import { lookIn } from './looks'
 import type { Plan } from './plan'
 import { SOFTNESS } from './shade'
 
 /** The room as it is on some screens: how large it all is, half of the bookcase, the
- * lower edge of that and of the board, and how long the board is. */
+ * lower edge of that and of the board, how long and how high the board is, and how large
+ * the bookcase is beside it. */
 const ROOMS: Record<string, number[]> = {
-  phone: [1.048, 254, -515, 1829],
-  'phone on its side': [0.4875, 316, -262, 2700],
-  laptop: [1, 521, -503, 2112],
-  'large screen': [1.125, 586, -562, 3400],
+  phone: [1.048, 254, -515, 1829, 740, 0.35],
+  'phone with many goals': [1.06, 487, -983, 1633, 1181, 0.67],
+  'phone with as many as there is room for': [1.06, 730, -1471, 1633, 1980, 1],
+  'phone on its side': [0.4875, 316, -262, 2700, 740, 0.35],
+  laptop: [1, 521, -503, 2112, 740, 0.35],
+  'large screen': [1.125, 586, -562, 3400, 740, 0.35],
 }
-function planFor([k, end, foot, long]: number[], isDark: boolean): Plan {
-  const [own, rail, left] = [k * SIZE, foot - 132, end + 240 * k]
+function planFor(
+  [k, end, foot, long, high, size]: number[],
+  isDark: boolean,
+): Plan {
+  const [own, rail, left] = [k * size, foot - 132, end + 240 * k]
   const wall = -300 * own
   return {
-    ...{ k, wall, floor: rail - 560 * k, rail, pens: {}, isDark },
+    ...{ k, size, wall, floor: rail - 560 * k, rail, pens: {}, isDark },
     bookcase: {
       ...{ left: -end, right: end },
       ...{ top: 690 * own, foot, front: 40 * own },
     },
     board: {
       ...{ left, right: left + long },
-      ...{ top: foot + 740, foot, front: wall + 30 * k },
+      ...{ top: foot + high, foot, front: wall + 30 * k },
     },
   }
 }
@@ -81,7 +86,7 @@ describe.each(Object.entries(ROOMS))('the lamp on a %s', (_, room) => {
     )
     for (const n of light) {
       expect(n).toBeGreaterThan(0.85)
-      expect(n).toBeLessThan(1.12)
+      expect(n).toBeLessThan(1.13)
     }
   })
 

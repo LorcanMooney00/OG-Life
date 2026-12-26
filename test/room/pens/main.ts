@@ -33,7 +33,7 @@ const k = 1
 const front = -270 * k
 const [left, foot] = [1010, -262]
 export const plan: Plan = {
-  ...{ k, wall: -300 * k, floor: -960, rail: -400 },
+  ...{ k, size: 0.35, wall: -300 * k, floor: -960, rail: -400 },
   bookcase: { left: -760, right: 760, top: 560, foot: -560, front: 40 },
   board: { left, right: left + 1714, top: 200, foot, front },
   pens: { blue: left + 430, green: left + 978, black: left + 1280 },

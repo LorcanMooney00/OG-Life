@@ -1,5 +1,4 @@
 import type { Program } from '../program'
-import { SIZE } from '../size'
 import { lookIn } from './looks'
 import type { Plan } from './plan'
 
@@ -9,10 +8,9 @@ const PLACE = [-2890, 5654, 6651]
 /** How far across the bookcase goes on a phone, in its own units. */
 const NARROW = 691
 
-/** Where the lamp is, and where on the wall it points, with a bookcase that is so large
- * there. */
-export function lampIn(plan: Plan, size = SIZE) {
-  const { bookcase, floor, wall, k } = plan
+/** Where the lamp is, and where on the wall it points. */
+export function lampIn(plan: Plan) {
+  const { bookcase, floor, wall, k, size } = plan
   const { aim, reach, longer, lamp } = lookIn(plan)
   const more = Math.max(0, bookcase.right / size - NARROW * k)
   const from = [bookcase.right, floor, wall]

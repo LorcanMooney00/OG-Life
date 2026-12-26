@@ -14,6 +14,8 @@ export type Pens = Partial<Record<'blue' | 'green' | 'black', number>>
 export type Plan = {
   /** How many times larger furniture is here than the sizes in the code. */
   k: number
+  /** How large the bookcase is here, of what it is in front of the books. */
+  size: number
   /** How far back the wall is that both hang on. */
   wall: number
   /** How high the floor is, and the rail on top of the panelling. */
@@ -50,7 +52,7 @@ export type Painter = {
 
 /** A room like any other, to try all of its shaders on before anyone looks. */
 export const SOME_ROOM: Plan = {
-  ...{ k: 1, wall: -135, floor: -1342, rail: -782 },
+  ...{ k: 1, size: 0.35, wall: -135, floor: -1342, rail: -782 },
   bookcase: { left: -670, right: 670, top: 310, foot: -650, front: 18 },
   board: { left: 910, right: 3370, top: 90, foot: -650, front: -105 },
   pens: { blue: 1500, green: 2500, black: 3000 },
@@ -58,12 +60,12 @@ export const SOME_ROOM: Plan = {
 }
 
 export function planOf(
-  { k, end, crown, foot, front, rear }: Hung,
+  { k, size, end, crown, foot, front, rear }: Hung,
   { left, top, width, height, floor, rail, plane }: Standing,
   pens: Pens,
 ): Plan {
   return {
-    ...{ k, wall: rear, floor, rail },
+    ...{ k, size, wall: rear, floor, rail },
     bookcase: { left: -end, right: end, top: crown, foot, front },
     board: {
       ...{ left, right: left + width },

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildBookcase } from './bookcase'
 import type { Point } from './geometry'
 import { eyeAt, type Renderer } from './renderer'
-import { hungIn, roomMoved, shelfMoved, SIZE } from './size'
+import { HIGHER, hungIn, roomMoved, shelfMoved, sizeBeside } from './size'
 import { viewFrom } from './view'
 
 /** Where a point is on the screen, with everything moved like that. */
@@ -31,28 +31,34 @@ describe.each([
       [-1, 0, 1].map((aside) => viewFrom(room, [aside, row])),
     )
     // Also from so far away that one sees all of it.
-    for (const moved of [...ways, [-900, 300, -3 * eye] as Point])
-      for (const corner of corners) {
-        const there = corner.map((n) => n * SIZE) as Point
-        const [x, y] = seen(corner, moved, eye)
-        const now = seen(there, roomMoved(moved, eye), eye)
-        expect(now[0]).toBeCloseTo(x, 6)
-        expect(now[1]).toBeCloseTo(y, 6)
-      }
+    for (const size of [0.35, 0.8])
+      for (const moved of [...ways, [-900, 300, -3 * eye] as Point])
+        for (const corner of corners) {
+          const there = corner.map((n) => n * size) as Point
+          const [x, y] = seen(corner, moved, eye)
+          const now = seen(there, roomMoved(moved, eye, size), eye)
+          expect(now[0]).toBeCloseTo(x, 6)
+          expect(now[1]).toBeCloseTo(y, 6)
+        }
   })
 
   it('is moved by as much again on the way back', () => {
     const moved: Point = [-120, 340, -700]
-    shelfMoved(roomMoved(moved, eye), eye).forEach((n, i) =>
+    const there = roomMoved(moved, eye, 0.6)
+    shelfMoved(there, eye, 0.6).forEach((n, i) =>
       expect(n).toBeCloseTo(moved[i], 6),
     )
   })
 
-  it('is about as high as the board', () => {
-    const hung = hungIn(room)
-    // With some things on it, the board is about as high as this, or as a low screen.
-    const board = Math.min(height, 780)
-    expect((hung.crown - hung.foot) / board).toBeGreaterThan(0.9)
-    expect((hung.crown - hung.foot) / board).toBeLessThan(1.25)
+  it('is as much higher than the board, however tall that gets', () => {
+    // From a quiet week to more goals than anyone has, or up to a whole window.
+    for (const board of [0.8, 1, 1.5].map((n) => n * Math.min(height, 1000))) {
+      const hung = hungIn(room, sizeBeside(room, board))
+      expect((hung.crown - hung.foot) / board).toBeCloseTo(HIGHER)
+    }
+  })
+
+  it('is never larger there than in front of the books', () => {
+    expect(sizeBeside(room, 20 * height)).toBe(1)
   })
 })

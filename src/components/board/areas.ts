@@ -1,4 +1,11 @@
-import { divide, keepColumns, tallnessOf, tallOf, under } from './divide'
+import {
+  divide,
+  keepColumns,
+  roomFor,
+  tallnessOf,
+  tallOf,
+  under,
+} from './divide'
 import { cornerOf } from './place'
 import type { Box } from './rest'
 import { rowsOf, type Written } from './rowsOf'
@@ -17,8 +24,10 @@ export type Mood = 'opening' | 'calm' | 'busy'
 
 /** Below this there is room for a few lines only, as on a phone on its side. */
 const LOW = 380
-/** On a phone the board goes down this much further than the screen, in screens. */
+/** On a phone the board goes down this much further than the screen, in screens, for a
+ * list that would need another column, and for Goals, which matter most. */
 const FURTHER = 0.5
+const GOALS_FURTHER = 1.5
 const PHONE = 681
 
 const pixels = (words: string) => parseFloat(words) || 0
@@ -27,8 +36,8 @@ const heightOf = (el: HTMLElement) => el.offsetHeight - el.clientTop
 
 /**
  * Lays out what is written on the board in columns that go down no further than the
- * screen, or on a phone not much further. A list that is too long goes on in the next
- * column, and is still one list on the page.
+ * screen, or on a phone as far as Goals need. A list that is too long goes on in the
+ * next column, and is still one list on the page.
  */
 export class Areas {
   private view: HTMLElement
@@ -55,8 +64,8 @@ export class Areas {
   private read = () =>
     this.areas.map((area) => (area.offsetWidth ? rowsOf(area) : []))
 
-  /** How far down the writing goes, at the least and at the most. */
-  private room(): [number, number] {
+  /** How far down the writing goes, at the least and at the most, and how far Goals may. */
+  private room(): [least: number, most: number, furthest: number] {
     const { view, surface } = this
     const room = getComputedStyle(surface.closest('.board-room')!)
     const edge = getComputedStyle(surface)
@@ -69,7 +78,8 @@ export class Areas {
       pixels(edge.paddingBottom)
     const least = Math.max(LOW, Math.floor(view.clientHeight - around))
     const { clientWidth, clientHeight } = view.parentElement!
-    return [least, least + (clientWidth < PHONE ? FURTHER * clientHeight : 0)]
+    const screen = clientWidth < PHONE ? clientHeight : 0
+    return [least, least + FURTHER * screen, least + GOALS_FURTHER * screen]
   }
 
   /**
@@ -94,8 +104,10 @@ export class Areas {
     // Each area in one column, to see how tall everything is.
     surface.dataset.flat = ''
     const written = this.read()
-    const [least, most] = this.room()
-    const room = tallnessOf(written, least, most)
+    const reach = this.room()
+    const [least] = reach
+    const [from, most] = roomFor(written[AREAS.indexOf('goals')], reach)
+    const room = tallnessOf(written, from, most)
     const plans = this.plans(written)
     const tallPlans = plans.length && tallOf(plans, 0, plans.length)
     const best = written.map((rows) => divide(rows, room))
