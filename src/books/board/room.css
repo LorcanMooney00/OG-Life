@@ -1,13 +1,19 @@
 /* The room that the whiteboard stands in, and the page as a window onto it. */
 :root {
-  --wall: url('/board/plaster.webp') 0 0 / 480px #d8cfbd;
+  --wall: url('/board/plaster.webp') 0 0 / 480px #d8cbb3;
   --skirting: url('/board/skirting.webp');
-  --lamp: #fff4dc80, #fff4dc00 45%, #6b563414;
+  --paint: #eae2d5;
+  --lamp: #fff4dc8c, #fff4dc4d 60%;
 }
 :root[data-appearance='dark'] {
-  --wall: url('/board/plaster-dark.webp') 0 0 / 480px #1c1712;
+  --wall: url('/board/plaster-dark.webp') 0 0 / 480px #2d2a25;
   --skirting: url('/board/skirting-dark.webp');
-  --lamp: #ffc27a1f, #ffc27a00 60%;
+  --paint: #35332f;
+  --lamp: #ffe4c21a, #ffe4c200 60%;
+}
+/* Under Safari's toolbar the skirting board goes on. */
+:root:has(.board) {
+  background: var(--paint);
 }
 .app-frame:has(.board) {
   /* The tab at the bottom of the screen, and the wall in sight under the tray. */

@@ -1,8 +1,9 @@
 /* How the whiteboard moves, and how large everything on it is. */
 .board {
-  /* The whiteboard: its frame, what is in sight from the frame at its foot down,
-     and the wall and the stand beside it. */
+  /* The whiteboard: its frame, how far the writing stays from that, what is in
+     sight from the frame at its foot down, and the wall and stand beside it. */
   --frame: 14px;
+  --clear: 8px;
   --foot: calc(36px + var(--below));
   --beside: 40px;
   /* How wide a column is, and how far from the next one across. */
@@ -66,6 +67,7 @@
   .board {
     --note: clamp(281px, (100vw - 236px) / 3, 400px);
     --between: 56px;
+    --beside: clamp(32px, (100vw - 1356px) / 2, 40px);
   }
 }
 @media (pointer: fine) {
