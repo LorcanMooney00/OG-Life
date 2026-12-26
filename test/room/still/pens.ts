@@ -1,4 +1,5 @@
-import { cutOut, each, at, over, veil } from './dots'
+import { lightAt } from './along'
+import { cutOut, each, at, lit, over, veil } from './dots'
 import type { Look, Screen } from './scene'
 
 /** How much of the ledge is in the picture of each: its width, and how far over and under
@@ -9,10 +10,13 @@ const UNDER = 22
 /** Less than that is only the noise that hides the steps of the screen. */
 const NOISE = 0.03
 
-/** What lies there, with its shadow on the ledge. */
+/** What lies there, with its shadow on the ledge, in the light of the left end. As much as
+ * the wood around it loses on the way there, still.css takes from it again. */
 export function pensOf(
   look: Look,
+  k: number,
   { board, pens, tilts }: Screen,
+  wood: number[],
   pen: keyof typeof WIDE,
 ) {
   const wide = WIDE[pen]
@@ -35,5 +39,7 @@ export function pensOf(
     const isDarker = now[0] + now[1] + now[2] < wood[0] + wood[1] + wood[2]
     return isDarker && shade[3] > NOISE ? shade : [0, 0, 0, 0]
   })
-  return over(cutOut(black, white), shadow)
+  return each(over(cutOut(black, white), shadow), (dot, x) =>
+    lit(dot, 1 / lightAt(wood, k, piece.from[0] + x / piece.dots)),
+  )
 }

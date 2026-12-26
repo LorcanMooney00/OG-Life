@@ -1,4 +1,4 @@
-import { between, CORNER } from './along'
+import { CORNER, lightAt } from './along'
 import * as dots from './dots'
 import type { Dots, Size } from './dots'
 import type { Look, Piece, Screen } from './scene'
@@ -91,8 +91,8 @@ export function frameOf(
     const from: Size = [HERE - JOINT, y]
     const strip = seen(from, [LONG + JOINT, high], [0, tilt], {
       even: (x, y) => {
-        const light = lightOf(y)?.map((n) => [n])
-        return light ? 1 / between(light, (x - CORNER) / k)[0] : 1
+        const light = lightOf(y)
+        return light ? 1 / lightAt(light, k, x) : 1
       },
     })
     return dots.across(strip, JOINT * FINE)

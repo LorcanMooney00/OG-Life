@@ -82,18 +82,26 @@
   background: linear-gradient(transparent, transparent);
 }
 
-/* On the ledge under it lie the pens, each under what is written with it. */
+/* On the ledge under it lie the pens, each under what is written with it, and as much
+   darker as the wood there. */
 .still-room > .still-pens {
-  transform: scale(var(--pens-are));
-}
-.still-pens::before {
-  content: '';
-  inset: auto 0 -22px;
-  height: 40px;
-  background:
+  --pens:
     var(--blue-one) calc(var(--blue, -999px) - 66px) 0 / 132px 40px no-repeat,
     var(--green-one) calc(var(--green, -999px) - 144px) 0 / 288px 40px no-repeat,
     var(--black-one) calc(var(--black, -999px) - 52px) 0 / 104px 40px no-repeat;
+  transform: scale(var(--pens-are));
+}
+.still-pens::before,
+.still-pens::after {
+  content: '';
+  inset: auto 0 -22px;
+  height: 40px;
+  background: var(--pens);
+}
+.still-pens::after {
+  background: var(--on-wood) 46px;
+  -webkit-mask: var(--pens);
+  mask: var(--pens);
 }
 
 .still-room {

@@ -56,7 +56,7 @@ async function make(form: string, isDark: boolean): Promise<Light> {
       panellingOf(look, k, screen, wall, paint),
     )
     for (const pen of ['blue', 'green', 'black'] as const)
-      await keepPicture(of(pen), pensOf(look, screen, pen))
+      await keepPicture(of(pen), pensOf(look, k, screen, wood, pen))
   }
   return { enamel, along: rows, paint }
 }

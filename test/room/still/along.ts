@@ -58,3 +58,10 @@ export function lightAlong(
   const most = Math.max(...light)
   return light.map((n) => n / most)
 }
+
+/** How light such a row is so many pixels from the left edge of the board. */
+export const lightAt = (light: number[], k: number, x: number) =>
+  between(
+    light.map((n) => [n]),
+    (x - CORNER) / k,
+  )[0]
