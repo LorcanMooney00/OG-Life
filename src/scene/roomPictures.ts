@@ -1,6 +1,16 @@
+import {
+  addressIn,
+  colours,
+  FLOOR,
+  loaded,
+  loadRoom,
+  penOn,
+  type Colours,
+} from './roomArt'
+import { drawCastor, drawFootShade, drawPost, drawTube } from './standPictures'
 import type { Piece } from './walk'
 
-// The wall, the floor and the shadows around the board, each drawn once on a canvas as
+// The wall, the floor, the shadows and the stand of the board, each drawn once on a canvas as
 // small as the reader sees it on the way. As styles Chrome would draw them again and
 // again, and larger than the screen, until a phone has no memory left for the board.
 
@@ -25,51 +35,6 @@ export type WallSize = Record<
   number
 >
 
-const loaded = new Map<string, HTMLImageElement>()
-const addressIn = (value: string) => /url\(["']?([^"')]+)/.exec(value)?.[1]
-const FLOOR = '/board/floor.webp'
-const CASTOR = '/board/castor.webp'
-
-async function load(address: string) {
-  const image = new Image()
-  image.src = address
-  await image.decode()
-  loaded.set(address, image)
-}
-
-/** What the room looks like in the light that is chosen. */
-function colours() {
-  const style = getComputedStyle(document.documentElement)
-  const [wall, skirting, lamp, dusk, night, left, right] = [
-    ...['--wall', '--skirting', '--lamp', '--dusk', '--night'],
-    ...['--post-left', '--post-right'],
-  ].map((name) => style.getPropertyValue(name).trim())
-  return { wall, skirting, lamp, dusk, night, posts: [left, right] }
-}
-
-/** Fetches whatever isn't here yet. Without a picture there is only its colour. The
- * stand is styled with its own, which are ready then when it comes into sight. */
-export function loadRoom() {
-  const { wall, skirting, posts } = colours()
-  const styled = [wall, skirting, ...posts].map(addressIn)
-  const missing = [FLOOR, CASTOR, ...styled].filter(
-    (address) => address && !loaded.has(address),
-  )
-  return Promise.allSettled(missing.map((address) => load(address!)))
-}
-
-/** Something to draw with on a canvas that stands for so much, in its own measure. */
-function penOn(
-  canvas: HTMLCanvasElement,
-  [width, height]: number[],
-  [across, down]: number[],
-) {
-  canvas.width = Math.ceil(width * across)
-  canvas.height = Math.ceil(height * down)
-  const pen = canvas.getContext('2d')!
-  pen.scale(canvas.width / width, canvas.height / height)
-  return pen
-}
 const dots = (fine: number, [width, height]: number[]) => {
   const each = Math.min(fine, Math.sqrt(MOST / width / height))
   return [each, each]
@@ -103,7 +68,7 @@ function laid(
 function drawWall(
   canvas: HTMLCanvasElement,
   { wide, high, reachLeft, reachRight, reachUp }: WallSize,
-  { wall, lamp }: ReturnType<typeof colours>,
+  { wall, lamp }: Colours,
 ) {
   const size = [reachLeft + wide + reachRight, reachUp + high]
   const pen = penOn(canvas, size, dots(FINE, size))
@@ -125,7 +90,7 @@ function drawWall(
 function drawPanel(
   canvas: HTMLCanvasElement,
   { panel, ground }: Pick<WallSize, 'panel' | 'ground'>,
-  { skirting }: ReturnType<typeof colours>,
+  { skirting }: Colours,
 ) {
   const height = ground - panel
   const pen = penOn(canvas, [1, height], [4, 2])
@@ -163,11 +128,7 @@ function drawCast(
 }
 
 /** The bookcase keeps the light off the wall beside it. */
-function drawShade(
-  canvas: HTMLCanvasElement,
-  _: null,
-  { dusk }: ReturnType<typeof colours>,
-) {
+function drawShade(canvas: HTMLCanvasElement, _: null, { dusk }: Colours) {
   const pen = penOn(canvas, [1, 1], [64, 64])
   const across = pen.createLinearGradient(0, 0, 1, 0)
   const stops = { 0: 0.5, 0.22: 0.24, 0.55: 0.08, 1: 0 }
@@ -187,7 +148,7 @@ function drawShade(
 function drawFloor(
   canvas: HTMLCanvasElement,
   { from, to, begins, deep }: Piece,
-  { dusk, night }: ReturnType<typeof colours>,
+  { dusk, night }: Colours,
 ) {
   const size = [to - from + OVER, deep + OVER]
   const pen = penOn(canvas, size, dots(ROUGH, size))
@@ -214,20 +175,18 @@ export function drawRoom(
   wall: WallSize,
   board: { width: number; height: number; shadow: string },
   floor: Piece[],
+  /** How long the tube is on either side of the board. */
+  post: number,
 ) {
   const colour = colours()
   const had = loaded.size
   // Once more with what is still on its way, as after another light was chosen.
   void loadRoom().then(() => {
-    if (loaded.size > had) drawRoom(around, wall, board, floor)
+    if (loaded.size > had) drawRoom(around, wall, board, floor, post)
   })
   const draw = <Size>(
     name: string,
-    paint: (
-      canvas: HTMLCanvasElement,
-      size: Size,
-      colour: ReturnType<typeof colours>,
-    ) => void,
+    paint: (canvas: HTMLCanvasElement, size: Size, colour: Colours) => void,
     ...sizes: Size[]
   ) =>
     around
@@ -246,4 +205,20 @@ export function drawRoom(
   draw('far-cast', drawCast, board)
   draw('beside-shade', drawShade, null)
   draw('beside-floor', drawFloor, ...floor)
+  const [left, right] = colour.posts
+  draw(
+    'leg-post',
+    drawPost,
+    { of: left, height: post },
+    { of: right, height: post },
+  )
+  draw(
+    'leg-foot',
+    drawTube,
+    { of: left, height: 300 },
+    { of: right, height: 300 },
+  )
+  draw('board-bar', drawTube, { of: left, height: 100 })
+  draw('leg-castor', drawCastor, null, null, null, null)
+  draw('leg-cast', drawFootShade, null, null)
 }

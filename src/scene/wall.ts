@@ -134,7 +134,9 @@ export class Wall extends Turn {
     }
     for (const [name, n] of Object.entries(numbers))
       around.style.setProperty('--' + name, String(n))
-    drawRoom(around, wall, { width, height, shadow: board.shadow }, pieces)
+    const cast = { width, height, shadow: board.shadow }
+    // From the knob down to the foot.
+    drawRoom(around, wall, cast, pieces, top - hung + 86 - floor)
   }
 
   /** The page is an ordinary one again. */
