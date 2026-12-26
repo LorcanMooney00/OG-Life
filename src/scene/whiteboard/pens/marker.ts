@@ -65,7 +65,9 @@ export function marker(ink: Tone, clip?: number) {
   turned(mesh, body, (x, a) => {
     const across = (x - BODY) / (MOUTH - BODY)
     // There is less light right beside the end and the cap, which are thicker.
-    const near = isCapped ? 1 - 0.65 * Math.exp((x - MOUTH) / 0.9) : 1
+    const near = isCapped
+      ? 1 - 0.65 * Math.exp(Math.min(0, x - MOUTH) / 0.9)
+      : 1
     return [
       ...labelled(ink, Math.min(1, Math.max(0, across)), 0.5 - a),
       near * (1 - 0.5 * Math.exp((4.5 - x) / 0.4)),
