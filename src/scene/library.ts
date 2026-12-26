@@ -115,6 +115,7 @@ export const showOnCanvas = (
  */
 export const drawBoard = (page: BoardPage) =>
   showOnCanvas((library) => {
+    if (library.renderer.lacksBoard) return () => {}
     library.stand(page)
     const leave = page.follow(() => library.follow())
     // The picture may be gone after nobody could see it, and in the dark it is another.

@@ -239,6 +239,13 @@ export class Renderer {
     return this.gl.isContextLost()
   }
 
+  /** This device can't build all that the board is made of. The pictures of it are better
+   * than what would be left. */
+  get lacksBoard() {
+    const boards = this.painters.filter((one) => one instanceof Whiteboard)
+    return boards.some(({ programs }) => programs.some((one) => one.isLeftOut))
+  }
+
   private program(vs: string, fs: string) {
     return build(this.gl, vs, fs)
   }

@@ -7,6 +7,7 @@ const without = (...bad: Program[]) =>
   ({
     LINK_STATUS: 1,
     getExtension: () => null,
+    fenceSync: () => null,
     getProgramParameter: (program: WebGLProgram) =>
       !bad.some((one) => one.program === program),
     getAttachedShaders: () => [],
@@ -27,4 +28,28 @@ it('only leaves out of the room what this device can not build', async () => {
   await leaveOut(without(bad), [good, bad])
   expect([good.isLeftOut, bad.isLeftOut]).toEqual([false, true])
   expect(said).toHaveBeenCalledOnce()
+})
+it('knows that one is missing when the device gives no reason', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const bad = program()
+  const gl = without(bad)
+  gl.getProgramInfoLog = () => ''
+  await expect(built(gl, [bad])).rejects.toThrow()
+  await leaveOut(gl, [bad])
+  expect(bad.isLeftOut).toBe(true)
+})
+it('leaves the page alone until all is built where it can not ask', async () => {
+  let isOver = false
+  const gl = Object.assign(without(), {
+    ...{ UNSIGNALED: 0, SYNC_STATUS: 2, fenceSync: () => ({}) },
+    ...{ flush: vi.fn(), deleteSync: vi.fn() },
+    getSyncParameter: () => Number(isOver),
+  })
+  const asked = vi.spyOn(gl, 'getProgramParameter')
+  const all = built(gl, [program()])
+  await new Promise((done) => setTimeout(done, 20))
+  expect(asked).not.toHaveBeenCalled()
+  isOver = true
+  await all
+  expect(asked).toHaveBeenCalledOnce()
 })

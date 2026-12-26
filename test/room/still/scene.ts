@@ -1,8 +1,9 @@
 import { lookOf } from '../../../src/lib/notebooks'
 import type { Point } from '../../../src/scene/geometry'
+import { plain } from '../../../src/scene/image'
 import { dressLibrary, prepareLibrary } from '../../../src/scene/library'
 import type { Frame } from '../../../src/scene/renderer'
-import type { Materials } from '../../../src/scene/room/materials'
+import { FILES, type Materials } from '../../../src/scene/room/materials'
 import { planOf, type Pens, type Plan } from '../../../src/scene/room/plan'
 import type { Shelf } from '../../../src/scene/shelf'
 import { standing } from '../../../src/scene/walk'
@@ -52,8 +53,10 @@ export type Piece = {
   on?: 'board' | 'wall' | 'pens'
   /** What one sees where nothing is, from 0 to 1. */
   behind?: number
-  /** Whether nothing has any grain or relief, for the light alone to show. */
+  /** Whether nothing has any grain or relief, for the light alone to show, and whether
+   * nothing behind the reader is mirrored either. */
   isPlain?: boolean
+  isDull?: boolean
 }
 
 const nobody = {
@@ -85,11 +88,11 @@ export function hang({ size, board, top, pens, isDark }: Screen) {
     pens: { pens: { blue: -1e5, green: -1e5, black: -1e5 } },
   }
   const look: Look = (piece) => {
-    const { without, isPlain } = piece
+    const { without, isPlain, isDull } = piece
     const now = without ? { ...plan, ...far[without] } : { ...plan }
-    return isPlain
-      ? plainly(() => draw(piece, now, plan))
-      : draw(piece, now, plan)
+    const drawn = () => draw(piece, now, plan)
+    if (!isPlain) return drawn()
+    return madeOf(isDull ? { ...PLAIN, ...DULL } : PLAIN, drawn)
   }
   return { look, k: plan.k, eye: renderer.eye }
 }
@@ -156,30 +159,30 @@ function read(): Dots {
   })
 }
 
-/** Has everything made of the same stuff without any grain or relief while `then` runs,
- * for the light alone to show. */
-function plainly<T>(then: () => T): T {
-  const tones: Partial<Record<keyof Materials, string>> = {
-    // The mean of the print, and no pores.
-    walnut: 'rgb(118 76 52 / 0.502)',
-  }
-  const had = { ...renderer.materials }
-  const { noises } = renderer
-  const plain = (tone = 'rgb(128 128 128)') => {
-    const dot = document.createElement('canvas')
-    dot.width = dot.height = 2
-    const pen = dot.getContext('2d')!
-    pen.fillStyle = tone
-    pen.fillRect(0, 0, 2, 2)
-    return renderer.picture(dot)
-  }
-  for (const name of ['plaster', 'walnut', 'enamel', 'paint'] as const)
-    renderer.materials[name] = plain(tones[name])
-  Object.assign(renderer, { noises: plain().texture })
+/** Stuffs without any grain or relief. The walnut has the mean of its print, and no pores. */
+const PLAIN = {
+  ...{ plaster: FILES.plaster, enamel: FILES.enamel, paint: FILES.paint },
+  walnut: 'rgb(118 76 52 / 0.502)',
+}
+/** Nothing behind the reader. */
+const DULL = { day: '#000', evening: '#000' }
+
+/** Draws with everything made of those instead. */
+function madeOf(
+  tones: Partial<Record<keyof Materials, string>>,
+  drawn: () => Dots,
+) {
+  const { materials, noises } = renderer
+  const had = { ...materials }
+  for (const [name, tone] of Object.entries(tones))
+    materials[name as keyof Materials] = renderer.picture(plain(tone))
+  Object.assign(renderer, {
+    noises: renderer.picture(plain('#808080')).texture,
+  })
   try {
-    return then()
+    return drawn()
   } finally {
-    Object.assign(renderer.materials, had)
+    Object.assign(materials, had)
     Object.assign(renderer, { noises })
   }
 }

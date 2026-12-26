@@ -12,6 +12,7 @@ export function StillRoom() {
     <div ref={room} className="still-room" aria-hidden="true">
       <div className="still-wall" />
       <div className="still-board" />
+      <div className="still-corners" />
       <div className="still-pens" />
     </div>
   )
