@@ -19,6 +19,13 @@
   .board {
     --apart: 22px;
   }
+  /* The longest date of the year goes a little way past its column, or it would be smaller
+     on all the other days as well. */
+  .app-frame .board .overview .date-entry:not([data-wallpaper]) h1 {
+    max-width: calc(100% + 26px);
+    margin-right: -22px;
+    font-size: calc((var(--note) + 18px) / var(--date));
+  }
 }
 @media (min-width: 1080px) and (max-height: 950px) {
   .board {
@@ -164,13 +171,15 @@
   opacity: 1;
 }
 
-/* The smallest phones have just enough room for a heading and what is beside it. */
+/* Smaller phones have just enough room for a heading and what is beside it. */
+@media (max-width: 389px) {
+  .app-frame .board .week-heading {
+    gap: 5px;
+  }
+}
 @media (max-width: 360px) {
   .board {
     --heading: 22px;
-  }
-  .app-frame .board .week-heading {
-    gap: 5px;
   }
   .app-frame .board .overview .week-heading h3 {
     font-size: 18px;
