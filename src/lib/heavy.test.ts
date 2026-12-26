@@ -114,6 +114,16 @@ test('thinks nothing of an app that is swiped away at rest', async () => {
   expect(ends()).toEqual({})
 })
 
+test('thinks nothing of one that is only opened again much later', async () => {
+  const app = await endIn('start')
+  app.heavy('start', () => true)
+  const note = JSON.parse(localStorage.getItem('og:heavy-ends')!)
+  note.since -= 10 * 60_000
+  localStorage.setItem('og:heavy-ends', JSON.stringify(note))
+  expect((await start()).isLeftOut('start')).toBe(false)
+  expect(ends()).toEqual({ start: 1 })
+})
+
 test('has its note up until a moment after that is over', async () => {
   let goesOn = true
   const app = await start()
@@ -200,4 +210,8 @@ test('starts with whatever is written there', async () => {
   }
 })
 
-const ends = () => JSON.parse(localStorage.getItem('og:heavy-ends')!)
+function ends() {
+  const { since, ...rest } = JSON.parse(localStorage.getItem('og:heavy-ends')!)
+  expect(since === undefined).toBe(rest.now === undefined)
+  return rest
+}

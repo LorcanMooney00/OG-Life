@@ -11,6 +11,12 @@
 :root:has(.board) {
   background: var(--paint);
 }
+/* A busy phone shows what lies behind the board before the board itself. In the installed app
+   that is as dark as its start screen, until the scene has drawn the room. */
+[data-installed]:has([data-hung]):not(:has([data-drawn])),
+[data-installed] .book-stage:not([data-drawn]):has(> [data-hung]) {
+  background: #101514;
+}
 /* The page is a window onto the wall, and all that stays in its place is the tab at
    the foot, with a magnet on either side. */
 .app-frame:has(.board) {

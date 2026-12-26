@@ -15,10 +15,13 @@ const moves = [
 /** What asks the most of a phone: the scene as it starts, a photo for the album, and those. */
 export type Heavy = 'start' | 'photo' | (typeof moves)[number]
 
-/** How often in a row each of them has ended the app, and which goes on `now`. That is
- * still there at the next start if the app has ended in the middle of it. */
+/** How often in a row each of them has ended the app, and which goes on `now`, `since` when.
+ * That is still there at the next start if the app has ended in the middle of it. */
 const ENDS = 'og:heavy-ends'
 const ENOUGH = 2
+/** Then the app opens again right away, by itself or by whoever was thrown out. After longer
+ * than that it was only swiped away before it could hear of it. */
+const RIGHT_AWAY = 60_000
 /** What is left out in this session. */
 const LEFT_OUT = 'og:heavy-left-out'
 
@@ -49,10 +52,8 @@ function write(
   }
 }
 
-const ends: Partial<Record<Heavy, number>> & { now?: Heavy } = read(
-  'localStorage',
-  ENDS,
-)
+const ends: Partial<Record<Heavy, number>> & { now?: Heavy; since?: number } =
+  read('localStorage', ENDS)
 const leftOut: Partial<Record<Heavy, boolean>> = read(
   'sessionStorage',
   LEFT_OUT,
@@ -61,12 +62,14 @@ const leftOut: Partial<Record<Heavy, boolean>> = read(
 export const oneTooMany = countEnd()
 
 function countEnd() {
-  const { now } = ends
+  const { now, since = 0 } = ends
   if (!now) return
   delete ends.now
-  const often = (ends[now] = (ends[now] ?? 0) + 1)
+  delete ends.since
+  const isEnd = Date.now() - since < RIGHT_AWAY
+  if (isEnd) ends[now] = (ends[now] ?? 0) + 1
   write('localStorage', ENDS, ends)
-  if (often < ENOUGH) return
+  if (!isEnd || ends[now]! < ENOUGH) return
   leftOut[now] = true
   write('sessionStorage', LEFT_OUT, leftOut)
   return now
@@ -81,6 +84,7 @@ const goingOn = new Map<Heavy, ReturnType<typeof setInterval>>()
 
 function note() {
   ends.now = [...goingOn.keys()].at(-1)
+  ends.since = ends.now && Date.now()
   write('localStorage', ENDS, ends)
 }
 function isOver(what: Heavy) {
