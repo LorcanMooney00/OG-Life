@@ -158,6 +158,9 @@
     transparent
   );
   mask: linear-gradient(transparent, #000 14%);
+  /* Drawn once, as small as it is. Chrome would draw it anew when it comes into sight,
+     and show half of it until that is done. */
+  will-change: transform;
 }
 
 /* The stand: a tube on either side with a knob to turn the board, and a foot on two
@@ -176,23 +179,29 @@
   --y: calc(var(--top) - var(--hung) + 120);
   width: 42px;
   height: calc((var(--y) - var(--floor) - 34) * 1px);
-  /* What it is like below the knob goes on down to the foot. */
-  padding-top: 100px;
-  background:
-    var(--post) 0 0 / 64px 120px no-repeat,
-    var(--post) 0 100% / 64px 320% no-repeat;
-  background-clip: border-box, content-box;
+  background: var(--post) 0 0 / 64px 120px no-repeat;
 }
 .board-leg[data-end='right'] .leg-post {
   --x: calc(var(--middle) - 10);
-  background-position:
-    100% 0,
-    100% 100%;
+  background-position-x: 100%;
+}
+/* What it is like below the knob goes on down to the foot, repeated as on the page. */
+.leg-post::after {
+  content: '';
+  position: absolute;
+  inset: 118px 0 0;
+  border: 0 solid;
+  border-image: var(--post) 345 66 0 0 fill / 0 / 0 stretch round;
+}
+.board-leg[data-end='right'] .leg-post::after {
+  border-image: var(--post) 345 0 0 66 fill / 0 / 0 stretch round;
 }
 .leg-foot,
 .board-bar {
   width: 14px;
-  background: var(--post, var(--post-left)) -25px 100% / 64px 320%;
+  border: 0 solid;
+  border-image: var(--post, var(--post-left)) 345 75 0 fill / 0 / 0 stretch
+    round;
 }
 .leg-foot {
   --x: calc(var(--middle) - 7);

@@ -45,4 +45,31 @@ describe('turning to the board', () => {
     expect(passes(turn).length * FRAME).toBeLessThan(200)
     expect(turn.at).toBe(1)
   })
+
+  it.each([50, 100, 180, 400])(
+    'arrives as soon on a device that takes %i ms for a picture',
+    (took) => {
+      const turn = new Turn()
+      turn.go(1)
+      let pictures = 1
+      while (turn.step(took)) pictures++
+      expect(turn.at).toBe(1)
+      // The last picture is on its way already when the time is up.
+      expect(pictures * took).toBeLessThan(1170 + took)
+    },
+  )
+
+  it('skips nothing after a single slow picture', () => {
+    const turn = new Turn()
+    turn.go(1)
+    for (let i = 0; i < 25; i++) turn.step(FRAME)
+    const before = turn.at
+    turn.step(FRAME)
+    const usual = turn.at - before
+    const then = turn.at
+    turn.step(120)
+    expect(turn.at - then).toBeLessThan(usual * 2.6)
+    const each = steps(passes(turn))
+    expect(Math.max(...each)).toBeLessThan(usual * 1.2)
+  })
 })

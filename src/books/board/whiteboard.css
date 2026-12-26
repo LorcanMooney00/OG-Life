@@ -44,6 +44,11 @@
   flex-direction: column;
   background: var(--surface);
 }
+/* Round, as the corners of the frame are. */
+.whiteboard,
+.whiteboard-shine {
+  border-radius: 8px 8px 0 0;
+}
 /* The light of the room in the enamel. It stays where it is for the reader. */
 .whiteboard-shine {
   position: sticky;
@@ -64,14 +69,17 @@
   flex: none;
   pointer-events: none;
 }
-/* The frame with its corners, down to the end of its shadow. 3px of the picture are
-   out of sight over it, and 4px beside it. */
+/* The frame with its corners, down to the end of its shadow. 4px of the picture are
+   out of sight over it and beside it, or the writing would be seen over the frame. */
 .whiteboard-top {
-  top: -3px;
+  top: -4px;
   height: 40px;
-  margin: -3px -4px calc(var(--frame) - 37px);
+  margin: -4px -4px calc(var(--frame) - 36px);
   border: 0 solid;
   border-image: var(--art-top) 0 132 fill / 0 44px;
+  /* The edge of the metal is soft, and nothing is to be seen through that either. */
+  background: linear-gradient(#777 0 0) 50% 3px / calc(100% - 28px) 4px
+    no-repeat;
 }
 /* The frame at the foot and the tray under it, and what lies on that. */
 .whiteboard-tray {
@@ -92,27 +100,48 @@
     var(--art-green) calc(50% + var(--today, 0px) + var(--next)) 0 / 110px 56px;
   background-repeat: no-repeat;
 }
+/* What went behind the tray and the wall can't be pressed there, but what is right
+   above the frame can. */
+.whiteboard-tray::after {
+  content: '';
+  position: absolute;
+  inset: 17px 0 0;
+}
+.whiteboard-tray::after,
+.whiteboard-wall {
+  pointer-events: auto;
+}
 .whiteboard-wall {
   z-index: 3;
   bottom: 0;
   height: calc(var(--below) + 6px);
   margin-top: -6px;
-  background: var(--skirting) 0 calc(100% + 40px) / 100% 120px no-repeat;
+  /* Over a home bar one sees more than the skirting board. That low on the wall the
+     light is even: it is only the end of the lamp's. */
+  background:
+    var(--skirting) 0 calc(100% + 40px) / 100% 120px no-repeat,
+    radial-gradient(1px at 0 -9px, var(--lamp)),
+    var(--wall);
 }
-/* The shadow of the whole board, on the wall far behind it. */
+/* The shadow of the whole board, on the wall far behind it. This is as large as the
+   board, and all that is written on it is to be pressed through it. */
 .whiteboard-wall::before {
   content: '';
   position: absolute;
+  pointer-events: none;
   inset: auto 0 calc(var(--below) + 3px);
   height: calc(var(--room, 100vh) - var(--below));
   box-shadow: 9px 13px 24px -5px var(--shade);
 }
-/* The pens are at Today, also when there is something on one side of it only. */
+/* The pens are at Today, also when there is something on one side of it only. Where
+   there is nothing, there is no pen either: half of it would be past the tray. */
 .whiteboard:not(:has([data-side='left'] > section)) {
   --today: calc((var(--note) + var(--between)) / -2);
+  --art-black: none;
 }
 .whiteboard:not(:has([data-side='right'] > section)) {
   --today: calc((var(--note) + var(--between)) / 2);
+  --art-green: none;
 }
 .whiteboard:not(
   :has([data-side='left'] > section, [data-side='right'] > section)
@@ -120,21 +149,22 @@
   --today: 0px;
 }
 /* The frame at the sides, in one piece. Of these two pictures it is the inner part,
-   and the stand is the outer one. */
+   and the stand is the outer one. Both are repeated all the way down: of a strip that
+   is stretched that far, Chrome makes a flat grey band, and on Android a blur. */
 .whiteboard::before,
 .whiteboard::after {
   content: '';
   position: absolute;
   z-index: 2;
-  inset: 0 auto 0 0;
+  inset: 8px auto 0 0;
   width: 22px;
   border: 0 solid;
-  border-image: var(--art-left) 0 0 330 126 fill / 0;
+  border-image: var(--art-left) 0 0 330 126 fill / 0 / 0 stretch round;
   pointer-events: none;
 }
 .whiteboard::after {
-  inset: 0 0 0 auto;
-  border-image: var(--art-right) 0 126 330 0 fill / 0;
+  inset: 8px 0 0 auto;
+  border-image: var(--art-right) 0 126 330 0 fill / 0 / 0 stretch round;
 }
 /* The stand: the knob that the board hangs by, and the post down from there. */
 .whiteboard-side {
@@ -145,13 +175,13 @@
   pointer-events: none;
 }
 .whiteboard-side[data-end='left'] {
-  --knob: var(--art-left) 0 66 330 0 fill / 0 0 110px;
-  --post: var(--art-left) 345 66 0 0 fill / 0;
+  --knob: var(--art-left) 0 66 330 0 fill / 0 0 110px / 0 stretch round;
+  --post: var(--art-left) 345 66 0 0 fill / 0 / 0 stretch round;
   right: 100%;
 }
 .whiteboard-side[data-end='right'] {
-  --knob: var(--art-right) 0 0 330 66 fill / 0 0 110px;
-  --post: var(--art-right) 345 0 0 66 fill / 0;
+  --knob: var(--art-right) 0 0 330 66 fill / 0 0 110px / 0 stretch round;
+  --post: var(--art-right) 345 0 0 66 fill / 0 / 0 stretch round;
   left: 100%;
 }
 .whiteboard-side::before,

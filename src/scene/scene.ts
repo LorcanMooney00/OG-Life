@@ -133,8 +133,9 @@ export class Library {
       host.style.setProperty('--view', this.shelf.viewOnPage())
     }
     const tick = (now: number) => {
-      const step = last ? Math.min(40, now - last) : 16
-      if (last) this.renderer.pace(now - last)
+      const took = last ? now - last : 16
+      const step = Math.min(40, took)
+      if (last) this.renderer.pace(took)
       last = now
       let moving = this.approach(Number(!leaving), leaving ? 14 : 10.5, step)
       this.shelf.raised.forEach((value, i) => {
@@ -147,7 +148,7 @@ export class Library {
       })
       moving = gallery.step(this.still ? Infinity : step) || moving
       moving = gaze.step(step, this.still) || moving
-      const isThere = wall.isHung && !wall.step(step)
+      const isThere = wall.isHung && !wall.step(took)
       moving ||= wall.isHung
       if (isThere) wall.leave()
       // Whatever is out of sight is made once nothing moves, one at a time. A photo
@@ -426,8 +427,9 @@ export class Library {
       done()
     }
     const tick = (now: number) => {
-      const step = before ? Math.min(40, now - before) : 0
-      if (before) renderer.pace(now - before)
+      const took = before ? now - before : 0
+      const step = Math.min(40, took)
+      if (before) renderer.pace(took)
       before = now
       const waited = elapsed >= (launch ? SHOWN_FIRST : 0)
       elapsed += step
@@ -438,7 +440,7 @@ export class Library {
       // Whatever comes into sight on the way is made before anything moves.
       if (!waited) shelf.prepare()
       if (!waited && !over && elapsed >= SHOWN_FIRST) wall.go(1)
-      const isThere = !wall.step(step) && wall.at === 1
+      const isThere = !wall.step(took) && wall.at === 1
       if (isThere || renderer.lost) return over ? end() : stop()
       paint()
       this.frame = requestAnimationFrame(tick)
