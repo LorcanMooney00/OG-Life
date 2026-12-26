@@ -24,13 +24,34 @@
     <title>OG Life</title>
     <script>
       // A new version can take the files of this one away while the page opens. Loaded
-      // again it is the new one. Once is enough, whatever else may be wrong.
-      function openAgain({ target }) {
+      // again it is the new one, unless the page that is kept here is still the old.
+      async function openAgain({ target }) {
         const isOurs = ['SCRIPT', 'LINK'].includes(target.tagName)
-        if (!isOurs || document.querySelector('#root > *')) return
-        if (Date.now() - sessionStorage.getItem('og:again') < 20000) return
-        sessionStorage.setItem('og:again', Date.now())
+        if (!isOurs || window.isOpening) return
+        if (document.querySelector('#root > *')) return
+        const before = JSON.parse(sessionStorage.getItem('og:again') || '[]')
+        const tries = [before].flat().filter((at) => Date.now() - at < 20000)
+        if (tries.length > 1) return
+        window.isOpening = true
+        sessionStorage.setItem('og:again', JSON.stringify([...tries, Date.now()]))
+        if (tries.length) await keepNewPage().catch(() => {})
         location.reload()
+      }
+      // Nothing is taken away, as a new version may be on its way into the same place.
+      async function keepNewPage() {
+        const fresh = { cache: 'reload' }
+        const page = await fetch('/index.html?at=' + Date.now(), fresh)
+        if (!page.ok) return
+        // The browser may remember for a day that a file was not there yet.
+        const files = (await page.clone().text()).match(/\/assets\/[^"]+/g) || []
+        await Promise.all(files.map((file) => fetch(file, fresh)))
+        for (const name of await caches.keys()) {
+          if (!name.startsWith('workbox-precache')) continue
+          const kept = await caches.open(name)
+          for (const { url } of await kept.keys())
+            if (new URL(url).pathname === '/index.html')
+              await kept.put(url, page.clone())
+        }
       }
       addEventListener('error', openAgain, true)
     </script>
