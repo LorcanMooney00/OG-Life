@@ -82,8 +82,9 @@ void main(){
   vec2 left = among(at, n, way);
   float seen = past(at, way, boxFrom[0], boxTo[0]) * left.y;
   vec3 r = reflect(-v, n);
+  float room = smoothstep(-.6, .1, r.z);
   float glance = .04 + .96 * pow(1. - clamp(dot(n, v), 0., 1.), 5.);
-  vec3 c = linear(grain.rgb) * 1.1 * lit(at, n, seen, open * left.x) + around(r, at, .45) * glance * open * left.x;
+  vec3 c = linear(grain.rgb) * 1.1 * lit(at, n, seen, open * left.x) + mix(linear(grain.rgb) * .5, around(r, at, .45), room) * glance * open * left.x;
   vec3 gold = vec3(.72, .46, .16) * (.4 * lit(at, n, seen, open * left.x) + around(r, at, .3));
   result = shown(mix(c, gold, brass));
 }`

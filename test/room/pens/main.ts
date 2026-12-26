@@ -1,3 +1,4 @@
+import '../../../src/styles/fonts.css'
 import type { Point } from '../../../src/scene/geometry'
 import { Renderer, type Frame } from '../../../src/scene/renderer'
 import type { Painter, Plan } from '../../../src/scene/room/plan'
@@ -13,7 +14,7 @@ import { StandIn } from './standIn'
 const params = new URLSearchParams(location.search)
 const isDark = params.has('dark')
 document.documentElement.dataset.appearance = isDark ? 'dark' : 'light'
-await document.fonts.load('600 20px "Source Sans 3"')
+await document.fonts.load('700 20px "Source Sans 3"')
 
 /** The screen that the reader has. */
 const [WIDE, HIGH] = params.has('phone') ? [390, 844] : [1280, 800]
