@@ -9,11 +9,12 @@ const PLACE = [-2890, 5654, 6651]
 /** How far across the bookcase goes on a phone, in its own units. */
 const NARROW = 691
 
-/** Where the lamp is, and where on the wall it points. */
-export function lampIn(plan: Plan) {
+/** Where the lamp is, and where on the wall it points, with a bookcase that is so large
+ * there. */
+export function lampIn(plan: Plan, size = SIZE) {
   const { bookcase, floor, wall, k } = plan
   const { aim, reach, longer, lamp } = lookIn(plan)
-  const more = Math.max(0, bookcase.right / SIZE - NARROW * k)
+  const more = Math.max(0, bookcase.right / size - NARROW * k)
   const from = [bookcase.right, floor, wall]
   const at = from.map((n, i) => n + PLACE[i] * k)
   const spot = from.map((n, i) => n + (aim[i] ?? 0) * k)

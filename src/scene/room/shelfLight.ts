@@ -4,7 +4,7 @@ import { EVENING, lampWay } from '../light/lamp'
 import type { Light } from '../renderer'
 import { SIZE } from '../size'
 import { lampIn } from './lamp'
-import type { Plan } from './plan'
+import type { Block, Plan } from './plan'
 
 /**
  * How the bookcase looks in the light of the room, which its own shader reckons with in
@@ -41,17 +41,28 @@ const REAR: Point = [0.66, 0.7, 0.6]
 /** The lamp's light falls off a little later at the sides than that of the shelf. */
 const WIDER = 1.3
 
-/** That light for a reader who has the bookcase moved like that. It is all in the units of
- * the bookcase, which has another size in the room. */
+/**
+ * The room in the units of the bookcase, as if that were as large there as in those. So its
+ * lamp is as much closer to it, and has as much smaller a pool, as the bookcase is smaller.
+ * The one that lights the wall points past it now, and would leave it darker, but has to
+ * stay where it is right for the board.
+ */
+function around(plan: Plan) {
+  const all = Object.entries(plan.bookcase).map(([side, n]) => [side, n / SIZE])
+  const bookcase: Block = Object.fromEntries(all)
+  const floor = bookcase.foot + plan.floor - plan.bookcase.foot
+  return { ...plan, bookcase, floor, wall: plan.wall / SIZE }
+}
+
+/** That light for a reader who has the bookcase moved like that. */
 export function onBookcase(plan: Plan, [x, y, z]: Point): Light {
-  const { at, spot, far, reach } = lampIn(plan)
-  const { bookcase, isDark } = plan
-  const [front, wall] = [bookcase.front / SIZE, plan.wall / SIZE]
+  const room = around(plan)
+  const { at, spot, far, reach } = lampIn(room, 1)
+  const { bookcase, wall, isDark } = room
   const { dim, soft, shut, gleam, cosy } = LOOKS[isDark ? 'dark' : 'light']
   // By day it reaches everywhere, so there it can point at the bookcase as well.
-  const middle = [0, (bookcase.top + bookcase.foot) / 2, plan.wall]
-  const aim = (isDark ? spot : middle).map((n) => n / SIZE)
-  const to = at.map((n, i) => n / SIZE - aim[i])
+  const aim = isDark ? spot : [0, (bookcase.top + bookcase.foot) / 2, wall]
+  const to = at.map((n, i) => n - aim[i])
   const off = Math.hypot(...to)
   const usual = lampWay(EVENING)
   const wide = (reach * WIDER * off) / far
@@ -66,8 +77,8 @@ export function onBookcase(plan: Plan, [x, y, z]: Point): Light {
     dim,
     apart: {
       part: 1,
-      front: front + z,
-      deep: front - wall,
+      front: bookcase.front + z,
+      deep: bookcase.front - wall,
       ...{ shut, gleam, walnut: WALNUT, rear: REAR },
       cosy: isChristmas(new Date()) ? cosy : [0, 0, 0],
     },
