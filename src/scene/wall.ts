@@ -46,12 +46,12 @@ export class Wall extends Turn {
   private board?: Standing
   private size = [0, 0, 0]
   /** The way that the reader was on when something came on the board, how far the
-   * board is moved for its writing to stay where it was, and how much of that is
-   * left, from 1 to 0. */
+   * board is moved across and up for its writing to stay where it was, and how much
+   * of that is left, from 1 to 0. */
   private before?: Path
-  private slip = 0
+  private slip = [0, 0]
   /** The same for a page that is let go halfway and hung again, as for turning back. */
-  private kept?: { of: HTMLElement; path: Path; writing: number }
+  private kept?: { of: HTMLElement; path: Path; writing: number[] }
   private fresh = 0
   /** How large the page still is for a reader who has stepped back from it. */
   private scale = 1
@@ -121,8 +121,9 @@ export class Wall extends Turn {
     }
     if (!isAnew) for (const part of board.parts) watch!.observe(part)
     this.before = before
-    this.slip = 0
-    this.slip = kept ? kept.writing - this.writing() : 0
+    this.slip = [0, 0]
+    const writing = this.writing()
+    if (kept) this.slip = kept.writing.map((n, i) => n - writing[i])
     this.fresh = before ? 1 : 0
     this.kept = undefined
     const { page: middle, plane } = this.board
@@ -139,8 +140,8 @@ export class Wall extends Turn {
     const wall = {
       ...{ cornerLeft, cornerTop },
       // The board may be moved away from the bookcase for a while.
-      from: across(seen.from) - Math.max(0, this.slip),
-      to: across(seen.to) - Math.min(0, this.slip),
+      from: across(seen.from) - Math.max(0, this.slip[0]),
+      to: across(seen.to) - Math.min(0, this.slip[0]),
       up: down(seen.up),
       panelTop: boardTop + height + board.rail,
       ground: down(floor),
@@ -155,7 +156,7 @@ export class Wall extends Turn {
       ...wall,
       ...{ floor, width, height, larger },
       ...{ k: room.k, end: room.end, cap: room.cap, rear: room.rear },
-      ...{ px: middle[0], py: middle[1] },
+      ...{ px: middle[0], py: middle[1], moved: 0, raised: 0 },
       ...{ boardTop, endLeft, endTop },
       around: AROUND,
     }
@@ -189,7 +190,8 @@ export class Wall extends Turn {
     for (const { style } of floors) style.cssText = ''
     this.hung = undefined
     this.before = undefined
-    this.slip = this.fresh = 0
+    this.slip = [0, 0]
+    this.fresh = 0
   }
 
   /** How much of what has changed on the way is still to be made up for. */
@@ -197,10 +199,13 @@ export class Wall extends Turn {
     return smooth(this.fresh)
   }
 
-  /** How far across the writing on the board is. */
+  /** How far across the writing on the board begins, and how high up. */
   private writing() {
-    if (!this.hung || !this.board) return 0
-    return this.board.page[0] + this.hung.page.middle + this.slip * this.old
+    if (!this.hung || !this.board) return [0, 0]
+    const { page, top } = this.board
+    const { opens, cut } = this.hung.page
+    const slip = this.slip.map((n) => n * this.old)
+    return [page[0] + opens + slip[0], top + cut[0] + slip[1]]
   }
 
   /** The way to the board, which goes over from the one before to that of now. */
@@ -262,10 +267,13 @@ export class Wall extends Turn {
     const { plane } = this.board
     const [width, height, eye] = this.size
     const near = eye / (eye - z - plane)
-    const [middle, up] = this.board.page
-    const slip = this.slip * this.old
-    const across = middle + slip
-    if (this.slip) around.style.setProperty('--moved', String(slip))
+    const [moved, raised] = this.slip.map((n) => n * this.old)
+    const across = this.board.page[0] + moved
+    const up = this.board.page[1] + raised
+    if (this.slip.some(Boolean)) {
+      around.style.setProperty('--moved', String(moved))
+      around.style.setProperty('--raised', String(raised))
+    }
     page.move([across + x, -up - y], near)
     const comes = smooth(clamp((this.at - FADES) / (1 - FADES)))
     last.style.opacity = String(comes)
