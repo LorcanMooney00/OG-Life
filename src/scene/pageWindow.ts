@@ -7,6 +7,26 @@ const TUCKED = 20
 /** The picture of the tray is empty for so much at its foot, and the frame at the
  * sides goes on behind it. */
 const EMPTY = 3
+/** For so many pictures the board stays cut off at its tray after the turn. */
+const LANDS = 4
+
+/** Ends that at once. */
+let landed = () => {}
+
+/** Does the last of a turn after so many pictures, or before the next turn. */
+function land(pictures: number, last: () => void) {
+  let frame = 0
+  landed = () => {
+    cancelAnimationFrame(frame)
+    landed = () => {}
+    last()
+  }
+  const wait = () => {
+    if (!pictures--) return landed()
+    frame = requestAnimationFrame(wait)
+  }
+  wait()
+}
 
 /**
  * The page is a window onto the board, which can be much wider than a screen. While
@@ -25,6 +45,12 @@ export class PageWindow {
   readonly hung: number = 0
   /** The shadow that the board has on the wall. */
   readonly shadow: string = ''
+  /** Where on the page the middle of its writing begins. */
+  readonly middle: number = 0
+  /** What has another size when something comes, goes or grows on the board. */
+  readonly parts: HTMLElement[] = []
+  private sizes: number[]
+  private scrolled: number[]
   private page: HTMLElement
   private board: HTMLElement | null
   private top: HTMLElement | null
@@ -34,7 +60,12 @@ export class PageWindow {
   private light: Spot
   private columns: HTMLElement[]
 
-  constructor(page: HTMLElement) {
+  /** How much larger the scroller is on each side while the window is open. */
+  readonly beyond: number = 0
+
+  /** `before` is how far it was open until now, if it is only measured anew. */
+  constructor(page: HTMLElement, before = 0) {
+    landed()
     this.page = page
     const find = (name: string) => page.querySelector<HTMLElement>(name)
     const board = (this.board = find('.board'))
@@ -50,6 +81,7 @@ export class PageWindow {
       board.style.overflow = 'hidden'
       board.scrollTo({ left, top, behavior: 'instant' })
     }
+    this.scrolled = [board?.scrollLeft ?? 0, board?.scrollTop ?? 0]
     const { x, y } = page.getBoundingClientRect()
     const spotOf = (el: HTMLElement | null) => {
       const { left, top, width, height } = (el ?? page).getBoundingClientRect()
@@ -60,6 +92,9 @@ export class PageWindow {
     const surface = spotOf(this.surface)
     this.light = spotOf(this.shine)
     this.columns = [...page.querySelectorAll<HTMLElement>('.board-column')]
+    this.parts = [find('.whiteboard'), ...this.columns].filter((el) => !!el)
+    this.sizes = this.measured()
+    this.middle = spotOf(find('[data-side="middle"]')).left
     const held = this.columns.map((column) => {
       const { top } = column.parentElement!.getBoundingClientRect()
       const { paddingTop } = getComputedStyle(column.parentElement!)
@@ -86,12 +121,12 @@ export class PageWindow {
     )
     page.parentElement!.setAttribute('data-between', '')
     if (!board) return
-    const beyond =
-      SPARE +
-      Math.max(
-        board.scrollWidth - board.clientWidth,
-        board.scrollHeight - board.clientHeight,
-      )
+    const across = board.scrollWidth - board.clientWidth
+    // It stays as large if it can, or the browser would have to lay it out twice.
+    const beyond = (this.beyond =
+      before >= Math.max(board.scrollLeft, across - board.scrollLeft)
+        ? before
+        : SPARE + Math.max(across, board.scrollHeight - board.clientHeight))
     board.dataset.beyond = String(beyond)
     board.style.setProperty('--beyond', beyond + 'px')
     board.style.setProperty('--under', this.under + 'px')
@@ -110,25 +145,51 @@ export class PageWindow {
     this.light.top = above
   }
 
-  /** The page is an ordinary one again. */
-  close() {
-    const { page, board, top, tray, shine } = this
-    page.parentElement?.removeAttribute('data-between')
+  private measured() {
+    return this.parts.flatMap((el) => [el.offsetWidth, el.offsetHeight])
+  }
+
+  /** Whether something came, went or grew on the board since it was measured. */
+  hasGrown() {
+    return this.measured().some((n, i) => Math.abs(n - this.sizes[i]) > 1)
+  }
+
+  /** Whether it was moved since. Chrome still adds the last of a glide. */
+  hasSlid() {
+    const { board, scrolled } = this
+    if (!board) return false
+    const now = [board.scrollLeft, board.scrollTop]
+    return now.some((n, i) => Math.abs(n - scrolled[i]) >= 1)
+  }
+
+  /**
+   * The page is an ordinary one again, unless it is only measured `anew`. When the
+   * reader gets to it, a phone may not have drawn yet what covers a long board below
+   * the tray at rest, nor the tab at the foot. What did so on the way stays until then.
+   */
+  close(anew = false, isThere = false) {
+    const { page, board, top, tray, shine, surface } = this
+    const stage = page.parentElement!
+    stage.removeAttribute('data-between')
     page.style.transform = ''
     for (const el of [top, tray, shine]) if (el) el.style.transform = ''
-    if (this.surface) this.surface.style.clipPath = ''
+    stage.toggleAttribute('data-landed', isThere)
+    land(isThere ? LANDS : 0, () => {
+      stage.removeAttribute('data-landed')
+      board?.style.removeProperty('--tucked')
+      if (surface) surface.style.clipPath = ''
+    })
     for (const { style } of this.columns) style.removeProperty('--held')
     if (!board) return
     delete board.dataset.beyond
     for (const name of [
       '--beyond',
       '--under',
-      '--tucked',
       'clip-path',
-      'overflow',
-      'scroll-snap-type',
+      ...(anew ? [] : ['overflow', 'scroll-snap-type']),
     ])
       board.style.removeProperty(name)
+    if (anew) return
     // Chrome straightens it by itself, and Safari only once it is moved at all.
     board.scrollTo({ left: board.scrollLeft + 1, behavior: 'instant' })
   }

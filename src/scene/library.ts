@@ -2,7 +2,7 @@ import type { Subject } from '../lib/bricks/album'
 import type { Look } from '../lib/notebooks'
 import { handFont } from './art'
 import { Renderer } from './renderer'
-import { loadRoom } from './roomPictures'
+import { loadRoom } from './roomArt'
 import { Library } from './scene'
 
 // The way in to the scene for the rest of the app. It gets everything ready
