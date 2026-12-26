@@ -7,6 +7,11 @@ import { Mover } from './mover'
 import { restOf, type Push } from './rest'
 import { wheelAcross } from './wheelAcross'
 
+/** From how near a column the board is straightened. With the page enlarged the reader
+ * looks at a part of it, and stays right there. */
+const nearlyOf = (usual?: number) =>
+  (window.visualViewport?.scale ?? 1) > 1.05 ? 0 : usual
+
 /** Where on the board the reader looks, and the ways to look elsewhere. */
 export function useBoard() {
   const board = useRef<HTMLDivElement>(null)
@@ -20,12 +25,15 @@ export function useBoard() {
   useLayoutEffect(() => {
     const view = keepView(board.current!, () => shrunk.current())
     kept.current = view
-    const letGo = (push: Push) =>
-      mover.glide(restOf(push, view.wall()), push.speed)
+    const letGo = (push: Push) => {
+      const to = restOf({ ...push, nearly: nearlyOf() }, view.wall())
+      mover.glide(to, push.speed)
+    }
     /** Goes to what is written, or to a column that is nearly in front as well. */
-    const comeToRest = (nearly?: number) => {
+    const comeToRest = (usual?: number) => {
       mover.find()
       const { at } = mover
+      const nearly = nearlyOf(usual)
       const to = restOf({ from: at, at, speed: [0, 0], nearly }, view.wall())
       if (to.some((n, i) => Math.abs(n - at[i]) > 1)) mover.glide(to)
     }

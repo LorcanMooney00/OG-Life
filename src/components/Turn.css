@@ -25,11 +25,19 @@
     calc(var(--beyond) + var(--more) + var(--aside))
     calc(var(--beyond) + var(--more) + var(--under));
 }
-/* The wall is that of the room, with the shadow of the board on it. The board has to be
-   a layer of its own, or it is drawn on one as large as all that is open around it. */
+/* The wall is that of the room, with the shadow of the board on it. What was the wall
+   here is a plain sheet under the enamel, within the frame, which takes up no memory:
+   where a phone has none left for the enamel, one sees that instead of a dark hole. */
 [data-between] .board-plaster {
-  visibility: hidden;
+  --out: calc(var(--beyond) + var(--more) + var(--frame));
+  inset: calc(var(--out) + var(--over) + var(--above))
+    calc(var(--out) + var(--aside))
+    calc(var(--out) + var(--under) + var(--below));
+  background: var(--surface);
+  will-change: transform;
 }
+/* The board has to be a layer of its own, or it is drawn on one as large as all that is
+   open around it. */
 [data-between] .whiteboard {
   box-shadow: none;
   background: none;
