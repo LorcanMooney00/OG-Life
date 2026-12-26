@@ -389,7 +389,12 @@ export function AppHeader({
             !(e.target as Element).closest('.hold-notch')
         }}
         onClickCapture={(e) => {
-          if (e.detail && !pressedHere.current) e.stopPropagation()
+          if (!e.detail) return
+          const meant = '.book-slot, .shelf-album, .library-card, .hold-notch'
+          // What else there is passes by, and nobody means to press that.
+          const isInPassing = !(e.target as Element).closest(meant)
+          if (!pressedHere.current || (isInPassing && around.hurry()))
+            e.stopPropagation()
         }}
         onClick={(e) => {
           if (e.target !== e.currentTarget) return

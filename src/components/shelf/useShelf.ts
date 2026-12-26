@@ -112,6 +112,8 @@ export function useShelf(
     /** Once the reader looks at the shelf, and is not on the way from the board. */
     whenThere: (done: () => void) =>
       scene.current ? scene.current.land(done) : done(),
+    /** On the way from the board a tap is only a wish to be there. */
+    hurry: () => scene.current?.hurry() ?? false,
     /** Looks at one of those, or at the books again. */
     lookAt: (stop?: Stop) => around.current?.go(stop ? ways[stop] : books),
     build,

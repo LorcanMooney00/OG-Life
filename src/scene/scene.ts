@@ -212,7 +212,12 @@ export class Library {
         leaving = true
         this.wake()
       },
-      /** Has a turn from the board over with quickly, before `done`. */
+      /** Has a turn from the board over with quickly. Says whether there is one. */
+      hurry: () => {
+        if (wall.isHung) wall.go(0, HURRY)
+        return wall.isHung
+      },
+      /** The same, before `done`. */
       land: (done: () => void) => {
         if (!wall.isHung) return done()
         wall.go(0, HURRY)
