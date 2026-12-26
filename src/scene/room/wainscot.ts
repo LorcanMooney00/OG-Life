@@ -13,7 +13,7 @@ export const STILE = 84
 /** The fields: how far over the floor they begin, and how far below the rail they end. */
 const LOW = 188
 const HIGH = 102
-/** How wide a field is with its upright, or nearly so. */
+/** How wide a field is with its upright. */
 const PITCH = 520
 /** How far its edges are worn off, by many coats of paint. */
 export const SOFT = 0.9
@@ -95,10 +95,8 @@ export type Fields = {
   high: number
 }
 
-/**
- * One upright stands in the middle between the bookcase and the board, and one as far on
- * the other side of the bookcase, so that this hangs over a whole number of fields.
- */
+/** One upright stands in the middle between the bookcase and the board. The fields go by
+ * the room, and not by how wide the bookcase is: under a small one they got far too long. */
 export function divided({
   k,
   bookcase,
@@ -106,11 +104,8 @@ export function divided({
   floor,
   rail,
 }: Pick<Plan, 'k' | 'bookcase' | 'board' | 'floor' | 'rail'>): Fields {
-  const middle = (bookcase.left + bookcase.right) / 2
-  const first = (bookcase.right + board.left) / 2
-  const count = Math.max(1, Math.round((2 * (first - middle)) / (PITCH * k)))
   return {
-    ...{ first, pitch: (2 * (first - middle)) / count },
+    ...{ first: (bookcase.right + board.left) / 2, pitch: PITCH * k },
     ...{ low: floor + LOW * k, high: rail - HIGH * k },
   }
 }

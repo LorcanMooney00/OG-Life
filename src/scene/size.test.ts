@@ -48,11 +48,11 @@ describe.each([
     )
   })
 
-  it('is a little higher than the board, and not three times as high', () => {
+  it('is about as high as the board', () => {
     const hung = hungIn(room)
     // With some things on it, the board is about as high as this, or as a low screen.
     const board = Math.min(height, 780)
-    expect((hung.crown - hung.foot) / board).toBeGreaterThan(1)
-    expect((hung.crown - hung.foot) / board).toBeLessThan(1.7)
+    expect((hung.crown - hung.foot) / board).toBeGreaterThan(0.9)
+    expect((hung.crown - hung.foot) / board).toBeLessThan(1.25)
   })
 })

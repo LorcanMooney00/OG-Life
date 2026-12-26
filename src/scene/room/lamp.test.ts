@@ -9,10 +9,10 @@ import { SOFTNESS } from './shade'
 /** The room as it is on some screens: how large it all is, half of the bookcase, the
  * lower edge of that and of the board, and how long the board is. */
 const ROOMS: Record<string, number[]> = {
-  phone: [1.048, 326, -663, 1829],
-  'phone on its side': [0.4875, 407, -336, 2700],
-  laptop: [1, 670, -647, 2112],
-  'large screen': [1.125, 754, -723, 3400],
+  phone: [1.048, 254, -515, 1829],
+  'phone on its side': [0.4875, 316, -262, 2700],
+  laptop: [1, 521, -503, 2112],
+  'large screen': [1.125, 586, -562, 3400],
 }
 function planFor([k, end, foot, long]: number[], isDark: boolean): Plan {
   const [own, rail, left] = [k * SIZE, foot - 132, end + 240 * k]

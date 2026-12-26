@@ -131,6 +131,10 @@ function linear(hex: string) {
 export const eyeAt = (width: number, height: number) =>
   2.3 * Math.max(height, width * 0.62)
 
+/** How far one sees, in so many times the way to the page: from in front of the shelves,
+ * and in the room, where the bookcase is a long way off in the units of its own. */
+export const SEES = { shelf: 9, room: 12 }
+
 export class Renderer {
   readonly canvas = document.createElement('canvas')
   width = 0
@@ -522,7 +526,7 @@ export class Renderer {
   /** With a `shift` the room around it is drawn as well, moved by that. */
   draw(items: Item[], grain: Picture, view: Light, shift?: Point) {
     if (this.lost) return
-    const frame = this.frame(items, view)
+    const frame = this.frame(items, view, shift && SEES.room)
     if (items.length) {
       this.shadows.draw(frame)
       this.mirror?.draw(frame)
@@ -531,10 +535,10 @@ export class Renderer {
     this.paint(frame, grain, shift)
   }
 
-  /** How the reader sees the scene. */
-  camera(): Matrix {
+  /** How the reader sees the scene, as far as that. */
+  camera(until = SEES.shelf): Matrix {
     const { eye, width, height } = this
-    const [near, far] = [eye * 0.2, eye * 9]
+    const [near, far] = [eye * 0.2, eye * until]
     const a = (far + near) / (far - near)
     return new Float32Array([
       ...[(2 * eye) / width, 0, 0, 0],
@@ -544,9 +548,9 @@ export class Renderer {
     ])
   }
 
-  private frame(items: Item[], view: Light): Frame {
+  private frame(items: Item[], view: Light, until?: number): Frame {
     const { eye, width, height } = this
-    const camera = this.camera()
+    const camera = this.camera(until)
     return { items, view, camera, eye, width, height, ...hang(view) }
   }
 

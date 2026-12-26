@@ -7,10 +7,10 @@ import { divided, FRAME, RAIL, SKIRTING, STILE, wainscot } from './wainscot'
 /** The room as it is on some screens: how large it all is, half of the bookcase, and
  * where the board and the foot of both are. */
 const ROOMS: Record<string, [number, number, number, number]> = {
-  phone: [1.048, 326, 577.6, -662.6],
-  'phone on its side': [0.4875, 406.8, 523.8, -336.3],
-  laptop: [1, 670.2, 910.2, -647.1],
-  'large screen': [1.125, 753.9, 1023.9, -722.9],
+  phone: [1.048, 253.6, 505.1, -515.4],
+  'phone on its side': [0.4875, 316.4, 433.4, -261.6],
+  laptop: [1, 521.3, 761.3, -503.3],
+  'large screen': [1.125, 586.4, 856.4, -562.3],
 }
 function planFor([k, end, left, foot]: [number, number, number, number]): Plan {
   const rail = foot - 132
@@ -44,9 +44,6 @@ describe.each(Object.entries(ROOMS))('the panelling on a %s', (_, room) => {
 
   test('has an upright in the middle between the bookcase and the board', () => {
     expect(fields.first).toBeCloseTo((bookcase.right + board.left) / 2)
-    // And one just as far on the other side of the bookcase.
-    const across = (2 * fields.first) / fields.pitch
-    expect(across).toBeCloseTo(Math.round(across))
   })
 
   test('has fields that lie down, and are not too long', () => {
