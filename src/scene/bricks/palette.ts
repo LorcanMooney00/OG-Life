@@ -76,6 +76,18 @@ const others = {
   fir2: '#2d5a37',
   fir3: '#4c7a4c',
   fir4: '#6d9860',
+  // Its presents and its lantern: satin, twine, berries, wax from the flame
+  // down, so that one runs into the next, and a cone.
+  satin0: '#e0aa45',
+  satin1: '#a06c22',
+  satin2: '#f0e4cc',
+  twine: '#dcc49a',
+  berry: '#b5101f',
+  wax0: '#ffd48c',
+  wax1: '#ecd3a4',
+  wax2: '#c2a27a',
+  cone0: '#4a2e1d',
+  cone1: '#8b6039',
 }
 /** A shade is in the stone of whoever ticked, and a name is always the same. */
 export type Tone = Shade | keyof typeof others

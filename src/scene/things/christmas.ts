@@ -16,12 +16,12 @@ export const christmas: Record<string, Thing> = {
     ...{ room: [120, 240, 10], foot: [82, 50, 82] },
   },
   gifts: {
-    ...{ make: gifts, places: on(-1, 2, [0, -110]), size: 1 },
-    ...{ room: [150, 200, 10], foot: [90, 80, 60] },
+    ...{ make: gifts, places: on(-1, 2, [0, -110]), size: 1.14 },
+    ...{ room: [120, 180, 10], foot: [92, 90, 50] },
   },
   lantern: {
     ...{ make: lantern, places: on(1, 2, [0, -110]), size: 1 },
-    ...{ room: [120, 260, 10], foot: [60, 80, 60] },
+    ...{ room: [250, 270, 80], foot: [50, 160, 50] },
   },
   ...Object.fromEntries(
     [0, 1].map((n) => [
