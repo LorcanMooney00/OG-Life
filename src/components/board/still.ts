@@ -36,17 +36,27 @@ export function stillAt(
   }
 }
 
-/** Keeps the pictures in there where they belong, until what it returns is called. */
+/** Keeps the pictures in there where they belong for as long as anyone can see them, until
+ * what it returns is called. */
 export function hangStill(room: HTMLElement) {
+  const stage = room.parentElement!
   const follow = () => {
+    // By then the scene has drawn the same over them, see `still.css`.
+    if (stage.matches('[data-drawn]:not([data-still-there])')) return
     const place = placeOf()
     room.toggleAttribute('data-hung', !!place)
     if (!place) return
-    const { clientWidth, clientHeight } = room.parentElement!
-    const at = stillAt(place, [clientWidth, clientHeight])
+    const at = stillAt(place, [stage.clientWidth, stage.clientHeight])
     for (const [name, is] of Object.entries(at))
       room.style.setProperty('--' + name, is)
   }
   follow()
-  return followMover(follow)
+  // They are all there is again once a device has taken the graphics away.
+  const watch = new MutationObserver(follow)
+  watch.observe(stage, { attributeFilter: ['data-drawn'] })
+  const leave = followMover(follow)
+  return () => {
+    watch.disconnect()
+    leave()
+  }
 }
