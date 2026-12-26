@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Flag } from './Flag'
 import type { Side } from './keepView'
+import { showFocused } from './showFocused'
 import { useBoard } from './useBoard'
 
 /**
@@ -32,6 +33,7 @@ export function Board({ left, middle, right }: Record<Side, ReactNode>) {
       role="region"
       aria-label="Overview"
       tabIndex={0}
+      onFocus={(e) => showFocused(e.currentTarget, e.target)}
     >
       <div className="board-room">
         <div className="whiteboard">

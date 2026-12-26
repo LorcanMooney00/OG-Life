@@ -65,7 +65,7 @@
 /* Room for all three next to each other. */
 @media (min-width: 1080px) {
   .board {
-    --note: clamp(281px, (100vw - 236px) / 3, 400px);
+    --note: clamp(286px, (100vw - 220px) / 3, 400px);
     --between: 56px;
     --beside: clamp(32px, (100vw - 1356px) / 2, 40px);
   }
