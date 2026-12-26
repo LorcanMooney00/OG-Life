@@ -199,6 +199,9 @@
 .leg-foot,
 .board-bar {
   width: 14px;
+  /* Safari draws nothing of what is only a border without a width. This is out of
+     sight, under the middle of the tube. */
+  background: linear-gradient(#777 0 0) 50% 0 / 4px 100% no-repeat;
   border: 0 solid;
   border-image: var(--post, var(--post-left)) 345 75 0 fill / 0 / 0 stretch
     round;
