@@ -26,7 +26,10 @@
   margin-top: var(--apart);
   padding: 0;
 }
-.app-frame .board .overview:not([data-side='middle']) > section:first-child {
+.app-frame
+  .board
+  .overview:not([data-side='middle'])
+  > section:not(section ~ section) {
   margin-top: 0;
 }
 /* Room for slanted letters, which lean past their own edges. */
@@ -170,7 +173,7 @@
   .board {
     --heading: 22px;
   }
-  .app-frame .board :is(.week-heading, .shop-summary) {
+  .app-frame .board .week-heading {
     gap: 5px;
   }
   .app-frame .board .overview .week-heading h3 {

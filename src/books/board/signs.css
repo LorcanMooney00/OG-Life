@@ -44,14 +44,13 @@
   flex-direction: row-reverse;
   justify-content: flex-end;
 }
-[data-pen='blue'] > .board-flag,
-.board-home > .board-flag {
+[data-side='left'] .board-flag {
   color: var(--blue);
 }
-[data-pen='green'] > .board-flag {
+.board-home > .board-flag {
   color: var(--green);
 }
-.board-flag[data-news] {
+.board .board-flag[data-news] {
   color: var(--red);
 }
 /* One a side is enough to say that there is more, and what is new goes first. */
@@ -63,22 +62,27 @@
 .board .overview:has([data-news]) .board-flag:not([data-news], [data-to='up']) {
   display: none;
 }
-[data-looking='left'] [data-side='left'] .board-flag,
+[data-looking='left'] [data-side='left'] .board-flag:not([data-to='up']),
 [data-looking='middle'] .board-home .board-flag,
-[data-looking='right'] [data-side='right'] .board-flag {
+[data-looking='right'] [data-side='right'] .board-flag:not([data-to='up']) {
   opacity: 0;
 }
-[data-looking='left'] [data-side='left'] .board-flag > span,
+[data-looking='left'] [data-side='left'] .board-flag:not([data-to='up']) > span,
 [data-looking='middle'] .board-home .board-flag > span,
-[data-looking='right'] [data-side='right'] .board-flag > span {
+[data-looking='right'] [data-side='right'] .board-flag:not([data-to='up']) > span {
   pointer-events: none;
 }
 
-/* For Shopping, further down, the arrow comes after the words and points there. */
+/* For what is further down the same side, the arrow comes after the words and points
+   there. It is between that side and the middle. */
 .board-flag[data-to='up'] {
   left: calc(100% + (var(--between) - 28px) / 2);
   display: flex;
   align-items: flex-end;
+}
+[data-side='right'] > .board-flag[data-to='up'] {
+  left: auto;
+  right: calc(100% + (var(--between) - 28px) / 2);
 }
 .board-flag[data-to='up'] > span {
   top: auto;
@@ -96,14 +100,14 @@
   pointer-events: none;
 }
 
-/* A phone has it beside the middle, and would show it beside the right as well. */
+/* On a phone the middle has only the signs of the two sides beside it. */
 @media (max-width: 759px) {
-  .board:not([data-looking='middle']) .board-flag[data-to='up'] {
+  .board[data-looking='middle'] .board-flag[data-to='up'] {
     visibility: hidden;
   }
 }
-/* A phone on its side, or with its keyboard open, is too low to begin beside the
-   week. Lower still there is no room for Shopping under what is on the right. */
+/* A phone on its side, or with its keyboard open, is too low for a sign to begin
+   beside the date. Lower still there is no room for two of them. */
 @media (max-height: 580px) {
   .board-flag > span {
     top: calc(var(--more) + var(--clear-top) + 6px);

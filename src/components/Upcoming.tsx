@@ -106,46 +106,51 @@ export function Upcoming({
     ({ id }, i) => all || i < ROOM || written.includes(id),
   )
   return (
-    <section className="upcoming" data-pen="blue">
-      <Flag to="left">{`Upcoming · ${rows.length}`}</Flag>
-      <div className="week-heading">
-        <h2>
-          <button className="chapter" onClick={() => openBook('agenda', today)}>
-            <span className="underlined">Upcoming</span>{' '}
-            <Icon name="next" size={16} />
+    <>
+      <Flag to="up">{`Upcoming · ${rows.length}`}</Flag>
+      <section className="upcoming" data-pen="blue">
+        <div className="week-heading">
+          <h2>
+            <button
+              className="chapter"
+              onClick={() => openBook('agenda', today)}
+            >
+              <span className="underlined">Upcoming</span>{' '}
+              <Icon name="next" size={16} />
+            </button>
+          </h2>
+          <button className="ink-link" onClick={onFindEvenings}>
+            Find free evenings
           </button>
-        </h2>
-        <button className="ink-link" onClick={onFindEvenings}>
-          Find free evenings
-        </button>
-      </div>
-      {shown.map(({ id, date, line }, i) => {
-        const again = +(shown[i - 1]?.date ?? 0) === +date
-        return (
-          <Fragment key={id}>
-            {line(
-              <>
-                {again && <i aria-hidden="true">”</i>}
-                <span className={again ? 'sr-only' : ''}>
-                  {toYmd(date) === toYmd(tomorrow)
-                    ? 'Tomorrow'
-                    : shortDay(date)}
-                </span>
-              </>,
-              written.includes(id),
-            )}
-          </Fragment>
-        )
-      })}
-      {(all || shown.length < rows.length) && (
-        <button
-          className="ink-link"
-          aria-expanded={all}
-          onClick={() => setAll(!all)}
-        >
-          {all ? 'See fewer' : `See ${rows.length - shown.length} more`}
-        </button>
-      )}
-    </section>
+        </div>
+        {shown.map(({ id, date, line }, i) => {
+          const again = +(shown[i - 1]?.date ?? 0) === +date
+          return (
+            <Fragment key={id}>
+              {line(
+                <>
+                  {again && <i aria-hidden="true">”</i>}
+                  <span className={again ? 'sr-only' : ''}>
+                    {toYmd(date) === toYmd(tomorrow)
+                      ? 'Tomorrow'
+                      : shortDay(date)}
+                  </span>
+                </>,
+                written.includes(id),
+              )}
+            </Fragment>
+          )
+        })}
+        {(all || shown.length < rows.length) && (
+          <button
+            className="ink-link"
+            aria-expanded={all}
+            onClick={() => setAll(!all)}
+          >
+            {all ? 'See fewer' : `See ${rows.length - shown.length} more`}
+          </button>
+        )}
+      </section>
+    </>
   )
 }

@@ -53,8 +53,8 @@ export function Board({
               'middle',
               <>
                 <div className="board-home">
-                  <Flag to="left">Today</Flag>
-                  <Flag to="right">Today</Flag>
+                  <Flag to="left">Goals</Flag>
+                  <Flag to="right">Goals</Flag>
                 </div>
                 {middle}
               </>,
