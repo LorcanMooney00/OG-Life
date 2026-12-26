@@ -17,6 +17,8 @@ const outside: Outline = [
   [3.8, 6.25, 0.25],
   [4.2, 6.5, 0.35],
   [5.6, 6.49],
+  // From here on there is all of the shade of the clip.
+  [7.2, 6.47],
   [16.2, 6.37],
   [17.6, 6.35, 0.4],
   [18.2, 6.15, 0.4],
