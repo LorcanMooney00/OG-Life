@@ -45,6 +45,8 @@ export class Wall extends Turn {
     again: () => void
   }
   private board?: Standing
+  /** Where everything is while the reader is on the way. */
+  plan?: Plan
   private size = [0, 0, 0]
   /** The way that the reader was on when something came on the board, how far the
    * board is moved across and up for its writing to stay where it was, and how much
@@ -89,7 +91,8 @@ export class Wall extends Turn {
     const board = new PageWindow(page, isAnew ? this.hung!.page.beyond : 0)
     this.size = size
     this.board = standing(room, size, board.spot, board.rail)
-    arrange(planOf(room, this.board, room.rear, this.pensOn(page)))
+    this.plan = planOf(room, this.board, room.rear, this.pensOn(page))
+    arrange(this.plan)
     const before =
       kept?.path ??
       (this.scale < 1 ? { ...this.board, ends: this.scale } : undefined)

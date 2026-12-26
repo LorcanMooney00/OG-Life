@@ -19,7 +19,13 @@ document.body.append(renderer.canvas)
 const boardAt = (wide: number, high: number) =>
   wide < 700
     ? { width: 1810, height: 754, above: 131.5, left: -155, top: 36 }
-    : { width: wide * 1.77, height: high * 0.75, above: 132, left: -665, top: 84 }
+    : {
+        width: wide * 1.77,
+        height: high * 0.75,
+        above: 132,
+        left: -665,
+        top: 84,
+      }
 
 let board: Standing
 let known = ''
@@ -38,6 +44,7 @@ function arrange(width: number, height: number, dark: boolean) {
   const x = (part: number) => board.left + part * spot.width
   const pens = { blue: x(0.2), green: x(0.55), black: x(0.75) }
   const plan = planOf(room, board, room.rear, pens)
+  shelf.wall.plan = plan
   for (const painter of renderer.painters) painter.arrange(plan)
 }
 
@@ -58,6 +65,8 @@ function placeOf(tag: string): Point {
     ],
     board: [whole[0], whole[1], near],
     all: [(right - end) / 2, middle - 100, small * 0.62],
+    // As in room-look/room-day.png, for 390 x 844.
+    room: [1051, -818, 1500 / 4260],
     top: [0, cap, 0.5],
     foot: [0, foot, 0.5],
     left: [-end, middle, 0.5],
@@ -76,11 +85,21 @@ function placeOf(tag: string): Point {
   return places[tag] ?? (tag.split(':').map(Number) as Point)
 }
 
+/** `as` is another size for the picture itself, of a room for that screen. */
 function view(
   tag: string,
-  { width = innerWidth, height = innerHeight, dark = false } = {},
+  {
+    width = innerWidth,
+    height = innerHeight,
+    dark = false,
+    as,
+  }: { width?: number; height?: number; dark?: boolean; as?: number[] } = {},
 ) {
   arrange(width, height, dark)
+  if (as) {
+    renderer.resize(as[0], as[1])
+    known = ''
+  }
   const [x, y, size] = placeOf(tag)
   const { eye } = renderer
   const shift: Point = [-x, -y, eye - board.plane - eye / size]
