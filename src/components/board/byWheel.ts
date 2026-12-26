@@ -45,7 +45,7 @@ export function byWheel(view: HTMLElement, mover: Mover) {
     last = timeStamp
     gone = both((i) => gone[i] * COUNTS + Math.abs(by[i]))
     const goes = both((i) => (gone[1 - i] >= MOSTLY * gone[i] ? 0 : by[i]))
-    mover.push(goes, 'wheel', SLOWLY)
+    mover.push(goes, SLOWLY)
   }
   view.addEventListener('wheel', turn, { passive: false })
   return () => view.removeEventListener('wheel', turn)

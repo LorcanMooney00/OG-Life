@@ -1,5 +1,6 @@
-/** How large the wall is for whoever has stepped back all the way. */
-const SMALLEST = 0.93
+/** How large the wall is for whoever has stepped back all the way. That is nearly as far
+ * as away from the books, and one sees where the columns on either side begin. */
+const SMALLEST = 0.87
 /** So little is no movement yet, and this much more is all of one. */
 const TINY = 8
 const FAR = 120

@@ -13,7 +13,7 @@ import { useBoard } from './useBoard'
  * the writing: the board and the wall are drawn under that.
  */
 export function Board({ head, ...areas }: Record<Area | 'head', ReactNode>) {
-  const { board, press, follow } = useBoard()
+  const { board, press } = useBoard()
   const { hand } = useCovers()
   // Before the page is measured for the first time, which asks for all the others.
   useInsertionEffect(() => askForLetters(hand), [hand])
@@ -45,17 +45,6 @@ export function Board({ head, ...areas }: Record<Area | 'head', ReactNode>) {
             {written('goals')}
             {written('shopping')}
           </div>
-          {([-1, 1] as const).map((way) => (
-            <span
-              key={way}
-              className="board-sign"
-              data-to={way < 0 ? 'left' : 'right'}
-              aria-hidden="true"
-              onClick={() => follow(way)}
-            >
-              <span />
-            </span>
-          ))}
         </div>
       </div>
     </div>

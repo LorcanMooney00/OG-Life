@@ -17,6 +17,11 @@ class Scroller extends EventTarget {
   closest() {
     return this.room
   }
+  /** The board and the wall right around it. */
+  querySelector = () => ({
+    ...{ offsetLeft: 0, offsetWidth: 2500 },
+    ...{ offsetTop: 0, offsetHeight: 1200 },
+  })
   get scrollLeft() {
     return this.left
   }
@@ -39,7 +44,6 @@ let view: Scroller
 let mover: Mover
 let frames: FrameRequestCallback[] = []
 let now = 0
-const quiet = vi.fn()
 
 /** So many pictures, one after the other. */
 const show = (pictures: number) => {
@@ -59,7 +63,6 @@ const writing = () => {
 beforeEach(() => {
   frames = []
   now = 1000
-  quiet.mockClear()
   vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) =>
     frames.push(frame),
   )
@@ -67,7 +70,7 @@ beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false }))
   vi.stubGlobal('document', { activeElement: null })
   view = new Scroller()
-  mover = new Mover(view as unknown as HTMLElement, quiet)
+  mover = new Mover(view as unknown as HTMLElement)
   setMover(mover, { straight: (x) => x, drawn: () => drawn })
 })
 afterEach(() => {
@@ -85,30 +88,56 @@ it('tells in each picture where exactly the writing is', () => {
     expect(pens).toEqual({ green: 1400 })
     told.push([x, y, scale])
   })
-  mover.push([300, 120], 'wheel', 40)
+  mover.push([300, 120], 40)
   show(60)
   expect(told.length).toBeGreaterThan(10)
   expect(told.at(-1)).toEqual([300, 120, 1])
   expect(Math.min(...told.map(([, , scale]) => scale))).toBeLessThan(0.99)
   const across = told.map(([x]) => x)
   expect(across).toEqual([...across].sort((a, b) => a - b))
-  expect(quiet).toHaveBeenCalledExactlyOnceWith('wheel')
   leave()
-  mover.push([10, 0], 'wheel', 40)
+  mover.push([10, 0], 40)
   const { length } = told
   show(20)
   expect(told).toHaveLength(length)
 })
-it('goes on from where the last click would have ended, but never past its end', () => {
-  mover.push([100, 0], 'wheel', 40)
+it('goes on from where the last click would have ended', () => {
+  mover.push([100, 0], 40)
   show(1)
-  mover.push([100, 0], 'wheel', 40)
+  mover.push([100, 0], 40)
   show(60)
   expect(mover.at).toEqual([200, 0])
-  mover.push([Infinity, -500], 'keydown', 90)
+})
+it('is pushed to the end of the board, and on over the wall by the next push', () => {
+  // Many small ones, as a trackpad sends them for a while after the fingers have left it.
+  for (let i = 0; i < 40; i++) {
+    mover.push([90, -20], 40)
+    show(1)
+  }
+  show(60)
+  expect(mover.at).toEqual([1500, 0])
+  mover.push([Infinity, 0], 90)
   show(90)
   expect(mover.at).toEqual([2000, 0])
-  expect(quiet).toHaveBeenLastCalledWith('keydown')
+})
+it('stays where a hand has put it down, on a whole pixel', () => {
+  mover.hold()
+  mover.drag([333.4, 71.7])
+  show(4)
+  mover.letGo([0, 0])
+  show(60)
+  expect(mover.at).toEqual([333, 72])
+  expect([view.scrollLeft, view.scrollTop]).toEqual([333, 72])
+  expect(view.style.transform).toBe('')
+  expect(mover.isMoving).toBe(false)
+})
+it('glides on both ways for a hand that was slanting', () => {
+  mover.hold()
+  mover.drag([100, 50])
+  show(2)
+  mover.letGo([1, 0.4])
+  show(200)
+  expect(mover.at).toEqual([210, 72])
 })
 it('tells everyone who follows it, also when it comes and goes', () => {
   const [first, second] = [vi.fn(), vi.fn()]
@@ -146,7 +175,7 @@ it('is asked for its new place when it has been laid out anew', () => {
 })
 it('stays where it is while the reader is on the way to the shelf', () => {
   view.room = {}
-  mover.push([100, 0], 'wheel', 40)
+  mover.push([100, 0], 40)
   show(20)
   expect(view.scrollLeft).toBe(0)
 })

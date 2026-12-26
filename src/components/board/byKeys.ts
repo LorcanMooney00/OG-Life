@@ -60,5 +60,5 @@ export function pressKey(e: Press, view: HTMLElement, mover: Mover) {
   const way = wayOf(e, [clientWidth, clientHeight], mover.isTall)
   if (!way) return
   e.preventDefault()
-  mover.push(way, 'keydown', SLOWLY)
+  mover.push(way, SLOWLY)
 }

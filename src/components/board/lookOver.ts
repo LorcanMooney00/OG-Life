@@ -1,14 +1,16 @@
 import { dropPress, isByHand } from './dropPress'
 import type { Mover } from './mover'
-import { both, type Point, type Push } from './rest'
+import { both, type Point } from './rest'
 
 /** How far a finger goes before it moves the board, and a mouse in a steadier hand. */
 const FIRM = 10
 const STEADY = 5
-/** As straight as this, up and down or across, it is meant to be quite so, and until
- * it goes this far aside. */
+/** As straight as this, up and down or across, it is meant to be quite so. That is over
+ * as soon as it goes so far aside, of which it forgets most again on so much of its way:
+ * a hand that turns is free at once, and one that is only a little crooked never is. */
 const STRAIGHT = 0.36
-const ASIDE = 26
+const ASIDE = 20
+const FORGETS = 55
 /** Held still for so long, it was put down. */
 const PUT = 80
 /** What a mouse writes in or chooses from, rather than takes hold of. */
@@ -20,13 +22,9 @@ const stillOf = (gone: Point) =>
 
 /**
  * Lets the reader look over the wall with a finger or a mouse, in any direction, as
- * far as they like. `letGo` says where it goes from there.
+ * far as they like. It stays wherever they leave it.
  */
-export function lookOver(
-  view: HTMLElement,
-  mover: Mover,
-  letGo: (push: Push) => void,
-) {
+export function lookOver(view: HTMLElement, mover: Mover) {
   function press(down: PointerEvent) {
     const target = down.target as Element
     const isMouse = down.pointerType === 'mouse'
@@ -41,9 +39,9 @@ export function lookOver(
     const { signal } = over
     const spotOf = (e: PointerEvent): Point => [e.clientX, e.clientY]
     let spot = spotOf(down)
-    /** How far the hand has gone, and which way it isn't meant to go. */
-    let gone: Point = [0, 0]
+    /** Which way the hand isn't meant to go, and how far it went there lately. */
     let still = -1
+    let aside = 0
     let isMoved = false
     let speed: Point = [0, 0]
     let at = down.timeStamp
@@ -53,7 +51,6 @@ export function lookOver(
       mover.hold()
       if (isByHand(down)) dropPress()
     }
-    let from = mover.at
 
     function move(e: PointerEvent) {
       if (e.pointerId !== down.pointerId) return
@@ -68,14 +65,15 @@ export function lookOver(
         at = e.timeStamp
         still = stillOf(by)
         mover.hold()
-        from = mover.at
         if (isMouse) view.dataset.held = ''
         return
       }
       spot = now
-      gone = both((i) => gone[i] + by[i])
-      if (still >= 0 && Math.abs(gone[still]) > ASIDE && stillOf(gone) < 0)
-        still = -1
+      if (still >= 0) {
+        aside *= Math.exp(-Math.abs(by[1 - still]) / FORGETS)
+        aside += by[still]
+        if (Math.abs(aside) > ASIDE) still = -1
+      }
       // The page is pulled down instead.
       if (view.closest('[data-pulling]')) return
       const { scale } = mover
@@ -94,7 +92,7 @@ export function lookOver(
       delete view.dataset.held
       if (!isMoved && !isCaught) return
       const isPut = e.timeStamp - at > PUT || e.type !== 'pointerup'
-      letGo({ from, at: mover.at, speed: isPut ? [0, 0] : speed })
+      mover.letGo(isPut ? [0, 0] : speed)
       if (!isMoved) return
       // What it was held by is not pressed.
       const drop = (e: UIEvent) => {

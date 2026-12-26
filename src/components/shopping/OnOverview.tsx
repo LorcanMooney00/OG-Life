@@ -29,7 +29,7 @@ export function OnOverview({ items, ready, onChange, open }: Props) {
   if (!ready || !all) return null
   const meta = left.length ? left.length + ' to get' : 'All bought'
   return (
-    <section data-sign={left.length ? 'Shopping · ' + left.length : undefined}>
+    <section>
       <Chapter title="Shopping" meta={meta} open={open} />
       <div
         className="measure"

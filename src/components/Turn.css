@@ -39,7 +39,6 @@
     .running-head,
     .page-stock,
     .corner,
-    .board-sign,
     .undo-toast,
     .workspace > :not(.board, dialog)
   ) {

@@ -100,11 +100,7 @@ export function Upcoming({
   ].sort((a, b) => +a.date - +b.date)
   if (!rows.length) return null
   return (
-    <section
-      className="upcoming"
-      data-pen="blue"
-      data-sign={'Upcoming · ' + rows.length}
-    >
+    <section className="upcoming" data-pen="blue">
       <div className="week-heading">
         <h2>
           <button className="chapter" onClick={() => openBook('agenda', today)}>
