@@ -1,7 +1,9 @@
 import type { Subject } from '../lib/bricks/album'
 import type { Look } from '../lib/notebooks'
 import { handFont } from './art'
+import { image } from './image'
 import { Renderer } from './renderer'
+import { fetchMaterials, makeMaterials } from './room/materials'
 import { loadRoom } from './roomArt'
 import { Library } from './scene'
 
@@ -29,12 +31,6 @@ export function dressLibrary(next: Look) {
 export function dressAlbum(subject?: Subject) {
   onAlbum = subject
   readyLibrary()?.dressAlbum(subject)
-}
-
-function image(src: string) {
-  const el = new Image()
-  el.src = src
-  return el.decode().then(() => el)
 }
 
 /** Shaders take a while to build, so they start before the artwork is here. */
@@ -66,16 +62,19 @@ export function prepareLibrary() {
     startRenderer(),
     image('/walnut.webp'),
     image('/leather.webp'),
+    fetchMaterials(),
     Promise.all(fonts.map((font) => document.fonts.load(font))),
     loadRoom(),
   ])
-    .then(async ([renderer, wood, grain]) => {
+    .then(async ([renderer, wood, grain, images]) => {
       // Asked any sooner, Safari would hold the page until every shader is
       // built, and the pictures above could not arrive in the meantime.
       await renderer.canCarve()
       const walnut = renderer.picture(wood, 'wood')
       const hide = renderer.picture(grain, 'grain')
-      await Promise.all(renderer.painters.map((part) => part.load(walnut)))
+      renderer.materials = makeMaterials(images, walnut, (image) =>
+        renderer.picture(image),
+      )
       const made = new Library(look!, renderer, walnut, hide)
       await renderer.ready()
       // Someone may have renamed a book in the meantime.
