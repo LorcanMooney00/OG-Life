@@ -1,5 +1,5 @@
 /** How far from the middle of the ball snow can get, just inside the glass. */
-export const ROOM = 90
+export const ROOM = 91
 
 /**
  * Where a flake is, worked out from nothing but how far the snow has come. Each
@@ -31,8 +31,8 @@ Flake drift(vec3 from, vec3 own, float low, bool isShort){
   at += (2.1 + 7.9 * wild) * vec3(sin(swing), wild * .7 * sin(swing * 1.31 + own.x * 5.), .4 * cos(swing * .83));
   at *= room / max(room, length(at));
   // It comes out of nothing under the glass, and melts into what it lands on.
-  float size = smoothstep(0., .1, down) * smoothstep(1., .94, down);
-  size *= 1. - smoothstep(80., 88., length(at.xy));
+  float size = smoothstep(0., .05, down) * smoothstep(1., .94, down);
+  size *= 1. - smoothstep(83., 90., length(at.xy));
   if (isShort) size *= 1. - indoors(at);
   if (began > rest.x && began < rest.y) size = 0.;
   // Warm in front of the cabin, and some are hardly there.

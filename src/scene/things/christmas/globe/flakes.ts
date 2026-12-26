@@ -14,7 +14,7 @@ export function flakes(count: number) {
   for (let i = 0, tried = 0; i < count; tried++) {
     const x = (chance(tried, 1) * 2 - 1) * (ROOM - 2)
     const deep = Math.sqrt(ROOM * ROOM - x * x)
-    const z = deep * 0.86 * chance(tried, 2) ** 1.4
+    const z = deep * 0.86 * chance(tried, 2) ** 2
     const low = groundAt(x, z) + 1
     const high = Math.sqrt(ROOM * ROOM - x * x - z * z)
     // As many as there is room for, so that they are equally close everywhere.

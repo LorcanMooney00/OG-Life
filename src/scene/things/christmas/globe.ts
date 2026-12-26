@@ -32,6 +32,6 @@ export function globe(): Part[] {
     { mesh: night(MIDDLE), ...cold },
     glows(MIDDLE, TURN),
     { mesh: glass(MIDDLE), ...cold },
-    { mesh: flicker(flakes(1100)), kind: SNOW, snowsAt: MIDDLE },
+    { mesh: flicker(flakes(1200)), kind: SNOW, snowsAt: MIDDLE },
   ]
 }
