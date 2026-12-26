@@ -93,21 +93,43 @@
   margin-top: 2px;
   padding-left: 14px;
 }
-.app-frame .overview .daily-lines:has(.event-line)::before {
+.app-frame .overview .daily-lines > .event-line {
+  position: relative;
+}
+/* Each line has its own piece of it, as they may not all be in the same column. */
+.app-frame .overview .daily-lines > .event-line::before {
+  --hooked: 0px;
+  --heeled: 0px;
   content: '';
   position: absolute;
-  left: 0;
-  inset-block: 4px;
+  left: -14px;
+  inset-block: 0;
   width: 12px;
   background: var(--pine);
   -webkit-mask:
-    var(--hook) 0 0 / 12px 25px no-repeat,
-    var(--pull) 0 24px / 12px calc(100% - 48px) no-repeat,
-    var(--heel) 0 100% / 12px 25px no-repeat;
+    var(--hook) 0 0 / 12px var(--hooked) no-repeat,
+    var(--pull) 0 var(--hooked) / 12px
+      calc(100% - var(--hooked) - var(--heeled)) no-repeat,
+    var(--heel) 0 100% / 12px var(--heeled) no-repeat;
   mask:
-    var(--hook) 0 0 / 12px 25px no-repeat,
-    var(--pull) 0 24px / 12px calc(100% - 48px) no-repeat,
-    var(--heel) 0 100% / 12px 25px no-repeat;
+    var(--hook) 0 0 / 12px var(--hooked) no-repeat,
+    var(--pull) 0 var(--hooked) / 12px
+      calc(100% - var(--hooked) - var(--heeled)) no-repeat,
+    var(--heel) 0 100% / 12px var(--heeled) no-repeat;
+}
+.app-frame
+  .overview
+  .daily-lines
+  > .event-line:is(:first-child, [data-starts])::before {
+  --hooked: 25px;
+  top: 4px;
+}
+.app-frame
+  .overview
+  .daily-lines
+  > .event-line:is(:last-child, :has(+ [data-starts]))::before {
+  --heeled: 25px;
+  bottom: 4px;
 }
 .app-frame .overview .event-line {
   align-items: start;

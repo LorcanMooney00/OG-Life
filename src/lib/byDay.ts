@@ -50,26 +50,6 @@ export const byDay = (
     ...reminders.filter(({ ymd }) => ymd >= toYmd(from) && ymd <= toYmd(to)),
   ])
 
-/** Room on the Overview for what is overdue, and for the rest of today. */
-const ROOM = [3, 4]
-
-/**
- * What there is room for, and what was written just now. Of what is overdue it is
- * the newest: what is due right now matters more than what has waited for weeks.
- */
-export function shortDay(things: Dated[], written: string[]) {
-  const isWritten = (on: Dated) => written.includes(thingOn(on).id)
-  const isOverdue = (on: Dated) => 'first' in on && on.first
-  const overdue = things.filter(isOverdue)
-  const rest = things.filter((on) => !isOverdue(on))
-  return [
-    ...overdue.filter(
-      (on, i) => i >= overdue.length - ROOM[0] || isWritten(on),
-    ),
-    ...rest.filter((on, i) => i < ROOM[1] || isWritten(on)),
-  ]
-}
-
 /** A number stays on the same line as its word. */
 const many = (n: number, noun: string) =>
   n > 0 && n + '\u00a0' + noun + (n === 1 ? '' : 's')

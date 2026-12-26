@@ -1,7 +1,7 @@
-import { countOf, shortDay, thingOn, type Dated } from '../lib/byDay'
-import { formatClockTime, hasHalfDays, toYmd } from '../lib/date'
+import { countOf, thingOn, type Dated } from '../lib/byDay'
+import { formatClockTime, hasHalfDays } from '../lib/date'
 import type { Reminders } from '../lib/reminderList'
-import { dayOf, type Reminder } from '../lib/reminders'
+import type { Reminder } from '../lib/reminders'
 import { attendee, useSpace } from '../lib/space'
 import type { OpenBook } from './calendar/pages'
 import { Chapter } from './Chapter'
@@ -21,7 +21,7 @@ export function TodayLines({
 }: {
   today: Date
   things: Dated[]
-  /** Those written just now, which there is always room for. */
+  /** Those written just now. */
   written: string[]
   ready: boolean
   failed: boolean
@@ -31,12 +31,6 @@ export function TodayLines({
 }) {
   const space = useSpace()
   if (ready && !things.length) return null
-  const shown = shortDay(things, written)
-  // The calendar has every reminder on its own day, so not all of these.
-  const isMixed = things.some(
-    (on) => 'reminder' in on && dayOf(on.reminder) !== toYmd(today),
-  )
-  const openDay = () => openBook(isMixed ? 'agenda' : 'calendar', today)
   return (
     <section data-pen="blue">
       <Chapter
@@ -50,7 +44,7 @@ export function TodayLines({
         </p>
       ) : (
         <div className="daily-lines" data-half-days={hasHalfDays || undefined}>
-          {shown.map((on) =>
+          {things.map((on) =>
             'event' in on ? (
               <PlanLine
                 key={on.event.id}
@@ -68,11 +62,6 @@ export function TodayLines({
                 onOpen={onOpenReminder}
               />
             ),
-          )}
-          {shown.length < things.length && (
-            <button className="ink-link" onClick={openDay}>
-              See all {things.length}
-            </button>
           )}
         </div>
       )}

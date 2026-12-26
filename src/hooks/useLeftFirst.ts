@@ -3,8 +3,6 @@ import { useReopened } from './useReopened'
 
 /** The newest ticks can arrive a moment after the page has opened. */
 const OPENING_MS = 3_000
-/** Room for all there usually is, with what is done still there to see. */
-const ROOM = 8
 
 /**
  * What is left to do comes before what is done, as things stood when the page
@@ -48,13 +46,6 @@ export function useLeftFirst<T>(
   const isNew = (item: T) => !!settled && !settled.has(idOf(item))
   const place = (item: T) =>
     isNew(item) ? 2 : Number(settled?.get(idOf(item)) ?? isDone(item))
-  const shown = [...list]
-    .sort((a, b) => place(a) - place(b))
-    .filter((item, i) => isNew(item) || i < ROOM)
-  return {
-    shown,
-    isNew,
-    /** How many are left to do that there was no room for. */
-    more: list.filter((item) => !shown.includes(item) && !isDone(item)).length,
-  }
+  const shown = [...list].sort((a, b) => place(a) - place(b))
+  return { shown, isNew }
 }

@@ -4,7 +4,6 @@ import { byAisle, canMove } from '../../lib/shopping/byAisle'
 import { boughtToday, crossOut, takeOff, toGet } from '../../lib/shopping/list'
 import { useSpace } from '../../lib/space'
 import type { ShoppingItem } from '../../types'
-import { Flag } from '../board/Flag'
 import { Chapter } from '../Chapter'
 import { ThingSlip } from './ThingSlip'
 
@@ -30,10 +29,7 @@ export function OnOverview({ items, ready, onChange, open }: Props) {
   if (!ready || !all) return null
   const meta = left.length ? left.length + ' to get' : 'All bought'
   return (
-    <section>
-      <Flag to="left">
-        {left.length ? 'Shopping · ' + left.length : 'Shopping'}
-      </Flag>
+    <section data-sign={left.length ? 'Shopping · ' + left.length : undefined}>
       <Chapter title="Shopping" meta={meta} open={open} />
       <div
         className="measure"

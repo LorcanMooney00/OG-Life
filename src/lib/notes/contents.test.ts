@@ -3,7 +3,7 @@ import {
   contentsPage,
   isAllTold,
   lastWritten,
-  pageForOverview,
+  pagesForOverview,
   tornBy,
   type Shown,
 } from './contents'
@@ -203,21 +203,25 @@ describe('isAllTold', () => {
   })
 })
 
-describe('the page on the Overview', () => {
+describe('the pages on the Overview', () => {
   const shown = (news: Shown['news'], pages = notes) =>
-    pageForOverview({ notes: pages, torn: [party], news }, who, now)?.id
-  it('is the first one with news', () => {
-    expect(shown({ sofa: { by: 'sam' }, films: { by: 'sam' } })).toBe('films')
+    pagesForOverview({ notes: pages, torn: [party], news }, who, now)
+      .map(({ id }) => id)
+      .join()
+  it('are those with news, and then those at the front', () => {
+    const news = { sofa: { by: 'sam' }, films: { by: 'sam' } }
+    expect(shown(news)).toBe('films,sofa,boiler')
   })
-  it('is the one at the front when there is no news', () => {
+  it('are never any others', () => {
     expect(shown({})).toBe('boiler')
+    const others = notes.filter(({ front }) => !front)
+    expect(shown({ party: { by: 'sam' } }, others)).toBe('')
   })
-  it('is not one that only had its boxes ticked', () => {
+  it('have one with news only once', () => {
+    expect(shown({ boiler: { by: 'sam' } })).toBe('boiler')
+  })
+  it('are not those that only had their boxes ticked', () => {
     const was = cork.replace('☐ Boots', '☑ Boots')
     expect(shown({ cork: { by: 'sam', was } })).toBe('boiler')
-  })
-  it('is none without either', () => {
-    const others = notes.filter(({ front }) => !front)
-    expect(shown({ party: { by: 'sam' } }, others)).toBeUndefined()
   })
 })

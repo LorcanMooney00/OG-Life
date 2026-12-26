@@ -18,8 +18,8 @@
   color: var(--black);
 }
 /* All that is written on the board. A slip that is opened from it is paper. */
-.app-frame .board-column > :not(section, dialog),
-.app-frame .board-column > section > :not(dialog) {
+.app-frame .board-flow > :not(section, dialog),
+.app-frame .board-flow > section > :not(dialog) {
   --ink: var(--black);
   --pen-ink: var(--black);
   --muted: var(--worn);
@@ -81,7 +81,7 @@
 .app-frame
   .board
   .overview
-  :is(.page-strip [aria-pressed='true'], .daily-lines)::before {
+  :is(.page-strip [aria-pressed='true'], .daily-lines > .event-line)::before {
   background: var(--red);
 }
 /* Drawn wide enough to go round the marks as well. */

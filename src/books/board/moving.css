@@ -1,9 +1,9 @@
 /* The wall is larger than the screen, and moves under a finger with the board on it.
-   Also how large everything on the board is. */
+   Also how large everything on the board is. How it is laid out is in areas.css. */
 .board {
   /* The frame, and how far the writing stays from it. */
   --frame: 14px;
-  --clear: 8px;
+  --clear: 16px;
   /* What one sees at most of the wall around the board: beside it, over it, and
      under it, down to where the panel begins and past the tab. */
   --aside: 40px;
@@ -41,14 +41,6 @@
 .board[data-held] * {
   cursor: grabbing;
 }
-.app-frame .board-column {
-  position: relative;
-  flex: none;
-  width: var(--note);
-}
-.board-column:not([data-side='middle']):not(:has(> section)) {
-  display: none;
-}
 @media (max-width: 360px) {
   .board {
     --note: calc(100vw - 64px);
@@ -62,11 +54,11 @@
     --over: 84px;
   }
 }
-/* Room for all three next to each other. */
+/* Goals and what is on either side of them, and at both edges a piece of the next one,
+   for everybody to see that the board goes on. */
 @media (min-width: 1080px) {
   .board {
-    --note: clamp(286px, (100vw - 220px) / 3, 400px);
-    --between: 56px;
+    --note: clamp(320px, 26vw, 380px);
   }
 }
 @media (pointer: fine) {

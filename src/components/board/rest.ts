@@ -35,6 +35,8 @@ export type Wall = {
    * and what is in sight between the head of the page and the tab. */
   writing: Box[]
   sight: Box
+  /** Whether several columns are in sight at once, and one is free to go past them. */
+  isWide?: boolean
 }
 /** What a hand did: where the board was before it, where it is now, and how fast it
  * goes, in pixels for each millisecond. */
@@ -62,11 +64,11 @@ export function reachOf(stops: number[], at: number): [number, number] {
 /** Where the board comes to rest after a push. */
 export function restOf(
   { from, at, speed: [vx, vy], nearly = NEARLY }: Push,
-  { end, stops, writing, sight }: Wall,
+  { end, stops, writing, sight, isWide }: Wall,
 ): Point {
   const isUpright = Math.abs(vy) > MOSTLY * Math.abs(vx)
   const isLevel = Math.abs(vx) > MOSTLY * Math.abs(vy)
-  const [least, most] = reachOf(stops, from[0])
+  const [least, most] = isWide ? [0, end[0]] : reachOf(stops, from[0])
   const goes = [
     isUpright ? 0 : vx * REACH,
     isLevel ? 0 : vy * (REACH + HARDER * Math.abs(vy)),
