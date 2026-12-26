@@ -5,11 +5,23 @@ import type { Program } from './program'
 
 const pause = () => new Promise((done) => setTimeout(done, 4))
 
+/** Waits for everything asked for so far. */
+export async function drawn(gl: WebGL2RenderingContext) {
+  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+  if (!sync) return
+  gl.flush()
+  while (gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.UNSIGNALED)
+    await pause()
+  gl.deleteSync(sync)
+}
+
 async function finished(gl: WebGL2RenderingContext, programs: Program[]) {
   const aside = gl.getExtension('KHR_parallel_shader_compile')
+  // The web view of an Android app doesn't have that, and builds one after another.
+  if (!aside) return drawn(gl)
   const busy = ({ program }: Program) =>
-    !gl.getProgramParameter(program, aside!.COMPLETION_STATUS_KHR)
-  while (aside && programs.some(busy)) await pause()
+    !gl.getProgramParameter(program, aside.COMPLETION_STATUS_KHR)
+  while (programs.some(busy)) await pause()
 }
 
 /** Why the device can't build it, or nothing if it can. Not every device gives a reason. */
@@ -41,14 +53,4 @@ export async function leaveOut(
     program.isLeftOut = !!wrong
     if (wrong) console.warn('The room lacks what a shader draws. ' + wrong)
   }
-}
-
-/** Waits for everything asked for so far. */
-export async function drawn(gl: WebGL2RenderingContext) {
-  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
-  if (!sync) return
-  gl.flush()
-  while (gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.UNSIGNALED)
-    await pause()
-  gl.deleteSync(sync)
 }

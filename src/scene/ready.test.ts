@@ -7,6 +7,7 @@ const without = (...bad: Program[]) =>
   ({
     LINK_STATUS: 1,
     getExtension: () => null,
+    fenceSync: () => null,
     getProgramParameter: (program: WebGLProgram) =>
       !bad.some((one) => one.program === program),
     getAttachedShaders: () => [],
@@ -36,4 +37,19 @@ it('knows that one is missing when the device gives no reason', async () => {
   await expect(built(gl, [bad])).rejects.toThrow()
   await leaveOut(gl, [bad])
   expect(bad.isLeftOut).toBe(true)
+})
+it('leaves the page alone until all is built where it can not ask', async () => {
+  let isOver = false
+  const gl = Object.assign(without(), {
+    ...{ UNSIGNALED: 0, SYNC_STATUS: 2, fenceSync: () => ({}) },
+    ...{ flush: vi.fn(), deleteSync: vi.fn() },
+    getSyncParameter: () => Number(isOver),
+  })
+  const asked = vi.spyOn(gl, 'getProgramParameter')
+  const all = built(gl, [program()])
+  await new Promise((done) => setTimeout(done, 20))
+  expect(asked).not.toHaveBeenCalled()
+  isOver = true
+  await all
+  expect(asked).toHaveBeenCalledOnce()
 })
