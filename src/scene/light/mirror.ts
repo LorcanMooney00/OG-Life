@@ -1,6 +1,6 @@
 import { apply, type Point } from '../geometry'
 import type { Frame, Item, Program, Stage } from '../renderer'
-import { BRICK, head, LEATHER, WINDOW, WOOD } from '../shaders'
+import { BRICK, GLASS, GLOW, head, LEATHER, WINDOW, WOOD } from '../shaders'
 import { bindLamp, lamp } from './lamp'
 import { along } from './surface'
 
@@ -78,7 +78,7 @@ void main(){
     vec4 print = texture(art, st);
     base *= .54 + .88 * print.r;
     gold = smoothstep(.25, .7, print.g);
-  }
+  } else if (kind == BRASS) base *= linear(texture(art, st).rgb);
   vec3 way = toward(at);
   float falloff = pooling(at);
   vec3 bulb = mix(vec3(1.2, .98, .7), vec3(1), settle) * falloff;
@@ -92,7 +92,7 @@ void main(){
   vec3 c = base * (sky * (.72 + .28 * n.z + .1 * n.y) * ao + bulb * direct);
   // Lifted pages glow with the light behind them.
   if (kind == PAPER) c += base * vec3(1., .8, .55) * bulb * max(-dot(n, way), 0.) * .4;
-  vec3 leaf = vec3(1., .69, .32) * (kind == BRASS ? colour : vec3(1));
+  vec3 leaf = vec3(1., .69, .32) * (kind == BRASS ? base : vec3(1));
   c = mix(c, leaf * (vec3(.36) + bulb * direct * .6) * falloff * ao, gold);
   // A face slips out of sight as it comes down flat against the wood.
   float near = exp2(-gap * fades) * mix(1., gap / (gap + 14.), shut);
@@ -214,7 +214,9 @@ export class Mirror {
       ]
       const things = items
         .slice(i + 1)
-        .filter(({ kind }) => ![WOOD, WINDOW, BRICK].includes(kind))
+        .filter(
+          ({ kind }) => ![WOOD, WINDOW, BRICK, GLASS, GLOW].includes(kind),
+        )
       if (desk) return things
       return things.map((item) =>
         item.kind === LEATHER

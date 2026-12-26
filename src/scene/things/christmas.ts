@@ -1,0 +1,46 @@
+import { bunch, hooks, swag, swags } from './christmas/garland'
+import { gifts } from './christmas/gifts'
+import { globe } from './christmas/globe'
+import { lantern } from './christmas/lantern'
+import { tree } from './christmas/tree'
+import { inVase, vase } from './christmas/vase'
+import { on, type Thing } from './thing'
+
+/** What is on the shelves instead, over Christmas. */
+export const christmas: Record<string, Thing> = {
+  tree: {
+    ...{ make: tree, places: on(-1, 1, [0, -120]), size: 1 },
+    ...{ room: [105, 305, 10], foot: [36, 40, 36] },
+  },
+  globe: {
+    ...{ make: globe, places: on(1, 1, [0, -110]), size: 1.06 },
+    ...{ room: [120, 240, 10], foot: [82, 50, 82] },
+  },
+  gifts: {
+    ...{ make: gifts, places: on(-1, 2, [0, -110]), size: 1.14 },
+    ...{ room: [120, 180, 10], foot: [92, 90, 50] },
+  },
+  lantern: {
+    ...{ make: lantern, places: on(1, 2, [0, -110]), size: 1 },
+    ...{ room: [250, 270, 80], foot: [50, 160, 50] },
+  },
+  vase: { make: vase, places: inVase, size: 1, room: [110, 190, 45] },
+  ...Object.fromEntries(
+    [0, 1].map((n) => [
+      'swag' + n,
+      {
+        ...{ make: () => swag(n * 2.3), places: swags(n), size: 1 },
+        room: [115, 30, 60],
+      },
+    ]),
+  ),
+  ...Object.fromEntries(
+    [0, 1, 2].map((n) => [
+      'bunch' + n,
+      {
+        ...{ make: () => bunch(n), places: hooks(n), size: 1 },
+        room: [40, 20, 70],
+      },
+    ]),
+  ),
+}

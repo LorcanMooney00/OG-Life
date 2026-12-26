@@ -1,65 +1,32 @@
 import { albumBinding } from '../../lib/bindings'
-import type { Around } from '../around'
+import { isChristmas } from '../../lib/season'
 import { place, type Matrix, type Point } from '../geometry'
 import type { Item, Picture, Renderer } from '../renderer'
-import { paintbrushes } from './brushes'
-import { camera } from './camera'
-import { clock, dialArt } from './clock'
-import { plant } from './plant'
+import { christmas } from './christmas'
+import { dialArt } from './clock'
+import { everyday } from './everyday'
 import type { Part } from './shapes'
+import type { Place, Room, Thing } from './thing'
 
-type Thing = {
-  make: () => Part[]
-  /** Left or right, and which shelf: 1 is right below the books. */
-  spot: [side: number, row: number]
-  /** How far from the middle and from the front, how large, and how turned. */
-  at: [x: number, z: number]
-  size: number
-  turn?: number
-  /** Half its width, its height, and how far it hangs down. */
-  room: [wide: number, high: number, hangs: number]
-  /** What of it stands on the shelf, for the shade around its foot. */
-  foot: [wide: number, high: number, deep: number]
-}
-
-const things: Record<string, Thing> = {
-  plant: {
-    ...{ make: plant, spot: [-1, 1], at: [4, -112], size: 1.08 },
-    ...{ room: [170, 240, 250], foot: [46, 80, 46] },
-  },
-  camera: {
-    ...{ make: camera, spot: [1, 1], at: [0, -96], size: 1.24, turn: -14 },
-    ...{ room: [150, 140, 0], foot: [94, 90, 24] },
-  },
-  brushes: {
-    ...{ make: paintbrushes, spot: [-1, 2], at: [-28, -104], size: 1.34 },
-    ...{ room: [130, 260, 0], foot: [38, 80, 38] },
-  },
-  clock: {
-    ...{ make: clock, spot: [1, 2], at: [0, -120], size: 1.55 },
-    ...{ room: [90, 160, 0], foot: [78, 110, 32] },
-  },
-}
 const { thick, tall, wide } = albumBinding
-type Room = { k: number } & Pick<Around, 'side' | 'rows' | 'album'>
 
-const spotOf = ({ spot, at }: Thing, { k, side, rows }: Room): Point => [
-  spot[0] * side + at[0] * k,
-  rows[spot[1]].y,
-  at[1] * k,
-]
+/** The everyday things are in storage over Christmas. */
+const thingsNow = () => (isChristmas(new Date()) ? christmas : everyday)
 
 /** The space each of them takes up on its shelf, and the album. */
 export const footprints = (room: Room) => [
-  ...Object.values(things).map((thing) => {
-    const [x, y, z] = spotOf(thing, room)
-    const [w, h, d] = thing.foot.map((n) => n * thing.size * room.k)
-    const [from, to]: Point[] = [
-      [x - w, y, z - d],
-      [x + w, y + h, z + d],
-    ]
-    return { from, to }
-  }),
+  ...Object.values(thingsNow()).flatMap(({ foot, size, places }) =>
+    foot
+      ? places(room).map(({ at: [x, y, z] }) => {
+          const [w, h, d] = foot.map((n) => n * size * room.k)
+          const [from, to]: Point[] = [
+            [x - w, y, z - d],
+            [x + w, y + h, z + d],
+          ]
+          return { from, to }
+        })
+      : [],
+  ),
   albumFoot(room),
 ]
 
@@ -73,11 +40,14 @@ function albumFoot({ k, album: [x, y, z] }: Room) {
   return { from, to }
 }
 
-/** What people put on their shelves, wherever there is no picture. */
+/** Draws them, wherever they are in sight. */
 export class Things {
   private renderer: Renderer
   private room: Room | null = null
-  private made = new Map<string, Part[]>()
+  private season?: Record<string, Thing>
+  /** What has a place in this room. */
+  private things: { name: string; thing: Thing; places: Place[] }[] = []
+  private made = new Map<string, Omit<Part, 'mesh'>[]>()
   private art: Partial<Record<NonNullable<Part['art']>, Picture>>
 
   constructor(renderer: Renderer, tones: Picture) {
@@ -87,60 +57,75 @@ export class Things {
 
   arrange(room: Room) {
     this.room = room
+    this.season = thingsNow()
+    this.things = Object.entries(this.season)
+      .map(([name, thing]) => ({ name, thing, places: thing.places(room) }))
+      .filter(({ places }) => places.length)
   }
 
-  private make(name: string) {
+  /** Whether others belong on the shelves by now. */
+  get isOld() {
+    return this.season !== thingsNow()
+  }
+
+  private make(name: string, thing: Thing) {
     const { renderer, art } = this
-    const parts = things[name].make()
-    if (parts.some((part) => part.art === 'dial'))
-      art.dial ??= renderer.picture(dialArt())
-    parts.forEach(({ mesh }, i) => renderer.solid(name + i, mesh))
+    const parts = thing.make().map(({ mesh, ...part }, i) => {
+      if (part.art === 'dial') art.dial ??= renderer.picture(dialArt())
+      renderer.solid(name + i, mesh)
+      return part
+    })
     this.made.set(name, parts)
     return parts
   }
 
   /** Makes the next one, and says whether there was one to make. */
   prepare() {
-    const next = Object.keys(things).find((name) => !this.made.has(name))
-    if (next) this.make(next)
+    const next = this.things.find(({ name }) => !this.made.has(name))
+    if (next) this.make(next.name, next.thing)
     return !!next
   }
 
   items(model: Matrix, wood: Picture): Item[] {
     const { renderer, room, art } = this
     const { eye, width, height } = renderer
-    return Object.entries(things).flatMap(([name, thing]) => {
-      const at = spotOf(thing, room!).map((n, i) => n + model[12 + i]) as Point
-      const scale = thing.size * room!.k
-      const near = eye / (eye - at[2] - 100 * scale)
-      const [wide, high, hangs] = thing.room.map((n) => n * scale)
-      if (
-        (Math.abs(at[0]) - wide) * near > width / 2 ||
-        (at[1] - hangs) * near > height / 2 ||
-        (at[1] + high) * near < -height / 2
-      )
-        return []
-      const parts = this.made.get(name) ?? this.make(name)
-      const day = new Date()
-      const past = day.getHours() / 24 + day.getMinutes() / 1440
-      return parts.map(
-        ({ kind, colour, grainScale, hand, ...part }, i): Item => ({
-          ...{ solid: renderer.saved(name + i), kind, colour, grainScale },
-          art: part.art === 'wood' ? wood : part.art && art[part.art],
-          back: part.art === 'dial' ? art.dial : undefined,
-          model: hand
-            ? place(
-                at.map((n, axis) => n + hand.at[axis] * scale) as Point,
-                ...([
+    const day = new Date()
+    const past = day.getHours() / 24 + day.getMinutes() / 1440
+    const [across, up] = [model[12] / room!.k, model[13] / room!.k]
+    return this.things.flatMap(({ name, thing, places }) =>
+      places.flatMap(({ at: spot, turn, larger = 1 }) => {
+        const at = spot.map((n, i) => n + model[12 + i]) as Point
+        const scale = thing.size * larger * room!.k
+        const near = eye / (eye - at[2] - 100 * scale)
+        const [wide, high, hangs] = thing.room.map((n) => n * scale)
+        if (
+          (Math.abs(at[0]) - wide) * near > width / 2 ||
+          (at[1] - hangs) * near > height / 2 ||
+          (at[1] + high) * near < -height / 2
+        )
+          return []
+        const parts = this.made.get(name) ?? this.make(name, thing)
+        const moved = (by: Point) =>
+          at.map((n, axis) => n + by[axis] * scale) as Point
+        return parts.map(
+          ({ kind, colour, grainScale, hand, whirl, ...part }, i): Item => ({
+            ...{ solid: renderer.saved(name + i), kind, colour, grainScale },
+            art: part.art === 'wood' ? wood : part.art && art[part.art],
+            back: part.art === 'dial' ? art.dial : undefined,
+            model: hand
+              ? place(
+                  moved(hand.at),
                   scale,
                   0,
                   0,
                   -360 * ((past * hand.turnsADay) % 1),
-                ] as const),
-              )
-            : place(at, scale, thing.turn),
-        }),
-      )
-    })
+                )
+              : whirl
+                ? place(moved(whirl), scale, across + up, up / 2, across / 3)
+                : place(at, scale, turn),
+          }),
+        )
+      }),
+    )
   }
 }

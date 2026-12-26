@@ -55,7 +55,7 @@ void polish(inout Surface s){
   } else if (kind == BRASS) {
     // Fingers have left faint smudges.
     vec4 worn = texture(noises, st * 6.);
-    s.rough = mix(ROUGH_BRASS.x, ROUGH_BRASS.y, smoothstep(.3, .75, worn.a * .7 + worn.g * .3));
+    s.rough = mix(ROUGH_BRASS.x, ROUGH_BRASS.y, smoothstep(.3, .75, worn.a * .7 + worn.g * .3)) * grainScale;
   }
   // The slope between neighbouring pixels says how much relief one pixel hides.
   vec3 a = dFdx(s.n), b = dFdy(s.n);

@@ -12,7 +12,7 @@ import { place, type Matrix, type Point } from './geometry'
 import { EVENING, type Evening } from './light/lamp'
 import { beside } from './light/occlusion'
 import type { Pictures } from './pictures'
-import type { Item, Light, Renderer } from './renderer'
+import { isClear, type Item, type Light, type Renderer } from './renderer'
 import { BRASS, EDGES, LEATHER, PAPER, PLAIN, WOOD } from './shaders'
 import { Wall } from './wall'
 
@@ -248,7 +248,7 @@ export class Shelf {
     items.push(...this.gallery.items(model))
     if (skip !== ALBUM)
       items.push(...this.album.items(model, this.raised[ALBUM]))
-    return items
+    return items.sort((a, b) => Number(isClear(a)) - Number(isClear(b)))
   }
 
   /** The lamp over the books, which comes up as the shelf arrives. */

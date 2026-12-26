@@ -1,7 +1,7 @@
 import { bindings } from '../lib/bindings'
 import { backMesh, coverMesh, pagesMesh, spineMesh, type Volume } from './book'
 import { aroundOf, type Around } from './around'
-import { Mesh } from './geometry'
+import { Mesh, type Point } from './geometry'
 import { deskMesh } from './light/noise'
 import { nestle } from './light/occlusion'
 import type { Renderer } from './renderer'
@@ -45,6 +45,8 @@ export type Room = Scale & {
   top: number
   /** The middle of each spine, and how far forward it stands. */
   books: { x: number; z: number }[]
+  /** Where the vase stands, if there is room for one. */
+  vase?: Point
 } & Around
 
 /** The shape of a shut book standing on the shelf. */
@@ -126,7 +128,10 @@ export function buildBookcase(renderer: Renderer): Room {
   const [, , lowest] = rows
   // Far enough out to keep its shadow off the picture beside it.
   const bay = potted ? post : Math.max(post, side + slim + 130 * k)
-  const room = { k, stout, gap, deck, top, books, ...around }
+  const vase: Point | undefined = potted
+    ? [total / 2 + 158 * k, deck, -110 * k]
+    : undefined
+  const room = { k, stout, gap, deck, top, books, vase, ...around }
 
   const back = -300 * k
   const front = 40 * k
@@ -197,7 +202,7 @@ export function buildBookcase(renderer: Renderer): Room {
   }
 
   const pot = new Mesh()
-  if (potted) pot.lathe(potOutline(k), total / 2 + 158 * k, deck, -110 * k, 72)
+  if (vase) pot.lathe(potOutline(k), ...vase, 72)
   const wider = 1 + further / renderer.eye
   const view = [
     width * 0.6 * wider + across,

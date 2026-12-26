@@ -1,0 +1,43 @@
+/** How bright a small light is once the shelf is lit, and that is its `dim`. */
+const FULL = 1.38
+
+// What shows what is behind it. The colour is light that is added, and the last
+// number is how much it hides.
+export const clear = `
+vec4 litUp(){
+  float far = length(st), near = max(1. - far, 0.);
+  float heart = grainScale > 0. ? 1. - smoothstep(grainScale * .6, grainScale, far) : 0.;
+  vec3 tint = pow(colour, vec3(1. / 2.2));
+  float on = min(dim / ${FULL.toFixed(2)}, 1.) * (1. - settle);
+  return vec4(tint * near * near * near * .5 + mix(tint, vec3(1), .45) * heart, heart) * on;
+}
+
+// How much of a small window a reflection sees that looks along \`r\`. \`bar\` is
+// how wide the bars across it are.
+float pane(vec3 r, vec3 way, vec2 size, float bar){
+  vec3 right = normalize(cross(vec3(0, 1, 0), way));
+  vec2 p = vec2(dot(r, right), dot(r, cross(way, right))) / size, q = abs(p);
+  vec2 inside = 1. - smoothstep(.8, 1., q), bars = smoothstep(0., bar, q);
+  return step(0., dot(r, way)) * inside.x * inside.y * bars.x * bars.y * (.7 + .3 * p.y);
+}
+
+// Clear glass shows only where it turns away, as a thin bright line, and where
+// it reflects the window. On a ball that is high on the left, bent as the ball
+// is, and once more, small, low on the right.
+vec4 glass(vec3 v){
+  vec3 n = normalize(facing);
+  bool behind = !gl_FrontFacing;
+  if (behind) n = -n;
+  float away = 1. - clamp(dot(n, v), 0., 1.), edge = away * away * away, shine = 0.;
+  if (!behind) {
+    vec3 r = reflect(-v, n);
+    shine = .62 * pane(r, normalize(vec3(-.67, .72, -.17)), vec2(.26, .34), .08)
+      + .34 * pane(r, normalize(vec3(.9, -.34, -.26)), vec2(.08, .26), .001);
+  }
+  // The line is brightest towards the lamp, and across from there.
+  vec2 lit = normalize(toward(at).xy), side = n.xy / max(length(n.xy), .001);
+  float along = dot(lit, side), line = edge * edge * (.35 + .5 * along * along);
+  vec3 light = grade(vec3(1., .88, .72) * pooling(at) * dim);
+  return vec4(light * (.025 + .1 * edge + line + shine), .03 + .3 * edge + .4 * shine);
+}
+`

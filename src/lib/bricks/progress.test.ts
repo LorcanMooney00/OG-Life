@@ -74,6 +74,8 @@ describe('how far a picture is', () => {
     let seed = 7
     const random = (n: number) =>
       (seed = (seed * 48271) % 2147483647) && seed % n
+    // Looked at once at the end, as 48,000 steps are too many to expect one by one.
+    const wrong: object[] = []
     for (let story = 0; story < 2000; story++) {
       let tasks: Task[] = []
       let built: Part[] = []
@@ -90,15 +92,17 @@ describe('how far a picture is', () => {
         }
         const { parts, laid, earned, left } = progressOf(built, tasks)
         const all = tasks.length > 0 && tasks.every(({ done }) => done)
-        expect(left === 0 && tasks.length > 0).toBe(all)
-        expect(earned > 1 - 1e-9).toBe(all)
-        expect(laid).toBeLessThanOrEqual(earned + 1e-9)
-        expect(parts.every(({ size }) => size > 0)).toBe(true)
-        expect(parts.reduce((sum, { size }) => sum + size, 0)).toBeCloseTo(
-          earned,
-        )
+        const sum = parts.reduce((sum, { size }) => sum + size, 0)
+        const right =
+          (left === 0 && tasks.length > 0) === all &&
+          earned > 1 - 1e-9 === all &&
+          laid <= earned + 1e-9 &&
+          parts.every(({ size }) => size > 0) &&
+          Math.abs(sum - earned) < 0.005
+        if (!right) wrong.push({ story, step, all, sum, laid, earned, left })
         if (random(3) === 0) built = parts
       }
     }
+    expect(wrong.slice(0, 3)).toEqual([])
   })
 })

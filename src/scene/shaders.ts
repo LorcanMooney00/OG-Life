@@ -2,6 +2,7 @@
 // kind of light has its own file in `light`; this puts them together.
 import { aloft } from './light/aloft'
 import { bloom } from './light/bloom'
+import { clear } from './light/clear'
 import { lamp, room } from './light/lamp'
 import { mirror } from './light/mirror'
 import { noise } from './light/noise'
@@ -25,6 +26,10 @@ export const WINDOW = 4
 export const WOOD = 5
 export const BRASS = 6
 export const BRICK = 7
+/** These two let what is behind them show through, so they are drawn last. */
+export const GLASS = 8
+/** A small light. `st` is how far from its middle a spot is, from -1 to 1. */
+export const GLOW = 9
 
 /** Goes first in every fragment shader. `PHONE` picks the lighter version. */
 export const head = (phone: boolean) => `#version 300 es
@@ -39,6 +44,8 @@ ${phone ? '#define PHONE' : ''}
 #define WOOD ${WOOD}
 #define BRASS ${BRASS}
 #define BRICK ${BRICK}
+#define GLASS ${GLASS}
+#define GLOW ${GLOW}
 `
 
 export const vertex = `#version 300 es
@@ -95,6 +102,7 @@ vec3 around(vec3 r, vec3 way, float rough){
   return vec3(.17, .12, .085) + (vec3(1.3, 1.08, .76) * disc + vec3(.62, .52, .4) * strip) / spread;
 }
 
+${clear}
 // The plain material, before any light reaches it.
 Surface material(){
   Surface s;
@@ -122,12 +130,18 @@ Surface material(){
     s.height = s.print.g;
     s.base *= linear(s.print.rgb) * 1.25;
   } else if (kind == BRICK) s.base *= linear(texture(art, st).rgb);
-  else if (kind == BRASS) s.gold = 1.;
+  else if (kind == BRASS) {
+    s.gold = 1.;
+    s.print = texture(art, st);
+    s.base *= linear(s.print.rgb);
+  }
   return s;
 }
 
 void main(){
+  if (kind == GLOW) { result = litUp(); return; }
   vec3 v = normalize(vec3(0, 0, eye) - at);
+  if (kind == GLASS) { result = glass(v); return; }
   Surface s = material();
   weather(s);
   relief(s);
@@ -177,7 +191,7 @@ void main(){
 #endif
 
   if (s.gold > 0.) {
-    vec3 leaf = vec3(1., .69, .32) * (kind == BRASS ? colour : vec3(1));
+    vec3 leaf = vec3(1., .69, .32) * (kind == BRASS ? colour * linear(s.print.rgb) : vec3(1));
     vec3 g = leaf * (seen * .85 + vec3(.2) + bulb * direct * .5) * falloff * (.38 + .62 * lit) * mix(.6, 1., ao);
     c = mix(c, g + leaf * sweep * SWEEP_FOIL, s.gold);
   }
