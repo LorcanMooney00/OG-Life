@@ -9,8 +9,8 @@
 }
 :root[data-appearance='dark'] .board {
   --black: #f1f3ee;
-  --worn: #b7beba;
-  --blue: #93c5ff;
+  --worn: #c9cfcc;
+  --blue: #a5cfff;
   --green: #8be0a6;
   --red: #ffa095;
 }
