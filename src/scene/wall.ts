@@ -20,8 +20,10 @@ import {
 export type Stand = {
   /** Where it is, and how large, without the step back. */
   spot: Spot
-  /** How much smaller all of it is for a reader who has stepped back a little. */
+  /** How much smaller all of it is for a reader who has stepped back a little, and how
+   * far down the middle is that it gets smaller towards. A keyboard moves that up. */
   scale: number
+  middle: number
   /** How far from its left edge each pen lies. */
   pens: Pens
   /** How far over the rail on the wall it ends. */
@@ -34,6 +36,8 @@ export type BoardPage = {
   stage: HTMLElement
   /** What is written on the board, which is moved as a whole. */
   writing: HTMLElement
+  /** Waits until one can see the pictures that there are of it until it is drawn. */
+  shown: () => Promise<void>
   /** Where the board is right now, for as long as it is there. */
   stand: () => Stand | undefined
   /** Has it stand still, as large as ever. */
@@ -137,7 +141,9 @@ export class Wall extends Turn {
       (fresh * this.left) / left,
       fresh - (left - this.left) / EASES,
     )
-    this.fresh = isMoving ? Math.max(0, made) : 0
+    // In front of the board only the page knows how far the reader has stepped back.
+    const stays = this.place === 'board' ? fresh : 0
+    this.fresh = isMoving ? Math.max(0, made) : stays
     if (!isMoving && this.place === 'between') this.rest(this.at)
     return isMoving
   }
@@ -162,7 +168,7 @@ export class Wall extends Turn {
     if (!room) return
     const path = had && this.path()
     const { width, height, eye } = renderer
-    const { spot, scale, pens, above } = stand
+    const { spot, scale, middle, pens, above } = stand
     const board = standing(room, [width, height, eye], spot, above)
     this.stand = stand
     this.board = board
@@ -177,7 +183,9 @@ export class Wall extends Turn {
     this.fresh = 0
     if (this.place === 'board') {
       if (scale === 1) return
-      this.before = { ...board, page: { ...board.page, far: 1 / scale } }
+      const far = 1 / scale
+      const y = board.page.y + (middle - height / 2) * (far - 1)
+      this.before = { ...board, page: { ...board.page, y, far } }
       this.fresh = 1
     } else if (this.place === 'between' && path && had) {
       // Whatever comes on the board moves what was written there. Whoever has gone past

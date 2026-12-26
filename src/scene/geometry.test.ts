@@ -10,6 +10,20 @@ describe('a mesh', () => {
     expect(mesh.data[4 * STRIDE]).toBe(20)
   })
 
+  it('is woven the same without a list for each spot', () => {
+    const grid = new Mesh().grid(3, 2, (u, v) => [
+      [u, v, 1],
+      [0, 0, 1],
+      u,
+      v,
+      u,
+    ])
+    const mesh = square()
+    mesh.weave(3, 2, (u, v) => mesh.put(u, v, 1, 0, 0, 1, u, v, u))
+    expect(mesh.data.slice(4 * STRIDE)).toEqual(grid.data)
+    expect(mesh.corners.slice(6)).toEqual(grid.corners.map((spot) => spot + 4))
+  })
+
   it('takes in another one as it is', () => {
     const mesh = square()
     mesh.join(square())

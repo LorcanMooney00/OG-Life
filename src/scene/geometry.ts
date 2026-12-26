@@ -102,19 +102,13 @@ export class Mesh {
     this.order = order
   }
 
-  grid(
-    columns: number,
-    rows: number,
-    at: (u: number, v: number) => [Point, Point, number, number, number?],
-  ) {
+  /** Rows of spots, joined by triangles. `spot` puts each of them, one after another. */
+  weave(columns: number, rows: number, spot: (u: number, v: number) => void) {
     const first = this.size
     this.numbers.expect((rows + 1) * (columns + 1) * STRIDE)
     this.order.expect(rows * columns * 6)
     for (let row = 0; row <= rows; row++)
-      for (let col = 0; col <= columns; col++) {
-        const [p, n, u, v, open = 1] = at(col / columns, row / rows)
-        this.put(p[0], p[1], p[2], n[0], n[1], n[2], u, v, open)
-      }
+      for (let col = 0; col <= columns; col++) spot(col / columns, row / rows)
     for (let row = 0; row < rows; row++)
       for (let col = 0; col < columns; col++) {
         const a = first + row * (columns + 1) + col
@@ -123,6 +117,18 @@ export class Mesh {
         this.triangle(a, b + 1, b)
       }
     return this
+  }
+
+  /** The same with a list for each spot, for what is made only once. */
+  grid(
+    columns: number,
+    rows: number,
+    at: (u: number, v: number) => [Point, Point, number, number, number?],
+  ) {
+    return this.weave(columns, rows, (across, down) => {
+      const [p, n, u, v, open = 1] = at(across, down)
+      this.put(p[0], p[1], p[2], n[0], n[1], n[2], u, v, open)
+    })
   }
 
   /** A flat sheet facing the reader. */
@@ -147,35 +153,38 @@ export class Mesh {
     const outer = outline(0)
     const inner = outline(soft)
     const count = outer.length
-    const put = (p: Point, n: Point, side?: number) => {
-      const [u, v] =
-        strata && side !== undefined ? [side, p[2]] : uv(p[0], p[1])
-      this.vertex(turn(p), turn(n, true), u, v)
+    this.numbers.expect(count * 24 * STRIDE)
+    this.order.expect(count * 24)
+    // The ways it faces are turned beforehand, as a book that opens has its boards made
+    // again for every picture.
+    const facing = (x: number, y: number, z: number) => turn([x, y, z], true)
+    const put = ([x, y]: Corner, z: number, n: Point, side?: number) => {
+      const [u, v] = strata && side !== undefined ? [side, z] : uv(x, y)
+      this.vertex(turn([x, y, z]), n, u, v)
     }
-    const middle = inner.reduce(
+    const middle = inner.reduce<Corner>(
       (m, p) => [m[0] + p[0] / count, m[1] + p[1] / count],
       [0, 0],
     )
+    const top = facing(0, 0, 1)
+    const under = facing(0, 0, -1)
     for (let i = 0; i < count; i++) {
       const j = (i + 1) % count
       const [a, b, c, d] = [outer[i], outer[j], inner[i], inner[j]]
       const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
       const nx = (b[1] - a[1]) / length
       const ny = (a[0] - b[0]) / length
-      const n: Point = [nx, ny, 0]
+      const n = facing(nx, ny, 0)
       const r = Math.SQRT1_2
-      const up: Point = [nx * r, ny * r, r]
-      const down: Point = [nx * r, ny * r, -r]
-      const top: Point = [0, 0, 1]
-      const under: Point = [0, 0, -1]
+      const up = facing(nx * r, ny * r, r)
+      const down = facing(nx * r, ny * r, -r)
       const s = Math.abs(nx) > Math.abs(ny) ? 1 : 0
-      const along = (p: Corner) => p[s]
-      put([middle[0], middle[1], z1], top)
-      put([...c, z1], top)
-      put([...d, z1], top)
-      put([middle[0], middle[1], z0], under)
-      put([...d, z0], under)
-      put([...c, z0], under)
+      put(middle, z1, top)
+      put(c, z1, top)
+      put(d, z1, top)
+      put(middle, z0, under)
+      put(d, z0, under)
+      put(c, z0, under)
       const band = (
         p: Corner,
         q: Corner,
@@ -186,12 +195,12 @@ export class Mesh {
         normal: Point,
         n2: Point,
       ) => {
-        put([...p, zp], normal, along(p))
-        put([...q, zp], normal, along(q))
-        put([...f, ze], n2, along(f))
-        put([...p, zp], normal, along(p))
-        put([...f, ze], n2, along(f))
-        put([...e, ze], n2, along(e))
+        put(p, zp, normal, p[s])
+        put(q, zp, normal, q[s])
+        put(f, ze, n2, f[s])
+        put(p, zp, normal, p[s])
+        put(f, ze, n2, f[s])
+        put(e, ze, n2, e[s])
       }
       band(a, b, z0 + soft, a, b, z1 - soft, n, n)
       band(a, b, z1 - soft, c, d, z1, up, top)

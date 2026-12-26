@@ -5,7 +5,9 @@
 .book-stage[data-board] {
   background: var(--paint);
 }
-.book-stage[data-board] > .book-canvas {
+/* After it comes the one for the snow in the globe. */
+.book-stage[data-board] > .book-canvas,
+.book-stage[data-board] > .book-canvas + canvas {
   z-index: 1;
 }
 .book-stage[data-board] > .bound-volume {
@@ -38,6 +40,7 @@
     .page-stock,
     .corner,
     .board-sign,
+    .undo-toast,
     .workspace > :not(.board, dialog)
   ) {
   opacity: 0;

@@ -25,7 +25,10 @@ function planFor([wide, high, before]: [number, number, number]): Plan {
 /** Everything that one corner of a mesh says. */
 const cornersOf = ({ data }: Mesh) =>
   Array.from({ length: data.length / STRIDE }, (_, i) => {
-    const [x, y, z, a, b, c, u, v, open] = data.slice(i * STRIDE)
+    const [x, y, z, a, b, c, u, v, open] = data.subarray(
+      i * STRIDE,
+      (i + 1) * STRIDE,
+    )
     return { x, y, z, n: [a, b, c], u, v, open }
   })
 
@@ -34,10 +37,14 @@ function outAt(meshes: Mesh[], x: number, y: number) {
   let out: number | undefined
   for (const { data, corners } of meshes)
     for (let i = 0; i < corners.length; i += 3) {
-      const [a, b, c] = [0, 1, 2].map((j) => corners[i + j] * STRIDE)
-      const [ax, ay] = [data[a], data[a + 1]]
+      // Without a list for each of them, as there are very many.
+      const a = corners[i] * STRIDE
+      const b = corners[i + 1] * STRIDE
+      const c = corners[i + 2] * STRIDE
+      const ax = data[a]
       if (Math.min(ax, data[b], data[c]) > x + 1e-6) continue
       if (Math.max(ax, data[b], data[c]) < x - 1e-6) continue
+      const ay = data[a + 1]
       const [bx, by] = [data[b] - ax, data[b + 1] - ay]
       const [cx, cy] = [data[c] - ax, data[c + 1] - ay]
       const area = bx * cy - by * cx

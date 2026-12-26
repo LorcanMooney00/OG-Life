@@ -12,6 +12,7 @@ import type { Goal } from '../../lib/goals'
 import { haptic } from '../../lib/haptics'
 import type { Way } from '../../scene/gaze'
 import {
+  readyLibrary,
   showOnCanvas,
   type ShelfScene,
   type ShelfSpots,
@@ -82,7 +83,9 @@ export function useShelf(
   })
   useLayoutEffect(() => {
     if (!open || !host.current) return
-    return showOnCanvas((library, isAgain) => show(library, isAgain))
+    // Whoever has the plain shelf in front of them may be about to press something.
+    const isLate = !readyLibrary()
+    return showOnCanvas((library, isAgain) => show(library, isAgain || isLate))
   }, [open, host])
   useEffect(() => {
     if (pictures) scene.current?.show(pictures)

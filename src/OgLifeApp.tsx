@@ -271,8 +271,9 @@ export default function OgLifeApp() {
           data-pulling={pulling || undefined}
           className="workspace"
           style={{
+            // The board hangs on its wall, so there only the sign comes down.
             transform:
-              pullY || refreshing
+              (pullY || refreshing) && screen !== 'home'
                 ? `translateY(${refreshing ? 36 : pullY}px)`
                 : undefined,
           }}

@@ -5,6 +5,7 @@ import { stillAt } from './still'
 const place = (scale: number): Place => ({
   spot: { left: -700, top: 64, width: 1829, height: 780 },
   writing: { left: 30, top: 30, right: 1800, bottom: 700 },
+  middle: 422,
   pens: { green: 914 },
   scale,
 })

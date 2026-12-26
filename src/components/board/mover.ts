@@ -81,11 +81,12 @@ export class Mover {
     this.at = [this.at[0] + x, this.at[1] + y]
     this.wake()
   }
-  /** Lets go of it, and it glides on as fast as it went until it is there. */
+  /** Lets go of it, and it glides on as fast as it went until it is there. Where nobody
+   * stands in front of it, it is there at once. */
   glide(to: Point, speed: Point = [0, 0]) {
     this.find()
     this.isHeld = false
-    if (!animateBooks()) {
+    if (!animateBooks() || isAway(this.view)) {
       this.at = to
       return this.halt()
     }
