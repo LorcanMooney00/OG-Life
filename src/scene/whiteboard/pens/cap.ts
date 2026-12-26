@@ -82,7 +82,7 @@ function clipped(mesh: Mesh, turn: number) {
   const squared = (n: number) => Math.sign(n) * Math.abs(n) ** 0.6
   skin(
     mesh,
-    [12, 2 * (clip.length - 1)],
+    [10, 16],
     (u, v): Point => {
       const [x, high, wide, thick] = clipAt(v)
       const a = -u * 2 * Math.PI
@@ -121,7 +121,7 @@ export function cap(
         underClip(x, aside) * (x > 3 && x < 4 ? 0.5 : 1),
       ]
     },
-    32,
+    28,
   )
   if (isHollow)
     turned(mesh, inside, (x) => [...plastic(tone), 0.6 * Math.exp(-x / 2.4)])
