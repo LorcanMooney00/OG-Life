@@ -4,6 +4,7 @@ import {
   type Subject,
 } from '../../lib/bricks/album'
 import type { Stone } from '../../lib/bricks/stones'
+import { heavy, isLeftOut } from '../../lib/heavy'
 import { prepareLibrary, readyLibrary } from '../../scene/library'
 
 /** What was taken since the app was opened, by what is on it. */
@@ -23,12 +24,14 @@ const isTurning = () => !!document.querySelector('.turning-paper')
 async function take(subject: Subject, isWanted: () => boolean) {
   const name = nameOf(subject)
   if (taken.has(name)) return taken.get(name)
+  if (isLeftOut('photo')) return
   while (await prepareLibrary()) {
     // Whatever moves on the screen would stop for it, and for many in a row.
     await pause(30)
     if (!isWanted()) return
     const library = readyLibrary()
     if (!library || library.busy || isTurning()) continue
+    heavy('photo')
     const photo = library.photo(subject)
     // A device can lose its graphics at any moment, and then it is blank.
     if (!readyLibrary()) continue
