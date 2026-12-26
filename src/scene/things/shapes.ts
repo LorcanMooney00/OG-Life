@@ -1,5 +1,5 @@
 import { spotOf, type Tone } from '../bricks/palette'
-import { apply, Mesh, STRIDE, type Matrix, type Point } from '../geometry'
+import { Mesh, STRIDE, type Matrix, type Point } from '../geometry'
 
 /** Everything of one material on a thing. Sizes are for a 390-wide shelf. */
 export type Part = {
@@ -26,20 +26,31 @@ export function add(
   const start = mesh.data.length
   draw(mesh)
   const { data } = mesh
+  if (to) move(data, start, to)
+  if (tone === undefined) return mesh
+  const spot = spotOf(tone, 'emerald')
   for (let i = start; i < data.length; i += STRIDE) {
-    if (to) {
-      const spot = apply(to, [data[i], data[i + 1], data[i + 2]])
-      const way = apply(to, [data[i + 3], data[i + 4], data[i + 5]])
-      for (let j = 0; j < 3; j++) {
-        data[i + j] = spot[j]
-        data[i + 3 + j] = way[j] - to[12 + j]
-      }
-    }
-    if (tone === undefined) continue
-    data[i + 6] = spotOf(tone, 'emerald')
+    data[i + 6] = spot
     data[i + 7] = 0.5
   }
   return mesh
+}
+
+/** Moves every corner from `start` on, and turns the way it faces. It makes
+ * nothing new for any of them, as there can be tens of thousands. */
+export function move(data: number[], start: number, m: Matrix) {
+  for (let i = start; i < data.length; i += STRIDE) {
+    const x = data[i]
+    const y = data[i + 1]
+    const z = data[i + 2]
+    const p = data[i + 3]
+    const q = data[i + 4]
+    const r = data[i + 5]
+    for (let j = 0; j < 3; j++) {
+      data[i + j] = m[j] * x + m[4 + j] * y + m[8 + j] * z + m[12 + j]
+      data[i + 3 + j] = m[j] * p + m[4 + j] * q + m[8 + j] * r
+    }
+  }
 }
 
 /** A smooth line through all of these. */
