@@ -2,6 +2,10 @@ import { animateBooks } from '../../lib/bookAnimation'
 import { between, glideAt, timeOf, type Point } from './rest'
 import { StepBack } from './stepBack'
 
+/** Whether the reader stands in front of the shelf, or on the way there or back. */
+export const isAway = (view: HTMLElement) =>
+  !!view.closest('[data-drawn]:not([data-drawn="board"])')
+
 /** Past its end the wall gives so much at the most, and less and less on the way. */
 const GIVES = 46
 const STIFF = 3
@@ -24,6 +28,10 @@ const both = (at: (axis: 0 | 1) => number): Point => [at(0), at(1)]
 export class Mover {
   /** Where it is, to less than a pixel, and past the end if it is held there. */
   at: Point = [0, 0]
+  /** Where that is on the screen, as the wall gives less and less past its end. */
+  seen: Point = [0, 0]
+  /** Told of each picture in which it was moved. */
+  onShow = () => {}
   private view: HTMLElement
   /** Told when a wheel or a key has done its work, and which of the two. */
   private onQuiet: (by: string) => void
@@ -152,21 +160,22 @@ export class Mover {
     if (view.scrollLeft !== this.put[0]) view.scrollLeft = this.put[0]
     if (view.scrollTop !== this.put[1]) view.scrollTop = this.put[1]
     this.put = [view.scrollLeft, view.scrollTop]
-    const [x, y] = both((i) => {
+    this.seen = both((i) => {
       const past = this.at[i] - inside[i]
-      const gives = past / (STIFF + Math.abs(past) / GIVES)
-      return (this.put[i] - inside[i] - gives) * scale
+      return inside[i] + past / (STIFF + Math.abs(past) / GIVES)
     })
+    const [x, y] = both((i) => (this.put[i] - this.seen[i]) * scale)
     view.style.transform =
       x || y || scale < 1 ? `translate(${x}px, ${y}px) scale(${scale})` : ''
+    this.onShow()
   }
   private wake = () => {
     if (!this.frame) this.frame = requestAnimationFrame(this.step)
   }
   private step = (now: number) => {
     this.frame = 0
-    // The turn to the shelf has it now.
-    if ('beyond' in this.view.dataset) return void this.halt()
+    // The scene moves it on the way to the shelf.
+    if (isAway(this.view)) return void this.halt()
     const ms = this.last ? between(now - this.last, 1, 50) : 16
     this.last = now
     this.find()

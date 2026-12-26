@@ -2,14 +2,15 @@ import type { Subject } from '../lib/bricks/album'
 import type { Look } from '../lib/notebooks'
 import { handFont } from './art'
 import { Renderer } from './renderer'
-import { loadRoom } from './roomArt'
 import { Library } from './scene'
+import type { BoardPage } from './wall'
 
 // The way in to the scene for the rest of the app. It gets everything ready
 // once, and starts again if the device has lost its graphics. `scene` takes
 // over from there.
 
 export type { ShelfSpots } from './shelf'
+export type { BoardPage } from './wall'
 export type ShelfScene = ReturnType<Library['showShelf']>
 
 let library: Library | null = null
@@ -67,7 +68,6 @@ export function prepareLibrary() {
     image('/walnut.webp'),
     image('/leather.webp'),
     Promise.all(fonts.map((font) => document.fonts.load(font))),
-    loadRoom(),
   ])
     .then(async ([renderer, wood, grain]) => {
       // Asked any sooner, Safari would hold the page until every shader is
@@ -92,4 +92,52 @@ export function prepareLibrary() {
 
 export function readyLibrary() {
   return library && !library.renderer.lost ? library : null
+}
+
+/** A device that loses its graphics so often had better not be asked again. */
+const LOST = 3
+
+/**
+ * Draws the room around the board for as long as the page with it is open, which the
+ * returned function ends. Until that is there, and wherever it can't be drawn, the
+ * page has pictures of its own.
+ */
+export function drawBoard(page: BoardPage) {
+  const over = new AbortController()
+  const { signal } = over
+  let lost = 0
+  async function draw() {
+    const made = await prepareLibrary()
+    if (signal.aborted || !made || made !== readyLibrary()) return
+    made.stand(page)
+    made.renderer.canvas.addEventListener(
+      'webglcontextlost',
+      () => {
+        made.leaveBoard()
+        if (++lost < LOST) again()
+      },
+      { once: true, signal },
+    )
+  }
+  /** A phone may lose all of it while nobody is looking. */
+  function again() {
+    if (document.hidden) return
+    const library = readyLibrary()
+    if (library) library.refresh()
+    else if (lost < LOST) void draw()
+  }
+  document.addEventListener('visibilitychange', again, { signal })
+  window.addEventListener('pageshow', again, { signal })
+  const looks = new MutationObserver(again)
+  looks.observe(document.documentElement, {
+    attributeFilter: ['data-appearance'],
+  })
+  const leave = page.follow(() => readyLibrary()?.follow())
+  void draw()
+  return () => {
+    over.abort()
+    looks.disconnect()
+    leave()
+    library?.leaveBoard()
+  }
 }

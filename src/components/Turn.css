@@ -1,124 +1,77 @@
-/* The turn between the bookcase and the board that hangs on the wall beside it. `wall`
-   moves the page and the room around it, and the canvas is clear beside the bookcase. */
-.book-stage[data-between] {
-  overflow: clip;
+/* The room with the bookcase and the whiteboard, drawn by the scene on a canvas under
+   the page. `data-drawn` says that it is there, and where the reader is: at the
+   `books`, `between`, or at the `board`. The page is only the writing then. Until it is
+   there, or where it can't be drawn, the page has pictures of its own. */
+.book-stage[data-board] > .book-canvas {
+  z-index: 0;
 }
-[data-between] > .bound-volume {
-  will-change: transform;
+.book-stage[data-board] > .bound-volume {
+  position: relative;
+  z-index: 1;
 }
-/* The page is a window onto the board. It opens up as the reader steps back, so
-   nothing around the board may cut it off. */
-[data-between] .app-frame:has(.board) {
-  overflow: visible;
+[data-drawn] .app-frame:has(.board),
+[data-drawn] .board-surface {
   background: none;
 }
-[data-between] .app-frame :is(.app-scroll, .workspace):has(.board) {
-  overflow: visible;
+[data-drawn] :is(.board-plaster, .whiteboard-shine) {
+  display: none;
 }
-/* Larger by the same on all sides, for the view and for what is in it, so it is
-   still scrolled to where it was. */
-[data-between] .board[data-beyond] {
-  inset: calc(-1 * (var(--more) + var(--beyond)));
-}
-[data-between] .board[data-beyond] > .board-room {
-  padding: calc(var(--beyond) + var(--more) + var(--over))
-    calc(var(--beyond) + var(--more) + var(--aside))
-    calc(var(--beyond) + var(--more) + var(--under));
-}
-/* The wall is that of the room, with the shadow of the board on it. The board has to be
-   a layer of its own, or it is drawn on one as large as all that is open around it. */
-[data-between] .board-plaster {
+/* These two take up room at the top and at the foot of the writing. */
+[data-drawn] :is(.whiteboard-top, .whiteboard-tray),
+[data-drawn] .whiteboard::before,
+[data-drawn] .whiteboard::after {
   visibility: hidden;
 }
-[data-between] .whiteboard {
-  box-shadow: none;
+/* All of the writing is one layer, no larger than the board, and `wall` moves that to
+   where the board is in the room. */
+[data-drawn] .whiteboard {
   background: none;
+  box-shadow: none;
+  transform-origin: 0 0;
   will-change: transform;
 }
-/* A long board ends where nobody sees it at rest, and its frame and tray are there. */
-[data-between] :is(.whiteboard-shine, .board-surface) {
-  clip-path: inset(var(--above) 0 var(--below));
-}
-[data-between] .whiteboard-top {
-  transform: translateY(var(--above));
-}
-[data-between] .whiteboard-tray {
-  transform: translateY(calc(-1 * var(--below)));
-}
-[data-between] .whiteboard::before,
-[data-between] .whiteboard::after {
-  top: calc(12px + var(--above));
-  bottom: calc(12px + var(--below));
-}
-[data-between] .app-frame .board-column {
-  /* So that the others are still there when one of them comes or grows. */
-  will-change: transform;
-}
-/* These are for what is out of sight, and all of the board will be in sight. They go
-   at once, as there is no edge of the screen for them to keep to. */
-[data-between] .board-flag {
-  opacity: 0;
-  transition: none;
-}
-/* What is not part of the room is gone in the meantime. The tab at the foot of the
-   screen doesn't move: the shelf's own is there, or the one that leaves with a
-   book. */
-[data-between]
+
+/* What is no part of the room is gone in the meantime. Only the tab at the foot of the
+   screen stays. */
+[data-drawn]:not([data-drawn='board'])
   .app-frame
-  > :is(.running-head, .hold-notch, .corner, .page-stock),
-[data-between] .board .running-head {
+  :is(
+    .running-head,
+    .page-stock,
+    .corner,
+    .board-sign,
+    .workspace > :not(.board, dialog)
+  ) {
   opacity: 0;
   pointer-events: none;
 }
-:is([data-between], [data-landed]) > .leaving-notch {
-  visibility: visible;
+/* From in front of the books none of the writing is in sight. */
+[data-drawn='books'] .board {
+  visibility: hidden;
 }
-[data-between] > .leaving-notch {
-  pointer-events: auto;
+/* The shelf's buttons lie over the room. */
+[data-drawn] .bookshelf {
+  background: none;
 }
-[data-between] .bookshelf {
-  background: transparent;
+
+/* When the app starts there is only the wall at first, and then all of the room. */
+.opening-book[data-board]:not([data-drawn]) > .bound-volume {
+  opacity: 0;
 }
 /* Put back on the shelf, a page is gone at once but not its paper. */
-.book-stage.opening-book[data-board][data-put-back] {
+.book-stage[data-board][data-put-back] {
   background:
     linear-gradient(var(--leaf), var(--leaf)) center / min(100%, 980px) 100%
       no-repeat,
     url('/walnut.webp') center / max(720px, 100vh) #4a2d1e;
-}
-[data-put-back] > .beside {
-  visibility: hidden;
 }
 @media (prefers-reduced-motion: no-preference) {
   .app-frame:has(.board) > .corner,
   .app-frame:has(.board) .running-head {
     transition: opacity 220ms ease-out;
   }
-  [data-between] .app-frame > .corner,
-  [data-between] .app-frame .running-head {
+  [data-drawn='between'] .app-frame > .corner,
+  [data-drawn='between'] .app-frame .running-head {
     transition-duration: 120ms;
   }
-}
-
-/* TRIAL: the scene draws the room and the board, and the page is only the writing. */
-[data-between] > .beside {
-  display: none;
-}
-[data-between].book-stage > .book-canvas {
-  z-index: 0;
-}
-[data-between].book-stage > .bound-volume {
-  position: relative;
-  z-index: 1;
-}
-[data-between]
-  :is(.whiteboard-shine, .whiteboard-top, .whiteboard-tray, .board-plaster) {
-  visibility: hidden;
-}
-[data-between] .whiteboard::before,
-[data-between] .whiteboard::after {
-  visibility: hidden;
-}
-[data-between] .board-surface {
-  background: none;
 }

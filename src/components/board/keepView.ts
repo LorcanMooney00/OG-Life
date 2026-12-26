@@ -1,5 +1,6 @@
 import { Areas, type Area, type Column } from './areas'
 import { CALM, watchHands } from './hands'
+import { isAway } from './mover'
 import { putThere } from './putThere'
 import type { Box, Wall } from './rest'
 
@@ -26,10 +27,6 @@ export function keepView(view: HTMLElement, settled: () => void) {
   let width = 0
   let later = 0
 
-  /** How much more of the room it shows on each side, while the reader is on the way
-   * to it. That changes nothing about where they look. */
-  const beyond = () => Number(view.dataset.beyond ?? 0)
-  const widthOf = () => view.clientWidth - 2 * beyond()
   /** How far the board is moved for a column to be in front of the reader. The
    * ends of the board may not let it get quite there. */
   const stopOf = ({ left, right }: Box) => {
@@ -76,17 +73,17 @@ export function keepView(view: HTMLElement, settled: () => void) {
     const at = find()
     const { area, nth } = columns[at]
     const isSame =
-      area === looking.area && nth === looking.nth && widthOf() === width
+      area === looking.area && nth === looking.nth && view.clientWidth === width
     // Nothing has moved it but the reader, which Safari only tells later.
     if (isSame && stops[at] === stood) look()
     else {
       if (!isSame) beside = 0
-      width = widthOf()
+      width = view.clientWidth
       stood = stops[at]
       view.scrollLeft = stood + beside
       say(at)
     }
-    if (!('beyond' in view.dataset)) settled()
+    if (!isAway(view)) settled()
   }
   const tidy = () => {
     if (hands.mood() !== 'busy') return settle()
@@ -98,8 +95,9 @@ export function keepView(view: HTMLElement, settled: () => void) {
     const over = -view.offsetTop
     const { clientWidth, clientHeight, scrollWidth, scrollHeight } = view
     const { paddingTop } = getComputedStyle(view.parentElement!)
-    const { offsetHeight: tab } =
-      document.querySelector<HTMLElement>('.app-frame > .hold-notch')!
+    const { offsetHeight: tab } = document.querySelector<HTMLElement>(
+      '.app-frame > .hold-notch',
+    )!
     return {
       end: [scrollWidth - clientWidth, scrollHeight - clientHeight],
       stops,

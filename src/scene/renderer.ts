@@ -12,7 +12,7 @@ import * as whole from './light/whole'
 import { buffers, build, type Program } from './program'
 import { Floor } from './room/floor'
 import { Panelling } from './room/panelling'
-import type { Painter } from './room/plan'
+import type { Painter, Plan } from './room/plan'
 import { Walls } from './room/walls'
 import * as flurry from './snow/flurry'
 import { Weather } from './snow/weather'
@@ -147,6 +147,7 @@ export class Renderer {
   private solids = new Map<string, Solid>()
   private ratio = 1
   private slow = 0
+  private isStill = false
 
   private light: boolean
   readonly stage: Stage
@@ -382,13 +383,18 @@ export class Renderer {
 
   saved = (name: string) => this.solids.get(name)!
 
+  /** Puts the room and the board in their places. */
+  arrange(plan: Plan) {
+    for (const painter of this.painters) painter.arrange(plan)
+  }
+
   resize(width: number, height: number) {
     this.width = width
     this.height = height
     this.eye = eyeAt(width, height)
     const budget = this.light ? 1.9e6 : 3.6e6
     const ratio =
-      this.ratio *
+      (this.isStill ? 1 : this.ratio) *
       Math.min(devicePixelRatio, 2, Math.sqrt(budget / (width * height)))
     const w = Math.round(width * ratio)
     const h = Math.round(height * ratio)
@@ -425,6 +431,15 @@ export class Renderer {
     this.slow = 0
     this.ratio *= 0.8
     this.resize(this.width, this.height)
+  }
+
+  /** As sharp as it gets while nothing moves, as writing lies over it. Says whether that
+   * is any different. */
+  stand(isStill: boolean) {
+    if (isStill === this.isStill || this.ratio === 1) return false
+    this.isStill = isStill
+    this.resize(this.width, this.height)
+    return true
   }
 
   /** Where a point in the scene lands on screen, in CSS pixels. */
@@ -515,9 +530,11 @@ export class Renderer {
   draw(items: Item[], grain: Picture, view: Light, shift?: Point) {
     if (this.lost) return
     const frame = this.frame(items, view)
-    this.shadows.draw(frame)
-    this.mirror?.draw(frame)
-    this.bloom.gather(frame)
+    if (items.length) {
+      this.shadows.draw(frame)
+      this.mirror?.draw(frame)
+      this.bloom.gather(frame)
+    }
     this.paint(frame, grain, shift)
   }
 
