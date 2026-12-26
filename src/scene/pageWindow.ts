@@ -1,3 +1,4 @@
+import { layEnamel } from './standPictures'
 import type { Spot } from './walk'
 
 /** What it may show around the board, should that grow in the meantime. */
@@ -143,6 +144,7 @@ export class PageWindow {
     if (above || below)
       board.style.clipPath = `inset(${beyond}px 0 ${beyond + this.under + EMPTY}px)`
     this.light.top = above
+    if (this.shine && !this.shine.childElementCount) layEnamel(this.shine)
   }
 
   private measured() {
@@ -178,6 +180,7 @@ export class PageWindow {
       stage.removeAttribute('data-landed')
       board?.style.removeProperty('--tucked')
       if (surface) surface.style.clipPath = ''
+      if (!anew) shine?.replaceChildren()
     })
     for (const { style } of this.columns) style.removeProperty('--held')
     if (!board) return

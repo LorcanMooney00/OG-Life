@@ -1,4 +1,11 @@
-import { CASTOR, addressIn, loaded, penOn, type Colours } from './roomArt'
+import {
+  CASTOR,
+  addressIn,
+  colours,
+  loaded,
+  penOn,
+  type Colours,
+} from './roomArt'
 
 // The stand of the board. Its canvases are there from the start of the turn, where
 // Chrome would only draw a style once it comes close to the screen, and too late then.
@@ -69,6 +76,16 @@ export function drawCastor(
   pen.globalCompositeOperation = 'source-atop'
   pen.fillStyle = night
   pen.fillRect(0, 0, 32, 41)
+}
+
+/** The light in the enamel of the board, laid over the element that has it as a style.
+ * Chrome would draw that anew in every picture. */
+export function layEnamel(on: HTMLElement) {
+  const image = loaded.get(addressIn(colours().enamel) ?? '')
+  if (!image) return
+  const canvas = document.createElement('canvas')
+  penOn(canvas, [image.width, image.height], [1, 1]).drawImage(image, 0, 0)
+  on.replaceChildren(canvas)
 }
 
 /** The foot keeps the light off the floor. */
