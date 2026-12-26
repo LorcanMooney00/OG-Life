@@ -42,7 +42,7 @@ void main(){
   vec3 room = softOn(n, soft_.xy * vec2(seen.y, 1));
   vec3 light = lampOn(n, lamp_.xyz, lamp_.w * seen.x) + room + glowOn(n, soft_.zw) + sunny(at, n);
   // It is dull, but not quite: even in the shade it shows a little of the warm room.
-  result = shown(colour * (1. + .05 * cloud) * light + vec3(.017, .0145, .012) * room);
+  result = shown(colour * (1. + .12 * cloud) * light + vec3(.017, .0145, .012) * room);
 }`
 
 /** It goes on a little way behind the bookcase, or one could see past the edges of that.
