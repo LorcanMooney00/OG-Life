@@ -55,7 +55,9 @@ export function sectionsOf(
       const sum = [0, 0, 0]
       for (let part = 0; part < PARTS; part++) {
         const at = (i + (part + 0.5) / PARTS) / DOTS
-        seenAt(places, from + SPAN * at).forEach((n, j) => (sum[j] += n / PARTS))
+        seenAt(places, from + SPAN * at).forEach(
+          (n, j) => (sum[j] += n / PARTS),
+        )
       }
       return sum
     })

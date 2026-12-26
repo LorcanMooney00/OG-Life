@@ -1,12 +1,12 @@
 import { Mesh, type Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
 import { OAK, boards } from './boards'
+import { endsOf } from './ends'
 import { paintFor, paintWith, tone } from './paint'
 import type { Painter, Plan } from './plan'
 import { varnish } from './varnish'
 
-/** How far it goes on to either side, and from the wall into the room. */
-const FAR = 9000
+/** How far it goes on from the wall into the room, which is behind the reader. */
 const DEEP = 16000
 
 /** The rest of the room, as its varnish mirrors it. */
@@ -49,10 +49,11 @@ export class Floor implements Painter {
   arrange(plan: Plan) {
     this.plan = plan
     const { wall, floor } = plan
+    const [left, right] = endsOf(plan)
     this.renderer.solid(
       'floor',
       new Mesh().grid(12, 12, (u, v) => [
-        [FAR * (2 * u - 1), floor, wall + DEEP * (1 - v)],
+        [left + (right - left) * u, floor, wall + DEEP * (1 - v)],
         [0, 1, 0],
         u,
         v,

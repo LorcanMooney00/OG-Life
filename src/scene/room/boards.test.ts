@@ -13,7 +13,8 @@ const JOINTS = [
   [0.2676, 0.7441],
 ]
 /** The same on the floor, where every row is moved along. */
-const jointsOf = (row: number) => JOINTS[row % ROWS].map((at) => at - row * STEP)
+const jointsOf = (row: number) =>
+  JOINTS[row % ROWS].map((at) => at - row * STEP)
 
 /** How close the ends of boards in two rows come to each other, in boards' widths. */
 function closest(one: number, other: number) {
