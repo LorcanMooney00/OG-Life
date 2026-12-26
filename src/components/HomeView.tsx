@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { useMemo, useState } from 'react'
 import { useSpace } from '../lib/space'
 import { Board } from './board/Board'
+import { WallHead } from './board/WallHead'
 import { Celebrations } from './Celebrations'
 import { OverviewSetup, EveningPlanner, ActivityFeed } from './SharedHome'
 import { Icon, WeekStrip } from './Design'
@@ -150,6 +151,7 @@ export function HomeView({
         />
       )}
       <Board
+        head={<WallHead today={today} />}
         left={
           <>
             {calendarReady && goalsReady && (
