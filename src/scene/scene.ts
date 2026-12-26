@@ -83,7 +83,8 @@ export class Library {
     if (!width || !height) return false
     const { room } = this.shelf
     const { renderer } = this
-    if (!room || width !== renderer.width || height !== renderer.height) {
+    const isSize = width === renderer.width && height === renderer.height
+    if (!room || !isSize || this.shelf.things.isOld) {
       renderer.resize(width, height)
       this.shelf.build()
     }

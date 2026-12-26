@@ -1,4 +1,4 @@
-import { cluster, clusters, swag, swags } from './christmas/garland'
+import { bunch, hooks, swag, swags } from './christmas/garland'
 import { gifts } from './christmas/gifts'
 import { globe } from './christmas/globe'
 import { lantern } from './christmas/lantern'
@@ -23,6 +23,22 @@ export const christmas: Record<string, Thing> = {
     ...{ make: lantern, places: on(1, 2, [0, -110]), size: 1 },
     ...{ room: [120, 260, 10], foot: [60, 80, 60] },
   },
-  swag: { make: swag, places: swags, size: 1, room: [110, 30, 60] },
-  cluster: { make: cluster, places: clusters, size: 1, room: [40, 20, 60] },
+  ...Object.fromEntries(
+    [0, 1].map((n) => [
+      'swag' + n,
+      {
+        ...{ make: () => swag(n * 2.3), places: swags(n), size: 1 },
+        room: [115, 30, 60],
+      },
+    ]),
+  ),
+  ...Object.fromEntries(
+    [0, 1, 2].map((n) => [
+      'bunch' + n,
+      {
+        ...{ make: () => bunch(n), places: hooks(n), size: 1 },
+        room: [40, 20, 70],
+      },
+    ]),
+  ),
 }
