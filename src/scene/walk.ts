@@ -94,11 +94,13 @@ export function standing(
      * always in sight. */
     whole: [left + spot.width / 2, middle],
     near,
+    /** How large the page is in the end. */
+    ends: 1,
   }
 }
 export type Standing = ReturnType<typeof standing>
 /** What the way there depends on. */
-export type Path = Pick<Standing, 'page' | 'whole' | 'near' | 'plane'>
+export type Path = Pick<Standing, 'page' | 'whole' | 'near' | 'ends' | 'plane'>
 
 /**
  * How far everything is moved for a reader who has `turned` that part of the way
@@ -106,7 +108,7 @@ export type Path = Pick<Standing, 'page' | 'whole' | 'near' | 'plane'>
  * go past the end of the bookcase, see the whole board, and step right up to it.
  */
 export function walk(
-  { page, whole, near, plane }: Path,
+  { page, whole, near, ends, plane }: Path,
   eye: number,
   turned: number,
 ): Point {
@@ -118,7 +120,8 @@ export function walk(
   // As much smaller in each moment, or it would rush off at first. From the books
   // the wall is further away than the reader ends up from the board.
   const first = (eye - plane) / eye
-  const far = (first ** (1 - away) * near ** -away) ** (1 - closer)
+  const back = first ** (1 - away) * near ** -away
+  const far = back ** (1 - closer) * ends ** -closer
   return [-x, -y, eye - plane - eye * far]
 }
 

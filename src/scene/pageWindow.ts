@@ -94,7 +94,6 @@ export class PageWindow {
         : SPARE + Math.max(across, down))
     board.dataset.beyond = String(beyond)
     board.style.setProperty('--beyond', beyond + 'px')
-    board.style.setProperty('--shadow', this.shadow)
   }
 
   // These two are asked for in the middle of the turn. So they only read what stays
@@ -132,8 +131,8 @@ export class PageWindow {
     plaster?.style.removeProperty('opacity')
     if (!board) return
     delete board.dataset.beyond
-    for (const name of ['--beyond', '--shadow', ...(anew ? [] : ['overflow'])])
-      board.style.removeProperty(name)
+    board.style.removeProperty('--beyond')
+    if (!anew) board.style.removeProperty('overflow')
   }
 
   /** Moves the page across and down, as large as `near`. */

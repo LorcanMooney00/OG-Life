@@ -38,7 +38,7 @@
   inset: calc(var(--more) + var(--over)) calc(var(--more) + var(--aside))
     calc(var(--more) + var(--under));
   border-radius: 8px;
-  box-shadow: var(--shadow);
+  box-shadow: var(--cast);
 }
 [data-between] .whiteboard {
   box-shadow: none;

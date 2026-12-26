@@ -16,7 +16,7 @@ import type { Piece } from './walk'
 /** Dots for each pixel of the wall and of the shadows, and for each unit of the floor,
  * and how many there are at the most. */
 const FINE = 0.5
-const SOFT = 0.25
+const SOFT = 0.5
 const ROUGH = 0.45
 const MOST = 1e6
 /** How wide the pictures of the plaster and of the floor are laid. */

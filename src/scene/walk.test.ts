@@ -93,6 +93,15 @@ describe('the way from the books to the board', () => {
     },
   )
 
+  it.each(cases)('takes over a step back, on %j with %j', (size, spot) => {
+    const { eye, room } = setUp(size)
+    const board = standing(room, [...size, eye], spot, RAIL)
+    const [x, y, z] = walk({ ...board, ends: 0.9 }, eye, 1)
+    expect(x).toBeCloseTo(-board.page[0])
+    expect(y).toBeCloseTo(-board.page[1])
+    expect(eye / (eye - z - board.plane)).toBeCloseTo(0.9)
+  })
+
   it.each(cases)('shows all of the board on %j with %j', (size, spot) => {
     const { eye, room, project } = setUp(size)
     const board = standing(room, [...size, eye], spot, RAIL)

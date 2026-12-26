@@ -50,6 +50,8 @@ export class Wall extends Turn {
   /** The same for a page that is let go halfway and hung again, as for turning back. */
   private kept?: { of: HTMLElement; path: Path; writing: number }
   private fresh = 0
+  /** How large the page still is for a reader who has stepped back from it. */
+  private scale = 1
   /** How far the page is from its place at the most, in pixels. */
   private off = 0
 
@@ -67,7 +69,6 @@ export class Wall extends Turn {
     const isAnew = this.hung?.of === page && String(size) === String(this.size)
     this.keep()
     const kept = this.kept?.of === page && this.at ? this.kept : undefined
-    const before = kept?.path
     let watch = this.hung?.watch
     if (isAnew) this.hung!.page.close(true)
     else {
@@ -82,6 +83,10 @@ export class Wall extends Turn {
     const board = new PageWindow(page, isAnew ? this.hung!.page.beyond : 0)
     this.size = size
     this.board = standing(room, size, board.spot, board.rail)
+    const before =
+      kept?.path ??
+      (this.scale < 1 ? { ...this.board, ends: this.scale } : undefined)
+    this.scale = 1
     const around = page.parentElement!.querySelector<HTMLElement>('.beside')!
     const all = (name: string) => [
       ...around.querySelectorAll<HTMLElement>(name),
@@ -145,9 +150,10 @@ export class Wall extends Turn {
     drawRoom(around, wall, { width, height, shadow: board.shadow }, pieces)
   }
 
-  rest(at: number) {
+  rest(at: number, scale = 1) {
     super.rest(at)
     this.kept = undefined
+    this.scale = scale
   }
 
   /** Remembers where the page is, if it is on its way. */
@@ -193,6 +199,7 @@ export class Wall extends Turn {
       page: over(board!.page, before.page),
       whole: over(board!.whole, before.whole),
       near: mix(board!.near, before.near, old),
+      ends: mix(1, before.ends, old),
       plane: board!.plane,
     }
   }
