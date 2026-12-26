@@ -47,7 +47,7 @@ export class Things {
   private season?: Record<string, Thing>
   /** What has a place in this room. */
   private things: { name: string; thing: Thing; places: Place[] }[] = []
-  private made = new Map<string, Part[]>()
+  private made = new Map<string, Omit<Part, 'mesh'>[]>()
   private art: Partial<Record<NonNullable<Part['art']>, Picture>>
 
   constructor(renderer: Renderer, tones: Picture) {
@@ -70,10 +70,11 @@ export class Things {
 
   private make(name: string, thing: Thing) {
     const { renderer, art } = this
-    const parts = thing.make()
-    if (parts.some((part) => part.art === 'dial'))
-      art.dial ??= renderer.picture(dialArt())
-    parts.forEach(({ mesh }, i) => renderer.solid(name + i, mesh))
+    const parts = thing.make().map(({ mesh, ...part }, i) => {
+      if (part.art === 'dial') art.dial ??= renderer.picture(dialArt())
+      renderer.solid(name + i, mesh)
+      return part
+    })
     this.made.set(name, parts)
     return parts
   }

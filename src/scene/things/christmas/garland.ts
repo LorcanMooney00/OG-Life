@@ -11,9 +11,9 @@ const APART = 186
 const DROP = 28
 /** How thick a board is. */
 const BOARD = 36
-/** How far forward it hangs, before the case and behind the card. */
+/** How far forward it hangs, before the case, and how far the card does. */
 const BEFORE = 46
-const BEHIND = 18
+const CARD = 40
 /** How far out needles reach. The lights are in front, or some would cross them. */
 const NEEDLES = 22
 const STRANDS = 4
@@ -112,11 +112,10 @@ const every =
         .filter(({ i }) => (i + row) % of === which)
         .map(({ x, y, apart }) => {
           const middle = x + between * apart
+          const larger = apart / (APART * room.k)
           const behind = !row && Math.abs(middle) < apart * 1.1
-          return {
-            at: [middle, y, (behind ? BEHIND : BEFORE) * room.k] as Point,
-            larger: apart / (APART * room.k),
-          }
+          const z = behind ? CARD - NEEDLES * larger : BEFORE
+          return { at: [middle, y, z * room.k], larger }
         }),
     )
 export const swags = (which: number) => every(2, which, 0.5)

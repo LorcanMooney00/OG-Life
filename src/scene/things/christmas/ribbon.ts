@@ -1,5 +1,5 @@
 import type { Tone } from '../../bricks/palette'
-import type { Mesh, Point } from '../../geometry'
+import { cross, unit, type Mesh, type Point } from '../../geometry'
 import { add } from '../shapes'
 
 type Silk = {
@@ -17,15 +17,6 @@ type Silk = {
   /** From one side of it to the other, halved. */
   thick?: number
   columns?: number
-}
-const cross = ([a, b, c]: Point, [x, y, z]: Point): Point => [
-  b * z - c * y,
-  c * x - a * z,
-  a * y - b * x,
-]
-const unit = ([x, y, z]: Point): Point => {
-  const long = Math.hypot(x, y, z) || 1
-  return [x / long, y / long, z / long]
 }
 
 /** Satin along a line. */
