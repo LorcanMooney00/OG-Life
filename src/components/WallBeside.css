@@ -1,23 +1,23 @@
 /* The room around the board, as the reader sees it on the way there. Everything has
    its place in the same space as the bookcase: `--x`, `--y` and `--z` are where the
    upper left corner is, with `--y` counted upwards. `wall` sets the numbers that
-   they are worked out from. Gradients are drawn small and enlarged, which looks the
-   same and is a lot less to paint. */
+   they are worked out from. The wall and the stand are the same pictures as around
+   the board at rest, and lie right over those when the reader gets there. */
 :root {
-  --floor-far: #3d4552;
-  --floor-near: #5a6473;
-  --skirting: #ebe4d5;
-  --skirting-dark: #b4a78e;
-  --shade: 29 15 6;
-  /* A carpet with a small pattern of lozenges. */
-  --weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1l9 9-9 9-9-9z' fill='none' stroke='%23fff' stroke-opacity='.09' stroke-width='1.6'/%3E%3Cpath d='M10 7l3 3-3 3-3-3zM0-3l3 3-3 3zM20-3l-3 3 3 3zM0 17l3 3-3 3zM20 17l-3 3 3 3z' fill='%23c9a46a' fill-opacity='.2'/%3E%3C/svg%3E");
+  --carpet-far: #3d4552;
+  --carpet-near: #5a6473;
+  --dusk: 29 15 6;
+  --post-left: url('/board/left.webp');
+  --post-right: url('/board/right.webp');
+  /* A small pattern of lozenges. */
+  --weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1l9 9-9 9-9-9z' fill='none' stroke='%23fff' stroke-opacity='.07' stroke-width='1.6'/%3E%3Cpath d='M10 7l3 3-3 3-3-3zM0-3l3 3-3 3zM20-3l-3 3 3 3zM0 17l3 3-3 3zM20 17l-3 3 3 3z' fill='%23c9a46a' fill-opacity='.16'/%3E%3C/svg%3E");
 }
 :root[data-appearance='dark'] {
-  --floor-far: #0b0c0f;
-  --floor-near: #1b1e24;
-  --skirting: #2b231b;
-  --skirting-dark: #120d09;
-  --shade: 0 0 0;
+  --carpet-far: #0d0e12;
+  --carpet-near: #1b1e24;
+  --dusk: 0 0 0;
+  --post-left: url('/board/left-dark.webp');
+  --post-right: url('/board/right-dark.webp');
 }
 .beside {
   display: none;
@@ -42,16 +42,93 @@
   left: 50%;
   top: 50%;
   transform-origin: 0 0;
-  --at: translate3d(
-    calc(var(--x) * 1px),
-    calc(var(--y) * -1px),
-    calc(var(--z, 0) * 1px)
-  );
-  transform: var(--at) rotateX(var(--lies, 0deg))
+  transform: translate3d(
+      calc(var(--x) * 1px),
+      calc(var(--y) * -1px),
+      calc(var(--z, 0) * 1px)
+    )
+    rotateX(var(--lies, 0deg)) rotateZ(var(--leans, 0deg))
     scale(var(--sx, 1), var(--sy, 1));
 }
 
-/* The floor lies flat, from the wall to past where the reader stands. */
+/* The wall, in pixels of the screen from its middle, as the reader sees it at the
+   end. It is as much larger as it is further away. */
+.beside-far {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-style: preserve-3d;
+  transform: translate3d(
+      calc(var(--px) * 1px),
+      calc(var(--py) * -1px),
+      calc(var(--rear) * 1px)
+    )
+    scale(calc((var(--eye) - var(--rear)) / var(--eye)));
+  --half: calc(var(--wide) * 0.5px);
+  /* The top of the panel, which is behind the tray, and the floor. */
+  --panel: calc(var(--high) * 0.5px - 80px + var(--drop) * 1px);
+  --ground: calc(
+    (var(--py) - var(--floor)) * 1px * var(--eye) / (var(--eye) - var(--rear))
+  );
+  --reach-left: calc((var(--px) - var(--end)) * 1px);
+  --reach-right: calc(var(--half) / var(--near) + 200px);
+}
+.beside .beside-far > i {
+  left: calc(-1 * var(--half) - var(--reach-left));
+  width: calc(2 * var(--half) + var(--reach-left) + var(--reach-right));
+  /* Each just before the last one, or it would be up to the browser which shows. */
+  transform: translate3d(0, var(--rise, 0), calc(var(--fore, 0) * 1px));
+}
+/* The plaster begins at the corner of the screen, and goes on under the border. */
+.beside .beside-far > .far-wall {
+  --reach-up: calc(var(--high) * 0.6px / var(--near));
+  box-sizing: content-box;
+  left: calc(-1 * var(--half) - var(--reach-left));
+  top: calc(var(--high) * -0.5px - var(--reach-up));
+  width: calc(var(--wide) * 1px);
+  height: calc(var(--high) * 1px);
+  border: solid transparent;
+  border-width: var(--reach-up) var(--reach-right) calc(var(--drop) * 1px)
+    var(--reach-left);
+  background:
+    radial-gradient(
+        calc(var(--wide) * 1.2px) calc(var(--high) * 0.9px) at
+          calc(var(--reach-left) + var(--wide) * 0.3px) var(--reach-up),
+        var(--lamp)
+      )
+      border-box,
+    var(--wall);
+}
+/* The lower part of the wall is panelled, from a rail down to the skirting. */
+.beside .beside-far > :is(.far-panel, .far-skirting) {
+  --fore: 0.3;
+  top: var(--panel);
+  height: calc(var(--ground) - var(--panel));
+  border: 0 solid;
+  border-image: var(--skirting) 110 0 36 fill / 36.67px 0 0;
+}
+.beside .beside-far > .far-skirting {
+  --fore: 0.6;
+  top: calc(var(--ground) - 84px);
+  height: 84px;
+}
+/* What the board keeps the light off. `wall` gives it the board's own shadow: the
+   whole of it, cast from out of sight, and only what is around the board for the
+   end, as that is all there is then. */
+.beside .beside-far > .far-cast {
+  --fore: 0.9;
+  --from: 0px;
+  left: calc((var(--left) - var(--px)) * 1px - var(--from));
+  top: calc((var(--py) - var(--top)) * 1px);
+  width: calc(var(--width) * 1px);
+  height: calc((var(--height) + var(--under)) * 1px);
+}
+.beside .beside-far > .far-cast[data-fades] {
+  --from: 4000px;
+}
+
+/* The floor lies flat, from the wall to past where the reader stands. It is drawn
+   small and enlarged, which looks the same and is a lot less to paint. */
 .beside-floor {
   --x: calc(var(--end) - 1700);
   --y: var(--floor);
@@ -60,127 +137,87 @@
   --sx: 9;
   --sy: calc(var(--eye) / 200);
   width: 600px;
-  height: 400px;
+  height: 900px;
   background:
-    linear-gradient(rgb(var(--shade) / 0.6), transparent 9%),
+    linear-gradient(rgb(var(--dusk) / 0.6), transparent 4%),
     var(--weave) 0 0 / 10px 10px,
-    linear-gradient(var(--floor-far), var(--floor-near) 60%);
-}
-.beside-rail,
-.beside-skirting {
-  --x: calc(var(--end) - 5000);
-  --z: var(--rear);
-  --sx: 150;
-  --sy: var(--k);
-  width: 100px;
-  background: linear-gradient(
-    var(--skirting) 5%,
-    var(--skirting-dark) 9% 11%,
-    var(--skirting) 16% 86%,
-    var(--skirting-dark) 98%
-  );
-}
-.beside-rail {
-  --y: calc(var(--floor) + 900 * var(--k));
-  height: 44px;
-  box-shadow: 0 5px 8px rgb(var(--shade) / 0.2);
-}
-.beside-skirting {
-  --y: calc(var(--floor) + 118 * var(--k));
-  height: 118px;
+    linear-gradient(var(--carpet-far), var(--carpet-near) 27%);
 }
 /* The bookcase keeps the light off the wall beside it. */
 .beside-shade {
   --x: var(--end);
   --y: var(--cap);
-  --z: var(--rear);
+  --z: calc(var(--rear) + 2);
   --sx: calc(4.4 * var(--k));
   --sy: calc((var(--cap) - var(--floor)) / 100);
   width: 100px;
   height: 100px;
   background: linear-gradient(
     90deg,
-    rgb(var(--shade) / 0.5),
-    rgb(var(--shade) / 0.24) 22%,
-    rgb(var(--shade) / 0.08) 55%,
+    rgb(var(--dusk) / 0.5),
+    rgb(var(--dusk) / 0.24) 22%,
+    rgb(var(--dusk) / 0.08) 55%,
     transparent
   );
   mask: linear-gradient(transparent, #000 14%);
 }
-/* So does the board, a little lower and to the right. */
-.board-cast {
-  --x: calc(var(--left) + 40);
-  --y: calc(var(--top) - 60);
-  --z: var(--rear);
-  --sx: calc(var(--width) / 100);
-  --sy: calc(var(--height) / 100);
-  width: 100px;
-  height: 100px;
-  background: rgb(var(--shade) / 0.3);
-  filter: blur(5px);
-}
 
 /* The stand: a tube on either side with a knob to turn the board, and a foot on two
-   castors. */
+   castors. The picture is 64px wide, and the frame of the board, which is part of
+   the page, begins 42px into it. */
 .board-leg {
-  --middle: calc(var(--left) - 22);
-  --up: calc(var(--floor) + 64);
+  --post: var(--post-left);
+
+  --middle: calc(var(--left) - 10);
 }
 .board-leg[data-end='right'] {
-  --middle: calc(var(--left) + var(--width) + 22);
+  --post: var(--post-right);
+
+  --middle: calc(var(--left) + var(--width) + 10);
 }
 .leg-post {
-  --x: calc(var(--middle) - 12);
-  --y: calc(var(--top) - var(--height) / 2 + 60);
-  --sy: calc((var(--y) - var(--up)) / 100);
-  width: 24px;
-  height: 100px;
-  background: linear-gradient(
-    90deg,
-    var(--rail-dark),
-    var(--rail-light) 30% 45%,
-    var(--rail) 75%,
-    var(--rail-dark)
-  );
+  --x: calc(var(--middle) - 32);
+  --y: calc(var(--top) - var(--hung) + 120);
+  width: 42px;
+  height: calc((var(--y) - var(--floor) - 34) * 1px);
+  /* What it is like below the knob goes on down to the foot. */
+  background:
+    var(--post) 0 0 / 64px 120px no-repeat,
+    var(--post) 0 100% / 64px 320% no-repeat;
 }
-.leg-knob {
-  --x: calc(var(--middle) - 20);
-  --y: calc(var(--top) - var(--height) / 2 + 20);
-  --z: 14;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 36% 30%, #6a6d70, #26282a 45%, #0d0e0f);
+.board-leg[data-end='right'] .leg-post {
+  --x: calc(var(--middle) - 10);
+  background-position:
+    100% 0,
+    100% 100%;
+}
+.leg-foot,
+.board-bar {
+  width: 14px;
+  background: var(--post, var(--post-left)) -25px 100% / 64px 320%;
 }
 .leg-foot {
-  --x: calc(var(--middle) - 17);
-  --y: var(--up);
+  --x: calc(var(--middle) - 9);
+  --y: calc(var(--floor) + 36);
   --z: -230;
-  width: 34px;
-  height: 460px;
-  background: linear-gradient(
-    90deg,
-    var(--rail),
-    var(--rail-light) 40%,
-    var(--rail)
-  );
   --lies: 90deg;
+  --sx: 1.3;
+  height: 460px;
 }
-.leg-tip {
-  --x: calc(var(--middle) - 17);
-  --y: var(--up);
-  --z: 230;
-  width: 34px;
-  height: 26px;
-  border-radius: 0 0 6px 6px;
-  background: linear-gradient(var(--rail), var(--rail-dark));
+.board-bar {
+  --z: -1;
+  --x: calc(var(--left) - 10);
+  --y: calc(var(--floor) + (var(--top) - var(--height) - var(--floor)) * 0.3);
+  --leans: -90deg;
+  --sy: calc((var(--width) + 20) / 100);
+  height: 100px;
 }
 .leg-castor {
-  --x: calc(var(--middle) - 21);
-  --y: calc(var(--floor) + 44);
+  --x: calc(var(--middle) - 15);
+  --y: calc(var(--floor) + 34);
   --z: 214;
-  width: 42px;
-  height: 44px;
+  width: 30px;
+  height: 34px;
   border-radius: 45% 45% 50% 50%;
   background: radial-gradient(circle at 40% 34%, #5a5d60, #1c1d1f 50%, #070808);
 }
@@ -188,29 +225,15 @@
   --z: -214;
 }
 .leg-cast {
-  --x: calc(var(--middle) - 60);
+  --x: calc(var(--middle) - 50);
   --y: calc(var(--floor) + 1);
   --z: -290;
-  width: 160px;
+  --lies: 90deg;
+  width: 130px;
   height: 600px;
   background: radial-gradient(
     closest-side,
-    rgb(var(--shade) / 0.55),
+    rgb(var(--dusk) / 0.55),
     transparent
-  );
-  --lies: 90deg;
-}
-.board-bar {
-  --x: calc(var(--left) - 22);
-  --y: calc(var(--up) + 12);
-  --up: calc(var(--floor) + (var(--top) - var(--height) - var(--floor)) * 0.3);
-  --sx: calc((var(--width) + 44) / 100);
-  width: 100px;
-  height: 24px;
-  background: linear-gradient(
-    var(--rail),
-    var(--rail-light) 30% 45%,
-    var(--rail) 75%,
-    var(--rail-dark)
   );
 }

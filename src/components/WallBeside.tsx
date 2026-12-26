@@ -10,19 +10,21 @@ const ends = ['left', 'right']
 export const WallBeside = () => (
   <div className="beside" aria-hidden="true">
     <div className="beside-room">
+      <div className="beside-far">
+        <i className="far-wall" data-fades="" />
+        <i className="far-panel" data-fades="" />
+        <i className="far-skirting" />
+        <i className="far-cast" data-fades="" />
+        <i className="far-cast" data-comes="" />
+      </div>
+      <i className="beside-shade" data-fades="" />
       <i className="beside-floor" />
-      <i className="beside-rail" />
-      <i className="beside-skirting" />
-      <i className="beside-shade" />
-      <i className="board-cast" />
       {ends.map((end) => (
         <div key={end} className="board-leg" data-end={end}>
           <i className="leg-cast" />
-          <i className="leg-post" />
-          <i className="leg-knob" />
           <i className="leg-castor" data-back="" />
           <i className="leg-foot" />
-          <i className="leg-tip" />
+          <i className="leg-post" />
           <i className="leg-castor" />
         </div>
       ))}

@@ -15,15 +15,31 @@ const SPARE = 600
  * from frame to frame nothing changes that has to be laid out again.
  */
 export class PageWindow {
-  /** Where on the page the board is, and what of it one sees at rest. */
+  /** Where on the page the board is, down to its tray, and what one sees of it at
+   * rest. */
   readonly spot: Spot
   private view: Spot
-  /** How far it has opened, from 0 to 1. */
-  open = 0
+  /** What there is of the page below the tray. */
+  readonly under: number = 0
+  /** How far down the board its stand holds it. On a long one that is as far down
+   * the screen at rest, and halfway down the board once all of that is in sight. */
+  readonly hung: number = 0
+  private hungAtRest = 0
+  /** How much of the board is out of sight at rest, below and altogether. */
+  readonly drop: number = 0
+  private hidden = 0
+  /** How far the panels of the wall go up with the tray, and the stand is out of
+   * its place, both in pixels downwards. */
+  risen = 0
+  slid = 0
+  /** The shadow that the board has on the wall. */
+  readonly shadow: string = ''
   private page: HTMLElement
   private board: HTMLElement | null
   private top: HTMLElement | null
   private foot: HTMLElement | null
+  private shine: HTMLElement | null
+  private light: Spot
   private columns: HTMLElement[]
 
   constructor(page: HTMLElement) {
@@ -32,43 +48,61 @@ export class PageWindow {
     const board = (this.board = find('.board'))
     this.top = find('.whiteboard-top')
     this.foot = find('.whiteboard-foot')
+    this.shine = find('.whiteboard-shine')
     const { x, y } = page.getBoundingClientRect()
     const spotOf = (el: HTMLElement | null) => {
       const { left, top, width, height } = (el ?? page).getBoundingClientRect()
       return { left: left - x, top: top - y, width, height }
     }
-    this.spot = spotOf(find('.whiteboard'))
-    this.view = spotOf(board)
+    const spot = (this.spot = spotOf(find('.whiteboard')))
+    const view = (this.view = spotOf(board))
+    this.light = spotOf(this.shine)
     this.columns = [...page.querySelectorAll<HTMLElement>('.board-column')]
     const held = this.columns.map((column) => {
       const { top } = column.parentElement!.getBoundingClientRect()
       const { paddingTop } = getComputedStyle(column.parentElement!)
       return column.getBoundingClientRect().top - top - parseFloat(paddingTop)
     })
+    const side = find('.whiteboard-side')
+    if (board && this.foot && side) {
+      const tray = spotOf(this.foot.querySelector('i'))
+      const foot = spotOf(this.foot)
+      this.shadow = getComputedStyle(find('.whiteboard')!).boxShadow
+      this.under = foot.top + foot.height - tray.top - tray.height
+      const hung = parseFloat(getComputedStyle(side, '::before').height)
+      this.hungAtRest = view.top + hung - spot.top
+      this.hung = (hung / view.height) * spot.height
+      spot.height -= this.under
+      view.height -= this.under
+      this.light.height -= this.under
+    }
     this.columns.forEach(({ style }, i) =>
       style.setProperty('--held', held[i] + 'px'),
     )
     page.parentElement!.setAttribute('data-between', '')
     if (!board) return
+    this.drop = Math.max(0, spot.top + spot.height - view.top - view.height)
+    this.hidden = this.drop + Math.max(0, view.top - spot.top)
     const beyond = Math.max(
       board.scrollWidth - board.clientWidth,
       board.scrollHeight - board.clientHeight,
     )
     board.dataset.beyond = String(beyond + SPARE)
     board.style.setProperty('--beyond', beyond + SPARE + 'px')
+    board.style.setProperty('--under', this.under + 'px')
   }
 
   /** The page is an ordinary one again. */
   close() {
-    const { page, board, top, foot } = this
+    const { page, board, top, foot, shine } = this
     page.parentElement?.removeAttribute('data-between')
     page.style.transform = ''
-    for (const el of [top, foot]) if (el) el.style.transform = ''
+    for (const el of [top, foot, shine]) if (el) el.style.transform = ''
     for (const { style } of this.columns) style.removeProperty('--held')
     if (!board) return
     delete board.dataset.beyond
-    board.style.removeProperty('--beyond')
-    board.style.clipPath = ''
+    for (const name of ['--beyond', '--under', 'clip-path'])
+      board.style.removeProperty(name)
   }
 
   /**
@@ -76,12 +110,16 @@ export class PageWindow {
    * its tray stay at the edges of the window, as they do when it is scrolled,
    * until all of the board is inside.
    */
-  move(across: number, down: number, near: number, height: number, at: number) {
-    const { page, board, view, spot } = this
+  move(
+    [across, down]: number[],
+    near: number,
+    [width, height]: number[],
+    at: number,
+  ) {
+    const { page, board, view, spot, light } = this
     page.style.transform = `scale(${near}) translate(${across}px, ${down}px)`
-    const open = 1 - smooth(clamp((at - 1 + NARROWS) / NARROWS))
-    this.open = open
     if (!board) return
+    const open = 1 - smooth(clamp((at - 1 + NARROWS) / NARROWS))
     /** Which spot of the page is at that height of the screen. */
     const under = (y: number) => (y - height / 2) / near + height / 2 - down
     const first = under(view.top - (view.top + PAST) * open)
@@ -91,11 +129,26 @@ export class PageWindow {
     const below = Math.max(0, spot.top + spot.height - last)
     if (this.top) this.top.style.transform = `translateY(${above}px)`
     if (this.foot) this.foot.style.transform = `translateY(${-below}px)`
+    this.risen = -below
+    const seen = this.hidden ? clamp(1 - (above + below) / this.hidden) : 1
+    this.slid = (this.hungAtRest - this.hung) * (1 - seen)
+    // The light is on all of the board that is in sight, and never on less.
+    const seenFrom = width / 2 - width / 2 / near - across
+    const left = Math.min(light.left, Math.max(spot.left, seenFrom))
+    const right = Math.max(
+      light.left + light.width,
+      Math.min(spot.left + spot.width, seenFrom + width / near),
+    )
+    const wide = (right - left) / light.width
+    const high = (spot.height - above - below) / light.height
+    if (this.shine)
+      this.shine.style.transform = `translate(${left - spot.left}px, ${above}px) scale(${wide}, ${high})`
     // What is outside of the window, where that has not reached the screen's edge.
     const beyond = Number(board.dataset.beyond)
-    const [up, low] = [beyond - view.top + first, beyond - (last - end)].map(
-      (n) => Math.max(0, n),
-    )
+    const [up, low] = [
+      beyond - view.top + first,
+      beyond + this.under + end - last,
+    ].map((n) => Math.max(0, n))
     board.style.clipPath =
       (above || below) && open < 1 ? `inset(${up}px 0 ${low}px)` : ''
   }

@@ -7,12 +7,16 @@ type Bookcase = {
   /** Where its right end is, and the floor that both of them stand on. */
   end: number
   floor: number
+  /** The wall behind them. */
+  rear: number
 }
 /** Where the board is on the page while that stands still, and how large. */
 export type Spot = { left: number; top: number; width: number; height: number }
 
 /** From the bookcase to the frame of the board. The stand takes up some of it. */
 const APART = 128
+/** Nothing of the bookcase, nor what sticks out at its top, is in sight at rest. */
+const CLEAR = 24
 /** How tall the stand is below the board, as a part of the board, and the least. */
 const LEGS = 0.72
 const SHORTEST = 300
@@ -45,11 +49,13 @@ const evened = (t: number) =>
 
 /** Where the board stands beside the bookcase, and from where it is looked at. */
 export function standing(
-  { k, end, floor }: Bookcase,
-  [width, height]: number[],
+  { k, end, floor, rear }: Bookcase,
+  [width, height, eye]: number[],
   spot: Spot,
 ) {
-  const left = end + APART * k
+  // From in front of the board the far edge of its end is the last one sees of it.
+  const past = (width / 2) * (1 - rear / eye) - width / 2 + spot.left + CLEAR
+  const left = end + Math.max(APART * k, past)
   const legs = Math.max(SHORTEST, LEGS * Math.min(spot.height, height))
   const top = floor + legs + spot.height
   const near = Math.max(
