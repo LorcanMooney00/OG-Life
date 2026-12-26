@@ -31,8 +31,8 @@ shelf.build()
 while (shelf.prepare());
 const { eye, width, height } = renderer
 const room = shelf.room!
-/** The bookcase stands further away than the code says so far. */
-const more = +(asked.get('apart') ?? 112) * room.k
+/** How much further the bookcase stands from it than it does. */
+const more = +(asked.get('apart') ?? 0) * room.k
 const board = standing(
   { ...room, end: room.end + more },
   [width, height, eye],

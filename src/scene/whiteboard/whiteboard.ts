@@ -4,14 +4,16 @@ import { paintFor, paintWith, tone } from '../room/paint'
 import type { Painter, Plan } from '../room/plan'
 import { brass } from './brass'
 import { enamel } from './enamel'
-import { frame, strip } from './frame'
+import { edgeOf, frame, strip } from './frame'
 import { bindLying } from './lying'
 import { ledge, ledgeEnds } from './rail'
 import { IN } from './shapes'
 import { sleeves } from './sleeves'
 import { walnut } from './walnut'
 
-const ENAMEL = tone('#f0efea', '#111214')
+const ENAMEL = tone('#eeede8', '#111214')
+/** How much the gloss of the enamel shows, by day and in the evening. */
+const GLOSS = [0.03, 0.009]
 
 /**
  * The board itself, without what is written on it, which is the page: white enamel in a
@@ -59,7 +61,7 @@ export class Whiteboard implements Painter {
     const { plan, renderer, programs, wood } = this
     if (!plan || !wood) return
     const { stage, noises } = renderer
-    const { left, right, top, foot } = plan.board
+    const { left, foot, right, top } = edgeOf(plan.board)
     // What is in front goes first.
     for (const [i, name] of ['brass', 'walnut', 'enamel'].entries()) {
       const program = programs[i]
@@ -67,16 +69,15 @@ export class Whiteboard implements Painter {
         ...{ frame, shift, plan },
       })
       stage.texture(program, 0, 'noises', noises)
+      gl.uniform4f(at('edge'), left, foot, right, top)
+      gl.uniform1f(at('front'), plan.board.front)
       if (name === 'walnut') {
         stage.texture(program, 1, 'walnut', wood.texture)
         bindLying(gl, program, plan)
       }
       if (name === 'enamel') {
         gl.uniform3fv(at('colour'), ENAMEL(plan.isDark))
-        gl.uniform4f(
-          at('inside'),
-          ...([left + IN, foot + IN, right - IN, top - IN] as const),
-        )
+        gl.uniform1f(at('bright'), GLOSS[+plan.isDark])
       }
       draw('board-' + name)
     }
