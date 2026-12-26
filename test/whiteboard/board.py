@@ -1,6 +1,7 @@
 """The whiteboard, in parts. Its middle is at 0, 0, 0 and its surface faces -y."""
 import bpy, math
 from stuff import *
+import pens
 
 F = 13  # how wide the frame is
 # The frame from its outer edge in: how far in, and how far to the front.
@@ -32,33 +33,17 @@ def materials(dark, paint=1.0):
     between(m, n, 0.30, 0.45, 'Roughness')
     tint(m, n, '#e0e1e0', '#ececea')
     bump(m, n, 0.03, 0.4)
-    m = M['felt'] = material('felt', '#5d5a57', 0.95)
-    n = noise(m, (0.55, 0.55, 0.55), 6)
-    tint(m, n, '#45423f', '#7a756f')
-    bump(m, n, 1.2, 0.9)
-    m = M['back'] = wood('eraser back', (0.006, 0.02, 0.02), 1.5, 0.32)
-    M['barrel'] = material('barrel', '#efeee9', 0.24, Coat_Weight=0.4)
-    for name, c in (('ink', '#1b1b1d'), ('blue', '#1c449c'), ('red', '#ae2020'), ('green', '#1b7443')):
-        M[name] = material('pen ' + name, c, 0.26, Coat_Weight=0.4)
-    m = M['wall'] = material('plaster', '#d9d0be', 0.85)
-    tint(m, noise(m, (0.009, 0.013, 0.013), 6), wall('#d6cdbb'), wall('#dbd3c2'))
-    # Where the trowel went, and the grain of the sand in it.
-    bump(m, noise(m, (0.028, 0.05, 0.05), 5), 5, 0.5)
-    bump(m, noise(m, (0.42, 0.42, 0.42), 3), 0.7, 0.6)
+    pens.materials(M)
+    m = M['wall'] = material('plaster', '#d8d3ca', 0.85)
+    tint(m, noise(m, (0.009, 0.013, 0.013), 6), wall('#d5cfc6'), wall('#dad5cc'))
+    # Where the trowel went, the grain of the sand in it, and the paint over that.
+    bump(m, noise(m, (0.02, 0.034, 0.034), 4), 4, 0.4)
+    bump(m, noise(m, (0.5, 0.5, 0.5), 3), 0.5, 0.5)
+    bump(m, noise(m, (1.7, 1.7, 1.7), 2), 0.3, 0.6)
     m = M['skirting'] = material('paint', wall((0.94, 0.96, 0.92)), 0.4, Coat_Weight=0.15)
     M['floor'] = wood('floor', (0.0012, 0.0024, 0.0024), 1.2, 0.3, True)
     M['gap'] = material('gap', '#0d0805', 0.9)
     return M
-
-
-def ring(w, h, inset, r, n=9):
-    """A rounded rectangle, anticlockwise from the lower right as seen from the front."""
-    x, z = w / 2 - inset, h / 2 - inset
-    r = max(0.02, r - inset)
-    out = []
-    for cx, cz, a in ((x - r, -z + r, -90), (x - r, z - r, 0), (-x + r, z - r, 90), (-x + r, -z + r, 180)):
-        out += [(cx + r * math.cos(math.radians(a + 90 * i / n)), cz + r * math.sin(math.radians(a + 90 * i / n))) for i in range(n + 1)]
-    return out
 
 
 def frame(M, w, h):
@@ -108,26 +93,6 @@ def tray(M, w, z):
     for s in (-1, 1):
         box('tray end', (3.6, 40.5, 12.6), (s * (w / 2 - 1.8), -18.4, z - 2.4), M['caps'], 1.3)
     return o
-
-
-def pen(M, ink, at, turn, roll=0):
-    body = [(0, 0), (0, 3.2), (0.5, 3.8), (5, 3.9), (5.2, 4.55), (6, 4.8), (9, 4.8), (31, 4.8), (43, 4.8), (43.4, 4.4), (44, 4.4), (44.2, 5.2), (45, 5.5), (47, 5.5), (47.4, 5.1), (48.2, 5.1), (48.6, 5.45), (66, 4.9), (68.6, 4.3), (69.8, 3.0), (70, 0)]
-    pick = [1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1]
-    o = lathe('pen', body, [M['barrel'], M[ink]], pick)
-    o.location = at
-    o.rotation_euler = (roll, 0, math.radians(turn))
-    return o
-
-
-def eraser(M, at, turn):
-    x, y, z = at
-    parts = [box('felt', (72, 21, 3.1), (0, 0, 1.6 + 3.25 * i), M['felt'], 0.9) for i in range(3)]
-    parts.append(box('back', (75, 23.5, 8.5), (0, 0, 14.2), M['back'], 3.0, 6))
-    hold = bpy.data.objects.new('eraser', None)
-    bpy.context.collection.objects.link(hold)
-    for p in parts:
-        p.parent = hold
-    hold.location, hold.rotation_euler = at, (0, 0, math.radians(turn))
 
 
 def post(M, side, x, top, floor, pivot):
