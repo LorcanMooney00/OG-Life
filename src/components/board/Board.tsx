@@ -9,10 +9,7 @@ import { useBoard } from './useBoard'
  * the page that hangs there. Each area is as many columns wide as it takes, see
  * `Areas`, and nothing on the board scrolls by itself.
  */
-export function Board({
-  head,
-  ...areas
-}: Record<Area | 'head', ReactNode>) {
+export function Board({ head, ...areas }: Record<Area | 'head', ReactNode>) {
   const { board, follow } = useBoard()
   return (
     <div

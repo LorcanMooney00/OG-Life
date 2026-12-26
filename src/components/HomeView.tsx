@@ -153,6 +153,24 @@ export function HomeView({
       )}
       <Board
         head={<WallHead today={today} />}
+        soon={
+          <>
+            {calendarReady && (
+              <Upcoming
+                today={today}
+                plans={[...days.values()].flat().filter(({ ymd }) => ymd > key)}
+                goals={goals}
+                reminders={reminders}
+                onOpenReminder={openReminder}
+                written={written}
+                onGoalsChange={onGoalsChange}
+                onFindEvenings={() => setPlanning(true)}
+                openBook={openBook}
+              />
+            )}
+            <Celebrations on={celebrations} openDay={openDay} />
+          </>
+        }
         today={
           <>
             <section
@@ -190,24 +208,6 @@ export function HomeView({
                 openTodos={openTodos}
               />
             )}
-          </>
-        }
-        soon={
-          <>
-            {calendarReady && (
-              <Upcoming
-                today={today}
-                plans={[...days.values()].flat().filter(({ ymd }) => ymd > key)}
-                goals={goals}
-                reminders={reminders}
-                onOpenReminder={openReminder}
-                written={written}
-                onGoalsChange={onGoalsChange}
-                onFindEvenings={() => setPlanning(true)}
-                openBook={openBook}
-              />
-            )}
-            <Celebrations on={celebrations} openDay={openDay} />
           </>
         }
         goals={

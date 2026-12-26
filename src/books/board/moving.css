@@ -52,6 +52,7 @@
     --note: 380px;
     --between: 44px;
     --over: 84px;
+    --under: calc(var(--tab) + 46px);
   }
 }
 /* Goals and what is on either side of them, and at both edges a piece of the next one,

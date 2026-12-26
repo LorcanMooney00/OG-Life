@@ -38,7 +38,13 @@ const send = (type: string, x: number, y: number, ms: number, by: object) => {
 const push = (across: number, down: number, by: object = finger) => {
   send('pointerdown', 200, 500, 0, by)
   for (let i = 1; i <= 10; i++)
-    send('pointermove', 200 + across * i * 0.1, 500 + down * i * 0.1, i * 10, by)
+    send(
+      'pointermove',
+      200 + across * i * 0.1,
+      500 + down * i * 0.1,
+      i * 10,
+      by,
+    )
   send('pointerup', 200 + across, 500 + down, 105, by)
   return !send('click', 200 + across, 500 + down, 106, by).defaultPrevented
 }
