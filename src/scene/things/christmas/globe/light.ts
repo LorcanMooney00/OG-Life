@@ -1,4 +1,5 @@
 import { STRIDE, type Mesh, type Point } from '../../../geometry'
+import { clamp } from '../../../easing'
 import { columnOf } from './colours'
 
 /** A light in the cabin, or an opening that its light comes out of. */
@@ -28,7 +29,7 @@ type Where = {
 }
 
 /** Where the cold light comes from: high on the left. */
-const MOON: Point = [-0.62, 0.55, 0.56]
+const MOON: Point = [-0.25, 0.82, 0.51]
 
 /** Snow is deep blue in the shade, and nearly white where that light meets it. */
 const [shade, snow, frost] = (['shade', 'snow', 'frost'] as const).map(columnOf)
@@ -80,13 +81,16 @@ export function light(mesh: Mesh, where: Where) {
         warm += much > 0.03 ? much * past(blobs, spot, at) : much
       }
       const moon = Math.max(0, nx * MOON[0] + ny * MOON[1] + nz * MOON[2])
-      const cool = cold ? cold(spot[0], spot[2]) * (0.3 + 1.7 * moon ** 1.5) : 0
+      const cool = cold
+        ? cold(spot[0], spot[2]) * (0.27 + 1.1 * moon * moon)
+        : 0
       if (data[i + 6] === snow)
         data[i + 6] =
-          shade +
-          (frost - shade) * Math.min(1, 0.12 + 1.05 * moon ** 1.5 * data[i + 8])
+          shade + (frost - shade) * clamp((moon * data[i + 8] - 0.4) * 1.5)
       const open = data[i + 8]
-      data[i + 7] = warm / (warm + 0.7 * cool + 0.001)
+      // Either cold or warm for the most part, as half of each looks pink.
+      const share = warm / (warm + 0.8 * cool + 0.001)
+      data[i + 7] = share * share * (3 - 2 * share)
       data[i + 8] = open * (warm + cool)
     }
     // Not up to its edges, where the picture begins again.

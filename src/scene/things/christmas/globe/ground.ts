@@ -33,8 +33,8 @@ export function groundAt(x: number, z: number) {
     2.6 * bump(x + 26, z - 34, 13) +
     2.2 * bump(x - 32, z - 36, 14) -
     2.6 * trench +
-    1.1 * Math.sin(x * 0.16 + z * 0.05) * Math.cos(z * 0.13 + 1) +
-    0.6 * Math.sin(x * 0.55 + z * 0.4) * Math.sin(z * 0.62 - x * 0.2)
+    1.3 * Math.sin(x * 0.13 + z * 0.05) * Math.cos(z * 0.15 + 1) +
+    0.9 * Math.sin(x * 0.26 - z * 0.12) * Math.sin(z * 0.27 + x * 0.08)
   )
 }
 
@@ -75,8 +75,8 @@ export function ground(mesh: Mesh, feet: Foot[]) {
     const [x, y, z] = rim(angle(u))
     const down = y - (1 - v) * (y + LOW)
     const out = Math.sqrt(REACH * REACH - down * down) / Math.hypot(x, z)
-    const n = unit([x / REACH, 0.25 + 1.6 * v * v, z / REACH])
-    return [[x * out, down, z * out], n, 0, 0, 0.4 + 0.75 * v]
+    const n = unit([(0.5 * x) / REACH, 0.5 + 1.4 * v * v, z / REACH])
+    return [[x * out, down, z * out], n, 0, 0, 0.55 + 0.6 * v]
   })
 }
 

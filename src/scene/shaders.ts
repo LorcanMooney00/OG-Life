@@ -187,6 +187,8 @@ void main(){
     shine = (shine + sweep * SWEEP_LEATHER) * wax;
     sheen *= wax;
   }
+  // Dark oil under a polish colours whatever shines on it.
+  if (kind == WOOD && grainScale > 1.) sheen *= vec3(1., .7, .44);
   c += shine + sheen;
 #ifndef PHONE
   if (kind == WOOD) c += mirrored(s, v, dusk, sheen);

@@ -46,7 +46,7 @@ export function foot(): Part {
     mesh: seen(mesh),
     kind: WOOD,
     art: 'wood',
-    colour: '#34160a',
-    grainScale: 2.2,
+    colour: '#4c280c',
+    grainScale: 1.5,
   }
 }
