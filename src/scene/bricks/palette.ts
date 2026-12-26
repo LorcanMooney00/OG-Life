@@ -108,15 +108,28 @@ export function spotOf(tone: Tone, stone: Stone) {
   return (i + 0.5) / all.length
 }
 
-/** Every colour side by side, so that bricks of all colours are one shape. */
+/**
+ * Where in the picture of all colours the bare plate has its own from. That is the same
+ * for all of the plate, so the place can tell the light which spot of it this is: how many
+ * studs from its left side and from its top. Below `middle` is the plate itself, above it
+ * are its studs.
+ */
+export const BARE = { middle: 2, studs: 2000 }
+
+/**
+ * Every colour side by side, so that bricks of all colours are one shape. Above and below
+ * them is only that of the bare plate.
+ */
 export function paletteArt() {
   const canvas = document.createElement('canvas')
   canvas.width = all.length
-  canvas.height = 1
+  canvas.height = 3
   const pen = canvas.getContext('2d')!
+  pen.fillStyle = others.board
+  pen.fillRect(0, 0, all.length, 3)
   all.forEach((colour, i) => {
     pen.fillStyle = colour
-    pen.fillRect(i, 0, 1, 1)
+    pen.fillRect(i, 1, 1, 1)
   })
   return canvas
 }

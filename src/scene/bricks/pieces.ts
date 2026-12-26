@@ -1,6 +1,6 @@
 import type { Stone } from '../../lib/bricks/stones'
 import type { Mesh, Matrix, Point } from '../geometry'
-import { spotOf, type Tone } from './palette'
+import { BARE, spotOf, type Tone } from './palette'
 
 /** A turn about y, then x, then z, in radians. */
 export type Turn = [y?: number, x?: number, z?: number]
@@ -12,13 +12,15 @@ export type Brick = {
   studs: boolean
   tone: Tone
   stone: Stone
+  /** Whether it is the plate of a picture, which the light has to know its way on. */
+  bare?: boolean
 }
 
 /** The thin gap that shows between two bricks. */
-const GAP = 0.05
+export const GAP = 0.05
 /** How much light is left low on a brick, so that rows stand apart. */
 const LOW = 0.72
-const STUD = { radius: 0.29, height: 0.2, sides: 6 }
+export const STUD = { radius: 0.29, height: 0.2, sides: 6 }
 
 function moved(
   [x, y, z]: Point,
@@ -72,11 +74,15 @@ export class Builder {
     [x, y, z]: Point,
     size: Point,
     tone: Tone,
-    { turn, studs = true }: { turn?: Turn; studs?: boolean } = {},
+    {
+      turn,
+      studs = true,
+      bare,
+    }: { turn?: Turn; studs?: boolean; bare?: boolean } = {},
   ) {
     const at = times(this.base, moved([x, y + size[1] / 2, z], turn ?? [], 1))
     this.bricks.push({
-      ...{ at, size, tone, studs },
+      ...{ at, size, tone, studs, bare },
       ...{ round: false, stone: this.stone },
     })
     return this
@@ -108,9 +114,10 @@ const square = [
 
 /** Puts one brick into a mesh. There are thousands, so it makes no lists. */
 export function lay(mesh: Mesh, brick: Brick) {
-  const { at: m, size, round, studs, tone, stone } = brick
+  const { at: m, size, round, studs, tone, stone, bare } = brick
   const u = spotOf(tone, stone)
   const [w, h, d] = size.map((n) => n - GAP)
+  let side = -1 / BARE.studs
   const put = (
     ...[x, y, z, nx, ny, nz]: [number, number, number, number, number, number]
   ) => {
@@ -122,8 +129,8 @@ export function lay(mesh: Mesh, brick: Brick) {
       m[0] * nx + m[4] * ny + m[8] * nz,
       m[1] * nx + m[5] * ny + m[9] * nz,
       m[2] * nx + m[6] * ny + m[10] * nz,
-      u,
-      0.5,
+      bare ? (x + size[0] / 2) / BARE.studs : u,
+      bare ? BARE.middle + side * (z + size[2] / 2) : 0.5,
       open,
     )
   }
@@ -161,6 +168,7 @@ export function lay(mesh: Mesh, brick: Brick) {
       }
     }
   if (!studs) return
+  side = -side
   const across = round ? 1 : Math.max(1, Math.round(size[0]))
   const deep = round ? 1 : Math.max(1, Math.round(size[2]))
   for (let i = 0; i < across; i++)
