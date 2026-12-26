@@ -20,17 +20,19 @@ uniform vec3 colour;
 ${boards}
 ${varnish}
 void main(){
-  Boards oak_ = boardsAt(at);
+  float off = max(at.z - corner.y - 20. * laid.y, 0.) / laid.y;
+  // The floor in front of the reader is there, but nothing on it is to be looked at.
+  float quiet = smoothstep(900., 3600., off);
+  Boards oak_ = boardsAt(at, quiet);
   vec3 n = normalize(vec3(-oak_.bent, 1, 0)), v = normalize(viewer - at);
   float rough = clamp(.33 + .12 * oak_.dull, .2, .6);
   // Right at the skirting hardly any light gets in. Far from there the varnish is worn.
-  float off = max(at.z - corner.y - 20. * laid.y, 0.) / laid.y;
   float open_ = roomy(at) * (1. - .5 * exp(-off / 3.)), worn = 1. / (1. + off * off / 7.e6);
   float glance = min(.29, 1.15 * mirrors(max(dot(n, v), 0.), rough)) * oak_.whole;
   vec3 window, wall = mirrored(at, reflect(-v, n), rough, oak_.bent, window);
   vec3 c = colour * oak_.tone * lit(at, vec3(0, 1, 0), 1., open_) * (1. - glance * worn);
   c += (wall * worn + window) * glance * open_;
-  result = shown(c);
+  result = shown(c * (1. - .2 * quiet));
 }`
 
 /** The boards of the floor, from the wall to behind the reader. */
