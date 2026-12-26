@@ -12,7 +12,8 @@
   --rail: 132px;
   --under: calc(var(--tab) + 66px);
   /* From there one can look on over the wall, so much further to either side, up, and
-     down. That is not as far as the bookcase, and the headings stay in sight. */
+     down. The bookcase would come into sight only after that, and on a phone the headings
+     are still there then. */
   --look-aside: min(28vw, 18vh);
   --look-up: 13vh;
   --look-down: 9vh;
