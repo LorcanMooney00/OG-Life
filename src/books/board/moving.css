@@ -16,8 +16,8 @@
   overscroll-behavior: none;
   /* It keeps its place by itself, and Safari would do so once more in the turn. */
   overflow-anchor: none;
-  /* Only a column that is close by pulls at it, and `straighten.ts` does the rest: with
-     `mandatory`, Chrome turns to the next one with every push up or down. */
+  /* Only a column that is close by pulls at it. With `mandatory`, Chrome turns to the
+     next one with every push up or down. */
   scroll-snap-type: x proximity;
   /* What is brought into view is clear of the tray, and at its foot there is room for
      the choices that open under a line that is written on. */
@@ -79,6 +79,10 @@
     --between: 56px;
     --beside: clamp(32px, (100vw - 1356px) / 2, 40px);
   }
+}
+/* While a finger swipes it across, and until it rests: `straighten.ts`. */
+.board[data-swiped] {
+  scroll-snap-type: x mandatory;
 }
 @media (pointer: fine) {
   .board {

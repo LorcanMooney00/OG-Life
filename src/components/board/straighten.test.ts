@@ -9,26 +9,26 @@ const stops = [26, 384, 742]
 const [goals, today, upcoming] = stops
 
 describe('where the board comes to rest', () => {
-  const after = (from: number, at: number, across: number, down = 0) =>
-    columnAfter(stops, at, { from, across, down })
+  const after = (from: number, at: number, isAcross = true) =>
+    columnAfter(stops, at, { from, isAcross })
 
   it('is the next column after a swipe across', () => {
-    expect(after(today, 520, -140)).toBe(upcoming)
-    expect(after(today, 240, 140)).toBe(goals)
+    expect(after(today, 520)).toBe(upcoming)
+    expect(after(today, 240)).toBe(goals)
   })
   it('is never more than one column on', () => {
-    expect(after(goals, upcoming, -300)).toBe(today)
-    expect(after(upcoming, goals, 300)).toBe(today)
+    expect(after(goals, upcoming)).toBe(today)
+    expect(after(upcoming, goals)).toBe(today)
   })
   it('is where it was if it hardly moved, or was pushed up or down', () => {
-    expect(after(today, 420, -40)).toBe(today)
-    expect(after(today, 500, -120, -200)).toBe(today)
+    expect(after(today, 420)).toBe(today)
+    expect(after(today, 500, false)).toBe(today)
     // Chrome may have turned it by itself.
-    expect(after(today, upcoming, 5, -160)).toBe(today)
+    expect(after(today, upcoming, false)).toBe(today)
   })
   it('is the last column at the end of the board', () => {
-    expect(after(upcoming, 830, -140)).toBe(upcoming)
-    expect(columnAfter([0], 90, { from: 0, across: -90, down: 0 })).toBe(0)
+    expect(after(upcoming, 830)).toBe(upcoming)
+    expect(columnAfter([0], 90, { from: 0, isAcross: true })).toBe(0)
   })
   it('is the nearest one if nobody swiped', () => {
     expect(columnAfter(stops, 520)).toBe(today)
@@ -42,6 +42,10 @@ class Board extends EventTarget {
   scrollTop = 0
   dataset: Record<string, string> = {}
   isTurning = false
+  toggleAttribute(_: string, on: boolean) {
+    if (on) this.dataset.swiped = ''
+    else delete this.dataset.swiped
+  }
   closest = () => (this.isTurning ? this : null)
   contains = () => true
   scrollTo = vi.fn(({ left }: { left: number }) => this.moveTo(left))
@@ -84,6 +88,23 @@ afterEach(() => {
   vi.runAllTimers()
   vi.useRealTimers()
   vi.unstubAllGlobals()
+})
+
+it('has the browser pull it to a column while a finger goes across, until it rests', () => {
+  const isPulled = () => 'swiped' in board.dataset
+  touch('touchstart', 200, 500)
+  touch('touchmove', 195, 499)
+  expect(isPulled()).toBe(false)
+  touch('touchmove', 160, 490)
+  expect(isPulled()).toBe(true)
+  // It turns downwards, and then across again.
+  touch('touchmove', 150, 580)
+  expect(isPulled()).toBe(false)
+  touch('touchmove', 80, 580)
+  touch('touchend', 80, 580)
+  expect(isPulled()).toBe(true)
+  passes()
+  expect(isPulled()).toBe(false)
 })
 
 describe('straightening', () => {
