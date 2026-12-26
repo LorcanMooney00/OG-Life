@@ -25,47 +25,60 @@
   position: absolute;
 }
 
-/* The light on the wall is a picture in nine parts, with nothing behind the board. */
+/* The light on the wall is a picture in nine parts, with nothing behind the board. All of it
+   has the size that it is seen in, as thin lines would come between the parts if it were
+   transformed. */
 .still-room > .still-wall {
-  transform: scale(var(--wall-is));
+  left: calc(50% + (var(--left) - 50%) * var(--wall-is));
+  top: calc(50% + (var(--top) - 50%) * var(--wall-is));
+  width: calc(var(--wide) * var(--wall-is));
+  height: calc(var(--high) * var(--wall-is));
 }
 .still-wall::before {
+  --around: calc(240px * var(--wall-is));
   content: '';
-  inset: -240px;
-  border-image: var(--on-wall) 75 90 / 300px 360px;
+  inset: calc(-1 * var(--around));
+  border-image: var(--on-wall) 75 90 / calc(300px * var(--wall-is))
+    calc(360px * var(--wall-is));
   background:
-    var(--panelling) 0 100% / 8px 108px repeat-x,
-    var(--plaster) left 240px bottom 240px / calc(525px * var(--k));
+    var(--panelling) 0 100% / calc(8px * var(--wall-is))
+      calc(108px * var(--wall-is)) repeat-x,
+    var(--plaster) left var(--around) bottom var(--around) /
+      calc(525px * var(--k) * var(--wall-is));
 }
 
-/* The corners of the frame are 46px of the board each, with what stands out from it, and
-   what stands between them comes again and again. */
 .still-room > .still-board {
   transform: scale(var(--board-is));
-  border-image: var(--corners) 108 144 164 / 54px 72px 82px / 8px 26px 36px
-    repeat;
   background: var(--enamel);
 }
-/* The two rails are one under the other in one picture. Their grain begins at the left, as
-   in the room, and over it lies how the light gets less along them. */
+/* The two rails of its frame are one under the other in one picture. Their grain begins at
+   the left, as in the room, and over it lies how the light gets less along them. */
 .still-board::before,
 .still-board::after {
   content: '';
-  inset: -8px 45px auto;
+  inset: -8px 46px auto;
   height: 54px;
   background:
     var(--on-wood) 0 2px / 100% 20px no-repeat,
     var(--on-line) 0 22px / 100% 4px no-repeat,
-    var(--rails) 655px 0 / 840px 136px repeat-x;
+    var(--rails) 654px 0 / 840px 136px repeat-x;
 }
 .still-board::after {
-  inset: auto 45px -36px;
+  inset: auto 46px -36px;
   height: 82px;
   background:
     var(--on-line) 0 28px / 100% 4px no-repeat,
     var(--on-wood) 0 32px / 100% 39px no-repeat,
     var(--on-lip) 0 71px / 100% 8px no-repeat,
-    var(--rails) 655px -54px / 840px 136px repeat-x;
+    var(--rails) 654px -54px / 840px 136px repeat-x;
+}
+/* The corners go over into the rails, and between them stands what comes again and again.
+   Safari shows none of that without a background. */
+.still-room > .still-corners {
+  transform: scale(var(--board-is));
+  border-image: var(--corners) 108 192 164 / 54px 96px 82px / 8px 26px 36px
+    repeat;
+  background: linear-gradient(transparent, transparent);
 }
 
 /* On the ledge under it lie the pens, each under what is written with it. */
