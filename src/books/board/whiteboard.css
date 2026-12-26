@@ -34,8 +34,8 @@
   min-height: 100%;
   display: flex;
   padding-inline: var(--beside);
-  /* Nobody can move on past the stand. */
-  overflow-x: clip;
+  /* Nobody can move on past the stand, or down past the foot of the wall. */
+  overflow: clip;
 }
 .whiteboard {
   position: relative;
@@ -113,13 +113,18 @@
 }
 .whiteboard-wall {
   z-index: 3;
-  bottom: 0;
-  height: calc(var(--below) + 6px);
-  margin-top: -6px;
+  /* It goes on past the edge of the screen. Ending there, it leaves a line of the
+     writing in sight where a pixel is not a whole number of dots, and so does Chrome
+     when this is not a layer of its own. */
+  --past: 4px;
+  will-change: transform;
+  bottom: calc(-1 * var(--past));
+  height: calc(var(--below) + 6px + var(--past));
+  margin: -6px 0 calc(-1 * var(--past));
   /* Over a home bar one sees more than the skirting board. That low on the wall the
      light is even: it is only the end of the lamp's. */
   background:
-    var(--skirting) 0 calc(100% + 40px) / 100% 120px no-repeat,
+    var(--skirting) 0 calc(100% + 40px - var(--past)) / 100% 120px no-repeat,
     radial-gradient(1px at 0 -9px, var(--lamp)),
     var(--wall);
 }
@@ -129,7 +134,7 @@
   content: '';
   position: absolute;
   pointer-events: none;
-  inset: auto 0 calc(var(--below) + 3px);
+  inset: auto 0 calc(var(--below) + 3px + var(--past));
   height: calc(var(--room, 100vh) - var(--below));
   box-shadow: 9px 13px 24px -5px var(--shade);
 }
