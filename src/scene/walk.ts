@@ -1,0 +1,186 @@
+import { clamp, mix } from './easing'
+import type { Way } from './gaze'
+import type { Point } from './geometry'
+import { viewFrom, type Shelves } from './view'
+
+/** The bookcase, as far as it matters to the board beside it. */
+type Bookcase = Shelves & {
+  k: number
+  /** Where its right end is, and the floor that both of them stand on. */
+  end: number
+  floor: number
+  /** The wall behind them. */
+  rear: number
+}
+/** Where the board is on the page while that stands still, and how large. */
+export type Spot = { left: number; top: number; width: number; height: number }
+
+/** From the bookcase to the frame of the board. The stand takes up some of it. */
+const APART = 128
+/** Nothing of the bookcase, nor what sticks out at its top, is in sight at rest. */
+const CLEAR = 24
+/** How tall the stand is below the board, as a part of the board, and the least. */
+const LEGS = 0.72
+const SHORTEST = 300
+/** What is left around the whole board while the reader sees all of it, and the
+ * tab at the foot of the screen, which stays. */
+const AROUND = 84
+const TAB = 74
+/** The floor goes on for a little more than one sees of it. */
+const SPARE = 100
+/** The reader always takes a step back, also where the board is a small one, but
+ * not so far for a very long one that there would be nothing to make out. */
+const LARGEST = 0.72
+const SMALLEST = 0.2
+
+/** By then the reader is as far back as they go, in front of the board, and from
+ * then on they step closer. */
+const BACK = 0.44
+const THERE = 0.54
+const CLOSER = 0.54
+const EVEN = 0.78
+
+// The turn itself is slow at both ends. So each of these only rests at the end
+// that lies in the middle of it.
+const slowing = (t: number) => Math.sin((Math.PI / 2) * clamp(t))
+const gathering = (t: number) => 1 - Math.cos((Math.PI / 2) * clamp(t))
+const swinging = (t: number) => (1 - Math.cos(Math.PI * clamp(t))) / 2
+
+/** Evens the turn out a little, so that a tap is answered sooner and the whole
+ * board stays in sight for longer. */
+const evened = (t: number) =>
+  t < 0.5 ? (2 * t) ** EVEN / 2 : 1 - (2 - 2 * t) ** EVEN / 2
+
+/** How much of the way past the bookcase is done. The reader looks nowhere else in
+ * it any more once they are in front of the board, so that all of it is in sight. */
+export const along = (turned: number) => swinging(evened(clamp(turned)) / THERE)
+
+/** Where the board stands beside the bookcase, and from where it is looked at. */
+export function standing(
+  { k, end, floor, rear }: Pick<Bookcase, 'k' | 'end' | 'floor' | 'rear'>,
+  [width, height, eye]: number[],
+  spot: Spot,
+) {
+  // From in front of the board the far edge of its end is the last one sees of it.
+  const past = (width / 2) * (1 - rear / eye) - width / 2 + spot.left + CLEAR
+  const left = end + Math.max(APART * k, past)
+  const legs = Math.max(SHORTEST, LEGS * Math.min(spot.height, height))
+  const top = floor + legs + spot.height
+  const near = Math.max(
+    SMALLEST,
+    Math.min(
+      LARGEST,
+      width / (spot.width + 2 * AROUND),
+      (height - TAB) / (top - floor + 2 * AROUND),
+    ),
+  )
+  const middle = Math.max(
+    (top + floor - TAB / near) / 2,
+    top + AROUND - height / 2 / near,
+  )
+  return {
+    ...{ left, top, floor, width: spot.width, height: spot.height },
+    /** The middle of the page, once the reader stands in front of it. */
+    page: [left + width / 2 - spot.left, top + spot.top - height / 2],
+    /** The middle of the view of all of it, and how large it is then. Its top is
+     * always in sight. */
+    whole: [left + spot.width / 2, middle],
+    near,
+  }
+}
+export type Standing = ReturnType<typeof standing>
+
+/**
+ * How far everything is moved for a reader who has `turned` that part of the way
+ * from the books to the board: across, up, and back. They step back from the books,
+ * go past the end of the bookcase, see the whole board, and step closer to it.
+ */
+export function walk(
+  { page, whole, near }: Standing,
+  eye: number,
+  turned: number,
+): Point {
+  const at = evened(clamp(turned))
+  const closer = gathering((at - CLOSER) / (1 - CLOSER))
+  const past = along(turned)
+  const away = slowing(at / BACK) * (1 - closer)
+  const [x, y] = whole.map((n, i) => mix(n * past, page[i], closer))
+  // As much smaller in each moment, or it would rush off at first.
+  return [-x, -y, eye * (1 - near ** -away)]
+}
+
+/** In so many places on the way it is worked out what one sees of the floor. */
+const STEPS = 60
+
+/** A piece of the floor: from where to where across, and how far from the wall it
+ * begins and how deep it is. */
+export type Piece = { from: number; to: number; begins: number; deep: number }
+
+/** The floor that is seen on the way by whoever looks there in the bookcase at
+ * first: how deep it is, and how far it goes to either side. */
+function seenFrom(
+  [aside, down]: Way,
+  board: Standing,
+  room: Bookcase,
+  [width, height, eye]: number[],
+) {
+  let [deep, left, right] = [0, room.end, room.end]
+  for (let i = 0; i <= STEPS; i++) {
+    const rest = 1 - along(i / STEPS)
+    const [gazed, turned] = [
+      viewFrom(room, [aside * rest, down * rest]),
+      walk(board, eye, i / STEPS),
+    ]
+    const [x, y, z] = gazed.map((n, axis) => n + turned[axis])
+    const under = board.floor + y
+    // Where the lower edge of the screen meets it.
+    const seen = eye - z + (under * 2 * eye) / height - room.rear
+    if (under >= 0 || seen <= 0) continue
+    const half = ((width / 2) * (eye - z - room.rear)) / eye
+    deep = Math.max(deep, seen + SPARE)
+    left = Math.min(left, -half - x - SPARE)
+    right = Math.max(right, half - x + SPARE)
+  }
+  return { deep, left, right }
+}
+
+/**
+ * The floor, as far as anyone sees of it on the way, and in pieces, as a large one
+ * that goes on behind the reader is slow to draw. The first two are for whoever
+ * turns from the books. Who turns from the lowest shelf has the floor closer to
+ * their feet and sees more of it, also before the bookcase: that is on the others.
+ */
+export function floorSeen(
+  board: Standing,
+  room: Bookcase,
+  size: number[],
+): Piece[] {
+  const { deep, left } = seenFrom([0, 0], board, room, size)
+  const all = [-1, 0, 1].flatMap((aside) =>
+    room.rows.map((_, down) => seenFrom([aside, down], board, room, size)),
+  )
+  const aside = Math.min(...all.map((seen) => seen.left))
+  const right = Math.max(...all.map((seen) => seen.right))
+  const further = Math.max(...all.map((seen) => seen.deep)) - deep
+  return [
+    { from: left, to: right, begins: 0, deep: deep / 2 },
+    { from: left, to: right, begins: deep / 2, deep: deep / 2 },
+    { from: aside, to: left, begins: 0, deep },
+    { from: aside, to: right, begins: deep, deep: further },
+  ]
+}
+
+/** Whether any of a piece is on the screen, which its far right corner says. */
+export function isInSight(
+  { to, begins }: Piece,
+  [x, y, z]: Point,
+  { floor, rear }: Pick<Bookcase, 'floor' | 'rear'>,
+  [width, height, eye]: number[],
+) {
+  const far = eye - z - rear - begins
+  if (far <= 0) return false
+  return (
+    ((floor + y) * eye) / far > -height / 2 &&
+    ((to + x) * eye) / far > -width / 2
+  )
+}

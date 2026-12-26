@@ -2,13 +2,13 @@ import { createContext, useContext } from 'react'
 import { animateBooks } from '../../lib/bookAnimation'
 import { readyLibrary } from '../../scene/library'
 
-/** From the shelf up to the board over it, which is open already. */
-const LookUp = createContext(() => {})
-export const LookUpProvider = LookUp.Provider
-export const useLookUp = () => useContext(LookUp)
+/** From the shelf to the board beside it, which is open already. */
+const Turn = createContext(() => {})
+export const TurnProvider = Turn.Provider
+export const useTurn = () => useContext(Turn)
 
-/** The board, if it is open and the reader can look down from it to the shelf. */
-export const boardOver = (shelf: Element) =>
+/** The board, if it is open and the reader can turn from it to the shelf. */
+export const boardBeside = (shelf: Element) =>
   animateBooks() && readyLibrary()
     ? shelf.closest<HTMLElement>('[data-board] > .bound-volume')
     : null
