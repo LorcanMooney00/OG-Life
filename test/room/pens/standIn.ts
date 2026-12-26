@@ -1,10 +1,5 @@
 import { Mesh, type Point } from '../../../src/scene/geometry'
-import type {
-  Frame,
-  Picture,
-  Program,
-  Renderer,
-} from '../../../src/scene/renderer'
+import type { Frame, Program, Renderer } from '../../../src/scene/renderer'
 import { paintFor, paintWith, tone } from '../../../src/scene/room/paint'
 import type { Painter, Plan } from '../../../src/scene/room/plan'
 import { bindLying, lying } from '../../../src/scene/whiteboard/lying'
@@ -82,8 +77,9 @@ void main(){
   vec2 left = among(at, n, way);
   float seen = past(at, way, boxFrom[0], boxTo[0]) * left.y;
   vec3 r = reflect(-v, n);
+  float room = smoothstep(-.6, .1, r.z);
   float glance = .04 + .96 * pow(1. - clamp(dot(n, v), 0., 1.), 5.);
-  vec3 c = linear(grain.rgb) * 1.1 * lit(at, n, seen, open * left.x) + around(r, at, .45) * glance * open * left.x;
+  vec3 c = linear(grain.rgb) * 1.1 * lit(at, n, seen, open * left.x) + mix(linear(grain.rgb) * .5, around(r, at, .45), room) * glance * open * left.x;
   vec3 gold = vec3(.72, .46, .16) * (.4 * lit(at, n, seen, open * left.x) + around(r, at, .3));
   result = shown(mix(c, gold, brass));
 }`
@@ -102,17 +98,11 @@ const WALL = tone('#d6ccbc', '#2d2a27')
 export class StandIn implements Painter {
   programs: Program[]
   private renderer: Renderer
-  private walnut?: Picture
   private plan?: Plan
 
   constructor(renderer: Renderer) {
     this.renderer = renderer
     this.programs = [wood, enamel].map((main) => paintFor(renderer, main))
-  }
-
-  load(walnut: Picture) {
-    this.walnut = walnut
-    return Promise.resolve()
   }
 
   arrange(plan: Plan) {
@@ -153,15 +143,15 @@ export class StandIn implements Painter {
   }
 
   draw(frame: Frame, shift: Point) {
-    const { plan, renderer, programs, walnut } = this
-    if (!plan || !walnut) return
+    const { plan, renderer, programs } = this
+    if (!plan) return
     const with_ = (i: number) => {
       const paint = paintWith(renderer, programs[i], { frame, shift, plan })
       bindLying(paint.gl, programs[i], plan)
       return paint
     }
-    const { gl, at, draw } = with_(0)
-    renderer.stage.texture(programs[0], 0, 'walnut', walnut.texture)
+    const { gl, at, draw, made } = with_(0)
+    made('walnut')
     gl.uniform1f(at('brass'), 0)
     draw('stand-ledge', 'stand-frame')
     gl.uniform1f(at('brass'), 1)

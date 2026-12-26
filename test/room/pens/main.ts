@@ -1,5 +1,11 @@
+import '../../../src/styles/fonts.css'
 import type { Point } from '../../../src/scene/geometry'
+import { image } from '../../../src/scene/image'
 import { Renderer, type Frame } from '../../../src/scene/renderer'
+import {
+  fetchMaterials,
+  makeMaterials,
+} from '../../../src/scene/room/materials'
 import type { Painter, Plan } from '../../../src/scene/room/plan'
 import { lyingOn, type Name } from '../../../src/scene/whiteboard/lying'
 import { Pens } from '../../../src/scene/whiteboard/pens'
@@ -13,7 +19,7 @@ import { StandIn } from './standIn'
 const params = new URLSearchParams(location.search)
 const isDark = params.has('dark')
 document.documentElement.dataset.appearance = isDark ? 'dark' : 'light'
-await document.fonts.load('600 20px "Source Sans 3"')
+await document.fonts.load('700 20px "Source Sans 3"')
 
 /** The screen that the reader has. */
 const [WIDE, HIGH] = params.has('phone') ? [390, 844] : [1280, 800]
@@ -33,13 +39,12 @@ export const plan: Plan = {
   isDark,
 }
 
-const image = new Image()
-image.src = '/walnut.webp'
-await image.decode()
-const walnut = renderer.picture(image, 'wood')
+const walnut = renderer.picture(await image('/walnut.webp'), 'wood')
+renderer.materials = makeMaterials(await fetchMaterials(), walnut, (one) =>
+  renderer.picture(one),
+)
 const pens = renderer.painters.find((one) => one instanceof Pens)!
 const painters: Painter[] = [pens, new StandIn(renderer)]
-await Promise.all(painters.map((painter) => painter.load(walnut)))
 for (const { programs } of painters)
   for (const { program } of programs)
     if (!gl.getProgramParameter(program, gl.LINK_STATUS))

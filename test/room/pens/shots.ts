@@ -46,4 +46,8 @@ export const sheets: Record<string, Shot[]> = {
     { of: 'red', ...far, size: 0.2, aside: 0.6 },
   ],
   end: [{ of: 'end', wide: 100, high: 90, dots: 10 }],
+  /** One of them as large as it can be. */
+  eraser: [{ of: 'eraser', wide: 88, high: 34, dots: 26, up: 2 }],
+  cap: [{ of: 'cap', wide: 60, high: 28, dots: 36, up: 1 }],
+  red: [{ of: 'red', wide: 88, high: 26, dots: 26, up: -1 }],
 }
