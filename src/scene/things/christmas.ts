@@ -9,7 +9,7 @@ import { on, type Thing } from './thing'
 export const christmas: Record<string, Thing> = {
   tree: {
     ...{ make: tree, places: on(-1, 1, [0, -120]), size: 1 },
-    ...{ room: [130, 320, 10], foot: [50, 60, 50] },
+    ...{ room: [105, 305, 10], foot: [36, 40, 36] },
   },
   globe: {
     ...{ make: globe, places: on(1, 1, [0, -110]), size: 1 },

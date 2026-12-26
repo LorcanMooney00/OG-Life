@@ -7,10 +7,11 @@ export type Bauble = { at: Point; radius: number }
 const colours = { gold: '#ffe2ae', emerald: '#2fd08a', ruby: '#ff3a5e' }
 export type Colour = keyof typeof colours
 
-const round = Array.from({ length: 15 }, (_, i): [number, number] => {
-  const a = (i / 14) * Math.PI
-  return [Math.sin(a), -Math.cos(a)]
-})
+const ball = (high: number) =>
+  Array.from({ length: high + 1 }, (_, i): [number, number] => {
+    const a = (i / high) * Math.PI
+    return [Math.sin(a), -Math.cos(a)]
+  })
 /** The little cap it hangs from. */
 const cap: [number, number][] = [
   [0.26, 0.94],
@@ -23,14 +24,19 @@ const cap: [number, number][] = [
 const sized = (outline: [number, number][], radius: number) =>
   outline.map(([r, h]) => [r * radius, h * radius] as [number, number])
 
-/** Baubles of each colour. `at` is the middle of one. */
-export function baubles(all: Partial<Record<Colour, Bauble[]>>): Part[] {
+/** Baubles of each colour. `at` is the middle of one. Small ones look as round
+ * with fewer steps `round` and `high`. */
+export function baubles(
+  all: Partial<Record<Colour, Bauble[]>>,
+  { round = 24, high = 14 } = {},
+): Part[] {
+  const outline = ball(high)
   const caps = new Mesh()
   const parts = Object.entries(all).map(([name, some]): Part => {
     const mesh = new Mesh()
     for (const { at, radius } of some) {
-      mesh.lathe(sized(round, radius), ...at, 24)
-      caps.lathe(sized(cap, radius), ...at, 10)
+      mesh.lathe(sized(outline, radius), ...at, round)
+      caps.lathe(sized(cap, radius), ...at, Math.min(10, round >> 1))
     }
     const colour = colours[name as Colour]
     return { mesh, kind: BRASS, colour, grainScale: 0.62 }
