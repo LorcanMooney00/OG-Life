@@ -96,7 +96,6 @@ export class Wall extends Turn {
     ]
     const [moved] = all('.beside-room')
     const [last] = all('.far-end')
-    last.querySelector('div')!.style.boxShadow = board.shadow
     const { floors: pieces, wall: seen } = roomSeen(
       this.board,
       room,
@@ -128,34 +127,41 @@ export class Wall extends Turn {
     this.kept = undefined
     const { page: middle, plane } = this.board
     const { left, top, floor, width, height } = this.board
-    const { k, end, cap, rear } = room
     const [wide, high, eye] = size
     // From where the reader is at the end, in pixels of the page.
-    const larger = (eye + plane - rear) / eye
+    const larger = (eye + plane - room.rear) / eye
     const across = (x: number) => (x - middle[0]) / larger
     const down = (y: number) => (middle[1] - y) / larger
-    const [cornerLeft, cornerTop] = [left - middle[0], middle[1] - top]
+    const [cornerLeft, boardTop] = [left - middle[0], middle[1] - top]
+    // What is cut off a long board is still there at the end.
+    const [above, below] = board.cut
+    const cornerTop = boardTop - above
     const wall = {
       ...{ cornerLeft, cornerTop },
       // The board may be moved away from the bookcase for a while.
       from: across(seen.from) - Math.max(0, this.slip),
       to: across(seen.to) - Math.min(0, this.slip),
       up: down(seen.up),
-      panel: cornerTop + height + board.rail,
+      panelTop: boardTop + height + board.rail,
       ground: down(floor),
+    }
+    const { shadow, rail } = board
+    const [endLeft, endTop] = [wide / -2 - ROUND, high / -2 - ROUND]
+    const end = {
+      ...{ left: endLeft, top: endTop, cornerLeft, cornerTop, rail, shadow },
+      ...{ width, height: above + height + below },
     }
     const numbers = {
       ...wall,
       ...{ floor, width, height, larger },
-      ...{ k, end, cap, rear },
+      ...{ k: room.k, end: room.end, cap: room.cap, rear: room.rear },
       ...{ px: middle[0], py: middle[1] },
-      ...{ endLeft: wide / -2 - ROUND, endTop: high / -2 - ROUND },
-      rail: board.rail,
+      ...{ boardTop, endLeft, endTop },
       around: AROUND,
     }
     for (const [name, n] of Object.entries(numbers))
       around.style.setProperty('--' + name, String(n))
-    drawRoom(around, wall, { width, height, shadow: board.shadow }, pieces)
+    drawRoom(around, wall, { width, height, shadow }, end, pieces)
   }
 
   rest(at: number, scale = 1) {

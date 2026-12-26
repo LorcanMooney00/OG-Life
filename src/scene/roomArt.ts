@@ -15,10 +15,10 @@ async function load(address: string) {
 /** What the room looks like in the light that is chosen. */
 export function colours() {
   const style = getComputedStyle(document.documentElement)
-  const [wall, skirting, lamp, dusk, night] = [
-    ...['--wall', '--skirting', '--lamp', '--dusk', '--night'],
+  const [wall, skirting, panel, lamp, dusk, night] = [
+    ...['--wall', '--skirting', '--panel', '--lamp', '--dusk', '--night'],
   ].map((name) => style.getPropertyValue(name).trim())
-  return { wall, skirting, lamp, dusk, night }
+  return { wall, skirting, panel, lamp, dusk, night }
 }
 
 /** Fetches whatever isn't here yet. Without a picture there is only its colour. */

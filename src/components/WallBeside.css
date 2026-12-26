@@ -68,47 +68,24 @@
   height: calc((var(--ground) - var(--up)) * 1px);
 }
 .beside .beside-far > .far-panel {
-  top: calc(var(--panel) * 1px);
-  height: calc((var(--ground) - var(--panel)) * 1px);
+  top: calc(var(--panelTop) * 1px);
+  height: calc((var(--ground) - var(--panelTop)) * 1px);
 }
 /* What the board keeps the light off, which is as large as the board itself. */
 .beside .beside-far > .far-cast {
   left: calc((var(--cornerLeft) - var(--around)) * 1px);
-  top: calc((var(--cornerTop) - var(--around)) * 1px);
+  top: calc((var(--boardTop) - var(--around)) * 1px);
   width: calc((var(--width) + 2 * var(--around)) * 1px);
   height: calc((var(--height) + 2 * var(--around)) * 1px);
 }
 
-/* What one sees of the wall at rest, as sharp as it is then. It comes up over the
-   canvases right before the end, and is hardly larger than the screen. */
-.far-end {
-  --x: calc((var(--cornerLeft) - var(--endLeft)) * 1px);
-  --y: calc((var(--cornerTop) - var(--endTop)) * 1px);
-  position: absolute;
+/* What one sees of the wall at rest. It comes up over the others right before the end. */
+.beside .beside-far > .far-end {
   left: calc(var(--endLeft) * 1px);
   top: calc(var(--endTop) * 1px);
   width: calc(var(--endLeft) * -2px);
   height: calc(var(--endTop) * -2px);
-  overflow: hidden;
   visibility: hidden;
-  will-change: opacity;
-  background:
-    var(--skirting) 0 calc(var(--y) + (var(--height) + var(--rail)) * 1px) /
-      100% 120px no-repeat,
-    radial-gradient(
-      1100px 800px at calc(var(--x) + 320px) calc(var(--y) - 60px),
-      var(--lamp)
-    ),
-    var(--plaster) var(--x) var(--y) / 480px;
-  background-color: var(--paint);
-}
-.far-end > div {
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  width: calc(var(--width) * 1px);
-  height: calc(var(--height) * 1px);
-  border-radius: 8px;
 }
 
 /* The floor lies flat, from the wall to the lower edge of the screen when the reader

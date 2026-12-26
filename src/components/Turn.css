@@ -32,7 +32,23 @@
 }
 [data-between] .whiteboard {
   box-shadow: none;
+  background: none;
   will-change: transform;
+}
+/* A long board ends where nobody sees it at rest, and its frame and tray are there. */
+[data-between] :is(.whiteboard-shine, .board-surface) {
+  clip-path: inset(var(--above) 0 var(--below));
+}
+[data-between] .whiteboard-top {
+  transform: translateY(var(--above));
+}
+[data-between] .whiteboard-tray {
+  transform: translateY(calc(-1 * var(--below)));
+}
+[data-between] .whiteboard::before,
+[data-between] .whiteboard::after {
+  top: calc(12px + var(--above));
+  bottom: calc(12px + var(--below));
 }
 [data-between] .app-frame .board-column {
   /* So that the others are still there when one of them comes or grows. */

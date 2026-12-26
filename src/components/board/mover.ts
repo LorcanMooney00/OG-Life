@@ -101,6 +101,7 @@ export class Mover {
   }
   /** It stands still where it is, and is as large as ever. Returns how large it was. */
   halt() {
+    this.find()
     const { scale } = this
     this.by = ''
     cancelAnimationFrame(this.frame)

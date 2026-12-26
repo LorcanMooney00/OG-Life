@@ -2,6 +2,12 @@ import type { Spot } from './walk'
 
 /** What it may show around the board, should that grow in the meantime. */
 const SPARE = 600
+/** So much of the length of a board is seen from further back: this many screens, and
+ * not less than this. All of a long one is more than a phone has the memory to draw.
+ * Its ends are out of sight at rest, and also for whoever has stepped back a little. */
+const SCREENS = 1.25
+const LEAST = 1100
+const CUTS = ['--above', '--below']
 /** For so many pictures the tab of the turn stays after it. */
 const LANDS = 4
 
@@ -30,8 +36,10 @@ function land(pictures: number, last: () => void) {
  * changes that has to be laid out again.
  */
 export class PageWindow {
-  /** Where on the page the board is, wherever the reader has moved it. */
+  /** Where on the page the board is, wherever the reader has moved it, and how much is
+   * cut off it at either end. */
   readonly spot: Spot
+  readonly cut: number[] = [0, 0]
   /** The shadows that it has on the wall. */
   readonly shadow: string = ''
   /** How far below it the rail on the wall is. */
@@ -67,7 +75,19 @@ export class PageWindow {
       return { left: left - x, top: top - y, width, height }
     }
     const whole = find('.whiteboard')
-    this.spot = spotOf(whole)
+    const spot = spotOf(whole)
+    const { height: high } = page.getBoundingClientRect()
+    const seen = Math.max(LEAST, SCREENS * high)
+    if (spot.height > seen) {
+      const above = Math.min(
+        spot.height - seen,
+        Math.max(0, (high - seen) / 2 - spot.top),
+      )
+      this.cut = [above, spot.height - seen - above]
+      spot.top += above
+      spot.height = seen
+    }
+    this.spot = spot
     if (whole) {
       const style = getComputedStyle(whole)
       this.shadow = style.boxShadow
@@ -91,6 +111,8 @@ export class PageWindow {
         : SPARE + Math.max(across, down))
     board.dataset.beyond = String(beyond)
     board.style.setProperty('--beyond', beyond + 'px')
+    for (const [i, name] of CUTS.entries())
+      board.style.setProperty(name, this.cut[i] + 'px')
   }
 
   // These two are asked for in the middle of the turn. So they only read what stays
@@ -127,7 +149,7 @@ export class PageWindow {
     land(isThere ? LANDS : 0, () => stage.removeAttribute('data-landed'))
     if (!board) return
     delete board.dataset.beyond
-    board.style.removeProperty('--beyond')
+    for (const name of ['--beyond', ...CUTS]) board.style.removeProperty(name)
     if (!anew) board.style.removeProperty('overflow')
   }
 
