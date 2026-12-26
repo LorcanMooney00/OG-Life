@@ -46,6 +46,8 @@ ${light}${shown}`
 export const paintFor = ({ stage }: Renderer, main: string, spread = '') =>
   stage.program(vertex(spread), head(stage.phone) + main)
 
+const nothing = () => {}
+
 /** Which room each shader was told about, and keeps in mind until that changes. */
 const known = new WeakMap<Program, Plan>()
 
@@ -58,6 +60,7 @@ export function paintWith(
   tell: (gl: WebGL2RenderingContext, at: Program['at']) => void,
 ) {
   const { gl } = stage
+  if (program.isLeftOut) return { made: nothing, draw: nothing }
   const [x, y, z] = shift
   gl.useProgram(program.program)
   gl.uniform4fv(program.at('camera'), frame.camera)
@@ -73,7 +76,6 @@ export function paintWith(
   stage.texture(program, SEEN, 'surroundings', behind.texture)
   const model = place(shift)
   return {
-    gl,
     /** Lets the shader find what it is made of under these names. */
     made: (...names: (keyof Materials)[]) =>
       names.forEach((name, i) =>

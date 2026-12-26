@@ -3,6 +3,8 @@ import { STRIDE } from './geometry'
 export type Program = {
   program: WebGLProgram
   at: (name: string) => WebGLUniformLocation | null
+  /** This device can't build it. What it is for is left out then. */
+  isLeftOut?: boolean
 }
 
 /** Asks for a shader. Whether it could be built is only known later. */

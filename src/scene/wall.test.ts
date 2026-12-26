@@ -21,7 +21,7 @@ function setUp() {
   const room = buildBookcase(renderer)
   const stand: Stand = {
     spot: { left: -600, top: 77, width: 2600, height: 1150 },
-    ...{ scale: 1, pens: { blue: 300 }, above: 132 },
+    ...{ scale: 1, middle: HEIGHT / 2, pens: { blue: 300 }, above: 132 },
   }
   const stage = { dataset: {} as DOMStringMap }
   const writing = { style: { transform: '' } }
@@ -103,6 +103,31 @@ describe('the wall with the board on it', () => {
     expect(first.y).toBeCloseTo((top - HEIGHT / 2) * 0.95 + HEIGHT / 2)
     while (wall.step(FRAME)) look()
     expect(look()).toMatchObject({ drawn: 'books', isSeen: true })
+  })
+
+  it('steps back towards the middle of a page that a keyboard has made lower', () => {
+    const { look, page, stand, wall } = setUp()
+    wall.rest(1)
+    wall.hang(page)
+    stand.scale = 0.95
+    stand.middle = HEIGHT / 2 - 150
+    wall.refresh()
+    wall.go(0)
+    const { size, y } = look()
+    expect(size).toBeCloseTo(0.95)
+    const { middle, spot } = stand
+    expect(y).toBeCloseTo((spot.top - middle) * 0.95 + middle)
+  })
+
+  it('stays as far back as the reader while only the scene goes on', () => {
+    const { look, page, stand, wall } = setUp()
+    wall.rest(1)
+    wall.hang(page)
+    stand.scale = 0.95
+    wall.refresh()
+    wall.step(FRAME)
+    wall.go(0)
+    expect(look().size).toBeCloseTo(0.95)
   })
 
   it('comes to rest where the page has the board', () => {

@@ -1,38 +1,62 @@
-import { mean, veil, type Dot } from './dots'
-import type { Look, Screen } from './scene'
+import { colourOf, colours, LONG } from './along'
+import { mean, unveiled, veil, type Dot } from './dots'
+import type { Look, Piece, Screen } from './scene'
 
 /** How wide the frame is over the board, before its enamel begins, and how far that is in
  * the shade of it. */
 const EDGE = 18
 const DEEP = 28
-const PLACES = 9
 
-/** The colours of the enamel in rows from the top down, each from left to right, as the
- * reader has it on the screen: straight ahead, or at the edge of that. */
+/**
+ * Where it is measured what the enamel mirrors: so many pixels to the right of the middle.
+ * That goes by the middle of the board, as if the reader stood in front of that.
+ */
+export const ASIDE = [
+  ...[-2500, -1800, -1300, -1000, -700, -450, -200],
+  ...[0, 200, 450, 700, 1000, 1300, 1800, 2500],
+]
+
+/** From its top down to its foot. */
+export const ROWS = [0, 0.25, 0.5, 0.75, 1]
+
+/**
+ * The enamel for a reader who is in front of it: its colours along the top without what it
+ * mirrors, for which there is more of it on `long`, what that adds, and what it loses from
+ * the top down. And its colour in the middle of all.
+ */
 export function enamelOf(
   look: Look,
-  { board, size, top }: Screen,
-  eye: number,
+  long: Look,
+  { board: [w, h], size, top }: Screen,
+  { k, eye }: { k: number; eye: number },
 ) {
-  const [w, h] = board
-  const [across, down] = [w, h].map((long) => long - 2 * EDGE - 2 * DEEP)
-  const half = size[0] / 2 / eye
-  return Array.from({ length: 5 }, (_, j) =>
-    Array.from({ length: PLACES }, (_, i) => {
-      const x = EDGE + DEEP + (i / (PLACES - 1)) * across
-      const y = EDGE + DEEP + (j / 4) * down
-      const aside = (x - w / 2) / eye
-      const patch = look({
-        ...{ from: [x - 20, y - 10], size: [40, 20], dots: 1 },
-        ...{ parts: ['enamel'], isPlain: true },
-        tilt: [
-          Math.min(half, Math.max(-half, aside)),
-          (top + y - size[1] / 2) / eye,
-        ],
-      })
-      return mean(patch).slice(0, 3)
-    }),
-  )
+  const inside = EDGE + DEEP
+  const seen = (x: number, row: number, aside = 0) => {
+    const y = inside + row * (h - 2 * inside)
+    return {
+      ...{ from: [x - 15, y - 10] as Piece['from'], high: 20 },
+      ...{ parts: ['enamel' as const] },
+      tilt: [aside, top + y - size[1] / 2].map((n) => n / eye) as Piece['tilt'],
+    }
+  }
+  const middle = ROWS.map((row) => colourOf(look, seen(w / 2, row)))
+  const down = middle.map((colour) => veil(middle[0], colour))
+  // Whoever sees more of it than the screen shows goes there.
+  const edge = size[0] / 2
+  const mirrored = ASIDE.map((x) => {
+    const aside = Math.max(-edge, Math.min(edge, x))
+    const there = (row: number) => seen(LONG / 2 + x, row, aside)
+    // It isn't the same further down, so this is what suits all of them.
+    const all = ROWS.map((row, i) =>
+      unveiled(colourOf(long, there(row)), down[i]),
+    )
+    const some = [0, 1, 2].map(
+      (c) => all.reduce((sum, colour) => sum + colour[c], 0) / all.length,
+    )
+    return veil(colourOf(long, { ...there(0), isDull: true }), some)
+  })
+  const along = colours(long, k, { ...seen(inside + 15, 0), isDull: true })
+  return { along, mirrored, down, middle: middle[2] }
 }
 
 /** What the frame takes of the light on enamel of that colour, at each dot that far from the

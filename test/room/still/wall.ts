@@ -1,11 +1,14 @@
+import { between, colours } from './along'
 import {
   across,
   at,
+  brightest,
   downwards,
   each,
   lit,
   made,
   mean,
+  relit,
   veil,
   type Dot,
   type Dots,
@@ -38,9 +41,21 @@ function places(long: number): [from: number, size: number][] {
   })
 }
 
-/** What keeps the light off the wall around the board, and the colour that it has where
+/** What the lamp leaves of the colour of the wall along the board, if that weren't there. */
+export const paintOf = (long: Look, k: number, { board: [, h] }: Screen) =>
+  colours(long, k, {
+    ...{ from: [0, h / 2], high: 30 },
+    ...{ parts: ['wall'], on: 'wall', without: 'board' },
+  })
+
+/** What else keeps light off the wall around the board, and the colour that it has where
  * it is lightest. */
-export function lightOnWall(look: Look, { board: [w, h] }: Screen) {
+export function lightOnWall(
+  look: Look,
+  k: number,
+  { board: [w, h] }: Screen,
+  paint: Dot[],
+) {
   const down = BESIDE + h + RAIL
   const plain = look({
     ...{ from: [-BESIDE, -BESIDE], size: [w + 2 * BESIDE, down], dots: 1 },
@@ -59,15 +74,17 @@ export function lightOnWall(look: Look, { board: [w, h] }: Screen) {
     // What there is under the rail is as light as what is right over it.
     const from = Math.min(Math.round(BESIDE + y), down - COARSE)
     const size = [wide, high].map((n) => Math.max(COARSE, Math.round(n)))
-    return mean(
+    const seen = mean(
       plain,
       [Math.round(BESIDE + x), from],
       [size[0], Math.min(size[1], down - from)],
     )
+    return relit(seen, between(paint, (x + wide / 2) / k), brightest(paint))
   })
-  const lightest = [0, 1, 2].map((c) =>
-    wall.data.reduce((most, n, i) => (i % 4 === c ? Math.max(most, n) : most)),
+  const all = Array.from({ length: wall.wide * wall.high }, (_, i) =>
+    wall.data.subarray(4 * i, 4 * i + 3),
   )
+  const lightest = brightest(all)
   const shade = each(wall, (dot) => (dot[3] ? veil(lightest, dot) : dot))
   return { shade, lightest }
 }
@@ -75,8 +92,8 @@ export function lightOnWall(look: Look, { board: [w, h] }: Screen) {
 /** The relief of the plaster in that colour. */
 export function plasterOf(
   look: Look,
-  { board: [, h] }: Screen,
   k: number,
+  { board: [, h] }: Screen,
   colour: Dot,
 ) {
   const long = TILE * k
@@ -102,8 +119,10 @@ export function plasterOf(
  * as where the wall is lightest. */
 export function panellingOf(
   look: Look,
+  k: number,
   { board: [w, h] }: Screen,
   { shade, lightest }: ReturnType<typeof lightOnWall>,
+  paint: Dot[],
 ): Dots {
   const [wide, high] = [600, BESIDE - RAIL]
   const seen = look({
@@ -111,7 +130,10 @@ export function panellingOf(
     ...{ tilt: [0, 0.2], parts: ['panelling'], on: 'wall', isPlain: true },
   })
   const [r, g, b, a] = at(shade, shade.wide / 2, shade.high - 1)
-  const left = [r, g, b].map((n, c) => 1 - a + (n * a) / lightest[c])
+  const [now, most] = [between(paint, w / 2 / k), brightest(paint)]
+  const left = [r, g, b].map(
+    (n, c) => ((1 - a + (n * a) / lightest[c]) * now[c]) / most[c],
+  )
   const by = 3 / (left[0] + left[1] + left[2])
   return made(8, high * FINE, (_, y) =>
     lit(mean(seen, [0, y], [wide * FINE, 1]), by),

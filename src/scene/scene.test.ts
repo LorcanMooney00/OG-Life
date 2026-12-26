@@ -18,7 +18,10 @@ vi.mock('./shelf', () => ({
       clear() {
         this.isHung = false
       },
-      rest() {},
+      at: 0,
+      rest(at: number) {
+        this.at = at
+      },
       go() {},
     }
   },
@@ -26,7 +29,7 @@ vi.mock('./shelf', () => ({
 vi.mock('./drawing', () => ({
   nothing: () => {},
   Drawing: class {
-    open = () => true
+    open = (stage: { hasSize: boolean }) => stage.hasSize
     mind() {}
     complete() {}
     paint() {}
@@ -37,15 +40,20 @@ vi.mock('./drawing', () => ({
 }))
 
 /** The reader turns from the shelf to the board. The page waits until that is `done`. */
-function turn() {
+function turn(hasSize = true) {
   const none = {} as unknown
   const library = new Library(
     ...([none as Look, none as Renderer] as const),
     ...([none as Picture, none as Picture] as const),
   )
   const done = vi.fn()
-  const page = { stage: {}, writing: {} } as BoardPage
-  return { library, done, stop: library.turnToBoard(page, true, done) }
+  const page = {
+    ...{ stage: { hasSize }, writing: {} },
+    follow: () => () => {},
+  } as unknown as BoardPage
+  const stop = library.turnToBoard(page, true, done)
+  const { shelf } = library as unknown as { shelf: { wall: { at: number } } }
+  return { library, done, stop, at: shelf.wall.at }
 }
 
 test('a turn is over once the graphics are lost on the way', () => {
@@ -60,4 +68,10 @@ test('a turn that the reader has ended is not ended again', () => {
   stop()
   library.leaveBoard()
   expect(done).toHaveBeenCalledOnce()
+})
+
+test('nobody waits for a turn in a page without a size, which has the board once it gets one', () => {
+  const { done, at } = turn(false)
+  expect(done).toHaveBeenCalledOnce()
+  expect(at).toBe(1)
 })

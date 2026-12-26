@@ -38,6 +38,8 @@ export class Library {
   private isOpening = false
   /** Ends whatever still moves on the canvas, as something else takes its place. */
   private giveWay = nothing
+  /** Ends hearing of it when the reader moves the board, or something on it changes. */
+  private unfollow = nothing
 
   constructor(look: Look, renderer: Renderer, wood: Picture, grain: Picture) {
     this.renderer = renderer
@@ -99,7 +101,8 @@ export class Library {
       page,
     }: {
       animate: boolean
-      /** It was there already, until the device took the graphics away. */
+      /** The shelf was open already, as a plain one until the scene was ready, or was drawn
+       * until the device took the graphics away. So nothing moves now. */
       isAgain: boolean
       /** The board beside it, if that is where the reader turns from. */
       page: BoardPage | null
@@ -284,14 +287,15 @@ export class Library {
     return stop
   }
 
-  /** Hangs the board in the room. Says whether that can be drawn. */
+  /** Hangs the board in the room. Says whether that can be drawn already. */
   private hang(page: BoardPage) {
     const { drawing, shelf } = this
     if (shelf.wall.isHung) return true
-    if (!drawing.open(page.stage)) return false
+    const hasSize = drawing.open(page.stage)
     shelf.wall.hang(page)
     drawing.mind(page.writing)
-    return true
+    this.unfollow = page.follow(() => drawing.follow())
+    return hasSize
   }
 
   /** Draws the room around the board, for a reader who stands in front of that and has
@@ -318,10 +322,6 @@ export class Library {
     drawing.wake()
   }
 
-  /** The reader has moved the board, or something on it has changed. */
-  follow() {
-    this.drawing.follow()
-  }
   /** Something may have happened to the picture, as while nobody could see it. */
   refresh() {
     this.shelf.wall.arrange()
@@ -334,6 +334,7 @@ export class Library {
     if (!wall.isHung) return
     // A turn to it is over as well, or the page would stay hidden until somebody taps.
     this.giveWay()
+    this.unfollow()
     wall.clear()
     this.drawing.close()
   }
@@ -359,6 +360,7 @@ export class Library {
       wall.rest(0)
     }
     if (!this.hang(page)) {
+      wall.rest(1)
       done()
       return nothing
     }

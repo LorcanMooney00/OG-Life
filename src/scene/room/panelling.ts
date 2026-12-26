@@ -49,7 +49,7 @@ export class Panelling implements Painter {
     const { plan, fields, renderer, programs, sections } = this
     if (!plan || !fields) return
     const [program] = programs
-    const { gl, made, draw } = paintWith(
+    const { made, draw } = paintWith(
       renderer,
       program,
       { frame, shift, plan },
@@ -67,6 +67,7 @@ export class Panelling implements Painter {
       },
     )
     made('paint')
+    const { gl } = renderer.stage
     gl.activeTexture(gl.TEXTURE1)
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, sections)
     draw('panelling')
