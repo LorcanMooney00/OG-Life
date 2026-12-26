@@ -96,6 +96,14 @@ def part(name):
     shoot(path, *flat(x, up, tilt, scale))
     # The shadow on the surface goes on a little further than the picture.
     fade(path, 8 * scale, {'top': 'bottom', 'foot': 'top', 'left': 'right', 'right': 'left'}[name])
+    if name in ('left', 'right'):
+        # Their ends are repeated all the way up and down, so nothing in those may differ.
+        a = pixels(path)
+        for end in (slice(-round(11 * scale), None), slice(0, round(8 * scale))):
+            a[end, :, :3] *= a[end, :, 3:]
+            a[end] = a[end].mean(0)
+            a[end, :, :3] /= np.maximum(a[end, :, 3:], 1e-6)
+        save(path, a)
     if name == 'top' and dark:
         # Where the lamp shines on it. This part stretches, so that is always as far along the board.
         a = pixels(path)

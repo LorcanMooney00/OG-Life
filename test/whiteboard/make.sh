@@ -10,7 +10,7 @@ set -e
 here=${0:a:h} to=$here/../../public/board out=$(mktemp -d)
 typeset -A samples scale quality alpha more name
 samples=(wall 96 skirting 96 enamel 200 front 90) scale=(enamel 1 front 1.3)
-quality=(today 90 black 90 green 90 wall 76 enamel 97 traces 5 front 86) alpha=(traces 100)
+quality=(left 94 right 94 today 90 black 90 green 90 wall 76 enamel 97 traces 5 front 86) alpha=(traces 100)
 # Or the packer would take the grain of the plaster for noise.
 more=(wall '-sns 0 -f 0')
 name=(foot tray today pens wall plaster enamel surface front room)
