@@ -31,13 +31,15 @@ export function wrap(
     const step = swell[Math.round(v * (swell.length - 1))]
     const [along, more] = step.at
     const [ahead, up] = step.way
-    const spot = where(along, at[0] + more * way[0])
+    // Towards the wall it lies closer.
+    const off = more * Math.min(1, Math.max(0.2, 1 + at[1] / 12))
+    const spot = where(along, at[0] + off * way[0])
     const n = [0, 1].map(
       (i) => up * way[0] * spot.across[i] + ahead * spot.along[i],
     )
     return [
       // It stands out less to the front than to the side.
-      [...spot.at, at[1] + 0.6 * more * way[1]],
+      [...spot.at, at[1] + 0.6 * off * way[1]],
       [...n, up * way[1]] as Point,
       ...print(along, far),
       open * step.open,

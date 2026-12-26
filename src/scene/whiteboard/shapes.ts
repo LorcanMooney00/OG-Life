@@ -41,8 +41,8 @@ export const STRIP: Spot[] = [
   [24, 0],
 ]
 
-/** The ledge, from its lower edge at the wall over its round nose to where it meets the
- * frame. `LEDGE` says the same for those who lay something on it. */
+/** The ledge, from its lower edge at the wall over its round nose and the lip to where it
+ * meets the frame. `LEDGE` says the same for those who lay something on it. */
 export const RAIL: Spot[] = [
   [-26, -DEEP],
   [-26, 3],
@@ -71,6 +71,42 @@ export const thicker = (places: Place[], by: number) =>
   places.map((place): Place => {
     const { at, way } = place
     return { ...place, at: [at[0] + way[0] * by, at[1] + way[1] * by] }
+  })
+
+/** The brass at the ends of the ledge: a plain piece that covers all of that. */
+export const END: Spot[] = [
+  [-27, -DEEP],
+  [-27, 2],
+  [-25, 7],
+  [-18.5, 18],
+  [-13.8, 32],
+  [-11.5, 46],
+  [-8.5, 53],
+  [-4, 55.4],
+  [0, 54],
+  [2.2, 50],
+  [2.4, 44],
+  [2.4, 9],
+  [0, 5],
+]
+
+/** How far along it one looks to see whether it is an edge. */
+const AROUND = 1.3
+
+/**
+ * Adds how rubbed it is, as if a spot there were more than open: 1 more on a small round
+ * edge, and nothing where it is flat or hollow.
+ */
+export const rubbed = (places: Place[]) =>
+  places.map((place): Place => {
+    const { far, open } = place
+    const p = places.findLast((one) => one.far <= far - AROUND) ?? places[0]
+    const q = places.find((one) => one.far >= far + AROUND) ?? places.at(-1)!
+    const [[a, b], [c, d]] = [p.way, q.way]
+    const turned = Math.atan2(b * c - a * d, a * c + b * d)
+    const bent = turned / Math.max(q.far - p.far, AROUND)
+    const more = Math.min(1, Math.max(0, bent / 0.22 - 0.35))
+    return { ...place, open: open + more * open ** 4 }
   })
 
 /** Leaves out the places between which hardly anything changes. An edge stays. */

@@ -2,7 +2,7 @@ import { rectangle, type Mesh } from '../geometry'
 import { placesOf, type Pair } from '../room/outline'
 import type { Block } from '../room/plan'
 import { mould } from '../room/profile'
-import { DEEP, flat, OUT, STRIP, WALNUT } from './shapes'
+import { DEEP, flat, OUT, rubbed, STRIP, WALNUT } from './shapes'
 import { even, wrap } from './wrap'
 
 /** After how much of it the grain begins anew, across. It is finer than that of the
@@ -21,17 +21,19 @@ export const edgeOf = ({ left, right, top, foot }: Block) => ({
 
 /** The places of the walnut, with the shade from what is beside it. */
 export const walnutPlaces = () =>
-  placesOf(WALNUT, 99, [
-    flat(STRIP),
-    [
-      [24, 0],
-      [FAR, 0],
-    ],
-    [
-      [-FAR, -DEEP],
-      [0, -DEEP],
-    ],
-  ])
+  rubbed(
+    placesOf(WALNUT, 99, [
+      flat(STRIP),
+      [
+        [24, 0],
+        [FAR, 0],
+      ],
+      [
+        [-FAR, -DEEP],
+        [0, -DEEP],
+      ],
+    ]),
+  )
 
 /** The four sides of walnut. Each is out of a piece of its own, and which one that is
  * stands where others have how far along it a spot is: even ones lie, odd ones stand. */
