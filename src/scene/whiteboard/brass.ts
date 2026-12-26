@@ -15,8 +15,11 @@ void main(){
   float rough = clamp(.27 + .3 * worn.a + .2 * dull.a + .15 * fibre.b, .12, .7);
   float seen = past(at, way, boxFrom[0], boxTo[0]) * overFrame(at, way);
   vec3 r = reflect(-v, n);
+  // It has a colour of its own, which that of the lamp doesn't cover in the evening.
+  vec3 c = mirrored(r, rough);
+  c = mix(vec3(dot(c, vec3(.3, .6, .1))), c, .45);
   // Seen in itself, it gets darker and redder.
-  vec3 c = mirrored(r, rough) * mix(METAL * .3, vec3(1), smoothstep(.1, .9, open)) * mix(.4, 1., smoothstep(-.6, .3, r.z));
+  c *= mix(METAL * .3, vec3(1), smoothstep(.1, .9, open)) * mix(.4, 1., smoothstep(-.6, .3, r.z));
   c += .06 * lit(at, n, seen, open);
   float bright = dot(c, vec3(.3, .5, .2));
   c *= METAL * mix(BROWN, vec3(1), smoothstep(0., .55, bright));
