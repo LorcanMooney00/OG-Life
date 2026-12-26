@@ -47,7 +47,10 @@ function turn(hasSize = true) {
     ...([none as Picture, none as Picture] as const),
   )
   const done = vi.fn()
-  const page = { stage: { hasSize }, writing: {} } as unknown as BoardPage
+  const page = {
+    ...{ stage: { hasSize }, writing: {} },
+    follow: () => () => {},
+  } as unknown as BoardPage
   const stop = library.turnToBoard(page, true, done)
   const { shelf } = library as unknown as { shelf: { wall: { at: number } } }
   return { library, done, stop, at: shelf.wall.at }
