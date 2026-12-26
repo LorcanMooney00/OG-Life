@@ -1,6 +1,6 @@
-import { Mesh, STRIDE, type Point } from '../../geometry'
-import { GLOW } from '../../shaders'
-import type { Part } from '../shapes'
+import { Mesh, STRIDE, type Point } from '../../../geometry'
+import { GLOW } from '../../../shaders'
+import type { Part } from '../../shapes'
 
 type Halo = {
   at: Point

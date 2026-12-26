@@ -1,4 +1,4 @@
-import type { Mesh, Point } from '../../geometry'
+import type { Mesh, Point } from '../../../geometry'
 
 const POINTS = 5
 

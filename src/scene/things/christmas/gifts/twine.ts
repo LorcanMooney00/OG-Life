@@ -1,7 +1,7 @@
-import type { Mesh, Point } from '../../geometry'
-import { curve } from '../shapes'
-import { cord } from './cord'
-import { sprig } from './sprig'
+import type { Mesh, Point } from '../../../geometry'
+import { curve } from '../../shapes'
+import { cord } from '../cord'
+import { sprig } from '../sprig'
 
 /** How far one turn of the twine is from the other. */
 const APART = 1.4

@@ -1,8 +1,8 @@
-import type { Tone } from '../../bricks/palette'
-import type { Mesh, Point } from '../../geometry'
-import { add } from '../shapes'
+import type { Tone } from '../../../bricks/palette'
+import type { Mesh, Point } from '../../../geometry'
+import { add } from '../../shapes'
 import { FOLDS, ROUND, SHADE } from './parcel'
-import { ribbon } from './ribbon'
+import { ribbon } from '../ribbon'
 
 type Band = {
   /** Over the top of the box, or around its sides. */

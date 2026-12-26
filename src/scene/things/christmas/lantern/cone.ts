@@ -1,6 +1,6 @@
-import { place, type Matrix, type Mesh, type Point } from '../../geometry'
-import { add } from '../shapes'
-import { chance } from './fir'
+import { place, type Matrix, type Mesh, type Point } from '../../../geometry'
+import { add } from '../../shapes'
+import { chance } from '../fir'
 
 const SCALES = 66
 const GOLDEN = 2.399963

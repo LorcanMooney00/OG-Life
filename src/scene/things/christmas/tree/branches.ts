@@ -1,6 +1,6 @@
-import type { Mesh, Point } from '../../geometry'
-import { add, tube } from '../shapes'
-import { around, chance, needle, spots } from './fir'
+import type { Mesh, Point } from '../../../geometry'
+import { add, tube } from '../../shapes'
+import { around, chance, needle, spots } from '../fir'
 
 /** From deep inside to the tips. */
 const tones = spots([

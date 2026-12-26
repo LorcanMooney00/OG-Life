@@ -1,9 +1,9 @@
-import type { Mesh, Point } from '../../geometry'
-import type { Part } from '../shapes'
-import { baubles, type Bauble, type Colour } from './bauble'
-import { chance } from './fir'
-import { lights } from './lights'
-import { HIGH, reach } from './tree-branches'
+import type { Mesh, Point } from '../../../geometry'
+import type { Part } from '../../shapes'
+import { baubles, type Bauble, type Colour } from '../bauble'
+import { chance } from '../fir'
+import { lights } from '../lights'
+import { HIGH, reach } from './branches'
 
 /** Where the star is. */
 export const STAR: Point = [0, 279, 7]

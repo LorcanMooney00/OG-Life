@@ -1,8 +1,8 @@
-import { place, STRIDE, type Mesh, type Point } from '../../geometry'
-import { add } from '../shapes'
-import { block } from './block'
+import { place, STRIDE, type Mesh, type Point } from '../../../geometry'
+import { add } from '../../shapes'
+import { block } from '../block'
 import { bead, DULL, EDGES, plate, type Outline } from './brass'
-import { roof } from './lanternRoof'
+import { roof } from './roof'
 
 /** Where the posts stand, how thick they are, and where the glass is between. */
 export const POST = 35

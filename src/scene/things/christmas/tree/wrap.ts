@@ -1,6 +1,6 @@
-import { Mesh, type Point } from '../../geometry'
-import { PLAIN } from '../../shaders'
-import type { Part } from '../shapes'
+import { Mesh, type Point } from '../../../geometry'
+import { PLAIN } from '../../../shaders'
+import type { Part } from '../../shapes'
 
 /** Its outline from the shelf up: how wide it is, how high, and how deep its
  * folds are there. */

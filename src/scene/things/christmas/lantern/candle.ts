@@ -1,6 +1,6 @@
-import { spotOf } from '../../bricks/palette'
-import { STRIDE, type Mesh, type Point } from '../../geometry'
-import { add, curve, tube } from '../shapes'
+import { spotOf } from '../../../bricks/palette'
+import { STRIDE, type Mesh, type Point } from '../../../geometry'
+import { add, curve, tube } from '../../shapes'
 
 /** How thick it is, where it stands, and how high the wax is. */
 const RADIUS = 15

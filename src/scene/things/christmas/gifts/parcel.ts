@@ -1,7 +1,7 @@
-import type { Tone } from '../../bricks/palette'
-import { STRIDE, type Mesh, type Point } from '../../geometry'
-import { add } from '../shapes'
-import { block } from './block'
+import type { Tone } from '../../../bricks/palette'
+import { STRIDE, type Mesh, type Point } from '../../../geometry'
+import { add } from '../../shapes'
+import { block } from '../block'
 
 type Spot = [x: number, y: number]
 /** How far the edges of a present are rounded. */

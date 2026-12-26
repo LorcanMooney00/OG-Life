@@ -1,11 +1,11 @@
 import { Mesh, place, STRIDE, type Point } from '../../geometry'
 import { BRASS, BRICK, GLASS } from '../../shaders'
 import { add, type Part } from '../shapes'
-import { candle, TOP } from './candle'
-import { cone } from './cone'
-import { firelit, flame, halos } from './flame'
-import { metalwork, panes } from './lanternFrame'
-import { lining, slots } from './lanternLight'
+import { candle, TOP } from './lantern/candle'
+import { cone } from './lantern/cone'
+import { firelit, flame, halos } from './lantern/flame'
+import { metalwork, panes } from './lantern/frame'
+import { lining, slots } from './lantern/light'
 import { sprig } from './sprig'
 
 /** How it is turned, so that two of its sides are in sight. */

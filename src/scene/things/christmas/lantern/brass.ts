@@ -1,6 +1,6 @@
-import { place, STRIDE, type Mesh, type Point } from '../../geometry'
-import { add, tube } from '../shapes'
-import { block } from './block'
+import { place, STRIDE, type Mesh, type Point } from '../../../geometry'
+import { add, tube } from '../../shapes'
+import { block } from '../block'
 
 export type Outline = [half: number, y: number][]
 /** Old brass is dull, most of all its edges and thin beads, which would

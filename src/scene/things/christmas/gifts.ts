@@ -2,11 +2,11 @@ import type { Tone } from '../../bricks/palette'
 import { Mesh, place, type Point } from '../../geometry'
 import { BRICK, PLAIN } from '../../shaders'
 import { add, type Part } from '../shapes'
-import { band } from './band'
+import { band } from './gifts/band'
 import { baubles } from './bauble'
 import { bow } from './bow'
-import { dots, folds, parcel } from './parcel'
-import { tied } from './twine'
+import { dots, folds, parcel } from './gifts/parcel'
+import { tied } from './gifts/twine'
 
 /** How wide, how high and how deep each of them is. */
 const RUBY: Point = [100, 80, 72]

@@ -1,6 +1,6 @@
-import { place, type Mesh, type Point } from '../../geometry'
-import { add } from '../shapes'
-import { archAt, HIGH, LOW, POST, THICK } from './lanternFrame'
+import { place, type Mesh, type Point } from '../../../geometry'
+import { add } from '../../shapes'
+import { archAt, HIGH, LOW, POST, THICK } from './frame'
 
 /** Just in front of the brass on the side of the flame. */
 const INNER = POST - THICK - 0.5

@@ -1,5 +1,5 @@
-import { place, type Mesh, type Point } from '../../geometry'
-import { add } from '../shapes'
+import { place, type Mesh, type Point } from '../../../geometry'
+import { add } from '../../shapes'
 import { bead, squared, type Outline } from './brass'
 
 /** A roof with four sides that curve up to a chimney, and a ring to carry it by. */

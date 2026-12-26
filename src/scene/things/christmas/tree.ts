@@ -1,11 +1,11 @@
-import { Mesh } from '../../geometry'
+import { Mesh, place } from '../../geometry'
 import { BRICK } from '../../shaders'
 import { add, type Part } from '../shapes'
-import { bow } from './tree-bow'
-import { branches, HIGH, inside } from './tree-branches'
-import { star } from './tree-star'
-import { beads, glimmer, hangings, STAR, starlight } from './tree-trim'
-import { NECK, wrap } from './tree-wrap'
+import { bow } from './bow'
+import { branches, HIGH, inside } from './tree/branches'
+import { star } from './tree/star'
+import { beads, glimmer, hangings, STAR, starlight } from './tree/trim'
+import { NECK, wrap } from './tree/wrap'
 
 /** A little Christmas tree, with its roots wrapped in sacking. */
 export function tree(): Part[] {
@@ -17,7 +17,7 @@ export function tree(): Part[] {
   add(fir, (m) => m.lathe(trunk, 0, 0, 0, 8), { tone: 'bark0' })
   inside(fir)
   branches(fir)
-  bow(fir, [0, NECK, 24], 19)
+  ribbon(fir)
   const [gold, ...glass] = hangings()
   star(gold.mesh, STAR, 18)
   beads(gold.mesh)
@@ -28,4 +28,22 @@ export function tree(): Part[] {
     glimmer(),
     starlight(),
   ]
+}
+
+/** Tied around the sacking, with a bow that hangs over its folds. */
+function ribbon(mesh: Mesh) {
+  const round = 19
+  const band: [number, number][] = [
+    [round, NECK - 4],
+    [round + 1.2, NECK - 2.6],
+    [round + 1.2, NECK + 2.6],
+    [round, NECK + 4],
+  ]
+  add(mesh, (m) => m.lathe(band, 0, 0, 0, 24), { tone: 'garnet' })
+  const size = 30
+  bow(mesh, place([0, NECK - 5, round + 1], size, 0, 8), {
+    tones: ['ruby', 'garnet'],
+    wide: 6 / size,
+    edge: 0.62,
+  })
 }
