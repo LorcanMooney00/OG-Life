@@ -145,18 +145,11 @@ export function bar(mesh: Mesh, a: Point, b: Point, thick: number) {
   return mesh
 }
 
-/** Adds all of another mesh. */
-export function copy(into: Mesh, from: Mesh) {
-  const first = into.data.length / STRIDE
-  for (const n of from.data) into.data.push(n)
-  for (const n of from.corners) into.corners.push(n + first)
-  return into
-}
-
-/** Leaves out whatever faces away from the reader, wherever they look from. */
-export function seen(mesh: Mesh) {
-  const { data, corners } = mesh
-  const kept: number[] = []
+/** Adds only what faces the reader, wherever they look from, to `into`. */
+export function seen({ data, corners }: Mesh, into: Mesh) {
+  /** Where each corner is in there by now, or 0 if nothing needs it so far. */
+  const moved = new Uint32Array(data.length / STRIDE)
+  let count = into.data.length / STRIDE
   for (let i = 0; i < corners.length; i += 3) {
     let [x, y, z] = [0, 0, 0]
     for (let j = 0; j < 3; j++) {
@@ -168,8 +161,17 @@ export function seen(mesh: Mesh) {
     // The furthest to either side, and up and down, that the globe is seen from.
     const most =
       z + Math.max(-0.05 * x, 0.5 * x) + Math.max(-0.25 * y, 0.45 * y)
-    if (most > 0) kept.push(corners[i], corners[i + 1], corners[i + 2])
+    if (most <= 0) continue
+    for (let j = 0; j < 3; j++) {
+      const old = corners[i + j]
+      if (!moved[old]) {
+        const at = old * STRIDE
+        for (let k = at; k < at + STRIDE; k++) into.data.push(data[k])
+        // Counted from 1.
+        moved[old] = ++count
+      }
+      into.corners.push(moved[old] - 1)
+    }
   }
-  mesh.corners = kept
-  return mesh
+  return into
 }

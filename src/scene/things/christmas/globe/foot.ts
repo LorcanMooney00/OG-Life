@@ -1,6 +1,6 @@
-import { Mesh, place, STRIDE } from '../../../geometry'
+import { Mesh, STRIDE } from '../../../geometry'
 import { WOOD } from '../../../shaders'
-import { add, type Part } from '../../shapes'
+import type { Part } from '../../shapes'
 import { seen } from './forms'
 
 /** Turned on a lathe: from the shelf up, as radius and height. */
@@ -30,12 +30,11 @@ export const TOP = 43
 /** Dark walnut, polished, with its grain running around it. */
 export function foot(): Part {
   const mesh = new Mesh()
-  // The ends of the grain meet at the back.
-  add(mesh, (m) => m.lathe(outline, 0, 0, 0, 56), {
-    to: place([0, 0, 0], 1, 180),
-  })
+  mesh.lathe(outline, 0, 0, 0, 56)
   const { data } = mesh
   for (let i = 0; i < data.length; i += STRIDE) {
+    // Turned round, so that the ends of the grain meet at the back.
+    for (const j of [0, 2, 3, 5]) data[i + j] *= -1
     data[i + 6] = data[i + 6] * 0.7 + 0.2
     data[i + 7] = data[i + 7] * 0.16 + 0.35
     // Some of the light in the globe gets out to its upper edge.
@@ -43,7 +42,7 @@ export function foot(): Part {
     data[i + 8] = 0.5 + 6 * near
   }
   return {
-    mesh: seen(mesh),
+    mesh: seen(mesh, new Mesh()),
     kind: WOOD,
     art: 'wood',
     colour: '#4c280c',

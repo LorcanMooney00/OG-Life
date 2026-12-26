@@ -1,10 +1,10 @@
-import { apply, Mesh, place, STRIDE, type Point } from '../../../geometry'
-import { add } from '../../shapes'
+import { apply, Mesh, place, type Point } from '../../../geometry'
+import { move } from '../../shapes'
 import { fir, type Fir } from './firs'
-import { copy, paint, seen } from './forms'
-import { ground, groundAt, steps, type Foot } from './ground'
+import { paint, seen } from './forms'
+import { ground, groundAt, steps } from './ground'
 import { FIRE, fire, hearth } from './hearth'
-import { light, type Light } from './light'
+import { light, type Light, type Where } from './light'
 import { loft, PANE } from './loft'
 import { FRONT, HEARTH, OUTER } from './plan'
 import { roof, stack } from './roof'
@@ -30,12 +30,12 @@ const firs: (Fir & { at: [x: number, z: number] })[] = [
 /** Where the light of the fire is felt from: before the hearth. */
 const glowing: Point = [FIRE[0], FIRE[1] + 2, FIRE[2] + 5]
 const indoors: Light[] = [
-  { at: glowing, bright: 52, near: 7 },
-  { at: [LAMP[0], LAMP[1] - 1, LAMP[2] + 3], bright: 10, near: 6.5 },
+  { at: glowing, bright: 52, near: 7.5 },
+  { at: [LAMP[0], LAMP[1] - 1, LAMP[2] + 3], bright: 13, near: 7 },
 ]
 const upstairs: Light[] = [
-  { at: [PANE[0], PANE[1], PANE[2] + 5], bright: 13, near: 7 },
-  { at: [4, 24, 4], bright: 1.3, near: 16 },
+  { at: [PANE[0], PANE[1], PANE[2] + 5], bright: 16, near: 8 },
+  { at: [4, 24, 4], bright: 1.6, near: 16 },
 ]
 const ahead: Point = [0, 0, 1]
 /** The open front, as if it were a row of lights, and the windows at the sides. */
@@ -46,8 +46,11 @@ const out: Light[] = [
   { at: [HEARTH + 7, -20, FRONT + 1], bright: 42, near: 16, way: ahead },
   { at: [28, -20, FRONT + 1], bright: 11, near: 15, way: ahead },
   { at: [0, 16, FRONT + 1], bright: 14, near: 17, way: ahead },
-  { at: [OUTER + 1, -14, -6], bright: 14, near: 15, way: [1, 0, 0] },
-  { at: [-OUTER - 1, -14, -6], bright: 14, near: 15, way: [-1, 0, 0] },
+  { at: [OUTER + 1, -14, -6], bright: 40, near: 16, way: [1, 0, 0] },
+  { at: [-OUTER - 1, -14, -6], bright: 24, near: 16, way: [-1, 0, 0] },
+  // Up along the gable, and to the lower side of its beams.
+  { at: [0, 0, 32], bright: 7, near: 26, way: [0, 1, 0] },
+  { at: [HEARTH, -20, 8], bright: 7, near: 9 },
 ]
 
 /** Hardly any of the evening's light gets in below the edge of the floor. */
@@ -56,53 +59,56 @@ const evening = (x: number, z: number) => {
   return 1 - 0.8 * Math.exp(-near)
 }
 
-/** A cabin in the snow, small enough to be all around this point. */
-export function cabin(middle: Point) {
-  const turned = place([0, 0, 0], 1, -TURN)
-  const [outside, room, attic] = [new Mesh(), new Mesh(), new Mesh()]
+const turned = place([0, 0, 0], 1, -TURN)
+const facing = [0, 1, 2].map(
+  (i) => turned[i] * ASIDE[0] + turned[8 + i] * ASIDE[2],
+) as Point
+
+/** What of each can be seen, in its own light, all around this point. */
+function lit(middle: Point, parts: [Mesh, Omit<Where, 'facing'>][]) {
+  const all = new Mesh()
+  for (const [part, where] of parts) {
+    const start = all.data.length
+    light(seen(part, all), { ...where, facing }, start)
+  }
+  move(all.data, 0, place(middle, 1, TURN))
+  return all
+}
+
+/** The snow, the firs and what of the cabin is out in the cold. */
+export function outside(middle: Point) {
+  const mesh = new Mesh()
   const wood = firs.map(({ at: [a, b], ...how }) => {
     const [x, , z] = apply(turned, [a, 0, b])
     return { at: [x, z] as [number, number], ...how }
   })
-  paintGround(
-    outside,
-    wood.map(({ at, tall }) => ({ at, wide: tall * 0.16 })),
-  )
+  const feet = wood.map(({ at, tall }) => ({ at, wide: tall * 0.16 }))
+  paint(mesh, 'snow', (m) => ground(m, feet))
+  steps(mesh)
   for (const { at, ...how } of wood)
-    fir(outside, [at[0], groundAt(...at) - 1, at[1]], how)
-  frame(outside)
-  roof(outside)
-  stack(outside)
-  sideWindow(outside)
+    fir(mesh, [at[0], groundAt(...at) - 1, at[1]], how)
+  frame(mesh)
+  roof(mesh)
+  stack(mesh)
+  sideWindow(mesh)
+  return lit(middle, [[mesh, { lights: out, cold: evening, keeps: 0.3 }]])
+}
+
+/** The two rooms, one over the other. */
+export function inside(middle: Point) {
+  const [room, attic] = [new Mesh(), new Mesh()]
   below(room)
   hearth(room)
   fire(room)
   furniture(room)
   above(attic)
   loft(attic)
-
-  const facing = [0, 1, 2].map(
-    (i) => turned[i] * ASIDE[0] + turned[8 + i] * ASIDE[2],
-  ) as Point
   const blobs = [
     { at: CHAIR, r: 9.5 },
     { at: ROCKER, r: 6.5 },
   ]
-  light(outside, { lights: out, cold: evening, facing, keeps: 0.3 })
-  light(room, { lights: indoors, blobs, room: 0.08, facing })
-  light(attic, { lights: upstairs, room: 0.1, facing })
-  const all = copy(copy(seen(outside), seen(room)), seen(attic))
-  return add(new Mesh(), (m) => copy(m, all), { to: place(middle, 1, TURN) })
-}
-
-function paintGround(mesh: Mesh, feet: Foot[]) {
-  const [wood, snow] = [new Mesh(), new Mesh()]
-  steps(wood, snow)
-  ground(snow, feet)
-  void STRIDE
-  for (const [part, tone] of [
-    [wood, 'board0'],
-    [snow, 'snow'],
-  ] as const)
-    paint(mesh, tone, (m) => copy(m, part))
+  return lit(middle, [
+    [room, { lights: indoors, blobs, room: 0.08 }],
+    [attic, { lights: upstairs, room: 0.1 }],
+  ])
 }

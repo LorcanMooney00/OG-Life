@@ -30,7 +30,7 @@ export function roof(mesh: Mesh) {
   }
   // Thin at its edges, where the light gets through it.
   const pale = (u: number, v: number) =>
-    1 + 0.9 * Math.exp(-16 * v) + 0.5 * Math.exp(-20 * Math.min(u, 1 - u))
+    1.6 + 0.6 * Math.exp(-18 * v) + Math.exp(-30 * Math.min(u, 1 - u))
   paint(mesh, 'snow', (m) => skin(m, [34, 12], at, pale))
   // Icicles along the right.
   for (let i = 0; i < 9; i++) {
