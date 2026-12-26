@@ -6,10 +6,10 @@
   --lamp: #fff4dc8c, #fff4dc4d 60%;
 }
 :root[data-appearance='dark'] {
-  --wall: url('/board/plaster-dark.webp') 0 0 / 480px #3e3325;
+  --wall: url('/board/plaster-dark.webp') 0 0 / 480px #2d2a25;
   --skirting: url('/board/skirting-dark.webp');
-  --paint: #4a3f32;
-  --lamp: #ffc27a1f, #ffc27a00 60%;
+  --paint: #35332f;
+  --lamp: #ffe4c21a, #ffe4c200 60%;
 }
 /* Under Safari's toolbar the skirting board goes on. */
 :root:has(.board) {

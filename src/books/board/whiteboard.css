@@ -151,7 +151,7 @@
 }
 /* Under the tray there is only the post. */
 .whiteboard-side[data-end='left']::after {
-  --down: calc(100% - var(--below));
+  --down: calc(100% - var(--below) - 4px);
   clip-path: polygon(
     0 0,
     64px 0,
@@ -162,7 +162,7 @@
   );
 }
 .whiteboard-side[data-end='right']::after {
-  --down: calc(100% - var(--below));
+  --down: calc(100% - var(--below) - 4px);
   clip-path: polygon(
     0 0,
     64px 0,
@@ -181,5 +181,5 @@
   gap: var(--between);
   padding: 18px calc(var(--frame) + var(--clear)) 40px;
   /* Hardly to be seen: what was wiped off it. */
-  background: var(--art-traces) 50% 0 / 720px;
+  background: var(--art-traces) 50% 0 / 1900px;
 }
