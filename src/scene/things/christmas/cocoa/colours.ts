@@ -13,5 +13,3 @@ export const green = blend('fir1', 'fir3')
 export const brown = blend('cone0', 'cone1')
 /** Raisins and currants. */
 export const fruit = blend('bark0', 'bark2')
-/** Pastry, from the sugar on it over pale to well baked. */
-export const baked = blend('sugar', 'crust2')

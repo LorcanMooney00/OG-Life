@@ -1,6 +1,6 @@
 import type { Mesh } from '../../../geometry'
 import { chance } from '../fir'
-import { baked } from './colours'
+import { baked } from './pastry'
 import { around, skin } from './skin'
 
 /** From its middle to its tips, and to the corners between those. */

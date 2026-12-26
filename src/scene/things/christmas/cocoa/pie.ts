@@ -1,6 +1,7 @@
 import type { Mesh } from '../../../geometry'
 import { chance } from '../fir'
-import { baked, fruit } from './colours'
+import { fruit } from './colours'
+import { baked } from './pastry'
 import { around, skin } from './skin'
 import { star } from './star'
 
@@ -11,11 +12,10 @@ const HIGH = 15.5
 /** So often it was pressed with a thumb, all the way round. */
 const DENTS = 14
 
-/** A mince pie. One that lies flat shows less of itself, and is made of less. */
-export function pie(mesh: Mesh, seed: number, isFlat: boolean) {
+/** The pastry of a mince pie. One that lies flat shows less of itself, and is made of less. */
+export function crust(mesh: Mesh, seed: number, isFlat: boolean) {
   side(mesh, seed)
   edge(mesh, seed, isFlat ? [3, 4] : [4, 5])
-  filling(mesh, seed)
   star(mesh, HIGH + 0.4, { seed, cells: isFlat ? [40, 4] : [60, 5] })
 }
 
@@ -59,7 +59,7 @@ function edge(mesh: Mesh, seed: number, [each, rows]: [number, number]) {
 }
 
 /** What is in it: raisins and currants, dark and sticky. */
-function filling(mesh: Mesh, seed: number) {
+export function filling(mesh: Mesh, seed: number) {
   const columns = 22
   const inwards = [1, 0.84, 0.68, 0.4, 0]
   const lump = (u: number, row: number) => chance(u * columns, row + seed)

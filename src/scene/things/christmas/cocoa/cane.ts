@@ -1,5 +1,6 @@
 import type { Mesh, Point } from '../../../geometry'
 import { add, curve } from '../../shapes'
+import { baked } from './pastry'
 import type { Stuff } from './stuff'
 
 const RADIUS = 3.8
@@ -45,10 +46,10 @@ function even(from: Point[], step: number) {
 }
 
 /** A candy cane that stands in the mug. */
-export function cane({ tones }: Stuff) {
+export function cane({ pastry, tones }: Stuff) {
   for (let from = 0; from < SIDES; from += 2 * STRIPE) {
     add(tones, (m) => stripe(m, from), { tone: 'ruby' })
-    add(tones, (m) => stripe(m, from + STRIPE), { tone: 'sugar' })
+    stripe(pastry, from + STRIPE)
   }
 }
 
@@ -76,6 +77,6 @@ function stripe(mesh: Mesh, from: number) {
     const at = line[i].map(
       (k, axis) => k + n[axis] * r * RADIUS + [x, y, z][axis] * on,
     )
-    return [at as Point, end < 1 ? n : [x, y, z], 0, 0]
+    return [at as Point, end < 1 ? n : [x, y, z], baked(0), 0.5]
   })
 }

@@ -1,7 +1,7 @@
 import { place, STRIDE, type Matrix } from '../../../geometry'
 import { add } from '../../shapes'
 import { thrown } from './mug'
-import { pie } from './pie'
+import { crust, filling } from './pie'
 import type { Outline } from './skin'
 import type { Stuff } from './stuff'
 
@@ -41,13 +41,14 @@ export function plate({ stone, clay, tones }: Stuff) {
 }
 
 /** Three mince pies on it: two side by side, and one that leans on those. */
-export function pies({ tones }: Stuff) {
+export function pies({ pastry, tones }: Stuff) {
   const all: [to: Matrix, isFlat: boolean][] = [
     [place([-24.4, 4, -18], 0.95, 20), true],
     [place([24, 4, -20], 0.95, 50), true],
     [place([-3, 20, 4], 0.96, 4, 64), false],
   ]
-  all.forEach(([to, isFlat], i) =>
-    add(tones, (m) => pie(m, i * 7 + 1, isFlat), { to }),
-  )
+  all.forEach(([to, isFlat], i) => {
+    add(pastry, (m) => crust(m, i * 7 + 1, isFlat), { to })
+    add(tones, (m) => filling(m, i * 7 + 1), { to })
+  })
 }

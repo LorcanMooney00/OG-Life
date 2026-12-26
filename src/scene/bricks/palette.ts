@@ -93,11 +93,6 @@ const others = {
   wax2: '#c2a27a',
   cone0: '#4a2e1d',
   cone1: '#8b6039',
-  // And its mince pies, from sugar to well baked, so that one runs into the next.
-  sugar: '#fbf3e4',
-  crust0: '#efcd92',
-  crust1: '#dda256',
-  crust2: '#b26c2b',
 }
 /** A shade is in the stone of whoever ticked, and a name is always the same. */
 export type Tone = Shade | keyof typeof others

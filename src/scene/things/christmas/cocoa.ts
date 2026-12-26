@@ -6,6 +6,7 @@ import { chocolate, marshmallows } from './cocoa/drink'
 import { glaze } from './cocoa/glaze'
 import { handle } from './cocoa/handle'
 import { mug } from './cocoa/mug'
+import { pastryArt } from './cocoa/pastry'
 import { pies, plate } from './cocoa/plate'
 import { specks } from './cocoa/specks'
 import { stuff, type Stuff } from './cocoa/stuff'
@@ -36,6 +37,7 @@ export function cocoa(): Part[] {
     { mesh: both('stone'), ...dull, colour: '#e6d8bd' },
     { mesh: both('clay'), ...dull, colour: '#a97c50' },
     { mesh: both('white'), ...dull, colour: '#f6eee0' },
+    { mesh: both('pastry'), kind: BRICK, art: pastryArt },
     { mesh: both('tones'), kind: BRICK, art: 'tones' },
   ]
 }
