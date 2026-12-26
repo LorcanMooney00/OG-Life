@@ -6,24 +6,27 @@ import type { Painter, Plan } from './plan'
 /** How far everything goes on beyond what one sees. */
 const FAR = 9000
 const PAINT = tone('#d6c7ac', '#443f3c')
-/** How much of the wall the picture of the plaster stands for. */
-const TILE = 525
+/** How much of the wall a metre is. */
+const METRE = 700
 
 const main = `
 uniform vec3 colour;
-uniform float tile;
+uniform float metre;
 uniform sampler2D plaster;
 
 void main(){
-  vec2 st = at.xy * vec2(1, -1) * tile;
-  // Up close the strokes of the trowel, which tilt the wall a little: red and green.
-  vec3 fine = texture(plaster, st).rgb;
-  vec2 slope = (fine.rg * 255. - 128.) / 127. * .25;
-  // From further away only soft clouds: the same picture, turned and much larger.
-  vec2 clouds = vec2(texture(plaster, vec2(st.y, -st.x) * .19 + .37, 1.).b, texture(plaster, st * .083 + .61, 1.).b) - .502;
-  vec3 paint = colour * (1. + .12 * (fine.b - .502) + .16 * (clouds.x + clouds.y));
+  vec2 st = at.xy * vec2(1, -1) * metre;
+  // The traces of the trowel, which are only seen up close, tilt the wall a little.
+  vec2 slope = (texture(plaster, st / .75).rg * 255. - 128.) / 127. * .25;
+  // From further away there are soft clouds in it, which one hardly sees: the same
+  // picture, turned and larger.
+  float cloud = texture(plaster, vec2(dot(st, vec2(.94, -.34)), dot(st, vec2(.34, .94))) / 2.6).b - .502;
   vec3 n = normalize(vec3(-slope.x, slope.y, 1));
-  result = shown(paint * lit(at, n, shaded(at, toLamp(at)), roomy(at)));
+  float open_ = roomy(at);
+  vec3 light = lit(at, n, shaded(at, toLamp(at)), open_);
+  // It is dull, but not quite: even in the shade it shows a little of the warm room.
+  vec3 shine = vec3(.017, .0145, .012) * soft(at, n) * open_;
+  result = shown(colour * (1. + .05 * cloud) * light + shine);
 }`
 
 /** The plaster over the rail. */
@@ -62,7 +65,7 @@ export class Walls implements Painter {
     })
     made('plaster')
     gl.uniform3fv(at('colour'), PAINT(plan.isDark))
-    gl.uniform1f(at('tile'), 1 / (TILE * plan.k))
+    gl.uniform1f(at('metre'), 1 / (METRE * plan.k))
     draw('plaster')
   }
 }
