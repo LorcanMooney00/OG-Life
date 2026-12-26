@@ -33,10 +33,12 @@ export function bindShade(
       front: front + LEDGE.before,
     },
   ]
-  const from = boxes.flatMap(({ left, foot }) => [left, foot, wall])
-  const to = boxes.flatMap(({ right, top, front }) => [right, top, front])
-  gl.uniform3fv(at('boxFrom'), from)
-  gl.uniform3fv(at('boxTo'), to)
+  // One by one, as a shader that only looks at the first has no room for all three, and a
+  // device may then refuse the lot.
+  boxes.forEach(({ left, right, top, foot, front }, i) => {
+    gl.uniform3f(at(`boxFrom[${i}]`), left, foot, wall)
+    gl.uniform3f(at(`boxTo[${i}]`), right, top, front)
+  })
   gl.uniform4f(at('corner'), floor, wall, CORNER * k, lookIn(plan).shut)
 }
 
