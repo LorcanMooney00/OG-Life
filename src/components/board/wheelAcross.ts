@@ -20,6 +20,8 @@ export function wheelAcross(view: HTMLElement, mover: Mover, done: () => void) {
   let last = 0
   let quiet = 0
   const turn = (e: WheelEvent) => {
+    // A slip on top scrolls by itself.
+    if ((e.target as Element).closest('dialog')) return
     const [across, down] = mover.end()
     if (down > 1 || !across || e.ctrlKey || e.shiftKey || !isWheel(e)) return
     e.preventDefault()

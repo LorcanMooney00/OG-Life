@@ -126,7 +126,7 @@ export class Mover {
   }
 
   /** Someone else may have moved it, as when something comes or grows on it. */
-  private find() {
+  find() {
     const { scrollLeft, scrollTop } = this.view
     const slip = [scrollLeft - this.put[0], scrollTop - this.put[1]]
     this.put = [scrollLeft, scrollTop]

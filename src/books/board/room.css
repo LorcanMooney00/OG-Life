@@ -89,6 +89,10 @@
   .board .running-head {
     display: none;
   }
+  /* The board hangs lower then, or its first lines would be under the notice. */
+  .workspace:has(> .notice) .board {
+    --over: 138px;
+  }
   /* A wide screen has the names of all the books there, and the wall fades out
      under them. */
   .app-frame:has(.board) {
