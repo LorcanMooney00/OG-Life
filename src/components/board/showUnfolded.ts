@@ -47,7 +47,7 @@ export function showUnfolded(section: HTMLElement, change: () => void) {
   if (rises) rise(column, rose)
   if (by <= 0) return
   const to = board.scrollTop + by
-  glide(board, (behavior) => board.scrollTo({ top: to, behavior }))
+  glide(board, () => board.scrollTo({ top: to, behavior: 'instant' }))
 }
 
 /** Shows how the column got there, and nothing is pressed that passes by. */

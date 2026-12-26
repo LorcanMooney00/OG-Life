@@ -1,10 +1,4 @@
-import { heldBy } from './heldBy'
-
-/**
- * Moves the board down to what the keyboard goes to, if that is under the frame. The
- * browser stops short of it: a column that is held in sight beside a longer one
- * stands still at first, while the board already moves.
- */
+/** Moves the board down to what the keyboard goes to, if that is over its edge. */
 export function showFocused(board: HTMLElement, el: Element) {
   const column = el.closest<HTMLElement>('dialog, .board-column')
   // A finger or a mouse is already where it wants to be.
@@ -13,5 +7,5 @@ export function showFocused(board: HTMLElement, el: Element) {
   const clear = parseFloat(getComputedStyle(board).scrollPaddingTop)
   const under = top(board) + clear - top(el)
   if (under <= 0) return
-  board.scrollTop -= heldBy(column) + under
+  board.scrollTop -= under
 }

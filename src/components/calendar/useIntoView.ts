@@ -28,7 +28,7 @@ export function useIntoView(root: RefObject<HTMLElement | null>) {
     const inline = board ? 'center' : 'nearest'
     const go = (behavior: ScrollBehavior) =>
       found.scrollIntoView({ block: 'nearest', inline, behavior })
-    if (board) glide(board, go)
+    if (board) glide(board, () => go('instant'))
     else
       go(
         matchMedia('(prefers-reduced-motion: reduce)').matches
