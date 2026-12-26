@@ -15,6 +15,7 @@ import { scatter } from './light/scatter'
 import { shadow } from './light/shadow'
 import { sheet } from './light/sheet'
 import { along, surface } from './light/surface'
+import { drift, layered } from './snow/drift'
 import { tone } from './light/tone'
 
 export const PLAIN = 0
@@ -58,17 +59,26 @@ uniform vec4 model[4], camera[4];
 uniform mediump int kind;
 uniform float shelter;
 ${row}
+${drift}
+${layered}
 out vec3 at, facing;
 out vec2 st;
 out float open;
 void main(){
-  vec4 world = ALONG(model, position) + model[3];
+  vec3 spot = position;
+  open = occlusion;
+  if (snow.w > 0.) {
+    Flake flake = drift(position, normal, uv * occlusion);
+    spot = flake.at;
+    open = flake.shine;
+  }
+  vec4 world = ALONG(model, spot) + model[3];
   at = world.xyz;
   facing = ALONG(model, normal).xyz;
   st = uv;
-  open = occlusion;
   if (kind == ${LEATHER}) open *= row(at, normalize(facing), shelter);
   gl_Position = ALONG(camera, world) + camera[3];
+  if (snow.w > 0.) gl_Position.z = gl_Position.w * layer(camera, model[3].z, model[2].z, position.z);
 }`
 
 export const fragment = (phone: boolean) =>

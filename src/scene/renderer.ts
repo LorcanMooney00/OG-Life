@@ -43,8 +43,11 @@ export type Item = {
   held?: boolean
   /** 1 ignores shadows, 0 receives them in full. */
   shelter?: number
-  /** How far its foil has warmed, from 0 to 1. */
+  /** How far its foil has warmed, from 0 to 1, or how much brighter than usual
+   * the fire is that lights it. */
   warmth?: number
+  /** How far the snow has come, as `drift` reads it, if this is snow. */
+  snow?: number[]
   /** What stands close to it, as `occlude` reads it. */
   crowd?: number[]
   /** What stands between the desk and the light, as `past` and `roomy` read it. */
@@ -66,6 +69,9 @@ export type Light = {
   settle: number
   dim: number
 }
+
+/** Of the canvas, in its own dots from the upper left. */
+export type Part = { x: number; y: number; wide: number; high: number }
 
 export type Program = {
   program: WebGLProgram
@@ -103,6 +109,7 @@ export type Stage = {
 
 const alone = Array<number>(12).fill(0)
 const clear = Array<number>(40).fill(0)
+const noSnow = [0, 0, 0, 0]
 
 const pause = () => new Promise((done) => setTimeout(done, 4))
 
@@ -497,6 +504,7 @@ export class Renderer {
       gl.uniform2f(program.at('texel'), 1.5 / art.width, 1.5 / art.height)
       gl.uniform1f(program.at('shelter'), item.shelter ?? 0)
       gl.uniform1f(program.at('warmth'), item.warmth ?? 0)
+      gl.uniform4fv(program.at('snow'), item.snow ?? noSnow)
       gl.uniform4fv(program.at('crowd'), item.crowd ?? alone)
       gl.uniform4fv(program.at('aloft'), item.aloft ?? clear)
       gl.uniform1i(program.at('kind'), item.kind ?? PLAIN)
@@ -518,6 +526,20 @@ export class Renderer {
     this.mirror?.draw(frame)
     this.bloom.gather(frame)
     this.paint(frame, grain)
+  }
+
+  /** Draws a part of the same picture anew, in the shadows that are there. */
+  again(items: Item[], grain: Picture, view: Light, part: Part) {
+    const { gl } = this
+    gl.enable(gl.SCISSOR_TEST)
+    gl.scissor(
+      part.x,
+      this.canvas.height - part.y - part.high,
+      part.wide,
+      part.high,
+    )
+    this.paint(this.frame(items, view), grain)
+    gl.disable(gl.SCISSOR_TEST)
   }
 
   private frame(items: Item[], view: Light): Frame {

@@ -11,8 +11,10 @@ export type Part = {
   grainScale?: number
   /** Turned about its own middle, once it is known what time it is. */
   hand?: { at: Point; turnsADay: number }
-  /** Whirls about this point while the shelf moves, and is still when that is. */
-  whirl?: Point
+  /** Snow that falls around this point. */
+  snow?: Point
+  /** Lit by a fire, which flickers. */
+  isLit?: boolean
 }
 
 /** Adds what `draw` makes, in one tone and moved by `to`. */

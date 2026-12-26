@@ -16,16 +16,14 @@ export function globe(): Part[] {
   const cold = { kind: GLASS, grainScale: 0 }
   return [
     foot(),
-    plaque(91.4, [14.6, 30], 0),
-    { mesh: cabin(MIDDLE), kind: BRICK, art: 'globe' },
+    plaque(91.4, [15.6, 28.6], 0),
+    { mesh: cabin(MIDDLE), kind: BRICK, art: 'globe', isLit: true },
     { mesh: night(MIDDLE), ...cold },
-    {
-      mesh: flakes(1000, MIDDLE),
-      kind: GLOW,
-      colour: '#bcd4ff',
-      grainScale: 0.9,
-    },
-    glows(MIDDLE, TURN),
+    { ...glows(MIDDLE, TURN), isLit: true },
     { mesh: glass(MIDDLE), ...cold },
+    {
+      ...{ mesh: flakes(1000), kind: GLOW, colour: '#bcd4ff', grainScale: 1 },
+      snow: MIDDLE,
+    },
   ]
 }

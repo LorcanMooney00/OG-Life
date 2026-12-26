@@ -2,6 +2,7 @@ import { albumBinding } from '../../lib/bindings'
 import { isChristmas } from '../../lib/season'
 import { place, type Matrix, type Point } from '../geometry'
 import type { Item, Picture, Renderer } from '../renderer'
+import { FLICKER, Weather } from '../snow/weather'
 import { christmas } from './christmas'
 import { globeArt } from './christmas/globe/colours'
 import { plaqueArt } from './christmas/globe/plaque'
@@ -48,6 +49,7 @@ function albumFoot({ k, album: [x, y, z] }: Room) {
 
 /** Draws them, wherever they are in sight. */
 export class Things {
+  readonly weather = new Weather()
   private renderer: Renderer
   private room: Room | null = null
   private season?: Record<string, Thing>
@@ -94,11 +96,10 @@ export class Things {
   }
 
   items(model: Matrix, wood: Picture): Item[] {
-    const { renderer, room, art } = this
+    const { renderer, room, art, weather } = this
     const { eye, width, height } = renderer
     const day = new Date()
     const past = day.getHours() / 24 + day.getMinutes() / 1440
-    const [across, up] = [model[12] / room!.k, model[13] / room!.k]
     return this.things.flatMap(({ name, thing, places }) =>
       places.flatMap(({ at: spot, turn, larger = 1 }) => {
         const at = spot.map((n, i) => n + model[12 + i]) as Point
@@ -115,10 +116,15 @@ export class Things {
         const moved = (by: Point) =>
           at.map((n, axis) => n + by[axis] * scale) as Point
         return parts.map(
-          ({ kind, colour, grainScale, hand, whirl, ...part }, i): Item => ({
+          (
+            { kind, colour, grainScale, hand, snow, isLit, ...part },
+            i,
+          ): Item => ({
             ...{ solid: renderer.saved(name + i), kind, colour, grainScale },
             art: part.art === 'wood' ? wood : part.art && art[part.art],
             back: part.art === 'dial' ? art.dial : undefined,
+            snow: snow && weather.snow,
+            warmth: isLit ? weather.fire * FLICKER : undefined,
             model: hand
               ? place(
                   moved(hand.at),
@@ -127,9 +133,7 @@ export class Things {
                   0,
                   -360 * ((past * hand.turnsADay) % 1),
                 )
-              : whirl
-                ? place(moved(whirl), scale, across + up, up / 2, across / 3)
-                : place(at, scale, turn),
+              : place(snow ? moved(snow) : at, scale, turn),
           }),
         )
       }),
