@@ -6,7 +6,10 @@ import { mould } from './profile'
 /** Everything that one corner of a mesh says. */
 function cornersOf({ data }: Mesh) {
   return Array.from({ length: data.length / STRIDE }, (_, i) => {
-    const [x, y, z, a, b, c, u, v, open] = data.slice(i * STRIDE)
+    const [x, y, z, a, b, c, u, v, open] = data.subarray(
+      i * STRIDE,
+      (i + 1) * STRIDE,
+    )
     return { p: [x, y, z], n: [a, b, c], u, v, open }
   })
 }
@@ -114,7 +117,10 @@ describe('a moulding along a path', () => {
       expect(Math.hypot(...n)).toBeCloseTo(1)
       // The outer side faces out, the inner one into the frame.
       if (!n[2] && !edge) {
-        const out = [x === 0 ? -1 : x === 200 ? 1 : 0, y === 0 ? -1 : y === 100 ? 1 : 0]
+        const out = [
+          x === 0 ? -1 : x === 200 ? 1 : 0,
+          y === 0 ? -1 : y === 100 ? 1 : 0,
+        ]
         expect(n[0] * out[0] + n[1] * out[1]).toBeCloseTo(1)
       }
     }
@@ -134,7 +140,14 @@ describe('a moulding along a path', () => {
       const a = Math.PI * (1 - i / 12)
       return [Math.cos(a) * 50, Math.sin(a) * 50]
     })
-    const mesh = mould(new Mesh(), [[0, 0], [0, 5]], round)
+    const mesh = mould(
+      new Mesh(),
+      [
+        [0, 0],
+        [0, 5],
+      ],
+      round,
+    )
     for (const { p, n } of cornersOf(mesh)) {
       const far = Math.hypot(p[0], p[1])
       if (Math.abs(p[1]) > 1)

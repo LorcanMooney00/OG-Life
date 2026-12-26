@@ -1,39 +1,67 @@
-import { mean } from './dots'
-import type { Look, Piece, Screen } from './scene'
+import { mean, mix, type Dot } from './dots'
+import type { Look, Piece } from './scene'
 
 /** How long a corner of the frame is, inside the board. In between are the rails. */
 export const CORNER = 46
-const PLACES = 9
+
+/**
+ * Where the light is measured along the board: so far to the right for each `k`. The lamp
+ * is beside the bookcase, on the left of the board, and stays there when that grows. So its
+ * light goes by this and not by how long the board is, and at the end it falls no further.
+ */
+export const PLACES = [
+  ...[0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000],
+  ...[2500, 3000, 4000, 5500],
+]
+/** How long a board is that has all of them, on the largest screen there is here. */
+export const LONG = 7000
 /** How wide a piece is that stands for a place. */
 const WIDE = 30
 
-/** How light a row of the frame is at places that are as far from each other, from the left
- * corner of the board to the right one, next to where it is lightest. */
+type Row = { from: Piece['from']; high: number } & Omit<
+  Piece,
+  'from' | 'size' | 'dots'
+>
+/** The mean colour of a piece that is so high, without any grain or relief. */
+export const colourOf = (look: Look, { high, ...piece }: Row) =>
+  mean(look({ size: [WIDE, high], dots: 1, isPlain: true, ...piece })).slice(
+    0,
+    3,
+  )
+
+/** The colour of a piece at each of those places, the first of which is `from` there. */
+export const colours = (look: Look, k: number, { from, ...piece }: Row) =>
+  PLACES.map((place) =>
+    colourOf(look, { from: [from[0] + place * k, from[1]], ...piece }),
+  )
+
+/** What it is so far to the right of the first place, for each `k`. */
+export function between(all: Dot[], at: number) {
+  const next = PLACES.findIndex((place) => place > at)
+  if (next < 0) return Array.from(all.at(-1)!)
+  if (!next) return Array.from(all[0])
+  const [from, to] = [PLACES[next - 1], PLACES[next]]
+  return mix(all[next - 1], all[next], (at - from) / (to - from))
+}
+
+/** How light a row of the frame is at each of them, next to where it is lightest. */
 export function lightAlong(
   look: Look,
-  { board }: Screen,
-  { y, high, tilt }: { y: number; high: number; tilt: Piece['tilt'] },
+  k: number,
+  row: { y: number; high: number; tilt: Piece['tilt'] },
 ) {
-  const long = board[0] - 2 * CORNER
-  const row = look({
-    ...{ from: [CORNER, y], size: [long, high], tilt, dots: 1 },
-    ...{ parts: ['brass', 'walnut'], without: 'pens', isPlain: true },
-  })
-  const light = Array.from({ length: PLACES }, (_, i) => {
-    const x = Math.round((i / (PLACES - 1)) * (long - WIDE))
-    const [r, g, b] = mean(row, [x, 0], [WIDE, high])
-    return r + g + b
-  })
+  const { y, ...rest } = row
+  const light = colours(look, k, {
+    ...{ from: [CORNER, y], ...rest },
+    ...{ parts: ['brass', 'walnut'], without: 'pens' },
+  }).map(([r, g, b]) => r + g + b)
   const most = Math.max(...light)
   return light.map((n) => n / most)
 }
-/** The same anywhere, from 0 at the left corner to 1 at the right one. */
-export function lightAt(light: number[], t: number) {
-  const at = Math.min(1, Math.max(0, t)) * (light.length - 1)
-  const i = Math.min(light.length - 2, Math.floor(at))
-  return light[i] + (light[i + 1] - light[i]) * (at - i)
-}
 
-/** What still.css lays over something that is as light as at its lightest place. */
-export const shadeOf = (light: number[]) =>
-  `linear-gradient(90deg, ${light.map((n) => `rgb(0 0 0 / ${+(1 - n).toFixed(3)})`).join(', ')})`
+/** How light such a row is so many pixels from the left edge of the board. */
+export const lightAt = (light: number[], k: number, x: number) =>
+  between(
+    light.map((n) => [n]),
+    (x - CORNER) / k,
+  )[0]

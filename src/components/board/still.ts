@@ -26,8 +26,8 @@ export function stillAt(
     ...{ wide: px(spot.width), high: px(spot.height) },
     /** The middle of the screen, from the corner of the board. */
     middle: px(width / 2 - left) + ' ' + px(height / 2 - top),
-    /** How large things on the wall are here. */
-    k: k + '',
+    /** How long something in the room is here that measures 1. */
+    m: px(k),
     /** How large each of them looks. */
     'wall-is': seen(-HUNG * k) + '',
     'board-is': scale + '',

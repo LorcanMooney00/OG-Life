@@ -1,5 +1,5 @@
 import './april'
-import { lightAlong } from './along'
+import { lightAlong, LONG } from './along'
 import type { Dots } from './dots'
 import { enamelOf, shadeOn } from './enamel'
 import { frameOf } from './frame'
@@ -7,7 +7,7 @@ import { lightCss, type Light } from './light'
 import { pensOf } from './pens'
 import { hang, type Screen } from './scene'
 import { SCREENS } from './screens'
-import { lightOnWall, panellingOf, plasterOf } from './wall'
+import { lightOnWall, paintOf, panellingOf, plasterOf } from './wall'
 
 const keep = (name: string, body?: BodyInit) =>
   fetch('/keep/' + name, { method: 'POST', body })
@@ -27,33 +27,38 @@ async function make(form: string, isDark: boolean): Promise<Light> {
   const { look, k, eye } = hang(screen)
   const { board, tilts } = screen
   const h = board[1]
+  const long = hang({ ...screen, board: [LONG, h] }).look
   /** How light its foot is from so many pixels under the top of it on. */
   const along = (y: number, high: number) =>
-    lightAlong(look, screen, { y, high, tilt: [0, tilts.down] })
+    lightAlong(long, k, { y, high, tilt: [0, tilts.down] })
   const wood = along(h - 12, 16)
   const line = along(h - 17, 2)
   const lip = along(h + 27, 4)
 
-  const enamel = enamelOf(look, screen, eye)
-  const shade = shadeOn(look, screen, enamel[2][4])
+  const enamel = enamelOf(look, long, screen, { k, eye })
+  const shade = shadeOn(look, screen, enamel.middle)
   const rows = { wood, line, lip }
   const of = (name: string) =>
     name + (form === 'wide' ? '-wide' : '') + (isDark ? '-dark' : '')
-  const { corners, rails } = frameOf(look, screen, rows, shade)
+  const { corners, rails } = frameOf(look, k, screen, rows, shade)
   await keepPicture(of('frame'), corners)
   await keepPicture(of('rails'), rails)
-  const wall = lightOnWall(look, screen)
+  const paint = paintOf(long, k, screen)
+  const wall = lightOnWall(look, k, screen, paint)
   await keepPicture(of('light'), wall.shade)
 
   // These are the same on every screen.
   if (form === 'narrow') {
     const { lightest } = wall
     await keepPicture(of('plaster'), plasterOf(look, screen, k, lightest))
-    await keepPicture(of('panelling'), panellingOf(look, screen, wall))
+    await keepPicture(
+      of('panelling'),
+      panellingOf(look, k, screen, wall, paint),
+    )
     for (const pen of ['blue', 'green', 'black'] as const)
-      await keepPicture(of(pen), pensOf(look, screen, pen))
+      await keepPicture(of(pen), pensOf(look, k, screen, wood, pen))
   }
-  return { enamel, along: rows }
+  return { enamel, along: rows, paint }
 }
 
 try {

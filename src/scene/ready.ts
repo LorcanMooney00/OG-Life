@@ -5,19 +5,32 @@ import type { Program } from './program'
 
 const pause = () => new Promise((done) => setTimeout(done, 4))
 
-async function finished(gl: WebGL2RenderingContext, programs: Program[]) {
-  const aside = gl.getExtension('KHR_parallel_shader_compile')
-  const busy = ({ program }: Program) =>
-    !gl.getProgramParameter(program, aside!.COMPLETION_STATUS_KHR)
-  while (aside && programs.some(busy)) await pause()
+/** Waits for everything asked for so far. */
+export async function drawn(gl: WebGL2RenderingContext) {
+  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+  if (!sync) return
+  gl.flush()
+  while (gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.UNSIGNALED)
+    await pause()
+  gl.deleteSync(sync)
 }
 
-/** Why the device can't build it, or nothing if it can. */
+async function finished(gl: WebGL2RenderingContext, programs: Program[]) {
+  const aside = gl.getExtension('KHR_parallel_shader_compile')
+  // The web view of an Android app doesn't have that, and builds one after another.
+  if (!aside) return drawn(gl)
+  const busy = ({ program }: Program) =>
+    !gl.getProgramParameter(program, aside.COMPLETION_STATUS_KHR)
+  while (programs.some(busy)) await pause()
+}
+
+/** Why the device can't build it, or nothing if it can. Not every device gives a reason. */
 function wrongWith(gl: WebGL2RenderingContext, { program }: Program) {
   if (gl.getProgramParameter(program, gl.LINK_STATUS)) return ''
   const shaders = gl.getAttachedShaders(program) ?? []
   const said = shaders.map((shader) => gl.getShaderInfoLog(shader))
-  return [gl.getProgramInfoLog(program), ...said].filter(Boolean).join(' ')
+  const why = [gl.getProgramInfoLog(program), ...said].filter(Boolean)
+  return why.join(' ') || 'It gave no reason.'
 }
 
 /** Waits for those that there are no books without, and throws if one can't be built. */
@@ -40,14 +53,4 @@ export async function leaveOut(
     program.isLeftOut = !!wrong
     if (wrong) console.warn('The room lacks what a shader draws. ' + wrong)
   }
-}
-
-/** Waits for everything asked for so far. */
-export async function drawn(gl: WebGL2RenderingContext) {
-  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
-  if (!sync) return
-  gl.flush()
-  while (gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.UNSIGNALED)
-    await pause()
-  gl.deleteSync(sync)
 }

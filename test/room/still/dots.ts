@@ -25,6 +25,13 @@ export const lit = ([r, g, b, a]: Dot, by: number) => [
   b * by,
   a,
 ]
+/** As it would look if what is `now` all around it were as light as `then`. */
+export const relit = ([r, g, b, a]: Dot, now: Dot, then: Dot) => [
+  (r / now[0]) * then[0],
+  (g / now[1]) * then[1],
+  (b / now[2]) * then[2],
+  a,
+]
 
 /** With each dot changed. */
 export const each = (
@@ -56,6 +63,10 @@ export const cutOut = (black: Dots, white: Dots) =>
       : [a[0] / seen, a[1] / seen, a[2] / seen, Math.min(1, seen)]
   })
 
+/** The most that any of them has of each colour. */
+export const brightest = (all: Dot[]) =>
+  [0, 1, 2].map((c) => Math.max(...all.map((dot) => dot[c])))
+
 /** What has to lie over one colour for it to look like another, as thin as it can be. */
 export function veil(from: Dot, to: Dot) {
   const parts = [0, 1, 2].map((i) =>
@@ -68,6 +79,10 @@ export function veil(from: Dot, to: Dot) {
     part ? Math.min(255, Math.max(0, from[i] + (to[i] - from[i]) / part)) : 0
   return [tone(0), tone(1), tone(2), part]
 }
+
+/** What there is under it, for a colour that one sees through it. */
+export const unveiled = (seen: Dot, [r, g, b, part]: Dot) =>
+  [r, g, b].map((tone, c) => (seen[c] - tone * part) / (1 - part))
 
 /** One over the other. */
 export const over = (top: Dots, below: Dots) =>

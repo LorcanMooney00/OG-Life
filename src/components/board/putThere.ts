@@ -3,8 +3,8 @@ import type { Column } from './areas'
 import { namesOf, signOf, type Sign } from './nameOf'
 import type { Pens } from './place'
 
-/** Puts on the board what goes by where its columns are: the pens on the tray, the
- * head of the page, and the signs beside the column that is looked at. */
+/** Puts on the board what goes by where its columns are: the head of the page, and the
+ * signs beside the column that is looked at. */
 export function putThere(view: HTMLElement) {
   const board = view.querySelector<HTMLElement>('.whiteboard')!
   const signs = [...board.querySelectorAll<HTMLElement>('.board-sign')]
@@ -15,12 +15,10 @@ export function putThere(view: HTMLElement) {
     /** Where each sign leads to, the one on the left first. */
     to: (way: -1 | 1) => shown[way < 0 ? 0 : 1]?.to,
 
-    pens(pens: Pens) {
-      for (const pen of ['blue', 'green', 'black'] as const) {
-        const at = pens[pen]
-        const is = at === undefined ? '' : at + 'px'
-        board.style.setProperty(`--${pen}-pen`, is)
-      }
+    /** It hangs over Goals, which are what is written in green. */
+    head({ green }: Pens) {
+      const at = green === undefined ? '' : green + 'px'
+      board.style.setProperty('--goals', at)
     },
 
     signs(columns: Column[], at: number) {
