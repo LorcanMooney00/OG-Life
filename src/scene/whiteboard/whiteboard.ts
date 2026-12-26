@@ -11,7 +11,7 @@ import { drawnApart, made } from './made'
 import { IN } from './shapes'
 import { walnut } from './walnut'
 
-const ENAMEL = tone('#f1efe8', '#111315')
+const ENAMEL = tone('#eeede8', '#121417')
 /** How the wall, the thin line of brass, the enamel, the wall in the shadow under the
  * ledge, and the wood of the frame look on the whole, for what is right beside them. */
 const WALL = tone('#cdb99e', '#42382f')

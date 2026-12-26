@@ -11,7 +11,7 @@ uniform float front;  // Where the enamel is.
 // wood of the frame look on the whole.
 uniform vec3 beside_[5];
 const float HIGH = 7.5, TOP = 10.; // How high the frame is over that, and until where.
-const vec2 NOSE = vec2(7.5, 52.);  // How far under the frame the nose of the ledge ends, and how far out.
+const vec2 NOSE = vec2(8., 54.);   // How far under the frame the nose of the ledge ends, and how far out.
 const float LINE = 20., IN = 24.;  // Where the line of brass begins, and where the enamel does.
 const float SLEEVE = 50.;          // How far from the corner the sleeves end.
 
