@@ -28,6 +28,7 @@ export type WallSize = Record<
 const loaded = new Map<string, HTMLImageElement>()
 const addressIn = (value: string) => /url\(["']?([^"')]+)/.exec(value)?.[1]
 const FLOOR = '/board/floor.webp'
+const CASTOR = '/board/castor.webp'
 
 async function load(address: string) {
   const image = new Image()
@@ -39,16 +40,19 @@ async function load(address: string) {
 /** What the room looks like in the light that is chosen. */
 function colours() {
   const style = getComputedStyle(document.documentElement)
-  const [wall, skirting, lamp, dusk, night] = [
+  const [wall, skirting, lamp, dusk, night, left, right] = [
     ...['--wall', '--skirting', '--lamp', '--dusk', '--night'],
+    ...['--post-left', '--post-right'],
   ].map((name) => style.getPropertyValue(name).trim())
-  return { wall, skirting, lamp, dusk, night }
+  return { wall, skirting, lamp, dusk, night, posts: [left, right] }
 }
 
-/** Fetches whatever isn't here yet. Without a picture there is only its colour. */
+/** Fetches whatever isn't here yet. Without a picture there is only its colour. The
+ * stand is styled with its own, which are ready then when it comes into sight. */
 export function loadRoom() {
-  const { wall, skirting } = colours()
-  const missing = [FLOOR, addressIn(wall), addressIn(skirting)].filter(
+  const { wall, skirting, posts } = colours()
+  const styled = [wall, skirting, ...posts].map(addressIn)
+  const missing = [FLOOR, CASTOR, ...styled].filter(
     (address) => address && !loaded.has(address),
   )
   return Promise.allSettled(missing.map((address) => load(address!)))
@@ -201,7 +205,8 @@ function drawFloor(
   }
 }
 
-let drawn = ''
+/** What is on the canvases of a room. They leave with it when a book is opened. */
+const drawn = new WeakMap<HTMLElement, string>()
 
 /** Draws all of it, unless it is there from the last time. */
 export function drawRoom(
@@ -217,11 +222,14 @@ export function drawRoom(
     if (loaded.size > had) drawRoom(around, wall, board, floor)
   })
   const next = JSON.stringify([wall, board, floor, colour, [...loaded.keys()]])
-  if (next === drawn) return
-  drawn = next
-  const find = (name: string) => [
+  if (next === drawn.get(around)) return
+  drawn.set(around, next)
+  const find = (name = '') => [
     ...around.querySelectorAll<HTMLCanvasElement>('canvas' + name),
   ]
+  // The browser may empty them while the app is out of sight.
+  for (const canvas of find())
+    canvas.oncontextrestored = () => drawn.delete(around)
   drawWall(find('.far-wall')[0], wall, colour)
   drawPanel(find('.far-panel')[0], wall, colour)
   drawCast(find('.far-cast')[0], board, board.shadow)
