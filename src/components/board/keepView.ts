@@ -36,6 +36,8 @@ export function keepView(view: HTMLElement) {
     if (view.dataset.looking !== side) view.dataset.looking = side
   }
   const look = () => {
+    // It has another size, which moved it before `settle` heard of it.
+    if (view.clientWidth !== width) return
     const away = (column: Column) => view.scrollLeft - stopOf(column)
     // Where all of them are in sight, it is the middle.
     const nearest = inUse().reduce(
