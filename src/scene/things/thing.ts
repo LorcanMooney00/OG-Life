@@ -18,9 +18,12 @@ export type Place = {
   larger?: number
   mirrored?: boolean
 }
+export type Make = () => Part[]
 /** What people put on their shelves. */
 export type Thing = {
-  make: () => Part[]
+  make?: Make
+  /** Fetches what makes it, by its name, as only a wide screen has room for it. */
+  fetch?: () => Promise<Record<string, Make>>
   places: (room: Room) => Place[]
   size: number
   /** Half its width, its height, and how far it hangs down. */

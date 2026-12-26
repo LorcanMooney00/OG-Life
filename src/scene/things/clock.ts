@@ -99,7 +99,7 @@ export function clock(): Part[] {
   return [
     { mesh: wood, kind: WOOD, art: 'wood', colour: '#d9b694' },
     { mesh: brass, kind: BRASS, colour: '#c9b396' },
-    { mesh: dial, kind: PAPER, art: 'dial' },
+    { mesh: dial, kind: PAPER, art: dialArt },
     {
       ...{ mesh: hand(2.4, 24, 0), kind: BRICK, art: 'tones' },
       hand: { at: DIAL, turnsADay: 2 },

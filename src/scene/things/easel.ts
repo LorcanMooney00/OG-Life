@@ -1,5 +1,6 @@
 import { Mesh, place, type Matrix, type Point } from '../geometry'
 import { BRASS, BRICK } from '../kinds'
+import { easelArt } from './easel/art'
 import { frame, LEDGE, leaning } from './easel/frame'
 import { FACE, stretched, TOP } from './easel/stretched'
 import { tubeOfPaint } from './easel/tubes'
@@ -36,7 +37,7 @@ export function easel(): Part[] {
   }
   add(brass, screws, { to: leaning })
   return [
-    { mesh: all, kind: BRICK, art: 'easel' },
+    { mesh: all, kind: BRICK, art: easelArt },
     { mesh: brass, kind: BRASS, colour: '#d8c8b4' },
   ]
 }

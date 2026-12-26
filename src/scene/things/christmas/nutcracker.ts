@@ -8,6 +8,7 @@ import { BADGE, gold } from './nutcracker/gold'
 import { hair } from './nutcracker/hair'
 import { hat } from './nutcracker/hat'
 import { legs } from './nutcracker/legs'
+import { faceArt } from './nutcracker/painted'
 import { lamp, shade, type Stick } from './shade'
 
 /** What of him keeps the light off the rest. */
@@ -41,7 +42,7 @@ export function nutcracker(): Part[] {
   }
   return [
     { mesh: paint, kind: BRICK, art: 'tones' },
-    { mesh: face, kind: BRICK, art: 'face' },
+    { mesh: face, kind: BRICK, art: faceArt },
     { mesh: gilt, kind: BRASS, art: 'tones', grainScale: 0.72 },
   ]
 }

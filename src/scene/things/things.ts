@@ -1,33 +1,20 @@
 import { albumBinding } from '../../lib/bindings'
 import { isChristmas } from '../../lib/season'
 import { place, type Matrix, type Mesh, type Point } from '../geometry'
+import { PAPER } from '../kinds'
 import type { Item, Picture, Renderer } from '../renderer'
 import { matters } from '../sight'
 import type { Ball } from '../snow/flurry'
 import { partOf } from '../snow/pane'
 import { Weather } from '../snow/weather'
 import { christmas } from './christmas'
-import { globeArt } from './christmas/globe/colours'
-import { plaqueArt } from './christmas/globe/plaque'
-import { faceArt } from './christmas/nutcracker/painted'
-import { birchArt } from './christmas/reindeer/grain'
-import { dialArt } from './clock'
-import { easelArt } from './easel/art'
 import { everyday } from './everyday'
 import type { Part } from './shapes'
-import { glazeArt } from './teapot/glaze'
-import type { Place, Room, Thing } from './thing'
-import { wirelessArt } from './wireless/art'
+import type { Make, Place, Room, Thing } from './thing'
 
 const { thick, tall, wide } = albumBinding
-/** Pictures that only one thing needs, so they are drawn along with it. */
-const drawn: Partial<
-  Record<NonNullable<Part['art']>, () => HTMLCanvasElement>
-> = {
-  ...{ dial: dialArt, wireless: wirelessArt, easel: easelArt },
-  ...{ glaze: glazeArt, globe: globeArt, plaque: plaqueArt },
-  ...{ face: faceArt, birch: birchArt },
-}
+
+type One = { name: string; thing: Thing; places: Place[] }
 
 /** The everyday things are in storage over Christmas. */
 const thingsNow = () => (isChristmas(new Date()) ? christmas : everyday)
@@ -67,11 +54,13 @@ export class Things {
   flakes?: Mesh
   /** Leaves the snow out of the picture, as it falls on a pane before it. */
   isApart = false
+  /** Told once there is more to be made. */
+  come = () => {}
   private renderer: Renderer
   private room: Room | null = null
   private season?: Record<string, Thing>
   /** What has a place in this room. */
-  private things: { name: string; thing: Thing; places: Place[] }[] = []
+  private things: One[] = []
   private made = new Map<string, Omit<Part, 'mesh'>[]>()
   /** Those that were in sight already, as they are drawn, and where they are. */
   private stood = new Map<Place, { item: Item; home: Float32Array }[]>()
@@ -79,11 +68,14 @@ export class Things {
   private minute = 0
   /** Whether a part of a set was made for this picture already. */
   private hasMade = false
-  private art: Partial<Record<NonNullable<Part['art']>, Picture>>
+  /** What makes those that are fetched, by their names. */
+  private fetched: Record<string, Make> = {}
+  /** The drawings that some of them bring along, and the one that most of them share. */
+  private art: Map<Part['art'], Picture>
 
   constructor(renderer: Renderer, tones: Picture) {
     this.renderer = renderer
-    this.art = { tones }
+    this.art = new Map([['tones', tones]])
   }
 
   arrange(room: Room) {
@@ -93,6 +85,21 @@ export class Things {
     this.things = Object.entries(this.season)
       .map(([name, thing]) => ({ name, thing, places: thing.places(room) }))
       .filter(({ places }) => places.length)
+    this.fetch()
+  }
+
+  /** Has what makes the things at the ends brought here. Without a connection those stay
+   * empty, until everything is put in its place the next time. */
+  private fetch() {
+    const all = this.things.flatMap(({ thing }) => thing.fetch ?? [])
+    for (const fetch of new Set(all))
+      fetch().then(
+        (makers) => {
+          Object.assign(this.fetched, makers)
+          this.come()
+        },
+        () => {},
+      )
   }
 
   /** Whether others belong on the shelves by now. */
@@ -100,24 +107,24 @@ export class Things {
     return this.season !== thingsNow()
   }
 
-  private make(name: string, thing: Thing) {
+  /** Makes all of its parts, if what makes it is here by now. */
+  private make({ name, thing }: One) {
     const { renderer, art } = this
-    const parts = thing.make().map(({ mesh, ...part }, i) => {
-      const draw = part.art && drawn[part.art]
-      if (part.art && draw) art[part.art] ??= renderer.picture(draw())
+    const make = thing.make ?? this.fetched[name]
+    const parts = make?.().map(({ mesh, ...part }, i) => {
+      if (typeof part.art === 'function' && !art.has(part.art))
+        art.set(part.art, renderer.picture(part.art()))
       renderer.solid(name + i, mesh)
       if (part.snowsAt) this.flakes = mesh
       return part
     })
-    this.made.set(name, parts)
+    if (parts) this.made.set(name, parts)
     return parts
   }
 
   /** Makes the next one, and says whether there was one to make. */
   prepare() {
-    const next = this.things.find(({ name }) => !this.made.has(name))
-    if (next) this.make(next.name, next.thing)
-    return !!next
+    return this.things.some((one) => !this.made.has(one.name) && this.make(one))
   }
 
   /**
@@ -125,18 +132,21 @@ export class Things {
    * make a whole set, so each picture makes one part of it. Until the last of them
    * there is nothing to be seen of it, since half of it would flash up.
    */
-  private partsOf(name: string, thing: Thing) {
+  private partsOf(one: One) {
+    const { name, thing } = one
     const left = this.things.filter(
-      (one) =>
-        thing.set && one.thing.set === thing.set && !this.made.has(one.name),
+      (other) =>
+        thing.set &&
+        other.thing.set === thing.set &&
+        !this.made.has(other.name),
     )
     if (left.length && !this.hasMade) {
       const [next] = left.splice(0, 1)
-      this.make(next.name, next.thing)
+      this.make(next)
       this.hasMade = true
     }
     if (left.length) return
-    return this.made.get(name) ?? this.make(name, thing)
+    return this.made.get(name) ?? this.make(one)
   }
 
   /** Whether one of them matters to the picture there, once moved by `model`. */
@@ -191,15 +201,16 @@ export class Things {
     }
     return parts.map((part, i) => {
       const { kind, colour, grainScale, snowsAt } = part
+      const picture = part.art === 'wood' ? wood : art.get(part.art)
       const model = modelOf(part)
       const item: Item = {
         ...{ model, kind, solid: renderer.saved(name + i) },
         ...(snowsAt
           ? { weather }
           : {
-              ...{ colour, grainScale },
-              art: part.art === 'wood' ? wood : part.art && art[part.art],
-              back: part.art === 'dial' ? art.dial : undefined,
+              ...{ colour, grainScale, art: picture },
+              // Paper can be seen from behind as well.
+              back: kind === PAPER ? picture : undefined,
             }),
       }
       return { item, home: model.slice(12, 15) }
@@ -218,11 +229,12 @@ export class Things {
     this.ball = null
     this.hasMade = false
     const items: Item[] = []
-    for (const { name, thing, places } of this.things)
-      for (const spot of places) {
+    for (const one of this.things)
+      for (const spot of one.places) {
+        const { name, thing } = one
         if (thing.isAround && !isBack) continue
         if (!this.shows(thing, spot, model, isBack)) continue
-        const parts = this.partsOf(name, thing)
+        const parts = this.partsOf(one)
         if (!parts) continue
         const all = stood.get(spot) ?? this.stand(name, parts, spot, wood)
         stood.set(spot, all)

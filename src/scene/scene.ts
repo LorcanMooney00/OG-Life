@@ -51,6 +51,7 @@ export class Library {
       (lost) => new Pane(renderer, shelf.things.flakes!, lost),
     )
     this.drawing = new Drawing(renderer, shelf, this.snowfall)
+    shelf.things.come = () => this.drawing.wake()
   }
 
   dress(look: Look) {

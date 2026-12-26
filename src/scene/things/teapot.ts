@@ -2,6 +2,7 @@ import { Mesh, place } from '../geometry'
 import { BRICK } from '../kinds'
 import { add, move, type Part } from './shapes'
 import { cup, FOOT } from './teapot/cup'
+import { glazeArt } from './teapot/glaze'
 import { pot } from './teapot/pot'
 import { shine } from './teapot/shine'
 import { FLOOR, tray } from './teapot/tray'
@@ -20,7 +21,7 @@ export function teapot(): Part[] {
   const { mesh: glint, ...light } = shine()
   move(glint.data, 0, place([-19, FLOOR, -8]))
   return [
-    { mesh, kind: BRICK, art: 'glaze' },
+    { mesh, kind: BRICK, art: glazeArt },
     { mesh: glint, ...light },
   ]
 }

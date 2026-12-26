@@ -3,6 +3,7 @@ import { BRICK } from '../../kinds'
 import { add, type Part } from '../shapes'
 import { antlers } from './reindeer/antlers'
 import { carve } from './reindeer/carve'
+import { birchArt } from './reindeer/grain'
 import { rim } from './reindeer/limb'
 import { ribbon } from './reindeer/ribbon'
 import { ears, head, legs, tail, trunk } from './reindeer/shape'
@@ -36,7 +37,7 @@ export function reindeer(): Part[] {
   for (const turn of [0.5, Math.PI - 0.5])
     add(paint, (m) => eye(m, rim(head[6], turn, -0.4).spot), { tone: 'hide0' })
   return [
-    { mesh: wood, kind: BRICK, art: 'birch' },
+    { mesh: wood, kind: BRICK, art: birchArt },
     { mesh: paint, kind: BRICK, art: 'tones' },
   ]
 }

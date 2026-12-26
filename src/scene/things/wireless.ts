@@ -2,6 +2,7 @@ import { Mesh, place, type Point } from '../geometry'
 import { BRASS, BRICK, GLASS, WOOD } from '../kinds'
 import { halos } from './christmas/lantern/flame'
 import type { Part } from './shapes'
+import { wirelessArt } from './wireless/art'
 import { FRONT, shell } from './wireless/case'
 import { bezel, face, glass } from './wireless/dial'
 import { bars, cloth, panel } from './wireless/front'
@@ -42,7 +43,7 @@ export function wireless(): Part[] {
   return [
     { mesh: wood, kind: WOOD, art: 'wood', grainScale: 1.4 },
     { mesh: brass, kind: BRASS, colour: '#c9b08a' },
-    { mesh: front, kind: BRICK, art: 'wireless' },
+    { mesh: front, kind: BRICK, art: wirelessArt },
     halos([{ at: [x, y, z + 9], size: [76, 76], bright: 0.16 }], '#d9782c'),
     { mesh: glass(DIAL), kind: GLASS },
   ]

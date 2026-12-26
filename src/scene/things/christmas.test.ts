@@ -5,23 +5,13 @@ import type { Picture, Renderer } from '../renderer'
 import { viewFrom } from '../view'
 import { christmas } from './christmas'
 import { ends } from './christmas/garland'
+import { drawNothing } from './drawNothing'
 import { Things } from './things'
 
-vi.mock('./christmas/globe/colours', async (real) => ({
-  ...(await real<object>()),
-  globeArt: () => null,
-}))
-vi.mock('./christmas/globe/plaque', async (real) => ({
-  ...(await real<object>()),
-  plaqueArt: () => null,
-}))
-vi.mock('./christmas/nutcracker/painted', async (real) => ({
-  ...(await real<object>()),
-  faceArt: () => null,
-}))
-vi.mock('./christmas/reindeer/grain', () => ({ birchArt: () => null }))
-
-beforeEach(() => void vi.useFakeTimers({ now: new Date(2026, 11, 20) }))
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date(2026, 11, 20) })
+  drawNothing()
+})
 afterEach(() => void vi.useRealTimers())
 
 /** So much further than it goes the shelf gives, for whoever pulls it. */
