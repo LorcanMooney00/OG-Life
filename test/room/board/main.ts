@@ -1,0 +1,132 @@
+// The whiteboard next to the bookcase, seen from anywhere, without the page and without
+// a login: ?look=dark, then `see('900:-300:0.6')` or `see('corner-tl')`.
+import { lookOf } from '../../../src/lib/notebooks'
+import { place, type Point } from '../../../src/scene/geometry'
+import { dressLibrary, prepareLibrary } from '../../../src/scene/library'
+import type { Pictures } from '../../../src/scene/pictures'
+import { planOf } from '../../../src/scene/room/plan'
+import type { Shelf } from '../../../src/scene/shelf'
+import { standing } from '../../../src/scene/walk'
+
+const asked = new URLSearchParams(location.search)
+document.documentElement.dataset.appearance = asked.get('look') ?? 'light'
+const isSmall = innerWidth < 700
+/** The board on the page, as large as in the app with a few things on it. */
+const spot = isSmall
+  ? { left: 195 - 905, top: 120, width: 1810, height: 765 }
+  : { left: 37, top: 83, width: 2262, height: 592 }
+
+const noOne = { books: undefined, hand: undefined, paper: undefined, title: '' }
+dressLibrary(lookOf(noOne, { name: 'One' }, [{ name: 'Other' }]))
+const library = await prepareLibrary()
+if (!library) throw new Error('Nothing to draw with')
+const { renderer } = library
+const { shelf, pictures } = library as unknown as {
+  shelf: Shelf
+  pictures: Pictures
+}
+document.body.append(renderer.canvas)
+renderer.resize(innerWidth, innerHeight)
+shelf.build()
+while (shelf.prepare());
+const { eye, width, height } = renderer
+const room = shelf.room!
+/** The bookcase stands further away than the code says so far. */
+const more = +(asked.get('apart') ?? 112) * room.k
+const board = standing(
+  { ...room, end: room.end + more },
+  [width, height, eye],
+  spot,
+  132,
+)
+board.shelf.end = room.end
+const pens = { blue: 0.12, green: 0.5, black: 0.7 }
+const plan = planOf(
+  room,
+  board,
+  room.rear,
+  Object.fromEntries(
+    Object.entries(pens).map(([name, n]) => [
+      name,
+      board.left + n * board.width,
+    ]),
+  ),
+)
+const arrange = () => {
+  for (const painter of renderer.painters) painter.arrange(plan)
+}
+arrange()
+
+function placeOf(tag: string): number[] {
+  const { left, top, page, whole, near } = board
+  const { end, cap, foot, middle, small } = board.shelf
+  const [right, low] = [left + board.width, top - board.height]
+  const mix = (a: number, b: number, t: number) => a + (b - a) * t
+  const places: Record<string, number[]> = {
+    shelf: [0, middle, small],
+    between: [
+      whole[0] / 2,
+      mix(middle, whole[1], 0.5),
+      Math.sqrt(small * near),
+    ],
+    board: [...whole, near],
+    top: [0, cap, 0.5],
+    foot: [0, foot, 0.5],
+    right: [end, middle, 0.5],
+    rest: [...page, 1],
+    'corner-tl': [left + 60, top - 60, 1],
+    'corner-tr': [right - 60, top - 60, 1],
+    'corner-bl': [left + 60, low + 60, 1],
+    'corner-br': [right - 60, low + 60, 1],
+    ledge: [page[0], low + 40, 1],
+    gap: [(end + left) / 2, (top + low) / 2, 0.8],
+  }
+  return places[tag] ?? tag.split(':').map(Number)
+}
+
+let shift: Point = [0, 0, 0]
+shelf.wall.shift = () => shift
+function draw() {
+  renderer.draw(
+    shelf.items(place(shift)),
+    pictures.grain,
+    shelf.light(1),
+    shift,
+  )
+}
+function see(where: string) {
+  const [x, y, size] = placeOf(where)
+  shift = [-x, -y, eye - board.plane - eye / size]
+  draw()
+}
+
+/** How long one part, or all of it, takes for a picture, in milliseconds. */
+function cost(which?: number, times = 60) {
+  const { gl } = renderer.stage
+  const dot = new Uint8Array(4)
+  const once = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot)
+  const frame = {
+    ...{ camera: renderer.camera(), eye, width, height },
+  } as Parameters<(typeof renderer.painters)[number]['draw']>[0]
+  const parts = renderer.painters.filter((_, i) => i === (which ?? i))
+  gl.viewport(0, 0, renderer.canvas.width, renderer.canvas.height)
+  const run = () => {
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    for (const part of parts) part.draw(frame, shift)
+  }
+  run()
+  once()
+  const began = performance.now()
+  for (let i = 0; i < times; i++) run()
+  once()
+  return (performance.now() - began) / times
+}
+function arranging(times = 20) {
+  const began = performance.now()
+  for (let i = 0; i < times; i++) arrange()
+  return (performance.now() - began) / times
+}
+
+see(asked.get('see') ?? 'rest')
+Object.assign(globalThis, { see, cost, arranging, plan, board, renderer })
+document.body.dataset.ready = ''

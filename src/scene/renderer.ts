@@ -141,7 +141,7 @@ export class Renderer {
   private mirror?: Mirror
   private bloom: Bloom
   private flurry?: Program
-  private noises: WebGLTexture
+  readonly noises: WebGLTexture
   private relief: Relief
   private white: Picture
   private solids = new Map<string, Solid>()
