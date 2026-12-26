@@ -73,7 +73,7 @@ export function keepView(view: HTMLElement, settled: () => void) {
     columns = areas.columns()
     stops = columns.map(stopOf)
     drawn = drawnOf(view, columns)
-    there.pens(drawn.pens)
+    there.head(drawn.pens)
     cancelAnimationFrame(soon)
     soon = requestAnimationFrame(watchRows)
 

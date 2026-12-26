@@ -28,3 +28,12 @@ it('only leaves out of the room what this device can not build', async () => {
   expect([good.isLeftOut, bad.isLeftOut]).toEqual([false, true])
   expect(said).toHaveBeenCalledOnce()
 })
+it('knows that one is missing when the device gives no reason', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const bad = program()
+  const gl = without(bad)
+  gl.getProgramInfoLog = () => ''
+  await expect(built(gl, [bad])).rejects.toThrow()
+  await leaveOut(gl, [bad])
+  expect(bad.isLeftOut).toBe(true)
+})
