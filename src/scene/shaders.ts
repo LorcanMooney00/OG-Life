@@ -77,6 +77,12 @@ vec3 around(vec3 r, vec3 way, float rough){
 }
 
 ${clear}
+// Foil has a sharp edge. From further away than it was drawn for, a thin stroke of a
+// letter covers only a part of each dot, and with such an edge it would be gone.
+float foil(float gold){
+  vec2 many = fwidth(st) / texel;
+  return mix(smoothstep(.25, .7, gold), gold, smoothstep(1.2, 2.2, max(many.x, many.y)));
+}
 // The plain material, before any light reaches it.
 Surface material(){
   Surface s;
@@ -90,7 +96,7 @@ Surface material(){
     s.height = hide();
     s.print = texture(art, st);
     // There is no foil inside a spine, which shows at the hinge of an open book.
-    s.gold = behind ? 0. : smoothstep(.25, .7, s.print.g);
+    s.gold = behind ? 0. : foil(s.print.g);
     s.base *= .88 + .2 * s.height;
     s.base *= .55 + .9 * s.print.r;
   } else if (kind == PAPER) {
