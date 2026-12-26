@@ -164,6 +164,15 @@
 .bookshelf::backdrop {
   background: transparent;
 }
+/* Neither the ring around it, which is beyond the screen, nor the words that are only
+   read aloud, or Safari keeps an empty picture as large as the screen for them, and
+   paints that again for each step the reader takes. */
+.bookshelf:focus-visible {
+  outline: none;
+}
+.bookshelf .sr-only {
+  opacity: 0;
+}
 .shelf-stage,
 .book-row {
   position: absolute;

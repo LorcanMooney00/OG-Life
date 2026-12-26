@@ -75,24 +75,49 @@ export function toEnd(mesh: Mesh, start: number, at: Point) {
 /** Adds all that came since `start`, counted in `data` and in `corners`, once more on
  * the other side, as in a mirror. */
 export function mirrored(mesh: Mesh, [start, first]: Pair) {
-  const { data, corners } = mesh
-  const by = (data.length - start) / STRIDE
-  const end = data.length
-  for (let i = start; i < end; i += STRIDE)
-    data.push(
-      ...[-data[i], data[i + 1], data[i + 2]],
-      ...[-data[i + 3], data[i + 4], data[i + 5]],
-      ...[data[i + 6], data[i + 7], data[i + 8]],
-    )
-  const last = corners.length
-  for (let i = first; i < last; i += 3)
-    corners.push(corners[i] + by, corners[i + 2] + by, corners[i + 1] + by)
+  const { data, corners, size } = mesh
+  const on = size - start / STRIDE
+  for (let i = start; i < data.length; i += STRIDE) mesh.copy(data, i)
+  const { data: all } = mesh
+  for (let i = data.length; i < all.length; i += STRIDE) {
+    all[i] *= -1
+    all[i + 3] *= -1
+  }
+  for (let i = first; i < corners.length; i += 3)
+    mesh.triangle(corners[i] + on, corners[i + 2] + on, corners[i + 1] + on)
 }
-/** Where a mesh ends by now, for `mirrored`. */
+/** Where a mesh ends by now, for `mirrored` and `again`. */
 export const mark = ({ data, corners }: Mesh): Pair => [
   data.length,
   corners.length,
 ]
+/** Adds what is between these two marks once more, so far to the right of it. */
+export function again(
+  mesh: Mesh,
+  [start, first]: Pair,
+  [end, last]: Pair,
+  by: number,
+) {
+  const { data, corners, size } = mesh
+  const on = size - start / STRIDE
+  for (let i = start; i < end; i += STRIDE) mesh.copy(data, i)
+  const { data: all } = mesh
+  for (let i = data.length; i < all.length; i += STRIDE) all[i] += by
+  for (let i = first; i < last; i++) mesh.corner(corners[i] + on)
+}
+
+/** What is left of the light so far away from something that stands out so much. */
+export const openBy = (far: number, out: number) =>
+  out > 0 ? (1 + far / Math.hypot(far, out)) / 2 : 1
+/** Takes light from all that was added since `start`, by where it is. */
+export function dim(
+  { data }: Mesh,
+  start: number,
+  light: (x: number, y: number, z: number) => number,
+) {
+  for (let i = start; i < data.length; i += STRIDE)
+    data[i + 8] *= light(data[i], data[i + 1], data[i + 2])
+}
 
 export type Rect = [left: number, low: number, right: number, high: number]
 type Face = { z: number; open?: number; upright?: boolean; shift?: Pair }
@@ -137,16 +162,11 @@ export function panel(
   mesh: Mesh,
   [left, low, right, high]: Rect,
   { z, upright, shift = [0, 0] }: Face,
-  outline: Spot[] = SUNK,
 ) {
-  const [wide, tall] = [right - left, high - low]
-  const spots = outline.slice(0, -1)
-  const [across, deep] = outline.at(-1)!
-  // As far in as there is room for, up to where all of it is in the open.
-  const inner = Math.min(across, Math.min(wide, tall) / 2 - 0.5)
+  const [inner, deep] = SUNK.at(-1)!
   mould(
     mesh,
-    [...spots, [inner, deep]],
+    SUNK,
     [
       [left, low],
       [right, low],

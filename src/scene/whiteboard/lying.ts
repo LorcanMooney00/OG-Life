@@ -33,10 +33,11 @@ const places: Record<Name, [across: number, z: number, turn: number]> = {
   black: [0, 25, 8],
 }
 type Shape = Pick<Lying, 'half' | 'thick' | 'wider' | 'flat'>
-const capped = { half: 40, thick: 6.2, wider: 0.03, flat: 0 }
-const shapes: Record<Name, Shape> = {
-  blue: { half: 33.7, thick: 5.2, wider: 0, flat: 0 },
-  cap: { half: 15.5, thick: 6.5, wider: 0, flat: 0 },
+// All of them rest on the ledge with their two thickest places.
+const capped = { half: 40, thick: 6.33, wider: 0.0338, flat: 0 }
+export const shapes: Record<Name, Shape> = {
+  blue: { half: 33.7, thick: 5.54, wider: 0.0136, flat: 0 },
+  cap: { half: 15.5, thick: 6.39, wider: -0.0228, flat: 0 },
   green: capped,
   red: capped,
   eraser: { half: 37.5, thick: 9, wider: 0, flat: 4 },

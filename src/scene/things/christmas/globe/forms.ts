@@ -149,7 +149,6 @@ export function bar(mesh: Mesh, a: Point, b: Point, thick: number) {
 export function seen({ data, corners }: Mesh, into: Mesh) {
   /** Where each corner is in there by now, or 0 if nothing needs it so far. */
   const moved = new Uint32Array(data.length / STRIDE)
-  let count = into.data.length / STRIDE
   for (let i = 0; i < corners.length; i += 3) {
     let [x, y, z] = [0, 0, 0]
     for (let j = 0; j < 3; j++) {
@@ -164,13 +163,9 @@ export function seen({ data, corners }: Mesh, into: Mesh) {
     if (most <= 0) continue
     for (let j = 0; j < 3; j++) {
       const old = corners[i + j]
-      if (!moved[old]) {
-        const at = old * STRIDE
-        for (let k = at; k < at + STRIDE; k++) into.data.push(data[k])
-        // Counted from 1.
-        moved[old] = ++count
-      }
-      into.corners.push(moved[old] - 1)
+      // Counted from 1.
+      moved[old] ||= into.copy(data, old * STRIDE) + 1
+      into.corner(moved[old] - 1)
     }
   }
   return into

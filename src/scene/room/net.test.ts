@@ -20,7 +20,8 @@ test('two places at one spot leave no line twice', () => {
 })
 
 test('a net covers its sheet once, cut from the upper left to the lower right', () => {
-  const { data, corners } = net(new Mesh(), [0, 1, 4], [10, 20, 25], 3)
+  const mesh = net(new Mesh(), [0, 1, 4], [10, 20, 25], 3)
+  const [data, corners] = [[...mesh.data], [...mesh.corners]]
   let all = 0
   for (let i = 0; i < corners.length; i += 3) {
     const [a, b, c] = corners

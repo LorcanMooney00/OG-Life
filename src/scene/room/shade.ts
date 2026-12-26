@@ -3,9 +3,10 @@ import { lookIn } from './looks'
 import type { Block, Plan } from './plan'
 
 /** The frame of the board goes a little further out than the board, and stands before
- * it. The nose of its ledge stands out further, and hangs lower: from where to where,
- * and how far. */
-const FRAME = { out: 6, before: 7.5 }
+ * it. Its corners are round, and nothing of the shade in this box may show outside them.
+ * The nose of its ledge stands out further, and hangs lower: from where to where, and how
+ * far. */
+const FRAME = { out: 5, before: 7.5 }
 const LEDGE = { from: 5, to: 17, before: 54 }
 /** How large the lamp is for its distance, which is how soft shadows get. */
 export const SOFTNESS = 0.21
@@ -103,7 +104,15 @@ float leaves(vec3 p, vec3 from, vec3 to){
   // A little always finds its way in from the walls and the wood.
   return max(1. - corner.w * .5 * (part.x + part.z) * (part.y - part.w) * step(.5, deep), .1);
 }
-float boardLeaves(vec3 p){ return leaves(p, boxFrom[1], boxTo[1]) * leaves(p, boxFrom[2], boxTo[2]); }
+// The same for the board. Its ledge is hollow below, so what that takes was measured: as much
+// as a thin plate would which is so far down and stands out so far.
+float boardLeaves(vec3 p){
+  float open = leaves(p, boxFrom[1], boxTo[1]), down = boxFrom[1].y - 20. - p.y;
+  if (down <= 0.) return open;
+  float in_ = min(p.x - boxFrom[1].x, boxTo[1].x - p.x);
+  float hidden = (1. - down * inversesqrt(down * down + 784.)) * (.5 + .5 * in_ * inversesqrt(in_ * in_ + down * down));
+  return min(open, max(1. - corner.w * hidden, .1));
+}
 // How much gets into the corner between floor and wall.
 float nook(vec3 p){
   float far = max(max(p.y - corner.x, p.z - corner.y), 0.);

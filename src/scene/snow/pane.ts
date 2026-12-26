@@ -54,16 +54,8 @@ export class Pane {
     this.gl = gl
     this.program = build(gl, vertex, fragment)
     buffers(gl)
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array(flakes.data),
-      gl.STATIC_DRAW,
-    )
-    gl.bufferData(
-      gl.ELEMENT_ARRAY_BUFFER,
-      new Uint32Array(flakes.corners),
-      gl.STATIC_DRAW,
-    )
+    gl.bufferData(gl.ARRAY_BUFFER, flakes.data, gl.STATIC_DRAW)
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, flakes.corners, gl.STATIC_DRAW)
     this.count = flakes.corners.length
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)

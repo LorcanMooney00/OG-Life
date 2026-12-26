@@ -140,7 +140,7 @@ export class Things {
   private stand(
     name: string,
     parts: Omit<Part, 'mesh'>[],
-    { at, turn, larger = 1 }: Place,
+    { at, turn, larger = 1, mirrored }: Place,
     wood: Picture,
   ) {
     const { art, minute, renderer, room, things, weather } = this
@@ -149,9 +149,13 @@ export class Things {
     const beside = (by: Point) => at.map((n, i) => n + by[i] * scale) as Point
     const modelOf = ({ hand, snowsAt }: Omit<Part, 'mesh'>) => {
       if (snowsAt) return place(beside(snowsAt), scale)
-      if (!hand) return place(at, scale, turn)
-      const round = ((minute / 1440) * hand.turnsADay) % 1
-      return place(beside(hand.at), scale, 0, 0, -360 * round)
+      if (hand) {
+        const round = ((minute / 1440) * hand.turnsADay) % 1
+        return place(beside(hand.at), scale, 0, 0, -360 * round)
+      }
+      const model = place(at, scale, turn)
+      if (mirrored) for (let i = 0; i < 3; i++) model[i] *= -1
+      return model
     }
     return parts.map((part, i) => {
       const { kind, colour, grainScale, snowsAt } = part
@@ -184,7 +188,9 @@ export class Things {
     for (const { name, thing, places } of this.things)
       for (const spot of places) {
         const scale = thing.size * (spot.larger ?? 1) * room!.k
-        const [x, y, z] = spot.at.map((n, i) => n + model[12 + i])
+        const x = spot.at[0] + model[12]
+        const y = spot.at[1] + model[13]
+        const z = spot.at[2] + model[14]
         const near = eye / (eye - z - 100 * scale)
         const [wide, high, hangs] = thing.room
         if (

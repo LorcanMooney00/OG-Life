@@ -10,7 +10,7 @@ import { useBoard } from './useBoard'
  * `Areas`, and nothing on the board scrolls by itself.
  */
 export function Board({ head, ...areas }: Record<Area | 'head', ReactNode>) {
-  const { board, follow } = useBoard()
+  const { board, press, follow } = useBoard()
   return (
     <div
       ref={board}
@@ -20,7 +20,8 @@ export function Board({ head, ...areas }: Record<Area | 'head', ReactNode>) {
       role="region"
       aria-label="Overview"
       tabIndex={0}
-      onFocus={(e) => showFocused(e.currentTarget, e.target)}
+      onFocus={(e) => showFocused(e.target)}
+      onKeyDown={press}
     >
       <div className="board-room">
         <div className="board-plaster" aria-hidden="true" />

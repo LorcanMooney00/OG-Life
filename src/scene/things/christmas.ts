@@ -50,7 +50,7 @@ export const christmas: Record<string, Thing> = {
     ...{ make: shortSwag, places: shortSwags, size: 1 },
     room: [60, 30, 45],
   },
-  tail: { make: tail, places: ends, size: 1, room: [30, 20, 100] },
+  tail: { make: tail, places: ends, size: 1, room: [34, 22, 135] },
   ...Object.fromEntries(
     [0, 1, 2].map((n) => [
       'bunch' + n,

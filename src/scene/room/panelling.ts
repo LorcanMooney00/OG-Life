@@ -8,7 +8,7 @@ import { sectionsOf } from './sections'
 import { divided, type Fields, SOFT, STILE, wainscot } from './wainscot'
 
 /** A little darker than it looks, as what shines on it comes on top. */
-const PAINT = tone('#ddd5c1', '#3e3b3a')
+const PAINT = tone('#ddd5c1', '#403c3b')
 
 /** The painted wood from the rail down to the floor. */
 export class Panelling implements Painter {

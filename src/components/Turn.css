@@ -22,12 +22,15 @@
 [data-drawn] .whiteboard::after {
   visibility: hidden;
 }
-/* All of the writing is one layer, no larger than the board, and `wall` moves that to
-   where the board is in the room. */
+/* `wall` moves the writing to where the board is in the room. Each area of it is a layer
+   of its own, as one for all of the board would be nearly empty and take up memory for
+   what is far out of sight as well. */
 [data-drawn] .whiteboard {
   background: none;
   box-shadow: none;
   transform-origin: 0 0;
+}
+[data-drawn] :is(.whiteboard, .board-column) {
   will-change: transform;
 }
 

@@ -6,8 +6,14 @@ export type Room = { k: number; top: number; end: number; vase?: Point } & Pick<
   Around,
   'side' | 'rows' | 'album'
 >
-/** One spot where a thing is, how it is turned, and how much larger it is there. */
-export type Place = { at: Point; turn?: number; larger?: number }
+/** One spot where a thing is, how it is turned, how much larger it is there, and
+ * whether it is the other way round, as in a mirror. */
+export type Place = {
+  at: Point
+  turn?: number
+  larger?: number
+  mirrored?: boolean
+}
 /** What people put on their shelves. */
 export type Thing = {
   make: () => Part[]

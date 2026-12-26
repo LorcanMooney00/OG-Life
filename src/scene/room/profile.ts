@@ -1,4 +1,4 @@
-import { STRIDE, type Mesh, type Point } from '../geometry'
+import type { Mesh } from '../geometry'
 import { one, placesOf, type Pair, type Place, type Spot } from './outline'
 
 /** Where a path turns by more than this, there is a mitre with an edge. Otherwise it is
@@ -72,7 +72,6 @@ export function mould(
     ends = false,
   }: Way = {},
 ) {
-  const { data, corners } = mesh
   const places = placesOf(outline, soft, beside)
   const count = path.length
   const legs = closed ? count : count - 1
@@ -89,9 +88,6 @@ export function mould(
     return { off, isRound: Math.acos(Math.min(1, even - 1)) < ROUND }
   }
 
-  const put = (p: Point, n: Point, u: number, v: number, open: number) => {
-    data.push(...p, ...n, u, v, open)
-  }
   let far = 0
   for (let i = 0; i < legs; i++) {
     const [from, to] = [path[i], path[(i + 1) % count]]
@@ -100,15 +96,15 @@ export function mould(
       { spot: from, ...joint(wayOf(i - 1), ways[i]) },
       { spot: to, ...joint(ways[i], wayOf(i + 1)) },
     ]
-    const first = data.length / STRIDE
+    const first = mesh.size
     for (const { at, way, far: down, open } of places)
       for (const { spot, off, isRound } of sides) {
         const p: Pair = [spot[0] + off[0] * at[0], spot[1] + off[1] * at[0]]
         const [a, b] = isRound ? one(off) : [-y, x]
         const along = far + (p[0] - from[0]) * x + (p[1] - from[1]) * y
-        put(
-          [...p, z + at[1]],
-          [a * way[0], b * way[0], way[1]],
+        mesh.put(
+          ...([p[0], p[1], z + at[1]] as const),
+          ...([a * way[0], b * way[0], way[1]] as const),
           along / grain[0] + shift[0],
           down / grain[1] + shift[1],
           open,
@@ -118,7 +114,8 @@ export function mould(
       // An edge has two places at one spot, with nothing between them.
       if (places[j].far - places[j - 1].far < 1e-6) continue
       const a = first + 2 * j - 2
-      corners.push(a, a + 1, a + 3, a, a + 3, a + 2)
+      mesh.triangle(a, a + 1, a + 3)
+      mesh.triangle(a, a + 3, a + 2)
     }
     if (ends && !closed) {
       if (!i) close(mesh, places, from, [x, y], -1, z)
@@ -131,7 +128,7 @@ export function mould(
 
 /** The flat end of a moulding, which is the first of it or the last. */
 function close(
-  { data, corners }: Mesh,
+  mesh: Mesh,
   places: Place[],
   [x, y]: Pair,
   [a, b]: Pair,
@@ -141,9 +138,11 @@ function close(
   const spots = places
     .filter(({ far }, i) => !i || far > places[i - 1].far)
     .map(({ at }) => at)
-  for (const [across, out] of filled(spots)) {
-    corners.push(data.length / STRIDE)
-    data.push(x - b * across, y + a * across, z + out)
-    data.push(a * side, b * side, 0, across, out, 1)
-  }
+  for (const [across, out] of filled(spots))
+    mesh.vertex(
+      [x - b * across, y + a * across, z + out],
+      [a * side, b * side, 0],
+      across,
+      out,
+    )
 }

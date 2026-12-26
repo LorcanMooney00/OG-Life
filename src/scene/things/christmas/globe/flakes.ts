@@ -1,4 +1,4 @@
-import { Mesh, STRIDE } from '../../../geometry'
+import { Mesh } from '../../../geometry'
 import { ROOM } from '../../../snow/drift'
 import { chance } from '../fir'
 import { groundAt } from './ground'
@@ -10,7 +10,6 @@ import { groundAt } from './ground'
  */
 export function flakes(count: number) {
   const mesh = new Mesh()
-  const { data, corners } = mesh
   for (let i = 0, tried = 0; i < count; tried++) {
     const x = (chance(tried, 1) * 2 - 1) * (ROOM - 2)
     const deep = Math.sqrt(ROOM * ROOM - x * x)
@@ -27,18 +26,15 @@ export function flakes(count: number) {
     // Before the room only every other one and none that is large, or nobody would
     // see what is in there. The rest end on the roof.
     const isShort = size > 0.62 || chance(tried, 9) > 0.55
-    for (let j = 0; j < 3; j++) {
-      corners.push(data.length / STRIDE)
-      data.push(x, chance(tried, 7), z)
-      data.push(
-        chance(tried, 8) * 7,
-        quick,
-        shine,
+    const [falls, sways] = [chance(tried, 7), chance(tried, 8) * 7]
+    for (let j = 0; j < 3; j++)
+      mesh.vertex(
+        [x, falls, z],
+        [sways, quick, shine],
         size,
         low,
         isShort ? 0.5 : 1,
       )
-    }
   }
   return mesh
 }

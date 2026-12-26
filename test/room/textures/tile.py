@@ -60,8 +60,18 @@ def store(slope, most):
 def evened(a, size, most):
     """The same strength everywhere, and nothing that sticks out, so that no spot of it is
     known again where the tile repeats."""
-    a = np.clip(a / np.sqrt(blur(a * a, size)), -most, most)
+    a = np.tanh(a / np.sqrt(blur(a * a, size)) / most)
     return a / a.std()
+
+
+def calmed(a, sizes, most):
+    """The same for one size of bump after the other, as a strong one between many faint
+    ones is seen at once. Each size keeps the strength it had."""
+    out, rest = 0, a - blur(a, sizes[-1])
+    for size in sizes[:-1]:
+        fine = rest - blur(rest, size)
+        out, rest = out + evened(fine, 5 * size, most) * fine.std(), rest - fine
+    return out + evened(rest, 3 * sizes[-1], most) * rest.std()
 
 
 def smooth(x, a, b):

@@ -14,7 +14,8 @@ describe.each([0.49, 1, 1.125])('the wall of a room for a `k` of %s', (k) => {
     ...{ ...SOME_ROOM, k, wall: wall * k, floor: floor * k, rail: rail * k },
     ...{ bookcase: larger(bookcase), board: larger(board) },
   }
-  const { data, corners } = wallNet(plan)
+  const mesh = wallNet(plan)
+  const [data, corners] = [[...mesh.data], [...mesh.corners]]
   const sheets = Array.from({ length: corners.length / 3 }, (_, i) =>
     corners
       .slice(3 * i, 3 * i + 3)
