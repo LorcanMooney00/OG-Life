@@ -1,7 +1,7 @@
 import { AHEAD } from '../../bookcase/crown'
 import { Mesh, place, type Point } from '../../geometry'
 import { BRICK } from '../../shaders'
-import { move, type Part } from '../shapes'
+import { add, type Part } from '../shapes'
 import type { Place, Room } from '../thing'
 import { berry } from './berry'
 import { lights } from './lights'
@@ -27,7 +27,7 @@ type Spot = Parameters<typeof onRing>
 const berries: Spot[] = [
   [0.93, 1, 18],
   [1.04, 8, 14],
-  [1.1, -2, 17],
+  [1.1, -2, 19],
   [2, 6, 16],
   [2.16, 3, 17],
   [4.06, 4, 17],
@@ -60,9 +60,8 @@ export function wreath(): Part[] {
  * it has to be made at once. */
 export function trimming(): Part[] {
   const mesh = new Mesh()
-  bow(mesh)
   // In front, at the lowest spot of the ring.
-  move(mesh.data, 0, place([0, -ROUND, 18], 0.9))
+  add(mesh, bow, { to: place([0, -ROUND, 18], 0.9) })
   const ribbon = (t: number, s: number): Point => {
     const [x, y, z] = along(HANGS, t)
     return [x + s * 5.5, y, z - s * s * 0.5]

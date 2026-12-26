@@ -73,7 +73,8 @@ function dress(mesh: Mesh, line: Point[], seed: number) {
     const pale = outer ** 2 * 0.5 + luck * 0.38 + lit * 0.3 - 0.14
     const tone = Math.max(0, Math.min(0.999, pale)) * tones.length
     needle(mesh, {
-      ...{ root, tip, wide: 0.8, tone: tones[Math.floor(tone)] },
+      ...{ root, tip, wide: 0.85, bulge: 0.3 },
+      tone: tones[Math.floor(tone)],
       open: [0.15, 0.25 + 0.75 * outer ** 2 * (0.65 + 0.35 * lit)],
       facing: [x + out[0] * 0.4, y + out[1] * 0.4 + 0.25, z + 0.35],
     })
