@@ -26,11 +26,12 @@ const screens = [
   [1440, 900],
   [2560, 1300],
 ]
-/** A board that fits on the screen, and one with a long list on it, scrolled down
- * and to the right. */
+/** A board that fits on the screen, one with a long list on it, scrolled down and to
+ * the right, and a wide one that opens left of its middle. */
 const boards = [
   { left: 20, top: 77, width: 1050, height: 868 },
   { left: -640, top: -900, width: 1050, height: 2600 },
+  { left: -900, top: 77, width: 2600, height: 1150 },
 ]
 const cases = screens.flatMap((screen) =>
   boards.map((spot) => [screen, spot] as const),
@@ -62,6 +63,10 @@ function seenAt(
     (n, axis) => n + turned[axis],
   )
 }
+
+/** Whether all of it is in sight from furthest away. */
+const fits = ({ width, near }: Standing, size: number[]) =>
+  width * near < size[0]
 
 describe('the way from the books to the board', () => {
   it.each(screens)('begins at the books on %i by %i', (...screen) => {
@@ -107,8 +112,18 @@ describe('the way from the books to the board', () => {
     const board = standing(room, [...size, eye], spot, RAIL)
     const [x, y, z] = walk(board, eye, 0.5)
     const { left, top, width, height, plane, rail } = board
-    expect(project(left - 40, plane, x, z)).toBeGreaterThan(-size[0] / 2)
-    expect(project(left + width + 40, plane, x, z)).toBeLessThan(size[0] / 2)
+    const [from, to] = [left - 40, left + width + 40].map((n) =>
+      project(n, plane, x, z),
+    )
+    if (fits(board, size)) {
+      expect(from).toBeGreaterThan(-size[0] / 2)
+      expect(to).toBeLessThan(size[0] / 2)
+    } else {
+      // Or as much as there is room for, with where it opens.
+      expect(to - from).toBeGreaterThan(size[0])
+      const opens = project(board.page[0], plane, x, z)
+      expect(Math.abs(opens)).toBeLessThan(size[0] / 2)
+    }
     expect(project(top, plane, y, z)).toBeLessThan(size[1] / 2)
     // All of it is over the tab at the bottom of the screen, unless the board is so
     // long that nothing could be made out from that far away.
@@ -156,6 +171,7 @@ describe('the way from the books to the board', () => {
           before = x
         }
         // By then all of the board is in sight, and in the middle.
+        if (!fits(board, size)) continue
         const [x, , z] = seenAt(room, way, board, eye, 0.5)
         const { left, width, plane } = board
         const [from, to] = [left, left + width].map((n) =>

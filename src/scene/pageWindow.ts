@@ -44,8 +44,8 @@ export class PageWindow {
   readonly shadow: string = ''
   /** How far below it the rail on the wall is. */
   readonly rail: number = 0
-  /** Where on the page the middle of its writing begins. */
-  readonly middle: number = 0
+  /** Where on the page the column begins that the board opens at. */
+  readonly opens: number = 0
   /** What has another size when something comes, goes or grows on the board. */
   readonly parts: HTMLElement[]
   private sizes: number[]
@@ -98,7 +98,8 @@ export class PageWindow {
       ...page.querySelectorAll<HTMLElement>('.board-column'),
     ].filter((el) => !!el)
     this.sizes = this.measured()
-    this.middle = spotOf(find('[data-side="middle"]')).left
+    const opens = '[data-area="goals"], [data-side="middle"]'
+    this.opens = spotOf(find(opens)).left
     page.parentElement!.setAttribute('data-between', '')
     if (!board) return
     const { scrollWidth, clientWidth, scrollHeight, clientHeight } = board
