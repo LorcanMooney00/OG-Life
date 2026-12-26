@@ -1,4 +1,5 @@
 import type { Program } from '../program'
+import { lookIn } from './looks'
 import type { Block, Plan } from './plan'
 
 /** The frame of the board goes a little further out than the board, and stands before
@@ -6,14 +7,15 @@ import type { Block, Plan } from './plan'
 const FRAME = { out: 6, before: 7.5 }
 const LEDGE = { from: 5, to: 32, before: 54 }
 /** How far up the wall and out on the floor their corner is in the shade. */
-const CORNER = 150
+const CORNER = 38
 
 /** Hands a shader what stands before the wall, and where wall and floor meet. */
 export function bindShade(
   gl: WebGL2RenderingContext,
   { at }: Program,
-  { bookcase, board, wall, floor, k }: Plan,
+  plan: Plan,
 ) {
+  const { bookcase, board, wall, floor, k } = plan
   const { left, right, top, foot, front } = board
   const across = { left: left - FRAME.out, right: right + FRAME.out }
   const boxes: Block[] = [
@@ -31,7 +33,7 @@ export function bindShade(
   const to = boxes.flatMap(({ right, top, front }) => [right, top, front])
   gl.uniform3fv(at('boxFrom'), from)
   gl.uniform3fv(at('boxTo'), to)
-  gl.uniform3f(at('corner'), floor, wall, CORNER * k)
+  gl.uniform4f(at('corner'), floor, wall, CORNER * k, lookIn(plan).shut)
 }
 
 /**
@@ -42,9 +44,11 @@ export function bindShade(
  */
 export const shade = `
 uniform vec3 boxFrom[3], boxTo[3]; // The bookcase, the board, and the ledge under that.
-uniform vec3 corner; // Where floor and wall are, and how far the shade in between reaches.
+// Where floor and wall are, how far the shade in between reaches, and how strong that is
+// which the boxes have around them.
+uniform vec4 corner;
 uniform float fine;  // The size of a dot, for each unit that it is away.
-const float LARGE = .2; // The lamp, for its distance: how soft shadows get.
+const float LARGE = .21; // The lamp, for its distance: how soft shadows get.
 
 // From 0 at -1 to 1 at 1, and so smooth that the eye finds neither end.
 vec4 eased(vec4 x){ x = clamp(x, -1., 1.); return .5 + x * (.9375 - x * x * (.625 - .1875 * x * x)); }
@@ -84,11 +88,9 @@ float under(float down, float deep, vec3 p, vec3 way){
   return 1. - eased((deep * way.y / way.z - down) / (LARGE * deep + least)) * step(0., down);
 }
 
-// How much of the room a box hides from there, up to a half right beside it. More on
-// the right and below, as most of the soft light comes from the other side, too.
+// How much of the room a box hides from there, up to a half right beside it.
 float beside(vec3 p, vec3 from, vec3 to){
-  float deep = max(to.z - p.z, 0.);
-  p.xy += vec2(-.22, .22) * deep;
+  float deep = max(to.z - p.z, 0.) * .92;
   vec4 far = vec4(to.xy - p.xy, p.xy - from.xy);
   vec4 part = far * inversesqrt(far * far + deep * deep + .25);
   return .25 * (part.x + part.z) * (part.y + part.w) * step(.5, deep);
@@ -96,8 +98,8 @@ float beside(vec3 p, vec3 from, vec3 to){
 // How open a spot on the wall or the floor is to the soft light of the room.
 float roomy(vec3 p){
   float far = max(max(p.y - corner.x, p.z - corner.y), 0.);
-  float low = .5 - .5 * far * inversesqrt(far * far + corner.z * corner.z);
-  float open = (1. - .75 * beside(p, boxFrom[0], boxTo[0])) * (1. - .75 * beside(p, boxFrom[1], boxTo[1]));
-  return open * (1. - .75 * beside(p, boxFrom[2], boxTo[2])) * (1. - low);
+  float open = .5 + .5 * far * inversesqrt(far * far + corner.z * corner.z);
+  open *= (1. - corner.w * beside(p, boxFrom[0], boxTo[0])) * (1. - corner.w * beside(p, boxFrom[1], boxTo[1]));
+  return open * (1. - corner.w * beside(p, boxFrom[2], boxTo[2]));
 }
 `

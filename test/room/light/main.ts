@@ -65,6 +65,8 @@ function placeOf(tag: string): Point {
     ],
     board: [whole[0], whole[1], near],
     all: [(right - end) / 2, middle - 100, small * 0.62],
+    // As in room-look/room-day.png, for 390 x 844.
+    room: [1051, -818, 1500 / 4260],
     top: [0, cap, 0.5],
     foot: [0, foot, 0.5],
     left: [-end, middle, 0.5],
@@ -83,11 +85,21 @@ function placeOf(tag: string): Point {
   return places[tag] ?? (tag.split(':').map(Number) as Point)
 }
 
+/** `as` is another size for the picture itself, of a room for that screen. */
 function view(
   tag: string,
-  { width = innerWidth, height = innerHeight, dark = false } = {},
+  {
+    width = innerWidth,
+    height = innerHeight,
+    dark = false,
+    as,
+  }: { width?: number; height?: number; dark?: boolean; as?: number[] } = {},
 ) {
   arrange(width, height, dark)
+  if (as) {
+    renderer.resize(as[0], as[1])
+    known = ''
+  }
   const [x, y, size] = placeOf(tag)
   const { eye } = renderer
   const shift: Point = [-x, -y, eye - board.plane - eye / size]
