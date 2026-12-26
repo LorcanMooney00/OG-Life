@@ -58,28 +58,25 @@ const float LARGE = ${SOFTNESS};
 vec4 eased(vec4 x){ x = clamp(x, -1., 1.); return .5 + x * (.9375 - x * x * (.625 - .1875 * x * x)); }
 float eased(float x){ return eased(vec4(x)).x; }
 
-// How much of the lamp one sees from there, past a box on the wall. Its shadow is the
-// outline of the box, that of its front, and all that is between the two.
+// How much of the lamp one sees from there, past a box on the wall. The box is in the way
+// if anywhere before its front the way to the lamp is inside all four of its sides.
 float past(vec3 p, vec3 way, vec3 from, vec3 to){
   float deep = to.z - p.z;
   if (deep <= .5) return 1.;
   vec2 lean = way.xy / way.z, size = .5 * (to.xy - from.xy), q = p.xy - .5 * (from.xy + to.xy);
   float least = max(.8, fine * (viewer.z - p.z));
-  // How far inside each side: right, top, left and foot. Within the outline all is dark,
-  // and beside it the front of the box is in the way, as soft as that is far off.
+  // How far inside each side it is: right, top, left and foot.
   vec4 inside = vec4(size - q, size + q);
-  vec4 side = max((inside + deep * vec4(-lean, lean)) / (LARGE * deep + least), step(0., inside) * 2. - 1.);
+  // Where it is outside, the way has until the front to get in. Where it is inside, that has
+  // to last until the way gets level with the box, across or up. The shorter it is until then,
+  // the sharper is the edge.
+  vec2 level = clamp(max(-min(inside.xy, inside.zw), 0.) / max(abs(lean), .001), 0., deep);
+  vec4 far = mix(vec4(deep), level.yxyx, step(0., inside));
+  vec4 side = (inside + far * vec4(-lean, lean)) / (LARGE * far + least);
   // Most of what is there is nowhere near it.
   if (min(min(side.x, side.y), min(side.z, side.w)) <= -1.) return 1.;
   side = eased(side);
-  // The two corners in between cast a slanting edge, which begins sharp at the wall.
-  float steep = max(length(lean), .001);
-  vec2 aside = vec2(-lean.y, lean.x) / steep;
-  float off = dot(q, aside);
-  vec2 to_ = size * sign(aside) * (off < 0. ? -1. : 1.) - q;
-  float far = clamp(dot(to_, lean) / (steep * steep), 0., deep);
-  float edge = eased((dot(size, abs(aside)) - abs(off)) / (LARGE * far + least));
-  return 1. - side.x * side.y * side.z * side.w * edge;
+  return 1. - side.x * side.y * side.z * side.w;
 }
 // The same past the bookcase, which is the only thing whose shadow goes far.
 float shaded(vec3 p, vec3 way){ return past(p, way, boxFrom[0], boxTo[0]); }
