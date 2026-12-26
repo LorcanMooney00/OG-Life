@@ -130,13 +130,14 @@ export class Drawing {
     this.settle()
   }
 
-  /** Makes all that is still missing on the shelves, a few things at a time, for a
-   * first picture with everything in it. */
-  complete(then: () => void) {
+  /** Makes all that is still missing on the shelves, a few things at a time, before the
+   * next picture. Whoever sets off right after the start waits for a moment, rather than
+   * halfway for what comes into sight there. */
+  complete(then = () => this.wake()) {
+    this.stop()
     const until = performance.now() + MAKES
     while (this.shelf.prepare())
       if (performance.now() > until) return this.ask(() => this.complete(then))
-    this.frame = 0
     then()
   }
 
