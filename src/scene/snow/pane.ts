@@ -36,9 +36,11 @@ export class Pane {
   private count: number
   private ball?: Ball
   private renderer: Renderer
+  private lost: () => void
 
-  constructor(renderer: Renderer, flakes: Mesh) {
+  constructor(renderer: Renderer, flakes: Mesh, lost: () => void) {
     this.renderer = renderer
+    this.lost = lost
     const { canvas } = this
     canvas.setAttribute('aria-hidden', 'true')
     canvas.style.cssText = 'position: absolute; pointer-events: none'
@@ -47,6 +49,8 @@ export class Pane {
       depth: false,
     })
     if (!gl) throw new Error('There is no second canvas')
+    canvas.addEventListener('webglcontextlost', lost)
+    renderer.canvas.addEventListener('webglcontextlost', lost)
     this.gl = gl
     this.program = build(gl, vertex, fragment)
     buffers(gl)
@@ -87,10 +91,19 @@ export class Pane {
     this.canvas.remove()
   }
 
+  /** Gives back all that it takes up. */
+  close() {
+    const { canvas, gl, lost, renderer } = this
+    canvas.removeEventListener('webglcontextlost', lost)
+    renderer.canvas.removeEventListener('webglcontextlost', lost)
+    canvas.remove()
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+  }
+
   /** Draws all of it as it is by now, or says that this is not possible. */
   draw() {
     const { gl, program, ball, renderer } = this
-    if (!ball || gl.isContextLost()) return false
+    if (!ball || gl.isContextLost() || renderer.lost) return false
     gl.clear(gl.COLOR_BUFFER_BIT)
     blow(gl, program, renderer.camera(), ball)
     gl.drawElements(gl.TRIANGLES, this.count, gl.UNSIGNED_INT, 0)

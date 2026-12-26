@@ -24,10 +24,20 @@ export function flakes(count: number) {
     const size = 0.42 + 0.7 * chance(tried, 4) ** 6
     const quick = 0.65 + 0.45 * chance(tried, 5) + (size - 0.42) * 0.6
     const shine = Math.min(1, chance(tried, 6) + (size > 0.8 ? 0.6 : 0))
+    // Before the room only every other one and none that is large, or nobody would
+    // see what is in there. The rest end on the roof.
+    const isShort = size > 0.62 || chance(tried, 9) > 0.55
     for (let j = 0; j < 3; j++) {
       corners.push(data.length / STRIDE)
       data.push(x, chance(tried, 7), z)
-      data.push(chance(tried, 8) * 7, quick, shine, size, low, 1)
+      data.push(
+        chance(tried, 8) * 7,
+        quick,
+        shine,
+        size,
+        low,
+        isShort ? 0.5 : 1,
+      )
     }
   }
   return mesh

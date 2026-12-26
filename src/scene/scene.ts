@@ -54,8 +54,10 @@ export class Library {
     this.pictures = new Artwork(look, renderer, wood, grain)
     this.shelf = new Shelf(renderer, this.pictures)
     const { things } = this.shelf
-    const pane = () => new Pane(renderer, things.flakes!)
-    this.snowfall = new Snowfall(this.shelf, pane)
+    this.snowfall = new Snowfall(
+      this.shelf,
+      (lost) => new Pane(renderer, things.flakes!, lost),
+    )
   }
 
   dress(look: Look) {
@@ -225,7 +227,7 @@ export class Library {
         landed = done
       },
       stop: () => {
-        this.snowfall.stop()
+        this.snowfall.close()
         wall.leave()
         watch.disconnect()
         clearInterval(minute)

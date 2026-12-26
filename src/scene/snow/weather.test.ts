@@ -62,3 +62,49 @@ describe('the weather in the snow globe', () => {
     }
   })
 })
+
+describe('snow that nobody has stirred up for a while', () => {
+  const minutes = (n: number) => n * 60
+  /** Whether a flake that sets off now can be seen. */
+  const isFalling = ({ snow, rest }: Weather) =>
+    !(snow[0] > rest[0] && snow[0] < rest[1])
+
+  it('settles after three minutes in some ten seconds, and the fire rests', () => {
+    const weather = new Weather()
+    pass(weather, minutes(3) - 1)
+    expect(isFalling(weather)).toBe(true)
+    expect(weather.rest[2]).toBe(1)
+    pass(weather, 5, 0, 180_000)
+    expect(isFalling(weather)).toBe(false)
+    // At first the last flakes only sink.
+    expect(weather.rest[2]).toBe(1)
+    expect(weather.isSettled).toBe(false)
+    const [before] = pass(weather, 12, 0, 185_000).slice(-2)
+    expect(weather.isSettled).toBe(true)
+    expect(weather.rest[2]).toBe(0)
+    expect(weather.fire[1]).toBeCloseTo(before.fire[1], 2)
+  })
+
+  it('begins again from above once somebody is there', () => {
+    const weather = new Weather()
+    pass(weather, minutes(3) + 20)
+    const [sunk] = weather.snow
+    weather.touch(200_000)
+    expect(weather.isSettled).toBe(false)
+    pass(weather, 3, 0, 200_000)
+    expect(isFalling(weather)).toBe(true)
+    expect(weather.rest[2]).toBeGreaterThan(0.99)
+    // None of those that were in the air before is there out of nothing.
+    expect(weather.rest[0]).toBeLessThan(-1000)
+    expect(weather.rest[1]).toBeCloseTo(sunk, 0)
+  })
+
+  it('never settles while somebody is there', () => {
+    const weather = new Weather()
+    for (let minute = 0; minute < 8; minute++) {
+      weather.touch(minute * 60_000)
+      pass(weather, minutes(1) - 1, 0, minute * 60_000)
+      expect(isFalling(weather)).toBe(true)
+    }
+  })
+})

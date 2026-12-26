@@ -28,7 +28,7 @@ const vec2 corners[3] = vec2[](vec2(0, 2), vec2(1.732, -1), vec2(-1.732, -1));
 void main(){
   vec3 at;
   if (occlusion > 0.) {
-    Flake flake = drift(position, normal, uv.y);
+    Flake flake = drift(position, normal, uv.y, occlusion < .75);
     st = corners[gl_VertexID % 3];
     at = flake.at + vec3(st * uv.x * flake.size, 0);
     tint = mix(vec3(.737, .831, 1.), vec3(1., .66, .36), flake.warm);
@@ -75,6 +75,7 @@ export function blow(
   gl.uniform4fv(at('camera'), camera)
   gl.uniform4f(at('ball'), model[12], model[13], model[14], model[0])
   gl.uniform3fv(at('snow'), weather.snow)
+  gl.uniform3fv(at('rest'), weather.rest)
   gl.uniform2fv(at('fire'), weather.fire)
   gl.uniform1f(at('on'), on)
 }

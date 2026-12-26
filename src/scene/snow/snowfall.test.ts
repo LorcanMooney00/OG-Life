@@ -2,57 +2,82 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Shelf } from '../shelf'
 import { Snowfall } from './snowfall'
 
-const SCREEN = 1000 / 60
-
 /** A shelf that only counts how often it is drawn, with and without its snow. */
 function setUp({ isStill = false, isInSight = true, works = true } = {}) {
   const drawn: string[] = []
-  const things = {
-    weather: { isStill, step: vi.fn() },
-    ball: isInSight ? {} : null,
-    isApart: false,
+  const weather = {
+    ...{ isStill, isLively: false, isSettled: false },
+    ...{ step: vi.fn(), touch: vi.fn() },
   }
+  const things = { weather, ball: isInSight ? {} : null, isApart: false }
   const pane = {
-    show: vi.fn(() => true),
-    hide: vi.fn(),
-    draw: vi.fn(() => works),
+    ...{ show: vi.fn(() => true), hide: vi.fn(), close: vi.fn() },
+    draw: vi.fn((): boolean => works),
   }
   const shelf = {
     things,
     paint: () => drawn.push(things.isApart ? 'without' : 'with'),
   }
-  const make = vi.fn(() => pane)
+  let lose = () => {}
+  const make = vi.fn((lost: () => void) => {
+    lose = lost
+    return pane
+  })
   const snowfall = new Snowfall(shelf as unknown as Shelf, make)
-  return { snowfall, things, pane, drawn, make }
+  const shown = () => pane.draw.mock.calls.length
+  /** How many pictures there are of it in the next while. */
+  const count = (ms: number) => {
+    const before = shown()
+    vi.advanceTimersByTime(ms)
+    return shown() - before
+  }
+  return {
+    ...{ snowfall, things, weather, pane, drawn, make, count },
+    lose: () => lose(),
+  }
 }
 
 describe('the snow while the shelf rests', () => {
-  let isHidden = false
+  /** How often the screen shows a picture, or 0 while the page is hidden. */
+  let rate = 60
   beforeEach(() => {
-    isHidden = false
+    rate = 60
     vi.useFakeTimers()
-    // The screen asks for a picture only while the page can be seen.
-    const ask = (then: (now: number) => void) =>
-      setTimeout(
-        () => (isHidden ? ask(then) : then(performance.now())),
-        SCREEN - (performance.now() % SCREEN),
+    const ask = (then: (now: number) => void): unknown => {
+      const screen = 1000 / (rate || 60)
+      const next = screen - (performance.now() % screen)
+      return setTimeout(
+        () => (rate ? then(performance.now()) : ask(then)),
+        next,
       )
+    }
     vi.stubGlobal('requestAnimationFrame', ask)
     vi.stubGlobal('cancelAnimationFrame', clearTimeout)
+    vi.stubGlobal('window', new EventTarget())
+    vi.stubGlobal('document', new EventTarget())
   })
   afterEach(() => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
   })
 
-  it('falls about 30 times a second, and the shelf is drawn once', () => {
-    const { snowfall, pane, drawn } = setUp()
-    snowfall.start()
-    vi.advanceTimersByTime(10_000)
-    expect(drawn).toEqual(['without'])
-    expect(pane.draw.mock.calls.length).toBeGreaterThan(270)
-    expect(pane.draw.mock.calls.length).toBeLessThan(310)
-  })
+  it.each([60, 90, 120])(
+    'falls about 20 times a second at %i Hz, or 30 while it whirls',
+    (hertz) => {
+      rate = hertz
+      const { snowfall, weather, drawn, count } = setUp()
+      snowfall.start()
+      const calm = count(10_000)
+      expect(calm).toBeGreaterThan(170)
+      expect(calm).toBeLessThan(230)
+      weather.isLively = true
+      const lively = count(10_000)
+      expect(lively).toBeGreaterThan(280)
+      expect(lively).toBeLessThan(320)
+      // The shelf itself was only drawn once for all that.
+      expect(drawn).toEqual(['without'])
+    },
+  )
 
   it.each([
     ['with reduced motion', { isStill: true }],
@@ -66,39 +91,81 @@ describe('the snow while the shelf rests', () => {
   })
 
   it('goes back into the picture as soon as the shelf moves', () => {
-    const { snowfall, things, pane } = setUp()
+    const { snowfall, things, pane, count } = setUp()
     snowfall.start()
-    vi.advanceTimersByTime(1000)
+    expect(count(1000)).toBeGreaterThan(10)
     expect(things.isApart).toBe(true)
     snowfall.stop()
     expect(things.isApart).toBe(false)
     expect(pane.hide).toHaveBeenCalledOnce()
-    const before = pane.draw.mock.calls.length
-    vi.advanceTimersByTime(1000)
-    expect(pane.draw.mock.calls.length).toBe(before)
+    expect(count(1000)).toBe(0)
   })
 
   it('rests while nobody can see the page', () => {
-    const { snowfall, pane } = setUp()
+    const { snowfall, count } = setUp()
+    snowfall.start()
+    count(1000)
+    rate = 0
+    expect(count(60_000)).toBe(0)
+    rate = 60
+    expect(count(1000)).toBeGreaterThan(10)
+  })
+
+  it.each(['pointerdown', 'keydown', 'wheel', 'visibilitychange'])(
+    'ends once it has settled, until there is a %s',
+    (sign) => {
+      const { snowfall, weather, pane, count } = setUp()
+      snowfall.start()
+      count(1000)
+      weather.isSettled = true
+      count(100)
+      expect(count(60_000)).toBe(0)
+      // It is drawn no more, but nothing of it is taken away either.
+      expect(pane.hide).not.toHaveBeenCalled()
+      weather.touch.mockImplementation(() => (weather.isSettled = false))
+      const where = sign === 'visibilitychange' ? document : window
+      where.dispatchEvent(new Event(sign))
+      expect(count(1000)).toBeGreaterThan(10)
+    },
+  )
+
+  it('needs only one canvas, and gives it back once the shelf is closed', () => {
+    const { snowfall, pane, make, weather } = setUp()
+    for (let i = 0; i < 3; i++) {
+      snowfall.start()
+      vi.advanceTimersByTime(1000)
+      snowfall.close()
+      vi.advanceTimersByTime(1000)
+    }
+    expect(make).toHaveBeenCalledOnce()
+    vi.advanceTimersByTime(10_000)
+    expect(pane.close).toHaveBeenCalledOnce()
+    window.dispatchEvent(new Event('keydown'))
+    expect(weather.touch).not.toHaveBeenCalled()
     snowfall.start()
     vi.advanceTimersByTime(1000)
-    isHidden = true
-    const before = pane.draw.mock.calls.length
-    vi.advanceTimersByTime(60_000)
-    expect(pane.draw.mock.calls.length).toBe(before)
-    isHidden = false
-    vi.advanceTimersByTime(1000)
-    expect(pane.draw.mock.calls.length).toBeGreaterThan(before + 25)
+    expect(make).toHaveBeenCalledTimes(2)
   })
 
   it('stands still in the picture on a device that cannot do this', () => {
-    const { snowfall, things, drawn } = setUp({ works: false })
+    const { snowfall, things, drawn, count } = setUp({ works: false })
     snowfall.start()
-    vi.advanceTimersByTime(1000)
+    count(1000)
     expect(drawn).toEqual(['without', 'with'])
     expect(things.isApart).toBe(false)
     snowfall.start()
-    vi.advanceTimersByTime(1000)
+    count(1000)
+    expect(drawn).toHaveLength(2)
+  })
+
+  it('does so too when either canvas is lost, but not over an open book', () => {
+    const { snowfall, drawn, count, lose } = setUp()
+    snowfall.start()
+    count(1000)
+    lose()
+    expect(drawn).toEqual(['without', 'with'])
+    expect(count(1000)).toBe(0)
+    lose()
     expect(drawn).toHaveLength(2)
   })
 })
