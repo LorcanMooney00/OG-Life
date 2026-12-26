@@ -11,9 +11,10 @@ import { lookingDown, viewFrom } from './view'
 import { along } from './walk'
 import { Things } from './things/things'
 import { place, type Matrix, type Point } from './geometry'
-import { EVENING, type Evening } from './light/lamp'
+import { between, EVENING, type Evening } from './light/lamp'
 import { beside } from './light/occlusion'
 import type { Pictures } from './pictures'
+import { onBookcase } from './room/shelfLight'
 import { isClear, type Item, type Light, type Renderer } from './renderer'
 import { BRASS, EDGES, LEATHER, PAPER, PLAIN, WOOD } from './shaders'
 import { Wall } from './wall'
@@ -45,6 +46,8 @@ const REACH = 0.2
 /** How much wider it gets for a reader who is twice as far away, on the way to the
  * board. From there one sees the bookcase as a whole, in the light of the room. */
 const WIDER = 1
+/** The light of the room is there by the time that all of the bookcase is in sight. */
+const SOONER = 1.5
 /** How bright it is, at first and in the end. */
 const LIGHT_FIRST = 0.4
 const SHELF_LIGHT = 1.38
@@ -239,8 +242,17 @@ export class Shelf {
     return items.sort((a, b) => Number(isClear(a)) - Number(isClear(b)))
   }
 
-  /** The lamp over the books, which comes up as the shelf arrives. */
+  /** The light it is in: that of the lamp over the books, and of the one in the room
+   * for a reader who has stepped back. */
   light(entrance = 1): Light {
+    const { at, plan } = this.wall
+    const own = this.ownLight(entrance)
+    const far = Math.min(1, along(at) * SOONER)
+    return at && plan ? between(own, onBookcase(plan, this.view()), far) : own
+  }
+
+  /** The lamp over the books, which comes up as the shelf arrives. */
+  private ownLight(entrance: number): Light {
     const { k } = this.room!
     const { look, shelf, below } = this.looking()
     // A little behind the shelf itself, as a lamp takes a moment to warm.
