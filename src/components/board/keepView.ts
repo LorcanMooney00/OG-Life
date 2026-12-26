@@ -24,7 +24,7 @@ export function keepView(view: HTMLElement) {
     const to = leftOf(column) + (column.offsetWidth - view.clientWidth) / 2
     return Math.max(0, Math.min(view.scrollWidth - view.clientWidth, to))
   }
-  /** Which one is looked at, and how far beside it, as one may stop anywhere. */
+  /** Which one is looked at, and how far beside it, as on the way to another. */
   let looking: Side = 'middle'
   let beside = 0
   /** Where that column stood at the time, and how wide the view was. */
@@ -72,11 +72,8 @@ export function keepView(view: HTMLElement) {
   return {
     settle,
     stopOf: (side: Side) => stopOf(find(side)),
-    /** Where to straighten it, if it is nearly in front of a column. */
-    nearly() {
-      const to = view.scrollLeft - beside
-      return Math.abs(beside) < view.clientWidth / 3 ? to : undefined
-    },
+    /** How far it is moved with the nearest column in front of the reader. */
+    nearest: () => view.scrollLeft - beside,
     stop() {
       watch.disconnect()
       view.removeEventListener('scroll', look)
