@@ -28,6 +28,8 @@ const MARGIN = 18
  * bare wood in sight beside that, as on a wide screen. */
 const BACK_OUT = -120
 const BARE = 260
+/** No higher than a phone that is held sideways, which has no memory to spare for more. */
+const LOW = 500
 
 const outer = (size: Size) => size.map((n) => n + 2 * BORDER)
 
@@ -68,8 +70,8 @@ export function aroundOf(
     side,
     half,
     tall: tall * wide,
-    /** The middle of the bare wood beside a picture, where that is wide enough. */
-    out: bare > BARE * k ? side + half + bare / 2 : undefined,
+    /** The middle of the bare wood beside a picture, where something is to stand there. */
+    out: height > LOW && bare > BARE * k ? side + half + bare / 2 : undefined,
     across,
     /** How far back the reader stands who looks around. */
     back,

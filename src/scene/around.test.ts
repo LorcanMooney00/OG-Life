@@ -37,4 +37,12 @@ describe('the bare wood beside the pictures', () => {
   ])('is not in sight on a screen of %i by %i', (width, height) => {
     expect(at(width, height).out).toBeUndefined()
   })
+
+  it.each([
+    [667, 375],
+    [852, 393],
+    [956, 440],
+  ])('stays bare on a phone held sideways, %i by %i', (width, height) => {
+    expect(at(width, height, 430).out).toBeUndefined()
+  })
 })
