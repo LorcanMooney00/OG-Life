@@ -17,17 +17,17 @@ export function Flag({
 }) {
   const flag = useRef<HTMLSpanElement>(null)
   const [there, setThere] = useState(true)
-  // Not for a heading that is in sight itself, clear of the tray.
+  // Not for a heading that is in sight itself, as high up as this ends.
   useEffect(() => {
     if (to !== 'up') return
-    const { nextElementSibling, parentElement } = flag.current!
-    const tray = getComputedStyle(parentElement!).getPropertyValue('--foot')
+    const { nextElementSibling, firstElementChild } = flag.current!
+    const tray = parseFloat(getComputedStyle(firstElementChild!).bottom)
     const seen = new IntersectionObserver(
       ([{ boundingClientRect, rootBounds }]) =>
         setThere(boundingClientRect.bottom <= rootBounds!.bottom + 1),
       {
         root: flag.current!.closest('.board'),
-        rootMargin: `0px 0px -${tray}`,
+        rootMargin: `0px 0px ${-tray}px`,
         threshold: [0, 0.98],
       },
     )

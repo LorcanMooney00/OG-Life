@@ -100,6 +100,12 @@
     visibility: hidden;
   }
 }
+/* A phone on its side is too low to begin beside the week. */
+@media (max-height: 500px) {
+  .board-flag > span {
+    top: calc(var(--frame) + 6px);
+  }
+}
 /* From here on the headings themselves can be seen: first those on the right, and
    of the middle, and then all of them. */
 @media (min-width: 760px) {

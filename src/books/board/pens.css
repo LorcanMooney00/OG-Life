@@ -25,6 +25,8 @@
   --muted: var(--worn);
   --pine: var(--green);
   --warm: var(--red);
+  --rule-ink: transparent;
+  --text-heading: var(--heading);
   /* A marker is thicker than the pen that these hands were drawn with. */
   -webkit-text-stroke: var(--thick, 0.45px);
 }
@@ -149,6 +151,18 @@
 /* Whoever did something is told apart by the letter. */
 .app-frame .board .overview .activity-row .portrait {
   color: var(--black);
+}
+
+/* A box that is drawn never has four corners alike. */
+.app-frame .board .overview .invite-banner {
+  text-align: left;
+}
+.app-frame .board .overview .invite-banner::before {
+  border: 2.5px solid;
+  border-radius: 10px 15px 8px 13px / 13px 8px 14px 9px;
+  background: none;
+  -webkit-mask: none;
+  mask: none;
 }
 
 /* The photo is held by one flat magnet. */

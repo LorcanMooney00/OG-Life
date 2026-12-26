@@ -2,8 +2,7 @@
    whoever has chosen lined paper: `:root` lets this win over those rows. */
 .board {
   --apart: 30px;
-  --rule-ink: transparent;
-  --text-heading: 25px;
+  --heading: 25px;
 }
 :root .app-frame .board .overview.board-column > section {
   margin-top: var(--apart);
@@ -63,6 +62,10 @@
   white-space: normal;
   text-align: right;
   line-height: 18px;
+}
+/* And so does the heading, for whoever has made the text larger. */
+.app-frame .board .overview .week-heading h3 {
+  flex-shrink: 1;
 }
 /* The loop round "All done" stays clear of what is written beside the column. */
 .board .week-heading > .count:last-child {
@@ -189,7 +192,7 @@
 /* The smallest phones have just enough room for a heading and what is beside it. */
 @media (max-width: 360px) {
   .board {
-    --text-heading: 22px;
+    --heading: 22px;
   }
   .app-frame .board :is(.week-heading, .shop-summary) {
     gap: 5px;
@@ -198,7 +201,7 @@
     font-size: 18px;
   }
   :root[data-hand='typed'] .board {
-    --text-heading: 20px;
+    --heading: 20px;
   }
   :root[data-hand='typed'] .app-frame .board .overview .week-heading h3 {
     font-size: 16px;
