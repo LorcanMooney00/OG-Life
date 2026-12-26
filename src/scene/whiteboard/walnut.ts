@@ -12,14 +12,14 @@ ${behind}
 ${lying}
 const float PORES = .7;
 const float VARNISH = .05;
-const float SLEEVE = 50., COLLAR = 2.9; // Where a sleeve ends on it, and how much higher that is.
+const float COLLAR = 2.9; // How much higher the end of a sleeve is.
 
 void main(){
   vec3 even = normalize(facing), v = normalize(viewer - at), way = toLamp(at);
-  float dot_ = fine * distance(viewer, at), turns = min(length(fwidth(facing)), 1.);
+  float dot_ = fine * distance(viewer, at), one = merged(dot_), turns = min(length(fwidth(facing)), 1.);
   bool onTheFrame = at.z < front + HIGH + .1;
   vec2 place = onFrame(at.xy);
-  if (onTheFrame) even = onTheWhole(even, at.xy, dot_);
+  even = normalize(mix(even, onTheFrame ? onTheWhole(at.xy) : ledgeOnTheWhole(at.xy), one));
   // Odd pieces stand, and even ones lie. The grain is not quite straight, so nothing
   // comes again at the same height.
   bool stands = mod(floor(st.x + .5), 2.) > .5;
@@ -39,7 +39,7 @@ void main(){
   // What lies on the ledge is only near the lower side.
   vec2 near = at.y < edge.y + 24. ? among(at, even, way) : vec2(1);
   float seen = past(at, way, boxFrom[0], boxTo[0]) * near.y * underNose(at, way);
-  float free = min(open, 1.) * near.x;
+  float free = mix(min(open, 1.), .9, one) * near.x;
   // It goes into the sleeves at the corners, which stand out from it. The ledge doesn't.
   if (place.x > -.05 && onTheFrame) {
     float far = max(place.y - SLEEVE, 0.);
@@ -47,7 +47,8 @@ void main(){
     // Below, it stands on the ledge.
     free *= mix(.45, 1., smoothstep(-1., 7., at.y - edge.y));
     vec2 ends = vec2(at.x - edge.x, edge.w - at.y) - SLEEVE + vec2(way.x, -way.y) / way.z * COLLAR;
-    seen *= smoothstep(-.8, .8, stands ? ends.y : ends.x) * overFrame(at, way);
+    float soft = max(dot_, .8);
+    seen *= smoothstep(-soft, soft, stands ? ends.y : ends.x) * overFrame(at, way);
   }
 
   // Varnish sinks into the open grain, which stays dull.

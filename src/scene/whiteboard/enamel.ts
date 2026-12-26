@@ -18,12 +18,7 @@ void main(){
   float haze = made.g - .502;
   vec3 c = colour * (1. - .035 * haze) * calm(lit(at, vec3(0, 0, 1), seen, 1.));
 
-  // The frame takes some of the room from it all around, and some of the lamp above and
-  // on the left.
-  vec4 far = max(vec4(at.xy - edge.xy, edge.zw - at.xy) - IN, 0.);
-  vec4 shade = .5 + .5 * far * inversesqrt(far * far + 14.);
-  vec2 dark = smoothstep(vec2(-5., -4.), vec2(6., 8.), far.xw);
-  float left = mix(.62, 1., shade.x * shade.y * shade.z * shade.w) * mix(.92, 1., dark.x * dark.y);
+  float left = framed(at.xy);
   c *= left + left * (1. - left) * vec3(.08, 0, -.12);
 
   // What it mirrors is as far off as the room is deep, and so it goes along with the
