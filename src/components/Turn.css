@@ -54,12 +54,6 @@
   /* So that the others are still there when one of them comes or grows. */
   will-change: transform;
 }
-/* These are for what is out of sight, and all of the board will be in sight. They go
-   at once, as there is no edge of the screen for them to keep to. */
-[data-between] .board-flag {
-  opacity: 0;
-  transition: none;
-}
 /* What is not part of the room is gone in the meantime. The tab at the foot of the
    screen doesn't move: the shelf's own is there, or the one that leaves with a
    book. */
