@@ -23,16 +23,6 @@ float thrown(vec3 n, vec3 v, float straight){
   return straight + (1. - straight) * pow(1. - clamp(dot(n, v), 0., 1.), 5.);
 }
 
-// The room behind the reader as a surface shows it that shines along r, from 0, almost a
-// mirror, to 1. The picture has four of them one under the other, rougher and rougher.
-vec3 mirrored(vec3 r, float rough){
-  vec2 p = vec2(atan(r.x, r.z) * .1591549 + .5, clamp(acos(clamp(r.y, -1., 1.)) * .3183099, .004, .996));
-  float at = clamp(rough, 0., 1.) * 3., low = min(floor(at), 2.);
-  vec3 c = mix(textureLod(surroundings, vec2(p.x, (p.y + low) * .25), 0.).rgb,
-    textureLod(surroundings, vec2(p.x, (p.y + low + 1.) * .25), 0.).rgb, at - low);
-  return 12. * c * c * c;
-}
-
 // How far in a spot is from the edge of the frame, and how far along from its corner.
 vec2 onFrame(vec2 p){
   vec2 c = min(p - edge.xy, edge.zw - p);

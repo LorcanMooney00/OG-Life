@@ -17,7 +17,7 @@ void main(){
   float seen = past(at, way, boxFrom[0], boxTo[0]) * overFrame(at, way);
   vec3 r = reflect(-v, n);
   // It has a colour of its own, which that of the lamp doesn't cover in the evening.
-  vec3 c = mirrored(r, rough);
+  vec3 c = around(r, at, rough);
   c = mix(vec3(dot(c, vec3(.3, .6, .1))), c, .45);
   // Seen in itself, it gets darker and redder.
   c *= mix(METAL * .3, vec3(1), smoothstep(.1, .9, free)) * mix(.4, 1., smoothstep(-.6, .3, r.z));

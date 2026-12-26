@@ -52,6 +52,6 @@ void main(){
   vec3 wood = c * lit(at, n, seen, mix(.3, 1., free));
   vec3 r = reflect(-v, n);
   // What it mirrors behind it is wood, too, like the frame in the ledge.
-  vec3 room = mix(wood, mirrored(r, rough) * HONEY, smoothstep(-.1, .3, r.z));
+  vec3 room = mix(wood, around(r, at, rough) * HONEY, smoothstep(-.1, .3, r.z));
   result = shown(wood + room * thrown(n, v, VARNISH * mix(.3, 1., shut) * (1. + 3. * rubbed)) * free);
 }`

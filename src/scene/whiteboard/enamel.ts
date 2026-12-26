@@ -6,7 +6,6 @@ export const enamel = `
 uniform sampler2D enamel;
 uniform vec3 colour;
 uniform vec2 bright;   // How much its gloss shows, and the most that this adds.
-uniform float even;    // How little it follows the light of the room.
 ${gloss}
 const float IN = 24.;         // How far the frame covers it.
 const float METRE = 700.;
@@ -18,8 +17,7 @@ void main(){
   // Red and blue are how the steel is bent a little, and green is what wiping has left.
   vec3 made = texture(enamel, at.xy / METRE / vec2(1.6, -.8)).rgb;
   float haze = made.g - .502;
-  vec3 light = lit(at, vec3(0, 0, 1), seen, 1.);
-  vec3 c = colour * (1. - .035 * haze) * mix(light, calm(light), even);
+  vec3 c = colour * (1. - .035 * haze) * calm(lit(at, vec3(0, 0, 1), seen, 1.));
 
   // The frame takes some of the room from it all around, and some of the lamp above and
   // on the left.
@@ -33,7 +31,7 @@ void main(){
   // reader, only slower than the board goes past.
   vec3 r = reflect(-v, normalize(vec3((made.br - made.g) * vec2(-.03, .03), 1)));
   vec3 spot = at + r * (OPPOSITE / max(r.z, .2)) - vec3(edge.xy + edge.zw, 0) * .5;
-  vec3 shine = mirrored(normalize(vec3(spot.xy, OPPOSITE)), .45 + .4 * haze) * bright.x;
+  vec3 shine = around(normalize(vec3(spot.xy, OPPOSITE)), at, .45 + .4 * haze) * bright.x;
   c += shine / (1. + shine / bright.y);
   result = shown(c);
 }`
