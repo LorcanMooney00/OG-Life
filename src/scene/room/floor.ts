@@ -32,6 +32,11 @@ void main(){
   vec3 window, wall = mirrored(at, reflect(-v, n), rough, oak_.bent, window);
   vec3 c = colour * oak_.tone * lit(at, vec3(0, 1, 0), 1., open_) * (1. - glance * worn);
   c += (wall * worn + window) * glance * open_;
+  // The foot of the skirting is so level that it would jump from one row of dots to the next.
+  // So the last dot in front of it goes over into the paint.
+  float far = viewer.z - at.z, dot_ = fine * far * far / (viewer.y - at.y);
+  float last = clamp(off * laid.y / dot_ - .25, 0., 1.);
+  if (last < 1.) c = mix(panelTone * steady(at, vec3(0, 0, 1), shaded(at, toLamp(at)), roomy(at)), c, last);
   result = shown(c * (1. - .2 * quiet));
 }`
 

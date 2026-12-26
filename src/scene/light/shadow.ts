@@ -1,3 +1,5 @@
+import { BARE } from '../bricks/palette'
+import { plate } from '../bricks/plate'
 import { STRIDE, type Mesh, type Point } from '../geometry'
 import type { Frame, Item, Program, Stage } from '../renderer'
 import { GLASS, GLOW, PAPER, SNOW, WINDOW } from '../kinds'
@@ -202,8 +204,9 @@ export class Shadows {
   }
 
   /** Runs before the picture is drawn. */
-  draw({ items, eye, width, height, lamp }: Frame) {
+  draw({ items, eye, width, height, lamp, view }: Frame) {
     const { gl } = this.stage
+    this.away = view.apart?.part ?? 0
     this.sheets.lay(items, lamp)
     const takes = ({ shelter = 0 }: Item) => shelter < 1
     // Once the desk takes shadows, the shelf listed before it is out of sight.
@@ -385,6 +388,7 @@ export class Shadows {
   private disc = new Float32Array(4)
   private edge = [1, 1]
   private reach = 1
+  private away = 0
 
   /** Hands the main picture what `shade` reads. */
   bind(main: Program) {
@@ -394,6 +398,7 @@ export class Shadows {
     gl.uniform4fv(main.at('mapDisc'), this.disc)
     gl.uniform2fv(main.at('mapEdge'), this.edge)
     gl.uniform1f(main.at('reach'), this.reach)
+    gl.uniform1f(main.at('away'), this.away)
     this.stage.texture(main, 3, 'depths', this.map)
     this.stage.texture(main, 4, 'shadows', this.map)
     this.stage.texture(main, 8, 'heights', this.small[0].map)
@@ -444,6 +449,7 @@ float pooled(float v, vec2 fold, bool whole){
   return whole ? column : row + column;
 }
 
+${plate}
 // Whether light from one spot on the lamp gets here.
 float peek(int i, vec3 p, vec3 wide, vec3 tall){
   return textureLod(shadows, p + wide * SHADE_SPOT[i].x + tall * SHADE_SPOT[i].y, 0.);
@@ -499,6 +505,13 @@ float mapped(vec3 n){
   // How far off the thing straight ahead is. With nothing ahead, go by the
   // tallest thing near.
   float gap = (p.z + lean.x * SHADE_AHEAD - slack - textureLod(depths, p.xy + disc.xy * SHADE_AHEAD, 0.).r) * reach;
+  // A bare plate skips whatever is too near. This is asked only here, as any choice
+  // further up makes the whole shelf dearer.
+  if (isPlate()) {
+    float over = leftOut();
+    gap -= over;
+    p.z -= over / reach;
+  }
   vec2 ahead = pooled(gap > 0. ? vec2(gap, 1) : vec2(0), fold, whole);
   gap = ahead.x + (1. - ahead.y) * max(near.x, 0.) * reach;
   float radius = clamp(gap * SHADE_LAMP, SHADE_SHARPEST, SHADE_WIDEST);
@@ -522,7 +535,11 @@ float shade(vec3 n){
   if (shelter >= 1.) return 1.;
   float lit;
   if (kind == PAPER || kind == WINDOW) lit = smoothstep(0., .15, abs(dot(n, lamp)));
-  else lit = mapped(n);
+  else {
+    float wide = length(fwidth(st)) * ${BARE.studs.toFixed(1)};
+    lit = mapped(n);
+    if (isPlate()) lit = both(lit, plate(wide));
+  }
   return kind == LEATHER ? lit : lit * leaves(at);
 }
 `

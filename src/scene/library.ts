@@ -23,6 +23,8 @@ let started: Promise<Renderer> | null = null
 let loading: Promise<Library | null> | null = null
 /** Has the renderer start without waiting any longer. */
 let hurry = () => {}
+/** Those who have something to draw, and nothing yet to draw it with. */
+const waiting: (() => void)[] = []
 let look: Look | null = null
 let onAlbum: Subject | undefined
 
@@ -89,7 +91,9 @@ export function prepareLibrary(first?: Promise<void>) {
       // Someone may have renamed a book in the meantime.
       made.dress(look!)
       made.dressAlbum(onAlbum)
-      return (library = made)
+      library = made
+      waiting.splice(0).forEach((go) => go())
+      return made
     })
     .catch((error) => {
       console.warn('Book artwork is unavailable', error)
@@ -98,6 +102,12 @@ export function prepareLibrary(first?: Promise<void>) {
       return null
     })
   return loading
+}
+
+/** Waits until there is one. Where that fails, somebody else may ask again later. */
+async function libraryThere(first?: Promise<void>) {
+  if (await prepareLibrary(first)) return
+  await new Promise<void>((go) => waiting.push(go))
 }
 
 export function readyLibrary() {
@@ -110,7 +120,7 @@ export const showOnCanvas = (
   first?: () => Promise<void>,
 ) =>
   keepShown(
-    { ready: readyLibrary, prepare: () => prepareLibrary(first?.()) },
+    { ready: readyLibrary, prepare: () => libraryThere(first?.()) },
     show,
   )
 
