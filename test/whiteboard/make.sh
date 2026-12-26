@@ -8,9 +8,11 @@
 # across and from 27.79% to 67.60% down.
 set -e
 here=${0:a:h} to=$here/../../public/board out=$(mktemp -d)
-typeset -A samples scale quality alpha name
-samples=(wall 96 skirting 96 enamel 200 front 90) scale=(wall 1.5 enamel 1 front 1.3)
-quality=(wall 80 enamel 97 traces 5 front 86) alpha=(traces 100)
+typeset -A samples scale quality alpha more name
+samples=(wall 96 skirting 96 enamel 200 front 90) scale=(enamel 1 front 1.3)
+quality=(today 90 black 90 green 90 wall 76 enamel 97 traces 5 front 86) alpha=(traces 100)
+# Or the packer would take the grain of the plaster for noise.
+more=(wall '-sns 0 -f 0')
 name=(foot tray today pens wall plaster enamel surface front room)
 for part in ${@:-top foot left right today black green wall skirting enamel traces front}; do
   for mode in light dark; do
@@ -19,7 +21,7 @@ for part in ${@:-top foot left right today black green wall skirting enamel trac
     file=$to/${name[$part]:-$part}${${mode:#light}:+-dark}.webp
     # A skirting board is the same all along: a strip of it will do.
     if [ $part = skirting ]; then cwebp -quiet -lossless -crop 60 0 6 360 $out/skirting-$mode.png -o $file
-    else cwebp -quiet -q ${quality[$part]:-82} -alpha_q ${alpha[$part]:-90} -m 6 -sharp_yuv $out/$part-$mode.png -o $file; fi
+    else cwebp -quiet -q ${quality[$part]:-82} -alpha_q ${alpha[$part]:-90} -m 6 -sharp_yuv ${=more[$part]} $out/$part-$mode.png -o $file; fi
     echo $file
   done
 done

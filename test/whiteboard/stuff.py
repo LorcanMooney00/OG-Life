@@ -64,7 +64,7 @@ def tint(m, socket, a, b):
     t.links.new(r.outputs[0], t.nodes['Principled BSDF'].inputs['Base Color'])
 
 
-def wood(name, scale, dim=1.0, rough=0.4, planks=False):
+def wood(name, scale, dim=1.0, rough=0.4, planks=False, along=False):
     m = material(name, rough=rough)
     t = m.node_tree
     where, turn, pic, hue = (t.nodes.new('ShaderNode' + k) for k in ('TexCoord', 'Mapping', 'TexImage', 'HueSaturation'))
@@ -76,6 +76,8 @@ def wood(name, scale, dim=1.0, rough=0.4, planks=False):
     t.links.new(where.outputs['Object'], turn.inputs['Vector'])
     t.links.new(turn.outputs[0], pic.inputs['Vector'])
     t.links.new(pic.outputs[0], hue.inputs['Color'])
+    if along:  # The grain, that is up and down in the picture.
+        turn.inputs['Rotation'].default_value = (0, 0, math.pi / 2)
     if planks:  # Each from another piece of the tree, and with the grain along it.
         info, far, shade = (t.nodes.new('ShaderNode' + k) for k in ('ObjectInfo', 'VectorMath', 'MapRange'))
         turn.inputs['Rotation'].default_value = (0, 0, math.pi / 2)
@@ -108,6 +110,16 @@ def mesh(name, verts, faces, mats=(), smooth=True, pick=None, edge=35):
         bpy.ops.object.shade_smooth_by_angle(angle=math.radians(edge))
         o.select_set(False)
     return o
+
+
+def ring(w, h, inset, r, n=9):
+    """A rounded rectangle, anticlockwise from the lower right as seen from the front."""
+    x, z = w / 2 - inset, h / 2 - inset
+    r = max(0.02, r - inset)
+    out = []
+    for cx, cz, a in ((x - r, -z + r, -90), (x - r, z - r, 0), (-x + r, z - r, 90), (-x + r, -z + r, 180)):
+        out += [(cx + r * math.cos(math.radians(a + 90 * i / n)), cz + r * math.sin(math.radians(a + 90 * i / n))) for i in range(n + 1)]
+    return out
 
 
 def extrude(name, outline, a, b, axis, mat, edge=35):
