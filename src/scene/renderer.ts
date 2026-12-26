@@ -103,6 +103,10 @@ function linear(hex: string) {
   )
 }
 
+/** How far away the reader is from a scene of this size. */
+const eyeAt = (width: number, height: number) =>
+  2.3 * Math.max(height, width * 0.62)
+
 export class Renderer {
   readonly canvas = document.createElement('canvas')
   width = 0
@@ -386,7 +390,7 @@ export class Renderer {
   resize(width: number, height: number) {
     this.width = width
     this.height = height
-    this.eye = 2.3 * Math.max(height, width * 0.62)
+    this.eye = eyeAt(width, height)
     const budget = this.light ? 1.9e6 : 3.6e6
     const ratio =
       this.ratio *
@@ -395,6 +399,28 @@ export class Renderer {
     const h = Math.round(height * ratio)
     if (this.canvas.width !== w) this.canvas.width = w
     if (this.canvas.height !== h) this.canvas.height = h
+  }
+
+  /**
+   * Draws at a size and a sharpness of its own, whatever the screen is like. The
+   * canvas is empty after it, so what is on show has to be drawn again.
+   */
+  apart<T>(width: number, height: number, sharp: number, draw: () => T): T {
+    const { canvas } = this
+    const had = [this.width, this.height, canvas.width, canvas.height] as const
+    const size = (...[wide, high, w, h]: typeof had) => {
+      this.width = wide
+      this.height = high
+      this.eye = eyeAt(wide, high)
+      canvas.width = w
+      canvas.height = h
+    }
+    size(width, height, Math.round(width * sharp), Math.round(height * sharp))
+    try {
+      return draw()
+    } finally {
+      size(...had)
+    }
   }
 
   /** Trade a little sharpness for smooth motion on slower devices. */

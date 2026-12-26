@@ -54,6 +54,11 @@ export function ShelfIndex({
       url: b.url,
     })),
     {
+      heading: 'On its own shelf',
+      title: covers[indexOf('album')].name,
+      url: addressOf('album'),
+    },
+    {
       heading: covers[indexOf('calendar')].name + ' · Upcoming',
       title: 'Agenda',
       url: addressOf('agenda'),

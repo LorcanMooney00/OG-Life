@@ -1,4 +1,5 @@
-import { bindings } from '../../lib/bindings'
+import { albumBinding, bindingOf } from '../../lib/bindings'
+import { ALBUM } from '../album/artwork'
 import type { Stock } from '../art'
 import type { Point } from '../geometry'
 import type { Pictures } from '../pictures'
@@ -42,14 +43,17 @@ export function planShot(
     0,
   ]
   const art = pictures.artwork(index, width / height, stock)
-  const { thick, tall } = bindings[index]
+  const { thick, tall } = bindingOf(index)
+  const isAlbum = index === ALBUM
   const { cloth } = pictures.look.covers[index]
   const phone = width > vw * 0.9
   const times = timeline(launch, fromShelf, phone)
 
   const sized = (tall * k) / (height + 2 * LIP)
-  const shelfThick = (thick * stout) / sized - 2 * BOARD
-  const shelfWidth = Math.min(width, height * 0.68)
+  const shelfThick = (thick * (isAlbum ? k : stout)) / sized - 2 * BOARD
+  const shelfWidth = isAlbum
+    ? (albumBinding.wide * k) / sized
+    : Math.min(width, height * 0.68)
   const away = eye * 0.6
   return {
     renderer,
@@ -74,6 +78,8 @@ export function planShot(
     sized,
     shelfThick,
     shelfWidth,
+    // How far it comes forward first. A book has to clear the row.
+    ahead: isAlbum ? 90 * k : shelfWidth * sized * 1.06 + 40 * k,
     // How far back it lies on the desk, before it comes closer.
     away,
   }

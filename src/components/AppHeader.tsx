@@ -14,7 +14,7 @@ import { animateBooks } from '../lib/bookAnimation'
 import { weekNumber } from '../lib/calendarGrid'
 import { formatLongDate, parseYmd } from '../lib/date'
 import { haptic } from '../lib/haptics'
-import { books, type BookId } from '../lib/notebooks'
+import { books, volumes, type VolumeId } from '../lib/notebooks'
 import { ignoreSecondTap, ONE_PRESS, type Tap } from '../lib/onePress'
 import { useSpace } from '../lib/space'
 import { readyLibrary } from '../scene/library'
@@ -31,10 +31,12 @@ import { ShelfIndex, type ShelfContents } from './ShelfIndex'
 import { useCovers } from './useCovers'
 import './Bookshelf.css'
 
+const album = indexOf('album')
+
 /** Nobody can aim at a book before they have seen the shelf. */
 const SEEN = 200
 
-type Section = BookId
+type Section = VolumeId
 
 const adds: Partial<Record<Section, string>> = {
   shopping: 'Add item',
@@ -43,7 +45,7 @@ const adds: Partial<Record<Section, string>> = {
 /** Their pages are written on, so adding needs no slip of paper. */
 const written: Section[] = ['shopping', 'goals', 'notes']
 /** These say which week it is, and the others what they are. */
-const undated: Section[] = ['shopping', 'settings']
+const undated: Section[] = ['shopping', 'settings', 'album']
 
 /** Uses the page's own way of adding, or asks what to add if it has none. */
 function addHere(tap: Tap, ask: () => void) {
@@ -85,8 +87,8 @@ export function AppHeader({
 }) {
   const { prefs, invites } = useSpace()
   const { covers } = useCovers()
-  const current = books.find((book) => book.id === screen)!
-  const { name, cloth } = covers[books.indexOf(current)]
+  const current = volumes.find((volume) => volume.id === screen)!
+  const { name, cloth } = covers[volumes.indexOf(current)]
   const navigate = useNavigate()
   const shelf = useRef<HTMLDialogElement>(null)
   const row = useRef<HTMLDivElement>(null)
@@ -96,7 +98,7 @@ export function AppHeader({
   const [open, setOpen] = useState(false)
   const around = useShelf(shelf, goals, open, () => setLifted(-1))
   const turnToBoard = useTurn()
-  const { spots, pictures, place } = around
+  const { spots, pictures, stop } = around
   const hold = useRef<number | undefined>(undefined)
   const pressedAt = useRef(0)
   const dragging = useRef(false)
@@ -192,13 +194,13 @@ export function AppHeader({
     },
   }))
   function choose(url: string) {
-    const destination = books.findIndex(
-      (book) => url === book.url || url.startsWith(book.url + '&'),
+    const destination = volumes.findIndex(
+      (volume) => url === volume.url || url.startsWith(volume.url + '&'),
     )
     haptic()
     // The keyed header keeps the dialog in place until the destination
     // commits. Closing it before navigate() exposes a frame of the old page.
-    if (books[destination] === current) {
+    if (volumes[destination] === current) {
       close()
       // What was open already is no step to go back over.
       if (url === here.pathname + here.search)
@@ -259,6 +261,16 @@ export function AppHeader({
       if (index >= 0) choose(books[index].url)
     }
   }
+  /** What brings a book out of the row while a finger or a mouse is on it. */
+  const lifts = (index: number) => ({
+    // Not one that only slides in under a mouse.
+    onPointerDown: () => setLifted(index),
+    onPointerMove: () => setLifted(index),
+    onPointerLeave: () => setLifted(-1),
+    onBlur: () => setLifted(-1),
+  })
+  /** What the tab at the foot of the shelf is about, if it is another book. */
+  const held = covers[stop === 'album' ? album : lifted]
   const notch = (label: string, hint: string) => (
     <>
       <i />
@@ -392,7 +404,8 @@ export function AppHeader({
               inert={browsing}
               // Whatever a keyboard comes to is in sight, before it says so.
               onFocusCapture={(e) => {
-                if (e.target.matches(':focus-visible')) around.lookAt()
+                if (e.target.matches(':focus-visible:not(.shelf-album)'))
+                  around.lookAt()
               }}
             >
               <div className="book-row" ref={row}>
@@ -407,15 +420,11 @@ export function AppHeader({
                         aria-current={book.id === screen ? 'page' : undefined}
                         aria-label={covers[i].name}
                         data-lifted={i === lifted || undefined}
-                        // Not one that only slides in under a mouse.
-                        onPointerDown={() => setLifted(i)}
-                        onPointerMove={() => setLifted(i)}
-                        onPointerLeave={() => setLifted(-1)}
+                        {...lifts(i)}
                         onFocus={(e) => {
                           if (e.currentTarget.matches(':focus-visible'))
                             setLifted(i)
                         }}
-                        onBlur={() => setLifted(-1)}
                         onClick={() => choose(book.url)}
                       >
                         <span>{covers[i].name}</span>
@@ -453,12 +462,28 @@ export function AppHeader({
               {spots && pictures && (
                 <PictureButtons {...around} pictures={pictures} />
               )}
+              <button
+                className="shelf-album"
+                style={spots?.album}
+                aria-label={covers[album].name}
+                aria-current={screen === 'album' ? 'page' : undefined}
+                data-lifted={lifted === album || undefined}
+                {...lifts(album)}
+                onFocus={(e) => {
+                  if (!e.currentTarget.matches(':focus-visible')) return
+                  around.lookAt('album')
+                  setLifted(album)
+                }}
+                onClick={() => choose(addressOf('album'))}
+              >
+                <span>{covers[album].name}</span>
+              </button>
             </div>
             <button
               className="hold-notch"
               style={
                 {
-                  '--binding': covers[lifted]?.cloth ?? cloth,
+                  '--binding': held?.cloth ?? cloth,
                 } as CSSProperties
               }
               hidden={browsing}
@@ -469,9 +494,9 @@ export function AppHeader({
               }}
             >
               {notch(
-                place && pictures
-                  ? leftFor(pictures, place)
-                  : (covers[lifted]?.name ?? name),
+                stop && stop !== 'album' && pictures
+                  ? leftFor(pictures, stop)
+                  : (held?.name ?? name),
                 'Close',
               )}
             </button>

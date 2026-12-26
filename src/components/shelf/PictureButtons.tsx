@@ -1,5 +1,5 @@
 import type { Pictures, Place } from '../../lib/bricks/pictures'
-import { leftFor, names, ways } from './places'
+import { leftFor, names } from './places'
 
 /**
  * The pictures for a keyboard or a screen reader, as there is nothing to press on
@@ -16,7 +16,7 @@ export function PictureButtons({
 }) {
   return (
     <div className="sr-only" role="group" aria-label="Pictures you build">
-      {(Object.keys(ways) as Place[]).map((place) => (
+      {(Object.keys(names) as Place[]).map((place) => (
         <button
           key={place}
           onFocus={() => lookAt(place)}

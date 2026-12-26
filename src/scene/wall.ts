@@ -131,8 +131,10 @@ export class Wall extends Turn {
       ((1 - near) * Math.max(width, height)) / 2
     const fades = 1 - smooth(clamp((this.at - FADES) / (1 - FADES)))
     for (const { style } of walls) style.opacity = String(fades)
-    for (const { style } of risen)
+    for (const { style } of risen) {
       style.setProperty('--rise', page.risen + 'px')
+      style.setProperty('--cut', page.cut ? page.cut + 'px' : '')
+    }
     for (const { style } of posts) style.translate = `0 ${page.slid}px`
     room.style.transform = `perspective(${eye}px) translate3d(${x}px, ${-y}px, ${z}px)`
     // A piece of the floor is only there while its far edge is on the screen.

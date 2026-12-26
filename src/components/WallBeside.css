@@ -114,6 +114,8 @@
   top: calc((var(--py) - var(--top)) * 1px - 3px);
   width: calc(var(--width) * 1px);
   height: calc(var(--height) * 1px - 2px);
+  /* A long board has no more of it than there is of the board in sight. */
+  clip-path: inset(var(--cut, -100px) -9999px -100px);
 }
 
 /* The floor lies flat, from the wall to the lower edge of the screen when the reader

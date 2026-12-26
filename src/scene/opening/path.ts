@@ -28,7 +28,7 @@ export function shape(
  */
 export function path(shot: Shot, now: Progress, volume: Volume) {
   const { shelf, index, side, vw, k, width, centre } = shot
-  const { sized, shelfWidth, away } = shot
+  const { sized, ahead, away } = shot
   const { behind, pull, swing, slide, open, zoom } = now
   const depth = away * (1 - zoom)
   const drift = Math.min(width * 0.24, 230) * open * (1 - zoom)
@@ -43,8 +43,7 @@ export function path(shot: Shot, now: Progress, volume: Volume) {
   let model = desk
   if (swing < 1) {
     const from = shelf.standing(index, volume, sized)
-    from.position[2] +=
-      pull * (shelfWidth * sized * 1.06 + 40 * k) + CLOSER * k * behind
+    from.position[2] += pull * ahead + CLOSER * k * behind
     from.position[1] += pull * 14 * k
     shelf.view().forEach((n, axis) => (from.position[axis] += n))
     const arc = Math.sin(Math.PI * swing)
@@ -55,7 +54,7 @@ export function path(shot: Shot, now: Progress, volume: Volume) {
         mix(from.position[2], rest[2], swing) + arc * 60 * k,
       ],
       Math.pow(sized, 1 - swing),
-      90 * (1 - swing),
+      from.turnY * (1 - swing),
       mix(from.turnX + 3 * pull, tiltX, swing),
       tiltZ * swing,
     )

@@ -17,16 +17,18 @@ import {
   type ShelfScene,
   type ShelfSpots,
 } from '../../scene/library'
+import { takePhotos } from '../album/photos'
+import { useAlbum } from '../album/useAlbum'
 import { boardBeside } from './board'
 import { lookAround } from './lookAround'
-import { placeAt, ways } from './places'
+import { stopAt, ways, type Stop } from './places'
 import { useBricks } from './useBricks'
 
 const books: Way = [0, 0]
 
 /**
  * The bookcase while it is open: where the books are, where the reader looks,
- * and the pictures that are built there.
+ * the pictures that are built there, and the album of the ones before.
  */
 export function useShelf(
   host: RefObject<HTMLElement | null>,
@@ -36,12 +38,18 @@ export function useShelf(
   moved: () => void,
 ) {
   const { pictures, keep } = useBricks(goals, open)
+  const { pages, stone } = useAlbum(goals, open)
   const [spots, setSpots] = useState<ShelfSpots | null>(null)
   const [at, setAt] = useState(books)
   const scene = useRef<ShelfScene | null>(null)
   const around = useRef<ReturnType<typeof lookAround> | null>(null)
-  const place = placeAt(at)
+  const stop = stopAt(at)
 
+  /** Whoever looks at the album may open it, on its newest page. */
+  const openSoon = useEffectEvent(() => {
+    const newest = pages.at(-1)
+    if (newest) takePhotos(newest, stone)
+  })
   const show = useEffectEvent((element: HTMLElement) => {
     const drawn = readyLibrary()!.showShelf(
       element,
@@ -61,8 +69,9 @@ export function useShelf(
       reach: drawn.reach,
       arrived(at) {
         setAt(at)
-        const place = placeAt(at)
-        if (place) drawn.glow(place)
+        const stop = stopAt(at)
+        if (stop === 'album') openSoon()
+        else if (stop) drawn.glow(stop)
       },
     })
   })
@@ -97,19 +106,19 @@ export function useShelf(
   return {
     spots,
     pictures,
-    /** The picture that is looked at, if it is one. */
-    place,
+    /** The picture or the album, if one of those is looked at. */
+    stop,
     leave: () => scene.current?.leave(),
     /** Once the reader looks at the shelf, and is not on the way from the board. */
     whenThere: (done: () => void) =>
       scene.current ? scene.current.land(done) : done(),
-    /** Looks at a picture, or at the books again. */
-    lookAt: (place?: Place) => around.current?.go(place ? ways[place] : books),
+    /** Looks at one of those, or at the books again. */
+    lookAt: (stop?: Stop) => around.current?.go(stop ? ways[stop] : books),
     build,
     /** A tap beside the books, and whether it was of any use. */
     tapped(x: number, y: number) {
       if (around.current?.tapped(x, y)) return true
-      if (place) build(place)
+      if (stop && stop !== 'album') build(stop)
       return at.some(Boolean)
     },
   }

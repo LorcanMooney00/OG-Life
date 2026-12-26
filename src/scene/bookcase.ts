@@ -60,11 +60,15 @@ const POST = 38
 const LIP = 20
 
 /** The shape of a shut book standing on the shelf. */
-export function shelved(thick: number, tall: number): Volume {
+export function shelved(
+  thick: number,
+  tall: number,
+  wide = tall * 0.68,
+): Volume {
   const board = 0.007 * tall
   const lip = 0.01 * tall
   return {
-    width: tall * 0.68,
+    width: wide,
     height: tall - 2 * lip,
     thick: thick - 2 * board,
     board,

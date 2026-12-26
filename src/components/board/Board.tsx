@@ -4,7 +4,7 @@ import type { Side } from './keepView'
 import { useBoard } from './useBoard'
 
 /**
- * The board over the bookcase, with papers in three columns. It is wider than a
+ * The board beside the bookcase, with writing in three columns. It is wider than a
  * phone, and moves under a finger. Whatever is in sight can be read and ticked.
  */
 export function Board({ left, middle, right }: Record<Side, ReactNode>) {

@@ -30,9 +30,13 @@ export class PageWindow {
   /** How much of the board is out of sight at rest, below and altogether. */
   readonly drop: number = 0
   private hidden = 0
+  /** How far above the middle of the tray the writing ends by itself. */
+  private ends = 0
   /** How far the panels of the wall go up with the tray, and the stand is out of
    * its place, both in pixels downwards. */
   risen = 0
+  /** How much of the board is out of sight, above and below. */
+  cut = 0
   slid = 0
   /** The shadow that the board has on the wall. */
   readonly shadow: string = ''
@@ -41,6 +45,7 @@ export class PageWindow {
   private top: HTMLElement | null
   private tray: HTMLElement | null
   private shine: HTMLElement | null
+  private surface: HTMLElement | null
   private light: Spot
   private columns: HTMLElement[]
 
@@ -51,6 +56,7 @@ export class PageWindow {
     this.top = find('.whiteboard-top')
     this.tray = find('.whiteboard-tray')
     this.shine = find('.whiteboard-shine')
+    this.surface = find('.board-surface')
     const { x, y } = page.getBoundingClientRect()
     const spotOf = (el: HTMLElement | null) => {
       const { left, top, width, height } = (el ?? page).getBoundingClientRect()
@@ -78,6 +84,8 @@ export class PageWindow {
       view.height -= this.under
       this.light.height -= this.under + TUCKED
     }
+    const surface = spotOf(this.surface)
+    this.ends = spot.top + spot.height - surface.top - surface.height - TUCKED
     this.columns.forEach(({ style }, i) =>
       style.setProperty('--held', held[i] + 'px'),
     )
@@ -101,6 +109,7 @@ export class PageWindow {
     page.parentElement?.removeAttribute('data-between')
     page.style.transform = ''
     for (const el of [top, tray, shine]) if (el) el.style.transform = ''
+    if (this.surface) this.surface.style.clipPath = ''
     for (const { style } of this.columns) style.removeProperty('--held')
     if (!board) return
     delete board.dataset.beyond
@@ -133,7 +142,8 @@ export class PageWindow {
     if (this.top) this.top.style.transform = `translateY(${above}px)`
     if (this.tray) this.tray.style.transform = `translateY(${-below}px)`
     this.risen = -below
-    const seen = this.hidden ? clamp(1 - (above + below) / this.hidden) : 1
+    this.cut = above + below
+    const seen = this.hidden ? clamp(1 - this.cut / this.hidden) : 1
     this.slid = (this.hungAtRest - this.hung) * (1 - seen)
     // The light is on all of the board that is in sight, and never on less.
     const seenFrom = width / 2 - width / 2 / near - across
@@ -146,6 +156,10 @@ export class PageWindow {
     const high = (spot.height - above - below - TUCKED) / light.height
     if (this.shine)
       this.shine.style.transform = `translate(${left - spot.left}px, ${above}px) scale(${wide}, ${high})`
+    // The writing goes behind the tray, and not out from under it.
+    const past = Math.max(0, below - this.ends)
+    if (this.surface)
+      this.surface.style.clipPath = past ? `inset(0 -60px ${past}px)` : ''
     // What is outside of the window, where that has not reached the screen's edge.
     const beyond = Number(board.dataset.beyond)
     const [up, low] = [

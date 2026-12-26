@@ -1,25 +1,21 @@
 import type { Point } from './geometry'
 import { BORDER, UPRIGHT, WIDE, type Size } from './bricks/frame'
 
-/** The most a frame takes up across: beside the books, below them, and one of
- * the small ones from the weeks before. */
+/** The most a frame takes up across: beside the books, and below them. */
 const SLIM = 300
 const BROAD = 390
-const SMALL = 160
 /** How far beside the picture they stay, in pixels, while the reader looks at the
  * books. Any nearer, and their shadow would fall next to those. */
 const ASIDE = 38
-/** How far back they stand, or hang on the wall. */
+/** How far back they stand, and the album. */
 const BACK = -165
 const BACK_WIDE = -105
-const BACK_SMALL = -150
-const WALL = -282
+const BACK_ALBUM = -96
 /** Room for the tab at the bottom of the screen, and above the wide frame. */
 const TAB = 74
 const OVER = 124
-/** From one shelf to the next at the bottom, and between the small frames. */
+/** From one shelf to the next at the bottom. */
 const LOWEST = 420
-const APART = 87
 const BOARD = 36
 /** Away from the books the reader stands further back, so that all of it is this
  * much smaller. */
@@ -47,25 +43,12 @@ export function aroundOf(
   const [broad, tall] = outer(WIDE)
   const unit = Math.min(SLIM * k, width * 0.9) / slim
   const wide = Math.min(BROAD * k, width * 0.94) / broad
-  const small = Math.min(SMALL * k, width * 0.42) / broad
   const half = (slim * unit) / 2
   let side = ((width / 2 + ASIDE) * (eye - BACK * k)) / eye + half
   if (post) side = Math.max(post + 30 * k + half, Math.min(side, 2 * post))
   const ground = deck - (BOARD + OVER) * k - tall * wide
   const lowest = ground - (BOARD + LOWEST) * k
   const at = (x: number, y: number, z: number): Point => [x, y, z * k]
-  // What hangs on the wall is further away, so it is a little larger.
-  const far = (eye - WALL * k) / (eye - BACK_SMALL * k)
-  const past = [-1, 1].flatMap((way) => {
-    const x = (way * APART * small * broad) / SMALL
-    return [
-      {
-        at: at(x * far, lowest + tall * small * 1.32, WALL),
-        unit: small * far,
-      },
-      { at: at(x, lowest, BACK_SMALL), unit: small },
-    ]
-  })
   const foot = (TAB - height / 2) / FURTHER
   const row = (y: number) => ({ y, look: Math.max(0, foot - y) })
   const near = eye / (eye - BACK * k + back)
@@ -83,8 +66,9 @@ export function aroundOf(
       day: { at: at(-side, deck, BACK), unit },
       own: { at: at(side, deck, BACK), unit },
       week: { at: at(0, ground, BACK_WIDE), unit: wide },
-      ...{ past0: past[0], past1: past[2], past2: past[1], past3: past[3] },
     },
+    /** Where the album stands, on the lowest shelf. */
+    album: at(0, lowest, BACK_ALBUM),
   }
 }
 export type Around = ReturnType<typeof aroundOf>

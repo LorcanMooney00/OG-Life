@@ -7,7 +7,7 @@ export const WIDE: Size = [30, 22]
 /** How wide the frame around it is. */
 export const BORDER = 1.5
 /** How far it leans back, in radians. */
-const LEAN = 0.09
+export const LEAN = 0.09
 const DEEP = 2
 
 /**
@@ -18,9 +18,9 @@ export const facing = () =>
   new Builder('emerald').on([0, BORDER, 0], [0, Math.PI / 2 - LEAN])
 
 /** An empty board in a frame, for a picture to be built on. */
-export function frame([across, up]: Size, studs = true) {
+export function frame([across, up]: Size) {
   const on = facing()
-  on.block([0, -0.4, -up / 2], [across, 0.4, up], 'board', { studs })
+  on.block([0, -0.4, -up / 2], [across, 0.4, up], 'board')
   const [x, y] = [(across + BORDER) / 2, (up + BORDER) / 2]
   for (const side of [-1, 1]) {
     const smooth = { studs: false }
