@@ -55,6 +55,7 @@ export function lamplight(
       room: blend(row.room, DESK.room),
       dusk: blend(row.dusk, DESK.dusk),
       pale: blend(row.pale, DESK.pale),
+      cool: blend(row.cool, DESK.cool),
     },
     settle: zoom,
     dim: mix(blend(from.dim, DESK_LIGHT), 1, calm),
