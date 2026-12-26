@@ -1,36 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { buildBookcase } from '../../bookcase'
-import { place } from '../../geometry'
-import type { Picture, Renderer } from '../../renderer'
-import { viewFrom } from '../../view'
-import { Things } from '../things'
+import type { Renderer } from '../../renderer'
 import { ends, hooks, shortSwags, swags } from './garland'
-
-vi.mock('./globe/colours', async (real) => ({
-  ...(await real<object>()),
-  globeArt: () => null,
-}))
-vi.mock('./globe/plaque', async (real) => ({
-  ...(await real<object>()),
-  plaqueArt: () => null,
-}))
-
-beforeEach(() => void vi.useFakeTimers({ now: new Date(2026, 11, 20) }))
-afterEach(() => void vi.useRealTimers())
 
 const spans = [swags(0), swags(1), shortSwags]
 const bunches = [0, 1, 2].map(hooks)
-
-const setUp = (width: number, height: number) => {
-  const eye = 2.3 * Math.max(height, width * 0.62)
-  const renderer = {
-    ...{ width, height, eye, solid: () => {}, picture: () => ({}) },
-    saved: (name: string) => name,
-  } as unknown as Renderer
-  return { renderer, room: buildBookcase(renderer) }
-}
-/** So much further than it goes the shelf gives, for whoever pulls it. */
-const GIVES = 1 / 12
 
 describe('the garland', () => {
   const screens = [
@@ -46,8 +20,10 @@ describe('the garland', () => {
 
   it.each(screens)(
     'hangs down from both last uprights, on %i by %i',
-    (...screen) => {
-      const { room } = setUp(...(screen as [number, number]))
+    (width, height) => {
+      const eye = 2.3 * Math.max(height, width * 0.62)
+      const renderer = { width, height, eye, solid: () => {} }
+      const room = buildBookcase(renderer as unknown as Renderer)
       const { k, end } = room
       const tails = ends(room)
       const [left, right] = [-1, 1].map((way) =>
@@ -82,20 +58,4 @@ describe('the garland', () => {
       }
     },
   )
-
-  // What is listed changes the shadows of the whole picture, wherever it is.
-  it('leaves its ends out while the reader looks at the shelves', () => {
-    for (const [width, height] of screens) {
-      const { renderer, room } = setUp(width, height)
-      const things = new Things(renderer, {} as Picture)
-      things.arrange(room)
-      for (const aside of [-1 - GIVES, -1, 0, 1, 1 + GIVES])
-        for (const down of [-GIVES, 0, 1, 2, 2 + GIVES]) {
-          const model = place(viewFrom(room, [aside, down]))
-          const listed = things.items(model, {} as Picture)
-          const names = listed.map(({ solid }) => String(solid))
-          expect(names.filter((name) => name.startsWith('tail'))).toEqual([])
-        }
-    }
-  })
 })

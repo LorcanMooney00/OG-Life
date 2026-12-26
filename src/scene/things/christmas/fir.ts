@@ -20,6 +20,9 @@ type Needle = {
   facing: Point
   /** Half its width. */
   wide: number
+  /** How far along it is widest: at its root (0), which is straight then, or further on,
+   * with a point at both ends. */
+  bulge?: number
   /** Where its colour is, from `spots`. */
   tone: number
   /** How much light gets to its root and to its tip. */
@@ -29,7 +32,7 @@ type Needle = {
 /** One needle, as wide as it looks from the front, since it is far too thin to
  * have sides. */
 export function needle(mesh: Mesh, one: Needle) {
-  const { root, tip, facing, wide, tone, open } = one
+  const { root, tip, facing, wide, tone, open, bulge = 0 } = one
   const [x, y, z] = root
   const [across, up] = [tip[1] - y, x - tip[0]]
   const by = wide / (Math.hypot(across, up) || 1)
@@ -37,7 +40,17 @@ export function needle(mesh: Mesh, one: Needle) {
   const long = Math.hypot(facing[0], facing[1], facing[2])
   const [p, q, r] = [facing[0] / long, facing[1] / long, facing[2] / long]
   const first = mesh.put(x - dx, y - dy, z, p, q, r, tone, 0.5, open[0])
-  mesh.put(x + dx, y + dy, z, p, q, r, tone, 0.5, open[0])
+  mesh.put(
+    x + dx + bulge * (tip[0] - x),
+    y + dy + bulge * (tip[1] - y),
+    z + bulge * (tip[2] - z),
+    p,
+    q,
+    r,
+    tone,
+    0.5,
+    open[0] + bulge * (open[1] - open[0]),
+  )
   mesh.put(tip[0], tip[1], tip[2], p, q, r, tone, 0.5, open[1])
   mesh.triangle(first, first + 1, first + 2)
 }

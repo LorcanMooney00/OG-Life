@@ -29,7 +29,10 @@ it('makes the snow globe in two pictures, and shows it only once it is whole', (
   const around = aroundOf([width, height, eye], { k, deck: 0 })
   const art = {} as Picture
   const things = new Things(renderer as unknown as Renderer, art)
-  const room = { k, top: 340 * k, end: 2 * width, ...around }
+  const room = {
+    ...{ k, top: 340 * k, end: 2 * width, crown: 700 * k },
+    ...around,
+  }
   things.arrange(room)
   // Where the globe is in sight.
   const model = place([-room.across, room.rows[1].look, -room.back])
