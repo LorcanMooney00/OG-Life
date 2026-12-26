@@ -68,8 +68,9 @@ void main(){
   float turns = length(fwidth(facing)) + 3.14 * each * seen;
   n = normalize(n + cross(n, vec3(1, 0, 0)) * sin(turn) * .5 * seen);
   rough = sqrt(rough * rough + .05 * (held - seen));
-  // The thin shade under a clip goes before it could flicker, but not that in a cap.
-  float thin = step(.27, open) * (1. - isLabel) * smoothstep(.8, 2.4, dot_);
+  // The thin shade under a clip goes before it could flicker. That is where ridges are
+  // counted, which they are only on the outside of a cap.
+  float thin = step(st.y, ${DOWN - 1}.) * smoothstep(.8, 2.4, dot_);
   float free = max(open, .85 * thin) * (1. - .12 * held - .16 * seen * cos(turn));
   result = shown(polished(c, n, turns, rough, .04, free));
 }`
