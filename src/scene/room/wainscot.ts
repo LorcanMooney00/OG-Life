@@ -1,7 +1,6 @@
 import { Mesh, rectangle, STRIDE } from '../geometry'
-import type { Spot } from './outline'
+import type { Pair, Spot } from './outline'
 import type { Plan } from './plan'
-import { mould } from './profile'
 
 // The panelling as a joiner would build it. All sizes are for a `k` of 1, as in
 // `Plan`: across a moulding, and how far it stands out from the wall.
@@ -74,6 +73,19 @@ export const FRAME: Spot[] = [
 /** The top of the bead. */
 export const BEAD = [-3.4, 14]
 
+/** An outline as one sees it from in front: of two spots right behind each other there is
+ * only the first one, as the wood between them has no height from there. */
+const front = (spots: Spot[]) =>
+  spots.filter(
+    ([across, out], i) =>
+      ![spots[i - 1], spots[i + 1]].some(
+        (next) => next?.[0] === across && next[1] > out,
+      ),
+  )
+
+/** Where a strip of wood begins and ends, for a spot so far across. */
+type Ends = (across: number) => Pair[]
+
 /** How the fields are divided: where one of the uprights is, how far it is from one to
  * the next, and where the openings between them end. */
 export type Fields = {
@@ -103,50 +115,55 @@ export function divided({
   }
 }
 
-const scaled = (spots: Spot[], k: number) =>
-  spots.map(([a, b, bend]): Spot => [a * k, b * k, bend])
-
 /** The same again, moved across. */
-function again(all: Mesh, { data, corners }: Mesh, across: number) {
-  const first = all.data.length / STRIDE
-  for (let i = 0; i < data.length; i++)
-    all.data.push(i % STRIDE ? data[i] : data[i] + across)
-  for (const corner of corners) all.corners.push(first + corner)
+function again(all: Mesh, one: Mesh, across: number) {
+  const start = all.data.length
+  all.join(one)
+  const { data } = all
+  for (let i = start; i < data.length; i += STRIDE) data[i] += across
 }
 
-/** All of it, with the fields from one number to another, where 0 is the one that begins
- * between the bookcase and the board. */
+/**
+ * All of it, with the fields from one number to another, where 0 is the one that begins
+ * between the bookcase and the board. It is only made of flat strips, from each spot of
+ * an outline to the next. What is round or worn on them is left to `sections`: as shapes
+ * that is thinner than a dot from most places, and took twice as long to draw.
+ */
 export function wainscot(
-  { k, wall, floor, rail }: Plan,
+  { k, wall, floor, rail }: Pick<Plan, 'k' | 'wall' | 'floor' | 'rail'>,
   { first, pitch, low, high }: Fields,
   [from, to]: number[],
 ) {
+  /** Strips between two ends, which are somewhere else for each spot. */
+  const strips = (mesh: Mesh, spots: Spot[], ends: Ends) =>
+    mesh.grid(1, spots.length - 1, (side, part) => {
+      const [across, out] = spots[Math.round(part * (spots.length - 1))]
+      return [[...ends(across * k)[side], wall + out * k], [0, 0, 1], 0, 0]
+    })
   const all = new Mesh()
-  const along = (spots: Spot[], y: number) =>
-    mould(
-      all,
-      scaled(spots, k),
-      [
-        [first + from * pitch, y],
-        [first + to * pitch, y],
-      ],
-      { z: wall, soft: SOFT * k },
-    )
-  along(RAIL, rail)
-  along(SKIRTING, floor)
+  const along = (y: number) => (across: number) =>
+    [from, to].map((i): Pair => [first + i * pitch, y + across])
+  // One looks down on the top of the rail, which goes back to the wall.
+  strips(all, [...front(RAIL), RAIL.at(-1)!], along(rail))
+  strips(all, front(SKIRTING), along(floor))
+
   const field = new Mesh()
   const half = (STILE / 2) * k
-  const [left, right] = [first + half, first + pitch - half]
-  mould(field, scaled(FRAME, k), rectangle(left, low, right, high, 0), {
-    ...{ z: wall, closed: true, soft: SOFT * k },
-  })
+  /** The corners of a field, so far inwards from the edge of its opening. */
+  const inwards = (across: number) =>
+    rectangle(
+      ...([first + half + across, low + across] as const),
+      ...([first + pitch - half - across, high - across] as const),
+      0,
+    )
+  for (let i = 0; i < 4; i++)
+    strips(field, front(FRAME), (across) => {
+      const corners = inwards(across)
+      return [corners[i], corners[(i + 1) % 4]]
+    })
   const [inside, out] = FRAME.at(-1)!
-  const inset = inside * k
-  field.sheet(
-    ...([left + inset, low + inset, right - inset, high - inset] as const),
-    wall + out * k,
-    1,
-  )
+  const [[a, b], , [c, d]] = inwards(inside * k)
+  field.sheet(a, b, c, d, wall + out * k, 1)
   for (let i = from; i < to; i++) again(all, field, i * pitch)
   return all
 }

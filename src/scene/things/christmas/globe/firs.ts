@@ -1,4 +1,4 @@
-import { STRIDE, type Mesh, type Point } from '../../../geometry'
+import type { Mesh, Point } from '../../../geometry'
 import { chance } from '../fir'
 import { columnOf } from './colours'
 import { paint } from './forms'
@@ -23,7 +23,6 @@ export function fir(
   at: Point,
   { tall, seed, wide, from = 0 }: Fir,
 ) {
-  const { data, corners } = mesh
   const [x0, y0, z0] = at
   /** A spot this far out and up, `turn` of the way round, and which it is. */
   const put = (
@@ -37,9 +36,8 @@ export function fir(
     const s = Math.sin(turn)
     const c = Math.cos(turn)
     const flat = Math.sqrt(1 - rise * rise)
-    data.push(x0 + s * out, y0 + up, z0 + c * out)
-    data.push(s * flat, rise, c * flat, colour, 0, open)
-    return data.length / STRIDE - 1
+    const [x, y, z] = [x0 + s * out, y0 + up, z0 + c * out]
+    return mesh.put(x, y, z, s * flat, rise, c * flat, colour, 0, open)
   }
   const tiers = Math.round(5 + tall / 9)
   for (let i = 0; i < tiers; i++) {
@@ -69,7 +67,8 @@ export function fir(
       if (j)
         for (const k of [0, 1]) {
           const [b, c] = [last + k, a + k]
-          corners.push(b, b + 1, c + 1, b, c + 1, c)
+          mesh.triangle(b, b + 1, c + 1)
+          mesh.triangle(b, c + 1, c)
         }
       last = a
       // Some of them have lost their snow.
@@ -86,8 +85,8 @@ export function fir(
       put(turn + broad, wideAt * 0.97, over(wideAt, 0.5), 0.62, snow, 1.1)
       put(turn, far, over(far, 0.7), 0.8, snow, 1.5)
       for (const k of [1, 2]) {
-        corners.push(first, first + k, first + k + 1)
-        corners.push(first + 4, first + k + 1, first + k)
+        mesh.triangle(first, first + k, first + k + 1)
+        mesh.triangle(first + 4, first + k + 1, first + k)
       }
     }
   }

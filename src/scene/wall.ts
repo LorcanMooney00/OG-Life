@@ -85,9 +85,11 @@ export class Wall extends Turn {
     return this.place === 'between' && !!this.goal && this.off >= CLOSE
   }
 
-  /** The bookcase on it has another size. */
+  /** The bookcase on it has another size, or other things stand on it. */
   furnish(room: Room) {
     this.room = room
+    // The fairy lights, which shine on the wall as well, may be up or gone by now.
+    this.arranged = ''
     this.arrange()
   }
   hang(page: BoardPage) {

@@ -1,7 +1,7 @@
 import { bindings } from '../../lib/bindings'
-import { STRIDE, type Mesh, type Point } from '../geometry'
+import { Mesh, STRIDE, type Point } from '../geometry'
 import { openness, type Block, type Print } from './crowd'
-import { tile } from './tile'
+import { tile, type Corner } from './tile'
 
 /** How much light the books throw back at the wall, right above them. */
 const THROWN = 4
@@ -13,7 +13,7 @@ const TIGHT = 14
 /** Where to work out the light around an edge. It changes fastest close in. From far
  * away fewer of them will do. */
 const STEPS = [0, 12, 34, 80, 160]
-const STEPS_FAR = [0, 14, 48, 130]
+const STEPS_FAR = [0, 14, 48, 130, Infinity]
 
 /** What is made bit by bit, as all of it at once takes too long for one picture. */
 export type Making = { mesh: Mesh; steps: (() => void)[] }
@@ -48,10 +48,12 @@ function study({ from, to }: Block, { blocks, k, view, seam }: Crowd) {
     const face = (up ? to : from)[axis]
     const way = up ? 1 : -1
     if (axis < 2 && seam !== undefined) return { shown: 0, open: () => seam }
-    // Who looks from the middle never sees the far sides, but an underside does
-    // show while the shelf rises out of sight.
-    const shown = axis === 2 ? up : !view || face * way < 0
-    const brief = axis === 1 && !!view && (shown ? face < -view[1] : !up)
+    // Who looks from the middle never sees the far sides, but whoever goes along the
+    // wall does, and an underside shows while the shelf rises out of sight.
+    const isBeside = axis === 0 && !view
+    const shown = axis === 2 ? up : isBeside || face * way < 0
+    const edge = view?.[1] ?? Infinity
+    const brief = axis === 1 && (shown ? face < -edge : !up)
     if (!shown && !brief) return { shown: 0, open: () => 1 }
     const [n, m] = [(axis + 1) % 3, (axis + 2) % 3]
     const prints: Print[] = []
@@ -67,7 +69,7 @@ function study({ from, to }: Block, { blocks, k, view, seam }: Crowd) {
         y1: block.to[m] - 0.05,
         out: Math.min(far, REACH * k),
         gap: Math.max(0, near),
-        quiet: block.quiet,
+        ...{ quiet: block.quiet, near: block.near },
       }
       const off = Math.max(
         print.x0 - to[n],
@@ -86,8 +88,9 @@ function study({ from, to }: Block, { blocks, k, view, seam }: Crowd) {
       prints.push(print)
     }
     if (!brief)
-      for (const step of view ? STEPS : STEPS_FAR)
-        for (const { x0, y0, x1, y1, out, gap, quiet } of prints) {
+      STEPS.forEach((close, i) => {
+        for (const { x0, y0, x1, y1, out, gap, quiet, near } of prints) {
+          const step = view || near ? close : STEPS_FAR[i]
           // What does not touch the face has no sharp shade beside it.
           if (quiet || step * k > out * 6 || step * k < gap) continue
           add(n, x0 - step * k, step)
@@ -95,15 +98,11 @@ function study({ from, to }: Block, { blocks, k, view, seam }: Crowd) {
           add(m, y0 - step * k, step)
           add(m, y1 + step * k, step)
         }
+      })
     const known = new Map<number, number>()
-    const open = (
-      data: number[],
-      at: number,
-      low: number[],
-      high: number[],
-    ) => {
-      const u = Math.max(low[n], Math.min(high[n], data[at + n]))
-      const v = Math.max(low[m], Math.min(high[m], data[at + m]))
+    const open = (corner: Corner, low: number[], high: number[]) => {
+      const u = Math.max(low[n], Math.min(high[n], corner[n]))
+      const v = Math.max(low[m], Math.min(high[m], corner[m]))
       const spot = Math.round(u * 8) * 1e6 + Math.round(v * 8)
       let value = known.get(spot)
       if (value === undefined)
@@ -114,14 +113,13 @@ function study({ from, to }: Block, { blocks, k, view, seam }: Crowd) {
   }
   const sides = [0, 1, 2].map((axis) => [side(axis, false), side(axis, true)])
   /** A softened edge takes after the flat parts, `low` to `high`, it joins. */
-  const light = (data: number[], at: number, low: number[], high: number[]) => {
+  const light = (corner: Corner, low: number[], high: number[]) => {
     let sum = 0
     let total = 0
     for (let axis = 0; axis < 3; axis++) {
-      const lean = data[at + 3 + axis]
+      const lean = corner[3 + axis]
       if (Math.abs(lean) < 0.1) continue
-      sum +=
-        lean * lean * sides[axis][lean > 0 ? 1 : 0].open(data, at, low, high)
+      sum += lean * lean * sides[axis][lean > 0 ? 1 : 0].open(corner, low, high)
       total += lean * lean
     }
     return sum / total
@@ -135,11 +133,9 @@ function study({ from, to }: Block, { blocks, k, view, seam }: Crowd) {
  */
 function darken(mesh: Mesh, crowd: Crowd): Step[] {
   const { data, boxes } = mesh
-  const done = { data: [] as number[], corners: [] as number[] }
+  const done = new Mesh()
   const keep = (from: number, to: number) => {
-    let corner = done.data.length / STRIDE
-    for (let i = from; i < to; i++) done.data.push(data[i])
-    for (let i = from; i < to; i += STRIDE) done.corners.push(corner++)
+    for (let i = from; i < to; i += STRIDE) done.corner(done.copy(data, i))
   }
   // Boards laid side by side are one face, as far as light goes.
   let whole: ReturnType<typeof study> | undefined
@@ -156,13 +152,11 @@ function darken(mesh: Mesh, crowd: Crowd): Step[] {
     )
     const soft = data[start + STRIDE] - from[0]
     const [low, high] = [from.map((n) => n + soft), to.map((n) => n - soft)]
-    const lit = (data: number[], at: number) => light(data, at, low, high)
+    const lit = (corner: Corner) => light(corner, low, high)
     // The order `slab` lays them in: a piece of the front and of the back,
     // then the side, its softened front edge, and its back edge.
     const pick = (...corners: number[]) =>
-      corners.map((i) =>
-        data.slice(start + i * STRIDE, start + (i + 1) * STRIDE),
-      )
+      corners.map((i) => data.subarray(start + i * STRIDE))
     tile(done, pick(1, 25, 49, 73), lines[0], lines[1], lit)
     for (let edge = 0; edge < 4; edge++) {
       const i = edge * 24
@@ -176,7 +170,7 @@ function darken(mesh: Mesh, crowd: Crowd): Step[] {
       keep(start + (i + 18) * STRIDE, start + (i + 24) * STRIDE)
     }
   })
-  return [...steps, () => void Object.assign(mesh, done)]
+  return [...steps, () => mesh.become(done)]
 }
 
 type Room = {
@@ -214,6 +208,7 @@ export function nestle(
       to: [x + (thick * stout) / 2, deck + tall * k, z - 4 * k],
       // Only the end ones have any wall in sight beside them.
       quiet: i > 0 && i < bindings.length - 1,
+      near: true,
     }
   })
   const row: Block = { from: shelved[0].from, to: shelved.at(-1)!.to }

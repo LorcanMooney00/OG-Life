@@ -1,3 +1,5 @@
+import { Numbers } from './numbers'
+
 export type Point = [number, number, number]
 
 /** The same way, but one long. */
@@ -19,15 +21,85 @@ export const STRIDE = 9
 
 /** Collects triangles in memory. One book is only a few hundred of them. */
 export class Mesh {
-  data: number[] = []
-  /** The corners of each triangle, counted along `data`. Curves share theirs. */
-  corners: number[] = []
   /** Each box and where its corners begin, to work out the light around them. */
   boxes: { from: Point; to: Point; start: number }[] = []
+  private numbers = new Numbers((size) => new Float32Array(size))
+  private order = new Numbers((size) => new Uint32Array(size))
 
+  /** All spots so far, with `STRIDE` numbers for each. */
+  get data() {
+    return this.numbers.all
+  }
+  /** The corners of each triangle, counted along `data`. Curves share theirs. */
+  get corners() {
+    return this.order.all
+  }
+  /** How many spots there are. */
+  get size() {
+    return this.numbers.length / STRIDE
+  }
+
+  /** Adds a spot that faces along p, q, r, and says which one it is. The numbers come
+   * one by one, as there are far too many spots to make a list for each. */
+  put(
+    x: number,
+    y: number,
+    z: number,
+    p: number,
+    q: number,
+    r: number,
+    u: number,
+    v: number,
+    open: number,
+  ) {
+    const at = this.numbers.more(STRIDE)
+    const { block } = this.numbers
+    block[at] = x
+    block[at + 1] = y
+    block[at + 2] = z
+    block[at + 3] = p
+    block[at + 4] = q
+    block[at + 5] = r
+    block[at + 6] = u
+    block[at + 7] = v
+    block[at + 8] = open
+    return at / STRIDE
+  }
+
+  /** The same for one that is in the `data` of another mesh, from there on. */
+  copy(data: ArrayLike<number>, from = 0) {
+    const at = this.numbers.more(STRIDE)
+    const { block } = this.numbers
+    for (let i = 0; i < STRIDE; i++) block[at + i] = data[from + i]
+    return at / STRIDE
+  }
+
+  /** Takes a spot as the next corner of a triangle. */
+  corner(spot: number) {
+    const at = this.order.more(1)
+    this.order.block[at] = spot
+  }
+  triangle(a: number, b: number, c: number) {
+    this.corner(a)
+    this.corner(b)
+    this.corner(c)
+  }
   vertex(p: Point, n: Point, u: number, v: number, open = 1) {
-    this.corners.push(this.data.length / STRIDE)
-    this.data.push(...p, ...n, u, v, open)
+    this.corner(this.put(p[0], p[1], p[2], n[0], n[1], n[2], u, v, open))
+  }
+
+  /** Adds all of another one. */
+  join({ data, corners }: Mesh) {
+    const { numbers, size } = this
+    const start = numbers.more(data.length)
+    numbers.block.set(data, start)
+    for (let i = 0; i < corners.length; i++) this.corner(corners[i] + size)
+  }
+
+  /** Becomes the same as another one, but for its boxes. */
+  become({ numbers, order }: Mesh) {
+    this.numbers = numbers
+    this.order = order
   }
 
   grid(
@@ -35,18 +107,20 @@ export class Mesh {
     rows: number,
     at: (u: number, v: number) => [Point, Point, number, number, number?],
   ) {
-    const first = this.data.length / STRIDE
+    const first = this.size
+    this.numbers.expect((rows + 1) * (columns + 1) * STRIDE)
+    this.order.expect(rows * columns * 6)
     for (let row = 0; row <= rows; row++)
       for (let col = 0; col <= columns; col++) {
         const [p, n, u, v, open = 1] = at(col / columns, row / rows)
-        // One by one, as there are tens of thousands of these.
-        this.data.push(p[0], p[1], p[2], n[0], n[1], n[2], u, v, open)
+        this.put(p[0], p[1], p[2], n[0], n[1], n[2], u, v, open)
       }
     for (let row = 0; row < rows; row++)
       for (let col = 0; col < columns; col++) {
         const a = first + row * (columns + 1) + col
         const b = a + columns + 1
-        this.corners.push(a, a + 1, b + 1, a, b + 1, b)
+        this.triangle(a, a + 1, b + 1)
+        this.triangle(a, b + 1, b)
       }
     return this
   }
@@ -128,7 +202,7 @@ export class Mesh {
 
   /** A box measured in the scene's own units, with wood running along it. */
   box(from: Point, to: Point, soft: number, grain: number, shift = 0) {
-    const start = this.data.length
+    const start = this.size * STRIDE
     this.boxes.push({ from, to, start })
     this.slab(
       (i) => rectangle(from[0], from[1], to[0], to[1], i),
@@ -138,8 +212,8 @@ export class Mesh {
       (x, y) => [x, y],
     )
     const upright = to[1] - from[1] > to[0] - from[0]
-    for (let i = start; i < this.data.length; i += STRIDE) {
-      const d = this.data
+    const d = this.data
+    for (let i = start; i < d.length; i += STRIDE) {
       const [x, y, z] = [d[i], d[i + 1], d[i + 2]]
       const deep = Math.abs(d[i + (upright ? 3 : 4)]) > 0.8
       const across = deep ? -z : upright ? x : y
@@ -219,25 +293,22 @@ export function place(
   const [sy, cy] = [Math.sin(turnY * rad), Math.cos(turnY * rad)]
   const [sx, cx] = [Math.sin(turnX * rad), Math.cos(turnX * rad)]
   const [sz, cz] = [Math.sin(turnZ * rad), Math.cos(turnZ * rad)]
-  const s = scale
-  return new Float32Array([
-    s * (cz * cy - sz * sx * sy),
-    s * (sz * cy + cz * sx * sy),
-    s * (-cx * sy),
-    0,
-    s * (-sz * cx),
-    s * (cz * cx),
-    s * sx,
-    0,
-    s * (cz * sy + sz * sx * cy),
-    s * (sz * sy - cz * sx * cy),
-    s * (cx * cy),
-    0,
-    x,
-    y,
-    z,
-    1,
-  ])
+  // One by one, as a list of them would be thrown away for each thing in each picture.
+  const m = new Float32Array(16)
+  m[0] = scale * (cz * cy - sz * sx * sy)
+  m[1] = scale * (sz * cy + cz * sx * sy)
+  m[2] = scale * (-cx * sy)
+  m[4] = scale * (-sz * cx)
+  m[5] = scale * (cz * cx)
+  m[6] = scale * sx
+  m[8] = scale * (cz * sy + sz * sx * cy)
+  m[9] = scale * (sz * sy - cz * sx * cy)
+  m[10] = scale * (cx * cy)
+  m[12] = x
+  m[13] = y
+  m[14] = z
+  m[15] = 1
+  return m
 }
 
 export function apply(m: Matrix, [x, y, z]: Point): Point {
