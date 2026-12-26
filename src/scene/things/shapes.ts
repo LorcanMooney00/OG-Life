@@ -7,7 +7,7 @@ export type Part = {
   kind: number
   colour?: string
   /** What its colours are read from. */
-  art?: 'tones' | 'wood' | 'dial' | 'globe' | 'plaque' | 'face'
+  art?: 'tones' | 'wood' | 'dial' | 'globe' | 'plaque' | 'face' | 'birch'
   grainScale?: number
   /** Turned about its own middle, once it is known what time it is. */
   hand?: { at: Point; turnsADay: number }

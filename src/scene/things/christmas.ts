@@ -12,6 +12,7 @@ import { gifts } from './christmas/gifts'
 import { around, globe, winter } from './christmas/globe'
 import { lantern } from './christmas/lantern'
 import { nutcracker } from './christmas/nutcracker'
+import { reindeer } from './christmas/reindeer'
 import { tail } from './christmas/tail'
 import { tree } from './christmas/tree'
 import { inVase, vase } from './christmas/vase'
@@ -39,6 +40,10 @@ export const christmas: Record<string, Thing> = {
   shine: { make: around, ...inGlobe, room: [140, 196, 40] },
   globe: { make: globe, ...inGlobe, set: 'globe', foot: [95, 45, 95] },
   winter: { make: winter, ...inGlobe, set: 'globe' },
+  reindeer: {
+    ...{ make: reindeer, places: beyond(1, 1, [0, -120], 14), size: 1 },
+    ...{ room: [105, 270, 0], foot: [56, 110, 24] },
+  },
   gifts: {
     ...{ make: gifts, places: on(-1, 2, [0, -110]), size: 1.14 },
     ...{ room: [120, 180, 10], foot: [92, 90, 50] },
