@@ -95,32 +95,22 @@ def tray(M, w, z):
     return o
 
 
-def post(M, side, x, top, floor, pivot):
-    """One upright of the stand. `side` is -1 on the left; x is its middle."""
-    tube('post', (x, 0, floor), (x, 0, top), 6.5, M['white'])
-    lathe('plug', [(0, 6.2), (1.6, 5.6), (2, 0)], M['black']).location = (x, 0, top)
-    bpy.context.collection.objects[-1].rotation_euler = (0, -math.pi / 2, 0)
-    box('clamp', (4.4, 11, 44), (x - side * 7.4, 0, pivot), M['upright'], 1)
-    knob(M, side, x + side * 6, pivot)
+BACK = 11.5  # how far the wall is behind the surface
 
 
-def knob(M, side, x, z):
-    collar = lathe('collar', [(0, 0), (0, 5), (3, 5), (3, 0)], M['screw'])
-    n, lobes = 96, 6
-    rings = [(3, 7.0, 0), (3.4, 8.4, 1), (5, 9.4, 1), (10, 9.4, 1), (11.6, 8.4, 1), (12, 7, 0.9), (12.2, 0.1, 0)]
-    verts, faces = [], []
-    for d, r, k in rings:
-        for i in range(n):
-            a = 2 * math.pi * i / n
-            q = r * (1 + 0.16 * k * math.cos(lobes * a))
-            verts.append((d, q * math.cos(a), q * math.sin(a)))
-    for k in range(len(rings) - 1):
-        faces += [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for i in range(n)]
-    o = mesh('knob', verts, faces, M['black'])
-    fix(o)
-    for p in (o, collar):
-        p.location = (x, 0, z)
-        p.rotation_euler = (0.3, 0, math.pi if side < 0 else 0)
+def clip(M, x, z):
+    """What the board hangs by: a strip of metal on the wall, with a screw in it, that
+    comes over the edge of the frame at `z` and holds that from the front."""
+    line = [(BACK, 13.5), (BACK, 0.2), (-6.4, 0.2), (-6.4, -3.6), (-7.7, -3.6), (-7.7, 1.0), (-7.2, 1.5), (BACK - 2, 1.5), (BACK - 1.5, 2), (BACK - 1.5, 13.5)]
+    o = extrude('clip', [(y, z + d) for y, d in line], x - 8.5, x + 8.5, 'x', M['across'])
+    v = o.modifiers.new('round', 'BEVEL')
+    v.width, v.segments, v.limit_method, v.angle_limit = 0.5, 3, 'ANGLE', math.radians(50)
+    s = lathe('screw', [(0, 2.7), (0.6, 2.7), (1.1, 2.1), (1.2, 0)], M['screw'], n=24)
+    s.rotation_euler = (0, 0, -math.pi / 2)
+    s.location = (x, BACK - 1.4, z + 7.8)
+    for turn in (0.3, 0.3 + math.pi / 2):
+        b = box('slot', (3.0, 0.5, 0.6), (x, BACK - 2.55, z + 7.8), M['slot'], 0)
+        b.rotation_euler = (0, turn, 0)
 
 
 def feet(M, x, floor):
