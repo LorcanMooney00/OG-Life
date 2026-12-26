@@ -47,11 +47,6 @@
 :root[data-appearance='dark'] .app-frame .overview .photo-print {
   --print-edge: #e6dfd0;
 }
-/* The week has no lines round it, as it has in the Calendar. */
-.app-frame .overview .page-strip {
-  padding-block: 2px 7px;
-  background: none;
-}
 
 /* Headings are underlined by hand, no two quite alike. */
 .app-frame .overview > section {
@@ -72,11 +67,11 @@
   -webkit-mask-image: var(--under-2);
   mask-image: var(--under-2);
 }
-.app-frame .overview :is(.upcoming, .activity) .underlined::after {
+.app-frame .overview .upcoming .underlined::after {
   -webkit-mask-image: var(--under-3);
   mask-image: var(--under-3);
 }
-.app-frame .overview section > h2:not(:has(button, a)) {
+.app-frame .overview section > h2:not(:has(button)) {
   display: flex;
   align-items: center;
   min-height: 44px;
@@ -193,8 +188,7 @@
   line-height: 24px;
   text-align: left;
 }
-.app-frame .overview .list-ink small,
-.app-frame .overview .activity-row small {
+.app-frame .overview .list-ink small {
   margin-left: 4px;
   text-align: left;
 }
@@ -225,18 +219,18 @@
   background-size: 100% 9px;
 }
 
-/* A note is marked with a dash, something to do with a box. */
-.app-frame .overview section > :is(a, button).writing-line,
+/* A birthday is marked with a dash, something to do with a box. */
+.app-frame .overview section > button.writing-line,
 .app-frame .overview .writing-line {
   border: 0;
   margin: 0;
 }
-.app-frame .overview section > :is(a, button).writing-line {
+.app-frame .overview section > button.writing-line {
   align-items: baseline;
   padding-block: 8px;
   gap: 12px;
 }
-.app-frame .overview section > :is(a, button).writing-line::before {
+.app-frame .overview section > button.writing-line::before {
   content: '';
   flex: 0 0 20px;
   height: 8px;
@@ -281,47 +275,14 @@
   display: none;
 }
 
-/* Who did what, signed with an initial. */
-.app-frame .overview .activity-row {
-  border: 0;
-  min-height: 44px;
-  padding-block: 8px;
-  align-items: baseline;
-  line-height: 28px;
-}
-.app-frame .overview .activity-row .portrait {
-  width: 20px;
-  height: auto;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--pen-ink);
-  font: 400 var(--text-heading)/28px var(--writing);
-}
-.app-frame .overview .activity-row .portrait:has(img) {
-  align-self: center;
-  width: 30px;
-  height: 30px;
-  margin-inline: -5px;
-  border: 2px solid #fdfaf1;
-  box-shadow: 0 1px 3px #24150459;
-  rotate: -3deg;
-}
-
 /* Quiet links. */
-.app-frame .overview :is(.ink-link, section > .text-action) {
+.app-frame .overview .ink-link {
   position: relative;
   margin-block: 0;
   min-height: 44px;
   text-decoration: none;
 }
-.app-frame
-  .overview
-  :is(
-    section > .ink-link,
-    .daily-lines > .ink-link,
-    section > .text-action
-  )::after {
+.app-frame .overview :is(section > .ink-link, .daily-lines > .ink-link)::after {
   content: '';
   position: absolute;
   inset: calc(50% + 9px) -3px auto -1px;

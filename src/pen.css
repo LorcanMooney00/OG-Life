@@ -200,7 +200,7 @@
 .app-frame .page-strip [aria-pressed='true']::before {
   inset: -7px max(-3px, calc(50% - 33px)) -3px;
 }
-/* A pen stroke for every plan. */
+/* A pen stroke for every goal. */
 .app-frame .ink-marks {
   height: 9px;
   gap: 3px;

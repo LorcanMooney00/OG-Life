@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabaseClient'
 import { Icon, Sheet, SheetClose } from './Design'
 import { NotebookStudio } from './NotebookStudio'
 
-export function Portrait({ person }: { person: Person }) {
+function Portrait({ person }: { person: Person }) {
   return (
     <span className="portrait" aria-label={person.name}>
       {person.avatar ? (
@@ -211,14 +211,6 @@ export function Customize() {
           onChange={(e) => customize({ showShopping: e.target.checked })}
         />
       </label>
-      <label className="toggle-row">
-        Recent activity
-        <input
-          type="checkbox"
-          checked={prefs.showActivity}
-          onChange={(e) => customize({ showActivity: e.target.checked })}
-        />
-      </label>
       <p className="series-note">
         Artwork, preferences{ticksShared ? '' : ', ticked-off events'} and your
         calendar bookmark stay on this device.
@@ -340,7 +332,7 @@ export function Partners() {
           </label>
           <p className="series-note">
             Once accepted, you can both see and edit each other’s calendar,
-            shopping list, notes and reminders, and see recent activity.
+            shopping list, notes and reminders.
           </p>
           <button className="secondary" disabled={!email.trim() || busy}>
             Send in-app invitation

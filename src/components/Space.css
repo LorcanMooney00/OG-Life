@@ -43,7 +43,6 @@
   border-radius: 50%;
 }
 .pair,
-.activity-row,
 .partner-row,
 .profile-photo,
 .setup-top,
@@ -96,31 +95,12 @@
   font-size: var(--text-small);
   font-weight: 600;
 }
-.activity-row,
 .partner-row,
 .evenings button,
 .add-options button {
   border-top: 1px solid var(--line);
   min-height: 56px;
   padding-block: 12px;
-}
-.activity-row small {
-  color: var(--muted);
-}
-.activity > h2 + .activity-row {
-  border-top: 0;
-}
-.activity-row {
-  font-size: var(--text-small);
-}
-.activity-row .portrait {
-  width: 30px;
-  height: 30px;
-  font-size: var(--text-caption);
-}
-.activity-row small {
-  margin-left: auto;
-  white-space: nowrap;
 }
 .evenings button,
 .add-options button {

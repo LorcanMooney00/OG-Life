@@ -67,17 +67,15 @@ export function Icon({
 }
 
 export function WeekStrip({
-  unit = 'event',
+  unit,
   date,
   counts,
-  words = (_, n) => n + ' ' + unit + (n === 1 ? '' : 's'),
   onSelect,
 }: {
   date: Date
-  unit?: string
+  /** What is counted, to be read out: "3 goals". */
+  unit: string
   counts: Map<string, number>
-  /** What there is on a day, to be read out. */
-  words?: (ymd: string, count: number) => string
   onSelect: (day: Date) => void
 }) {
   const start = new Date(date)
@@ -104,7 +102,10 @@ export function WeekStrip({
                 day: 'numeric',
               }) +
               ', ' +
-              words(key, n)
+              n +
+              ' ' +
+              unit +
+              (n === 1 ? '' : 's')
             }
             onClick={() => onSelect(day)}
           >

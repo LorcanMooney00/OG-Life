@@ -12,13 +12,12 @@ import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabaseClient'
 import { fetchTicks, importTicks } from '../lib/eventChecks'
 import { outboxFor } from '../lib/sync'
-import { askVersions, type Part } from '../lib/versions'
+import { askVersions } from '../lib/versions'
 import { readCache, writeCache } from '../lib/deviceCache'
 import {
   SpaceContext,
   localPrefs,
   type Person,
-  type Activity,
   type Preferences,
 } from '../lib/space'
 import { savedSpace, saveSpace, type SpaceData } from '../lib/spaceCache'
@@ -29,7 +28,6 @@ import '../components/Space.css'
 type Ticks = { ids: string[]; version?: string }
 const initial: SpaceData = {
   partners: [],
-  activity: [],
   invites: [],
   ready: false,
   online: false,
@@ -62,17 +60,6 @@ async function loadPeople(client: SupabaseClient, id: string) {
   }
 }
 
-async function loadActivity(client: SupabaseClient): Promise<Activity[]> {
-  const { data, error } = await client
-    .from('space_activity')
-    .select('id,actor,action,subject,created_at')
-    .order('created_at', { ascending: false })
-    .order('id')
-    .limit(30)
-  if (error) throw error
-  return data
-}
-
 export function SpaceProvider({
   user,
   children,
@@ -83,10 +70,6 @@ export function SpaceProvider({
   const [data, setData] = useState(() => savedSpace(user.id) ?? initial)
   // The newest lists, for a refresh that started before they were on screen.
   const latest = useRef(data)
-  const show = useCallback((changes: Partial<SpaceData>) => {
-    latest.current = { ...latest.current, ...changes }
-    setData(latest.current)
-  }, [])
   const [error, setError] = useState('')
   const [prefs, setPrefs] = useState(() => localPrefs(user.id))
   const latestPrefs = useRef(prefs)
@@ -191,23 +174,19 @@ export function SpaceProvider({
           console.error('Could not load ticked events', e),
         )
         const had = latest.current
-        const changed = (part: Part) =>
+        const changed =
           !had.ready ||
-          !versions?.[part] ||
-          versions[part] !== had.versions?.[part]
-        const people = changed('people') ? await loadPeople(client, id) : null
-        const online = people?.online ?? had.online
-        const activity =
-          online && changed('activity')
-            ? await loadActivity(client)
-            : had.activity
+          !versions?.people ||
+          versions.people !== had.versions?.people
+        const people = changed ? await loadPeople(client, id) : null
         if (request === seq.current) {
-          show({
+          latest.current = {
+            ...latest.current,
             ...people,
-            activity,
             ready: true,
             versions: versions ?? undefined,
-          })
+          }
+          setData(latest.current)
           saveSpace(id, latest.current)
           setError('')
         }
@@ -217,18 +196,8 @@ export function SpaceProvider({
       }
       await loadingTicks
     },
-    [id, refreshTicks, show],
+    [id, refreshTicks],
   )
-  const refreshActivity = useCallback(async () => {
-    if (!supabase || !latest.current.online) return
-    try {
-      const activity = await loadActivity(supabase)
-      const versions = { ...latest.current.versions, activity: undefined }
-      show({ activity, versions })
-    } catch {
-      /* The next refresh brings it. */
-    }
-  }, [show])
   useEffect(() => {
     const first = window.setTimeout(() => void refresh())
     const visible = () => {
@@ -269,7 +238,6 @@ export function SpaceProvider({
         me,
         error,
         refresh,
-        refreshActivity,
         prefs,
         customize,
         ticks,

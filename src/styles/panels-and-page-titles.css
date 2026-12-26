@@ -12,7 +12,6 @@
   background: var(--surface);
   box-shadow: 0 3px 12px -8px #18362425;
 }
-.home-card,
 .settings-card {
   min-width: 0;
   padding: 25px;
@@ -42,13 +41,6 @@
   font-size: var(--text-small);
   margin: 10px 0;
   line-height: 1.55;
-}
-.card-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 42px;
-  margin-top: 8px;
 }
 .page-title {
   display: flex;

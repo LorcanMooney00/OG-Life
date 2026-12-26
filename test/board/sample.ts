@@ -125,17 +125,5 @@ export function sample(): Tables {
     ],
     torn_pages: [],
     alert_settings: [],
-    space_activity: [
-      {
-        ...{ id: id(), actor: sam, action: 'added' },
-        subject: 'Yoga',
-        created_at: ago(1),
-      },
-      {
-        ...{ id: id(), actor: me, action: 'checked off' },
-        subject: 'Coffee',
-        created_at: ago(2),
-      },
-    ],
   }
 }
