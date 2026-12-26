@@ -63,21 +63,23 @@
 .board-flow {
   font-family: var(--print);
 }
+/* Not followed by the typeface of the pen, which has the same letters. On a slow line it
+   could be there first, and the writing would change twice. */
 :root[data-hand='everyday'] .board-flow {
-  --writing: 'Board Everyday', var(--pen-writing);
-  --print: 'Board Print', var(--pen-print);
+  --writing: 'Board Everyday', 'Segoe Print', cursive;
+  --print: 'Board Print', 'Segoe Print', cursive;
 }
 :root[data-hand='printed'] .board-flow {
-  --writing: 'Board Printed', var(--pen-writing);
-  --print: 'Board Printed', var(--pen-print);
+  --writing: 'Board Printed', Kalam, cursive;
+  --print: 'Board Printed', 'Segoe Print', cursive;
 }
 :root[data-hand='flowing'] .board-flow {
-  --writing: 'Board Flowing', var(--pen-writing);
-  --print: 'Board Print', var(--pen-print);
+  --writing: 'Board Flowing', Kalam, cursive;
+  --print: 'Board Print', 'Segoe Print', cursive;
 }
 :root[data-hand='typed'] .board-flow {
-  --writing: 'Board Typed', var(--pen-writing);
-  --print: 'Board Typed Print', var(--pen-print);
+  --writing: 'Board Typed', Georgia, serif;
+  --print: 'Board Typed Print', -apple-system, sans-serif;
 }
 /* A slip that is opened from the board is paper, and written on with a pen. */
 .board-flow dialog {

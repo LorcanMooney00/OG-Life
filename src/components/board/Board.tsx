@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react'
+import { useInsertionEffect, type ReactNode } from 'react'
+import { useCovers } from '../useCovers'
 import { AREAS, type Area } from './areas'
+import { askForLetters } from './letters'
 import { showFocused } from './showFocused'
 import { useBoard } from './useBoard'
 
@@ -12,6 +14,9 @@ import { useBoard } from './useBoard'
  */
 export function Board({ head, ...areas }: Record<Area | 'head', ReactNode>) {
   const { board, press, follow } = useBoard()
+  const { hand } = useCovers()
+  // Before the page is measured for the first time, which asks for all the others.
+  useInsertionEffect(() => askForLetters(hand), [hand])
   return (
     <div
       ref={board}
