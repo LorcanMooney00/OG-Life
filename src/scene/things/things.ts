@@ -62,6 +62,8 @@ export class Things {
   /** What has a place in this room. */
   private things: { name: string; thing: Thing; places: Place[] }[] = []
   private made = new Map<string, Omit<Part, 'mesh'>[]>()
+  /** Whether a part of a set was made for this picture already. */
+  private hasMade = false
   private art: Partial<Record<NonNullable<Part['art']>, Picture>>
 
   constructor(renderer: Renderer, tones: Picture) {
@@ -102,6 +104,25 @@ export class Things {
     return !!next
   }
 
+  /**
+   * What it consists of. A shelf that moves would stop for as long as it takes to
+   * make a whole set, so each picture makes one part of it. Until the last of them
+   * there is nothing to be seen of it, since half of it would flash up.
+   */
+  private partsOf(name: string, thing: Thing) {
+    const left = this.things.filter(
+      (one) =>
+        thing.set && one.thing.set === thing.set && !this.made.has(one.name),
+    )
+    if (left.length && !this.hasMade) {
+      const [next] = left.splice(0, 1)
+      this.make(next.name, next.thing)
+      this.hasMade = true
+    }
+    if (left.length) return
+    return this.made.get(name) ?? this.make(name, thing)
+  }
+
   /** Lets it snow there, for as long as it did not do so yet. */
   private snow(model: Matrix) {
     const { weather } = this
@@ -115,6 +136,7 @@ export class Things {
     const day = new Date()
     const past = day.getHours() / 24 + day.getMinutes() / 1440
     this.ball = null
+    this.hasMade = false
     return this.things.flatMap(({ name, thing, places }) =>
       places.flatMap(({ at: spot, turn, larger = 1 }) => {
         const at = spot.map((n, i) => n + model[12 + i]) as Point
@@ -127,7 +149,8 @@ export class Things {
           (at[1] + high) * near < -height / 2
         )
           return []
-        const parts = this.made.get(name) ?? this.make(name, thing)
+        const parts = this.partsOf(name, thing)
+        if (!parts) return []
         const moved = (by: Point) =>
           at.map((n, axis) => n + by[axis] * scale) as Point
         return parts.flatMap(
