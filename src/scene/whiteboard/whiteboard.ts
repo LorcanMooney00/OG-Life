@@ -2,6 +2,7 @@ import { Mesh, type Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
 import { paintFor, paintWith, tone } from '../room/paint'
 import type { Painter, Plan } from '../room/plan'
+import { bindBehind } from './behind'
 import { brass } from './brass'
 import { enamel } from './enamel'
 import { edgeOf } from './frame'
@@ -11,6 +12,11 @@ import { IN } from './shapes'
 import { walnut } from './walnut'
 
 const ENAMEL = tone('#f1efe8', '#111315')
+/** How the wall, the thin line of brass, the enamel, and the wall in the shadow under the
+ * ledge look on the whole, for what is right beside them. */
+const WALL = tone('#cdb99e', '#42382f')
+const LINE = tone('#ae8549', '#6a4d25')
+const UNDER = tone('#7f6548', '#130d09')
 /** How much the gloss of the enamel shows, and the most it adds: by day, and in the
  * evening. */
 const GLOSS = [
@@ -64,10 +70,16 @@ export class Whiteboard implements Painter {
       renderer.stage.texture(program, 1, 'noises', renderer.noises)
       gl.uniform4f(at('edge'), left, foot, right, top)
       gl.uniform1f(at('front'), plan.board.front)
+      const { isDark } = plan
+      gl.uniform3fv(
+        at('beside_'),
+        [WALL, LINE, ENAMEL, UNDER].flatMap((one) => one(isDark)),
+      )
+      if (name !== 'enamel') bindBehind(gl, program, plan)
       if (name === 'walnut') bindLying(gl, program, plan)
       if (name === 'enamel') {
-        gl.uniform3fv(at('colour'), ENAMEL(plan.isDark))
-        gl.uniform2fv(at('bright'), GLOSS[+plan.isDark])
+        gl.uniform3fv(at('colour'), ENAMEL(isDark))
+        gl.uniform2fv(at('bright'), GLOSS[+isDark])
       }
       draw('board-' + name)
     }
