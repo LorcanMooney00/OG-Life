@@ -18,6 +18,7 @@ export const WallBeside = () => (
       </div>
       <i className="beside-shade" data-fades="" />
       <i className="beside-floor" />
+      <i className="beside-floor" />
       {ends.map((end) => (
         <div key={end} className="board-leg" data-end={end}>
           <i className="leg-cast" />

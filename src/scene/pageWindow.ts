@@ -7,6 +7,8 @@ const NARROWS = 0.16
  * board, should that grow in the meantime. */
 const PAST = 120
 const SPARE = 600
+/** How far the surface of the board goes on behind the tray. */
+const TUCKED = 20
 
 /**
  * The page is a window onto the board, which can be much larger than a screen.
@@ -74,7 +76,7 @@ export class PageWindow {
       this.hung = (hung / view.height) * spot.height
       spot.height -= this.under
       view.height -= this.under
-      this.light.height -= this.under
+      this.light.height -= this.under + TUCKED
     }
     this.columns.forEach(({ style }, i) =>
       style.setProperty('--held', held[i] + 'px'),
@@ -90,6 +92,7 @@ export class PageWindow {
     board.dataset.beyond = String(beyond + SPARE)
     board.style.setProperty('--beyond', beyond + SPARE + 'px')
     board.style.setProperty('--under', this.under + 'px')
+    board.style.setProperty('--tucked', this.under + TUCKED + 'px')
   }
 
   /** The page is an ordinary one again. */
@@ -101,7 +104,7 @@ export class PageWindow {
     for (const { style } of this.columns) style.removeProperty('--held')
     if (!board) return
     delete board.dataset.beyond
-    for (const name of ['--beyond', '--under', 'clip-path'])
+    for (const name of ['--beyond', '--under', '--tucked', 'clip-path'])
       board.style.removeProperty(name)
   }
 
@@ -140,7 +143,7 @@ export class PageWindow {
       Math.min(spot.left + spot.width, seenFrom + width / near),
     )
     const wide = (right - left) / light.width
-    const high = (spot.height - above - below) / light.height
+    const high = (spot.height - above - below - TUCKED) / light.height
     if (this.shine)
       this.shine.style.transform = `translate(${left - spot.left}px, ${above}px) scale(${wide}, ${high})`
     // What is outside of the window, where that has not reached the screen's edge.

@@ -28,6 +28,8 @@ export class Wall extends Turn {
     walls: HTMLElement[]
     risen: HTMLElement[]
     posts: HTMLElement[]
+    /** The floor, from the wall to the reader. */
+    floors: HTMLElement[]
   }
   private board?: Standing
   private size = [0, 0, 0]
@@ -52,6 +54,7 @@ export class Wall extends Turn {
     const [moved] = all('.beside-room')
     const risen = all('[data-rises]')
     const [walls, posts] = [all('[data-fades]'), all('.leg-post')]
+    const floors = all('.beside-floor')
     this.hung = {
       page: board,
       canvas,
@@ -60,12 +63,14 @@ export class Wall extends Turn {
       walls,
       risen,
       posts,
+      floors,
     }
-    const { page: middle, left, top, floor, width, height, near } = this.board
+    const { page: middle, near, deep } = this.board
+    const { left, top, floor, width, height } = this.board
     const { k, end, cap, rear } = room
     const { under, hung, drop } = board
     const numbers = {
-      ...{ left, top, floor, width, height, near },
+      ...{ left, top, floor, width, height, near, deep },
       ...{ k, end, cap, rear, under, hung, drop },
       ...{ px: middle[0], py: middle[1] },
       ...{ wide: size[0], high: size[1], eye: size[2] },
@@ -84,10 +89,11 @@ export class Wall extends Turn {
   /** The page is an ordinary one again. */
   leave() {
     if (!this.hung) return
-    const { page, canvas, around, room, walls, risen, posts } = this.hung
+    const { page, canvas, around, room, walls, risen, posts, floors } =
+      this.hung
     page.close()
     canvas.style.visibility = ''
-    for (const el of [around, room, ...walls, ...risen, ...posts])
+    for (const el of [around, room, ...walls, ...risen, ...posts, ...floors])
       el.removeAttribute('style')
     this.hung = undefined
   }
@@ -114,7 +120,7 @@ export class Wall extends Turn {
    */
   follow([x, y, z]: Point, { end, rear }: Room) {
     if (!this.hung || !this.board) return true
-    const { page, canvas, room, walls, risen, posts } = this.hung
+    const { page, canvas, room, walls, risen, posts, floors } = this.hung
     const [width, height, eye] = this.size
     const near = eye / (eye - z)
     const [across, up] = this.board.page
@@ -129,6 +135,13 @@ export class Wall extends Turn {
       style.setProperty('--rise', page.risen + 'px')
     for (const { style } of posts) style.translate = `0 ${page.slid}px`
     room.style.transform = `perspective(${eye}px) translate3d(${x}px, ${-y}px, ${z}px)`
+    // A piece of the floor is only there while its far edge is on the screen.
+    const { floor, deep } = this.board
+    floors.forEach(({ style }, i) => {
+      const far = eye - z - rear - i * deep
+      const isSeen = far > 0 && ((floor + y) * eye) / far > -height / 2
+      style.visibility = isSeen ? '' : 'hidden'
+    })
     // From in front of the board, the last one sees of it is its far edge.
     const isSeen = ((end + x) * eye) / (eye - z - rear) > -width / 2
     canvas.style.visibility = isSeen ? '' : 'hidden'

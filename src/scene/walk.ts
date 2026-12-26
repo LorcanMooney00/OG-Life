@@ -24,6 +24,8 @@ const SHORTEST = 300
  * tab at the foot of the screen, which stays. */
 const AROUND = 84
 const TAB = 74
+/** The floor goes on for a little more than one sees of it. */
+const SPARE = 100
 /** The reader always takes a step back, also where the board is a small one, but
  * not so far for a very long one that there would be nothing to make out. */
 const LARGEST = 0.72
@@ -66,18 +68,22 @@ export function standing(
       (height - TAB) / (top - floor + 2 * AROUND),
     ),
   )
-  const middle = (top + floor - TAB / near) / 2
+  const middle = Math.max(
+    (top + floor - TAB / near) / 2,
+    top + AROUND - height / 2 / near,
+  )
+  // From the wall to where the lower edge of the screen meets the floor by then.
+  const seen = eye / near - ((middle - floor) * 2 * eye) / height - rear
   return {
     ...{ left, top, floor, width: spot.width, height: spot.height },
     /** The middle of the page, once the reader stands in front of it. */
     page: [left + width / 2 - spot.left, top + spot.top - height / 2],
     /** The middle of the view of all of it, and how large it is then. Its top is
      * always in sight. */
-    whole: [
-      left + spot.width / 2,
-      Math.max(middle, top + AROUND - height / 2 / near),
-    ],
+    whole: [left + spot.width / 2, middle],
     near,
+    /** How deep each of the two pieces of the floor is. */
+    deep: Math.max(0, seen + SPARE) / 2,
   }
 }
 export type Standing = ReturnType<typeof standing>

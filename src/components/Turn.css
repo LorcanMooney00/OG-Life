@@ -47,7 +47,7 @@
 [data-between] .whiteboard-shine {
   background-color: var(--surface);
   transform-origin: 0 0;
-  clip-path: inset(0 0 calc(var(--under) + 20px));
+  clip-path: inset(0 0 var(--tucked));
 }
 [data-between] .whiteboard::before,
 [data-between] .whiteboard::after {
