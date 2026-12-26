@@ -25,7 +25,10 @@ function planFor([wide, high, before]: [number, number, number]): Plan {
 /** Everything that one corner of a mesh says. */
 const cornersOf = ({ data }: Mesh) =>
   Array.from({ length: data.length / STRIDE }, (_, i) => {
-    const [x, y, z, a, b, c, u, v, open] = data.slice(i * STRIDE)
+    const [x, y, z, a, b, c, u, v, open] = data.subarray(
+      i * STRIDE,
+      (i + 1) * STRIDE,
+    )
     return { x, y, z, n: [a, b, c], u, v, open }
   })
 
