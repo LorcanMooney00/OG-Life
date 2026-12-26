@@ -40,14 +40,16 @@
   will-change: transform;
 }
 /* The board ends at its tray, and the wall and the stand are those of the room. */
-[data-between] .whiteboard {
+:is([data-between], [data-landed]) .whiteboard {
   background: none;
+}
+:is([data-between], [data-landed]) .whiteboard-shine {
+  clip-path: inset(0 0 var(--tucked));
 }
 [data-between] .whiteboard-shine {
   /* Only a picture, which Chrome never draws larger than it is. */
   border-radius: 0;
   transform-origin: 0 0;
-  clip-path: inset(0 0 var(--tucked));
 }
 [data-between] .whiteboard::before,
 [data-between] .whiteboard::after {
@@ -75,8 +77,10 @@
   opacity: 0;
   pointer-events: none;
 }
-[data-between] > .leaving-notch {
+:is([data-between], [data-landed]) > .leaving-notch {
   visibility: visible;
+}
+[data-between] > .leaving-notch {
   pointer-events: auto;
 }
 [data-between] .bookshelf {

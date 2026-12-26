@@ -142,7 +142,7 @@ export class Wall extends Turn {
     if (!this.hung) return
     const { page, canvas, around, room, walls, floors, watch } = this.hung
     watch.disconnect()
-    page.close()
+    page.close(false, this.at === 1)
     canvas.style.visibility = ''
     for (const el of [around, room, ...walls]) el.removeAttribute('style')
     for (const { style } of floors) style.cssText = ''

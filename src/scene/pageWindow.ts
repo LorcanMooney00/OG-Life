@@ -7,6 +7,26 @@ const TUCKED = 20
 /** The picture of the tray is empty for so much at its foot, and the frame at the
  * sides goes on behind it. */
 const EMPTY = 3
+/** For so many pictures the board stays cut off at its tray after the turn. */
+const LANDS = 4
+
+/** Ends that at once. */
+let landed = () => {}
+
+/** Does the last of a turn after so many pictures, or before the next turn. */
+function land(pictures: number, last: () => void) {
+  let frame = 0
+  landed = () => {
+    cancelAnimationFrame(frame)
+    landed = () => {}
+    last()
+  }
+  const wait = () => {
+    if (!pictures--) return landed()
+    frame = requestAnimationFrame(wait)
+  }
+  wait()
+}
 
 /**
  * The page is a window onto the board, which can be much wider than a screen. While
@@ -45,6 +65,7 @@ export class PageWindow {
 
   /** `before` is how far it was open until now, if it is only measured anew. */
   constructor(page: HTMLElement, before = 0) {
+    landed()
     this.page = page
     const find = (name: string) => page.querySelector<HTMLElement>(name)
     const board = (this.board = find('.board'))
@@ -141,20 +162,29 @@ export class PageWindow {
     return now.some((n, i) => Math.abs(n - scrolled[i]) >= 1)
   }
 
-  /** The page is an ordinary one again, unless it is only measured `anew`. */
-  close(anew = false) {
-    const { page, board, top, tray, shine } = this
-    page.parentElement?.removeAttribute('data-between')
+  /**
+   * The page is an ordinary one again, unless it is only measured `anew`. When the
+   * reader gets to it, a phone may not have drawn yet what covers a long board below
+   * the tray at rest, nor the tab at the foot. What did so on the way stays until then.
+   */
+  close(anew = false, isThere = false) {
+    const { page, board, top, tray, shine, surface } = this
+    const stage = page.parentElement!
+    stage.removeAttribute('data-between')
     page.style.transform = ''
     for (const el of [top, tray, shine]) if (el) el.style.transform = ''
-    if (this.surface) this.surface.style.clipPath = ''
+    stage.toggleAttribute('data-landed', isThere)
+    land(isThere ? LANDS : 0, () => {
+      stage.removeAttribute('data-landed')
+      board?.style.removeProperty('--tucked')
+      if (surface) surface.style.clipPath = ''
+    })
     for (const { style } of this.columns) style.removeProperty('--held')
     if (!board) return
     delete board.dataset.beyond
     for (const name of [
       '--beyond',
       '--under',
-      '--tucked',
       'clip-path',
       ...(anew ? [] : ['overflow', 'scroll-snap-type']),
     ])
