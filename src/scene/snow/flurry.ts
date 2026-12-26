@@ -11,6 +11,9 @@ import type { Weather } from './weather'
  * snow, and what hides the ball hides that too. */
 const FACE = 92
 
+/** The least that a flake is from its middle to its edge, in dots. */
+const LEAST = 0.9
+
 export const vertex = `#version 300 es
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
@@ -19,6 +22,7 @@ layout(location=3) in float occlusion;
 uniform vec4 camera[4];
 uniform vec4 ball; // Its middle, and how large one step in it is.
 uniform vec2 fire; // How far its light and its flames have died down.
+uniform float dots; // Of the whole picture, half across.
 ${drift}
 out vec2 st;
 out vec3 tint;
@@ -30,9 +34,14 @@ void main(){
   if (occlusion > 0.) {
     Flake flake = drift(position, normal, uv.y, occlusion < .75);
     st = corners[gl_VertexID % 3];
-    at = flake.at + vec3(st * uv.x * flake.size, 0);
+    // Any smaller than a dot of the screen, and it would come and go as it moves
+    // from one to the next. It gets fainter instead.
+    float far = camera[2].w * (ball.z + flake.at.z * ball.w) + camera[3].w;
+    float least = ${LEAST.toFixed(1)} * far / (ball.w * camera[0].x * dots);
+    float size = uv.x * flake.size, shown = max(size, least);
+    at = flake.at + vec3(st * shown, 0);
     tint = mix(vec3(.737, .831, 1.), vec3(1., .66, .36), flake.warm);
-    strong = flake.shine;
+    strong = flake.shine * size * size / (shown * shown);
   } else {
     at = position;
     st = uv;
@@ -63,12 +72,14 @@ void main(){
 /** The ball it is in, as it stands before the reader. */
 export type Ball = { model: Matrix; weather: Weather }
 
-/** Says where all of it is by now. `on` is how far the lamp is up. */
+/** Says where all of it is by now, in a picture that is so many dots wide. `on` is
+ * how far the lamp is up. */
 export function blow(
   gl: WebGL2RenderingContext,
   { program, at }: Program,
   camera: Matrix,
   { model, weather }: Ball,
+  wide: number,
   on = 1,
 ) {
   gl.useProgram(program)
@@ -77,5 +88,6 @@ export function blow(
   gl.uniform3fv(at('snow'), weather.snow)
   gl.uniform3fv(at('rest'), weather.rest)
   gl.uniform2fv(at('fire'), weather.fire)
+  gl.uniform1f(at('dots'), wide / 2)
   gl.uniform1f(at('on'), on)
 }

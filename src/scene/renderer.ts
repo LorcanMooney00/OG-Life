@@ -534,9 +534,10 @@ export class Renderer {
     gl.clearColor(0, 0, 0, 1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     const on = Math.min(view.dim / FULL, 1) * (1 - view.settle)
+    const { width: wide } = this.canvas
     for (const { model, weather } of items)
       if (weather)
-        flurry.blow(gl, this.flurries(), camera, { model, weather }, on)
+        flurry.blow(gl, this.flurries(), camera, { model, weather }, wide, on)
     gl.useProgram(main.program)
     gl.uniform4fv(main.at('camera'), camera)
     bindLamp(gl, main, frame)
