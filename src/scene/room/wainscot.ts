@@ -15,7 +15,7 @@ export const STILE = 84
 const LOW = 188
 const HIGH = 102
 /** How wide a field is with its upright, or nearly so. */
-const PITCH = 500
+const PITCH = 520
 /** How far its edges are worn off, by many coats of paint. */
 export const SOFT = 0.9
 

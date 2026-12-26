@@ -9,7 +9,7 @@ import { divided, type Fields, SOFT, STILE, wainscot } from './wainscot'
 /** How far it goes on to either side. */
 const FAR = 9000
 /** A little darker than it looks, as what shines on it comes on top. */
-const PAINT = tone('#ddd6c5', '#3f3b38')
+const PAINT = tone('#ddd5c1', '#3e3b3a')
 
 /** The painted wood from the rail down to the floor. */
 export class Panelling implements Painter {

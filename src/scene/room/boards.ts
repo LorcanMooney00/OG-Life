@@ -1,7 +1,7 @@
 import { tone } from './paint'
 
 /** The wood on its own. On the screen it is lighter, as its varnish mirrors the wall. */
-export const OAK = tone('#a98157', '#664829')
+export const OAK = tone('#ad8453', '#694b2d')
 
 // How the boards of the floor are laid. They run from the wall to the reader. All sizes
 // are for a `k` of 1, as in `Plan`.
