@@ -51,7 +51,9 @@ export function fir(
     // A little more than the half that faces the reader.
     const step = (Math.PI * 1.24) / teeth
     const start = -Math.PI * 0.62 + step * (chance(i, seed) - 0.5)
-    const lift = long * 0.05 + 0.25
+    const lift = long * 0.06 + 0.3
+    /** The first corner of the spoke before. */
+    let last = 0
     for (let j = 0; j <= teeth * 2; j++) {
       const n = seed * 100 + i * 23 + j
       const tip = j % 2
@@ -64,31 +66,25 @@ export function fir(
       const [mid, dim] = tip ? [dark, 0.8] : [deep, 0.3]
       put(turn, half, high - half * drop * 0.6, 0.5, mid, dim)
       put(turn, size, end, 0.3, tip ? green : deep, tip ? 1 : 0.35)
-      if (j) {
-        // The last one has its snow after it, if it is a tip.
-        const b = a - (tip ? 3 : 8)
-        for (const k of [0, 1])
-          corners.push(b + k, b + k + 1, a + k + 1, b + k, a + k + 1, a + k)
-      }
-      if (!tip) continue
+      if (j)
+        for (const k of [0, 1]) {
+          const [b, c] = [last + k, a + k]
+          corners.push(b, b + 1, c + 1, b, c + 1, c)
+        }
+      last = a
+      // Some of them have lost their snow.
+      if (!tip || chance(n, 5) < 0.2) continue
       // The snow on it: from a point, over a ridge, to a point.
-      const broad = step * (0.21 + 0.13 * chance(n, 3))
+      const broad = step * (0.3 + 0.16 * chance(n, 3))
       const far = size * (0.8 + 0.14 * chance(n, 4))
       const over = (out: number, more: number) =>
         high + lift * more - (out * out * drop * 0.98) / size
       const wideAt = size * 0.6
-      const first = put(
-        turn,
-        size * 0.32,
-        over(size * 0.32, 1),
-        0.86,
-        snow,
-        0.6,
-      )
-      put(turn - broad, wideAt * 0.97, over(wideAt, 0.5), 0.62, snow, 0.72)
-      put(turn, wideAt, over(wideAt, 1.6), 0.86, snow, 1)
-      put(turn + broad, wideAt * 0.97, over(wideAt, 0.5), 0.62, snow, 0.72)
-      put(turn, far, over(far, 0.7), 0.8, snow, 1)
+      const first = put(turn, size * 0.32, over(size * 0.32, 1), 0.86, snow, 1)
+      put(turn - broad, wideAt * 0.97, over(wideAt, 0.5), 0.62, snow, 1.1)
+      put(turn, wideAt, over(wideAt, 1.6), 0.86, snow, 1.6)
+      put(turn + broad, wideAt * 0.97, over(wideAt, 0.5), 0.62, snow, 1.1)
+      put(turn, far, over(far, 0.7), 0.8, snow, 1.5)
       for (const k of [1, 2]) {
         corners.push(first, first + k, first + k + 1)
         corners.push(first + 4, first + k + 1, first + k)
@@ -99,5 +95,5 @@ export function fir(
     [tall * 0.014, tall * 0.94],
     [0, tall],
   ]
-  paint(mesh, 'snow', (m) => m.lathe(top, ...at, 5))
+  paint(mesh, 'frost', (m) => m.lathe(top, ...at, 5))
 }

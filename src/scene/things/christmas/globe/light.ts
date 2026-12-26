@@ -34,6 +34,9 @@ const MOON: Point = [-0.25, 0.82, 0.51]
 /** Snow is deep blue in the shade, and nearly white where that light meets it. */
 const [shade, snow, frost] = (['shade', 'snow', 'frost'] as const).map(columnOf)
 
+/** The brightest that any of them makes a thing. */
+const MOST = 16
+
 /** How much of a light gets past everything that stands in between: from a spot,
  * this far to the light. */
 function past(blobs: Blob[], spot: Point, dx: number, dy: number, dz: number) {
@@ -83,7 +86,8 @@ function warmth(
     warm +=
       much > 0.03 && blobs.length ? much * past(blobs, spot, x, y, z) : much
   }
-  return warm
+  // Less and less more, or the stones around the fire would burn out.
+  return warm / (1 + warm / MOST)
 }
 
 /**

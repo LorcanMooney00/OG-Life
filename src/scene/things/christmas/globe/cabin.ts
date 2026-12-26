@@ -30,12 +30,12 @@ const firs: (Fir & { at: [x: number, z: number] })[] = [
 /** Where the light of the fire is felt from: before the hearth. */
 const glowing: Point = [FIRE[0], FIRE[1] + 2, FIRE[2] + 5]
 const indoors: Light[] = [
-  { at: glowing, bright: 52, near: 7 },
-  { at: [LAMP[0], LAMP[1] - 1, LAMP[2] + 3], bright: 10, near: 6.5 },
+  { at: glowing, bright: 52, near: 7.5 },
+  { at: [LAMP[0], LAMP[1] - 1, LAMP[2] + 3], bright: 13, near: 7 },
 ]
 const upstairs: Light[] = [
-  { at: [PANE[0], PANE[1], PANE[2] + 5], bright: 13, near: 7 },
-  { at: [4, 24, 4], bright: 1.3, near: 16 },
+  { at: [PANE[0], PANE[1], PANE[2] + 5], bright: 16, near: 8 },
+  { at: [4, 24, 4], bright: 1.6, near: 16 },
 ]
 const ahead: Point = [0, 0, 1]
 /** The open front, as if it were a row of lights, and the windows at the sides. */
@@ -46,8 +46,11 @@ const out: Light[] = [
   { at: [HEARTH + 7, -20, FRONT + 1], bright: 42, near: 16, way: ahead },
   { at: [28, -20, FRONT + 1], bright: 11, near: 15, way: ahead },
   { at: [0, 16, FRONT + 1], bright: 14, near: 17, way: ahead },
-  { at: [OUTER + 1, -14, -6], bright: 14, near: 15, way: [1, 0, 0] },
-  { at: [-OUTER - 1, -14, -6], bright: 14, near: 15, way: [-1, 0, 0] },
+  { at: [OUTER + 1, -14, -6], bright: 40, near: 16, way: [1, 0, 0] },
+  { at: [-OUTER - 1, -14, -6], bright: 24, near: 16, way: [-1, 0, 0] },
+  // Up along the gable, and to the lower side of its beams.
+  { at: [0, 0, 32], bright: 7, near: 26, way: [0, 1, 0] },
+  { at: [HEARTH, -20, 8], bright: 7, near: 9 },
 ]
 
 /** Hardly any of the evening's light gets in below the edge of the floor. */
