@@ -93,7 +93,7 @@ void main(){
   vec3 way = toLamp(at);
   float seen = shaded(at, way);
   vec2 bead = half_ + ${n(-BEAD[0])};
-  vec2 beside = smoothstep(bead + dot_, bead - dot_, abs(q));
+  vec2 beside = 1. - smoothstep(bead - dot_, bead + dot_, abs(q));
   float rise = way.z / max(way.y, .01), run = way.z / max(abs(way.x), .01);
   // From above: the nose of the rail, the bead over the field and that under it.
   float high = ${n(BEAD[1])} - out_, x = q.x * -sign(way.x);
@@ -107,7 +107,13 @@ void main(){
   vec3 own = colour * (1. + .02 * strokes.z) * (upright ? 1.006 : .997) * (1. - .2 * joint);
   // In every groove light goes back and forth between the paint, and takes on its colour.
   vec3 back = free / (1. - own * (1. - free));
-  vec3 c = own * (lamplit(at, n) * seen + glowing(at, n) + soft(at, n, roomy(at)) * back);
+  // The bookcase hides what is above. A spot that faces down never saw that, but the room
+  // in front of it, of which there is as much under the bookcase as anywhere. And what it
+  // doesn't see of the floor is the paint next to it, which faces the room.
+  vec2 sees = roomy(at);
+  sees.x = mix(sees.x, sees.y, clamp(-1.6 * n.y, 0., 1.));
+  vec3 faces = vec3(n.x, max(n.y, n.y * free), n.z);
+  vec3 c = own * (lamplit(at, n) * seen + glowing(at, n) + soft(at, faces, sees) * back);
 
   vec3 v = normalize(viewer - at);
   float rough = .4 - .12 * strokes.z + .5 * (1. - even), glance = pow(1. - clamp(dot(n, v), 0., 1.), 5.);
