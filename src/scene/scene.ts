@@ -170,8 +170,11 @@ export class Library {
     this.wake = () => {
       if (!this.frame) this.frame = requestAnimationFrame(tick)
     }
+    /** The size that it is arranged for. */
+    let known = ''
     const arrange = () => {
       if (!this.mount(host)) return
+      known = this.renderer.width + ',' + this.renderer.height
       if (board && wall.at) this.hang(board)
       place(this.shelf.spots())
       paint()
@@ -179,13 +182,11 @@ export class Library {
     }
     this.frame = 0
     arrange()
-    // It also tells the size that is known already, and all of the page would be
+    // It begins with the size that is known already, and all of the page would be
     // measured again for that.
-    let known = this.renderer.width + ',' + this.renderer.height
     const watch = new ResizeObserver(([{ contentRect }]) => {
-      const size = contentRect.width + ',' + contentRect.height
-      if (size !== known) arrange()
-      known = size
+      const { width, height } = contentRect
+      if (width + ',' + height !== known) arrange()
     })
     // The clock goes on while nobody touches the shelf.
     const minute = setInterval(() => this.wake(), 20_000)
