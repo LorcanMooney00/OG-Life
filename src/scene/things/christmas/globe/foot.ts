@@ -40,13 +40,13 @@ export function foot(): Part {
     data[i + 7] = data[i + 7] * 0.16 + 0.35
     // Some of the light in the globe gets out to its upper edge.
     const near = Math.max(0, (data[i + 1] - 33) / 10) * Math.max(0, data[i + 5])
-    data[i + 8] = 0.45 + 7 * near
+    data[i + 8] = 0.5 + 6 * near
   }
   return {
     mesh: seen(mesh),
     kind: WOOD,
     art: 'wood',
-    colour: '#7a3f1e',
-    grainScale: 2.4,
+    colour: '#34160a',
+    grainScale: 2.2,
   }
 }

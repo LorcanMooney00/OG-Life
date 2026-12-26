@@ -1,9 +1,11 @@
-import type { Mesh, Point } from '../../../geometry'
+import { unit, type Mesh, type Point } from '../../../geometry'
 import { clamp } from '../../../easing'
 import { flat, skin } from './forms'
 
 /** How far out the snow lies, just clear of the glass, and how far down. */
 const REACH = 94.2
+/** Where it ends below. */
+const LOW = 58
 const AROUND = 68
 const RINGS = 15
 /** Where the way down from the door is, and how wide. */
@@ -23,8 +25,9 @@ export function groundAt(x: number, z: number) {
     ease((z - from + 4) / 4) *
     ease((to + 9 - z) / 9)
   return (
-    -36 -
-    15 * fall +
+    -36.8 -
+    18 * fall +
+    5 * ease((Math.hypot(x, z) - 66) / 24) ** 2 +
     5 * bump(x + 56, z + 2, 22) +
     4 * bump(x - 60, z - 2, 20) +
     2.6 * bump(x + 26, z - 34, 13) +
@@ -67,11 +70,13 @@ export function ground(mesh: Mesh, feet: Foot[]) {
       open *= 1 - 0.6 * bump(x - at[0], z - at[1], wide)
     return open
   })
-  return mesh.grid(AROUND, 1, (u, v) => {
+  // Heaped against the glass, so it turns over to it.
+  return mesh.grid(AROUND, 3, (u, v) => {
     const [x, y, z] = rim(angle(u))
-    const low = Math.sqrt(REACH * REACH - 62 * 62) / Math.hypot(x, z)
-    const n: Point = [x / REACH, 0.5, z / REACH]
-    return [v ? [x, y, z] : [x * low, -62, z * low], n, 0, 0, 0.7 + 0.3 * v]
+    const down = y - (1 - v) * (y + LOW)
+    const out = Math.sqrt(REACH * REACH - down * down) / Math.hypot(x, z)
+    const n = unit([x / REACH, 0.25 + 1.6 * v * v, z / REACH])
+    return [[x * out, down, z * out], n, 0, 0, 0.4 + 0.75 * v]
   })
 }
 

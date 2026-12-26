@@ -28,22 +28,18 @@ export function roof(mesh: Mesh) {
       ROOF_FRONT + 1.6 - v * deep + 0.9 * Math.sin(x * 0.3) * (1 - full),
     ]
   }
-  // It is thinnest at its edges, and palest.
+  // Thin at its edges, where the light gets through it.
   const pale = (u: number, v: number) =>
-    1 + 0.7 * Math.exp(-14 * Math.min(v, 1 - v)) + 0.35 * Math.exp(-8 * u)
-  paint(mesh, 'snow', (m) => skin(m, [30, 12], at, pale))
-  // Icicles at the front, and a row of them along the right.
-  for (let i = 0; i < 26; i++) {
-    const right = i > 17
-    const x = right
-      ? out - 0.8
-      : ((i + 0.5 * chance(i)) / 17.5 - 0.5) * 2 * EAVE
-    const z = right
-      ? ROOF_FRONT - 2 - (i - 18) * 5 - 3 * chance(i)
-      : ROOF_FRONT + 0.8
-    const y = top - SLOPE * Math.abs(x) + (right ? 0 : -1.4)
-    if (!right && Math.abs(x) < 5) continue
-    icicle(mesh, [x, y, z], 1.6 + 2.4 * chance(i, 2) ** 2)
+    1 + 0.9 * Math.exp(-16 * v) + 0.5 * Math.exp(-20 * Math.min(u, 1 - u))
+  paint(mesh, 'snow', (m) => skin(m, [34, 12], at, pale))
+  // Icicles along the right.
+  for (let i = 0; i < 9; i++) {
+    const z = ROOF_FRONT - 1 - i * 5 - 3 * chance(i)
+    icicle(
+      mesh,
+      [EAVE + 0.8, top - SLOPE * (EAVE + 0.8), z],
+      2 + 3 * chance(i, 2) ** 2,
+    )
   }
 }
 

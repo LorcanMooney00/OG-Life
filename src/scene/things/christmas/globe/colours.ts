@@ -1,16 +1,18 @@
 /**
  * What everything in the globe is made of: how it looks out in the cold, and in
- * the light of the fire. Boughs run from fir into snow, so those stay in line.
+ * the light of the fire. Snow goes from `shade` to `frost`, the more of the cold
+ * light there is on it, so those three stay in line.
  */
 const paints = {
-  fir0: ['#081614', '#2c3010'],
-  fir1: ['#0d2621', '#4c4f1c'],
-  fir2: ['#1d4039', '#7a6f30'],
-  snow: ['#6b93de', '#ffa552'],
-  frost: ['#9dbcf4', '#ffc98c'],
+  fir0: ['#050d0c', '#1c1c08'],
+  fir1: ['#0a1d18', '#3c3d14'],
+  fir2: ['#17382e', '#6b6428'],
+  shade: ['#36589f', '#e07a22'],
+  snow: ['#7299df', '#ee8c30'],
+  frost: ['#b4cdfb', '#fb9d42'],
   log0: ['#3c3240', '#843f12'],
   log1: ['#4a3d48', '#a3551a'],
-  beam: ['#3a2a28', '#7d3f16'],
+  beam: ['#4d3022', '#7d3f16'],
   board0: ['#33241f', '#9a4f1c'],
   board1: ['#2b1e1b', '#7f3e14'],
   dark: ['#0d0b10', '#2a1408'],

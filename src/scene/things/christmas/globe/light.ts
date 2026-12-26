@@ -1,4 +1,5 @@
 import { STRIDE, type Mesh, type Point } from '../../../geometry'
+import { columnOf } from './colours'
 
 /** A light in the cabin, or an opening that its light comes out of. */
 export type Light = {
@@ -17,8 +18,8 @@ type Where = {
   blobs?: Blob[]
   /** Light that is all over the room, thrown back by its walls. */
   room?: number
-  /** How much of the cold light of the evening gets here. */
-  cold?: number
+  /** How much of the cold light of the evening gets to a spot. */
+  cold?: (x: number, z: number) => number
   /** What it gives everything in place of its own way of facing, or half of it,
    * so that the lamp over the shelf leaves it alone. */
   facing: Point
@@ -27,7 +28,10 @@ type Where = {
 }
 
 /** Where the cold light comes from: high on the left. */
-const MOON: Point = [-0.46, 0.72, 0.52]
+const MOON: Point = [-0.62, 0.55, 0.56]
+
+/** Snow is deep blue in the shade, and nearly white where that light meets it. */
+const [shade, snow, frost] = (['shade', 'snow', 'frost'] as const).map(columnOf)
 
 /** How much of a light gets past everything that stands in between. */
 function past(blobs: Blob[], [x, y, z]: Point, [a, b, c]: Point) {
@@ -52,7 +56,7 @@ function past(blobs: Blob[], [x, y, z]: Point, [a, b, c]: Point) {
  * cold to the fire, and how bright that is.
  */
 export function light(mesh: Mesh, where: Where) {
-  const { lights, blobs = [], room = 0, cold = 0, facing, keeps = 0 } = where
+  const { lights, blobs = [], room = 0, cold, facing, keeps = 0 } = where
   const { data } = mesh
   for (let i = 0; i < data.length; i += STRIDE) {
     const spot: Point = [data[i], data[i + 1], data[i + 2]]
@@ -75,10 +79,14 @@ export function light(mesh: Mesh, where: Where) {
         much *= bright / less
         warm += much > 0.03 ? much * past(blobs, spot, at) : much
       }
-      const moon = nx * MOON[0] + ny * MOON[1] + nz * MOON[2]
-      const cool = cold * (0.3 + 1.5 * Math.max(0, moon) ** 1.5)
+      const moon = Math.max(0, nx * MOON[0] + ny * MOON[1] + nz * MOON[2])
+      const cool = cold ? cold(spot[0], spot[2]) * (0.3 + 1.7 * moon ** 1.5) : 0
+      if (data[i + 6] === snow)
+        data[i + 6] =
+          shade +
+          (frost - shade) * Math.min(1, 0.12 + 1.05 * moon ** 1.5 * data[i + 8])
       const open = data[i + 8]
-      data[i + 7] = warm / (warm + cool + 0.001)
+      data[i + 7] = warm / (warm + 0.7 * cool + 0.001)
       data[i + 8] = open * (warm + cool)
     }
     // Not up to its edges, where the picture begins again.

@@ -17,12 +17,12 @@ export const TURN = -17
 const ASIDE: Point = [0.934, 0, 0.356]
 
 const firs: (Fir & { at: [x: number, z: number] })[] = [
-  { at: [-46, -32], tall: 95, seed: 1, wide: 0.17 },
+  { at: [-49, -34], tall: 95, seed: 1, wide: 0.17 },
   { at: [-60, 6], tall: 58, seed: 2, wide: 0.24 },
   { at: [-43, 32], tall: 34, seed: 3, wide: 0.27 },
   { at: [-12, -54], tall: 92, seed: 4, wide: 0.2, from: 0.5 },
   { at: [42, -44], tall: 80, seed: 5, wide: 0.2, from: 0.4 },
-  { at: [63, -28], tall: 93, seed: 6, wide: 0.17 },
+  { at: [63, -28], tall: 93, seed: 6, wide: 0.2 },
   { at: [73, 2], tall: 50, seed: 7, wide: 0.22 },
   { at: [58, 26], tall: 43, seed: 8, wide: 0.27 },
 ]
@@ -30,25 +30,31 @@ const firs: (Fir & { at: [x: number, z: number] })[] = [
 /** Where the light of the fire is felt from: before the hearth. */
 const glowing: Point = [FIRE[0], FIRE[1] + 2, FIRE[2] + 5]
 const indoors: Light[] = [
-  { at: glowing, bright: 17, near: 12 },
-  { at: [LAMP[0], LAMP[1] - 2, LAMP[2] + 3], bright: 7, near: 10 },
+  { at: glowing, bright: 52, near: 7 },
+  { at: [LAMP[0], LAMP[1] - 1, LAMP[2] + 3], bright: 10, near: 6.5 },
 ]
 const upstairs: Light[] = [
-  { at: [PANE[0], PANE[1], PANE[2] + 5], bright: 8, near: 11 },
-  { at: [4, 26, 2], bright: 3.2, near: 16 },
+  { at: [PANE[0], PANE[1], PANE[2] + 5], bright: 13, near: 7 },
+  { at: [4, 24, 4], bright: 1.3, near: 16 },
 ]
 const ahead: Point = [0, 0, 1]
 /** The open front, as if it were a row of lights, and the windows at the sides. */
 const out: Light[] = [
-  { at: [-28, -17, FRONT + 1], bright: 6, near: 21, way: ahead },
-  { at: [-15, -17, FRONT + 1], bright: 11, near: 21, way: ahead },
-  { at: [HEARTH - 6, -17, FRONT + 1], bright: 26, near: 21, way: ahead },
-  { at: [HEARTH + 8, -17, FRONT + 1], bright: 21, near: 21, way: ahead },
-  { at: [29, -17, FRONT + 1], bright: 7, near: 21, way: ahead },
-  { at: [0, 16, FRONT + 1], bright: 9, near: 22, way: ahead },
-  { at: [OUTER + 1, -14, -6], bright: 9, near: 18, way: [1, 0, 0] },
-  { at: [-OUTER - 1, -14, -6], bright: 9, near: 18, way: [-1, 0, 0] },
+  { at: [-27, -20, FRONT + 1], bright: 6, near: 13, way: ahead },
+  { at: [-14, -20, FRONT + 1], bright: 13, near: 13, way: ahead },
+  { at: [HEARTH - 7, -20, FRONT + 1], bright: 32, near: 14, way: ahead },
+  { at: [HEARTH + 7, -20, FRONT + 1], bright: 29, near: 14, way: ahead },
+  { at: [28, -20, FRONT + 1], bright: 8, near: 13, way: ahead },
+  { at: [0, 16, FRONT + 1], bright: 14, near: 17, way: ahead },
+  { at: [OUTER + 1, -14, -6], bright: 14, near: 15, way: [1, 0, 0] },
+  { at: [-OUTER - 1, -14, -6], bright: 14, near: 15, way: [-1, 0, 0] },
 ]
+
+/** Hardly any of the evening's light gets in below the edge of the floor. */
+const evening = (x: number, z: number) => {
+  const near = ((z - 20) / 15) ** 2 + Math.max(0, (Math.abs(x) - 34) / 9) ** 2
+  return 1 - 0.8 * Math.exp(-near)
+}
 
 /** A cabin in the snow, small enough to be all around this point. */
 export function cabin(middle: Point) {
@@ -82,9 +88,9 @@ export function cabin(middle: Point) {
     { at: CHAIR, r: 9.5 },
     { at: ROCKER, r: 6.5 },
   ]
-  light(outside, { lights: out, cold: 1, facing, keeps: 0.3 })
-  light(room, { lights: indoors, blobs, room: 0.3, facing })
-  light(attic, { lights: upstairs, room: 0.3, facing })
+  light(outside, { lights: out, cold: evening, facing, keeps: 0.3 })
+  light(room, { lights: indoors, blobs, room: 0.13, facing })
+  light(attic, { lights: upstairs, room: 0.13, facing })
   const all = copy(copy(seen(outside), seen(room)), seen(attic))
   return add(new Mesh(), (m) => copy(m, all), { to: place(middle, 1, TURN) })
 }
