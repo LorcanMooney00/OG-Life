@@ -11,7 +11,7 @@ import type { Sheet } from './light/sheet'
 import * as whole from './light/whole'
 import { buffers, build, type Program } from './program'
 import * as flurry from './snow/flurry'
-import type { Weather } from './snow/weather'
+import { Weather } from './snow/weather'
 import {
   fragment,
   GLASS,
@@ -305,6 +305,9 @@ export class Renderer {
           ],
         },
         { ...scrap, kind: LEATHER },
+        ...(this.flurry
+          ? [{ ...scrap, kind: SNOW, weather: new Weather() }]
+          : []),
       ],
       { depth: 0, pool: [0, 0, 64], evening: EVENING, settle: 0, dim: 1 },
     )
