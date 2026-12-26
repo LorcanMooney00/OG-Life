@@ -22,9 +22,11 @@ export const atop: Record<string, Thing> = {
   ivy: {
     ...{ make: ivy, places: atopOf(-1, [92, -44]), size: 1 },
     room: [196, 132, 110],
+    isAround: true,
   },
   luggage: {
     ...{ make: luggage, places: atopOf(1, [300, -120], -7), size: 1 },
     room: [175, 121, 0],
+    isAround: true,
   },
 }

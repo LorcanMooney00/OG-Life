@@ -2,7 +2,9 @@ import { albumBinding } from '../../lib/bindings'
 import { isChristmas } from '../../lib/season'
 import { place, type Matrix, type Mesh, type Point } from '../geometry'
 import type { Item, Picture, Renderer } from '../renderer'
+import { matters } from '../sight'
 import type { Ball } from '../snow/flurry'
+import { partOf } from '../snow/pane'
 import { Weather } from '../snow/weather'
 import { christmas } from './christmas'
 import { globeArt } from './christmas/globe/colours'
@@ -128,11 +130,23 @@ export class Things {
     return this.made.get(name) ?? this.make(name, thing)
   }
 
+  /** Whether one of them matters to the picture there, once moved by `model`. */
+  private shows(thing: Thing, { at, larger = 1 }: Place, model: Matrix) {
+    const scale = thing.size * larger * this.room!.k
+    const [wide, high, hangs] = thing.room.map((n) => n * scale)
+    const [x, y] = at
+    return matters(this.renderer, model, this.room!, {
+      ...{ left: x - wide, right: x + wide },
+      ...{ low: y - hangs, high: y + high },
+    })
+  }
+
   /** Lets it snow there, for as long as it did not do so yet. */
   private snow(model: Matrix) {
     const { weather } = this
     weather.step(performance.now(), [model[12], model[13], model[14]])
-    this.ball = { model, weather }
+    // One that is only near throws its shadow, but nobody sees it snow in there.
+    if (partOf({ model }, this.renderer, 1)) this.ball = { model, weather }
   }
 
   /** Puts one of them in its place on the shelf. From picture to picture all of it is
@@ -174,9 +188,10 @@ export class Things {
     })
   }
 
-  items(model: Matrix, wood: Picture): Item[] {
-    const { room, stood } = this
-    const { eye, width, height } = this.renderer
+  /** All that matters to the picture, also of what is around the shelves for a reader who
+   * `isBack` from them. */
+  items(model: Matrix, wood: Picture, isBack: boolean): Item[] {
+    const { stood } = this
     const day = new Date()
     const minute = day.getHours() * 60 + day.getMinutes()
     // The clock goes on.
@@ -187,18 +202,8 @@ export class Things {
     const items: Item[] = []
     for (const { name, thing, places } of this.things)
       for (const spot of places) {
-        const scale = thing.size * (spot.larger ?? 1) * room!.k
-        const x = spot.at[0] + model[12]
-        const y = spot.at[1] + model[13]
-        const z = spot.at[2] + model[14]
-        const near = eye / (eye - z - 100 * scale)
-        const [wide, high, hangs] = thing.room
-        if (
-          (Math.abs(x) - wide * scale) * near > width / 2 ||
-          (y - hangs * scale) * near > height / 2 ||
-          (y + high * scale) * near < -height / 2
-        )
-          continue
+        if (thing.isAround && !isBack) continue
+        if (!this.shows(thing, spot, model)) continue
         const parts = this.partsOf(name, thing)
         if (!parts) continue
         const all = stood.get(spot) ?? this.stand(name, parts, spot, wood)

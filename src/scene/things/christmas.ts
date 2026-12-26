@@ -20,10 +20,9 @@ import { on, type Thing } from './thing'
 const inGlobe: Omit<Thing, 'make'> = {
   ...{ places: on(1, 1, [0, -145]), size: 1.36, room: [99, 196, 10] },
 }
-/** Its shadow falls on the board further down, so it counts as in sight a little before
- * it is. Not from the shelves, though, as it would change the shadows there. */
 const inWreath: Omit<Thing, 'make'> = {
-  ...{ places: onCrown, size: 1, room: [74, 86, 108], set: 'wreath' },
+  ...{ places: onCrown, size: 1, room: [74, 86, 80], set: 'wreath' },
+  isAround: true,
 }
 
 /** What is on the shelves instead, over Christmas. */
@@ -57,7 +56,10 @@ export const christmas: Record<string, Thing> = {
     ...{ make: shortSwag, places: shortSwags, size: 1 },
     room: [60, 30, 45],
   },
-  tail: { make: tail, places: ends, size: 1, room: [34, 22, 135] },
+  tail: {
+    ...{ make: tail, places: ends, size: 1, room: [34, 22, 135] },
+    isAround: true,
+  },
   wreath: { make: wreath, ...inWreath },
   trimming: { make: trimming, ...inWreath },
   ...Object.fromEntries(

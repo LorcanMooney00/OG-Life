@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { buildBookcase } from '../bookcase'
-import { place, STRIDE, type Mesh } from '../geometry'
+import { place, STRIDE, type Mesh, type Point } from '../geometry'
 import type { Picture, Renderer } from '../renderer'
 import { viewFrom } from '../view'
 import { bracketsOf } from './brackets'
 import { drawersOf } from './drawers'
+import { FASCIA, POST, SHELF, UPRIGHT } from './joinery'
 import { Parts } from './parts'
 import { middleOf } from './sides'
 
@@ -24,13 +25,13 @@ function setUp(width: number, height: number) {
   const parts = new Parts(renderer)
   parts.arrange(room)
   /** What is drawn of them for a reader who has moved everything like that. */
-  const listed = (x: number, y: number, z: number) => {
-    const model = place([x, y, z])
-    const items = parts.items(model, wood).map(({ solid }) => solid)
-    return [...parts.boards(model), ...items] as unknown as string[]
+  const listed = (moved: Point, isBack = false) => {
+    const items = parts.items(place(moved), wood, isBack)
+    const names = items.map(({ solid }) => solid)
+    return [...parts.boards(isBack), ...names] as unknown as string[]
   }
   /** Far enough away for all of it. */
-  const back = () => listed(0, 0, -6 * eye)
+  const back = () => listed([0, 0, -6 * eye], true)
   return { back, eye, listed, made, parts, room }
 }
 
@@ -84,15 +85,25 @@ describe.each([
   [2560, 1300],
 ])('the bookcase on %i by %i', (width, height) => {
   it('shows only its drawers to a reader in front of the shelves', () => {
-    const { listed, room } = setUp(width, height)
+    const { eye, listed, room } = setUp(width, height)
+    const { body, k } = room
     for (const aside of [-1 - GIVES, -1, 0, 1, 1 + GIVES])
       for (const down of [-GIVES, 0, 1, 2, 2 + GIVES]) {
-        const [frame, wall, ...more] = listed(...viewFrom(room, [aside, down]))
+        const moved = viewFrom(room, [aside, down])
+        const [frame, wall, ...more] = listed(moved)
         expect([frame, wall]).toEqual(['frame', 'wall'])
         const drawers = down < 2 ? [] : ['drawers', 'handles']
         expect(drawers, `at ${aside}, ${down}`).toEqual(
           expect.arrayContaining(more),
         )
+        // The crown, the ends and the foot are all out of the picture from there.
+        const [x, y, z] = moved
+        const seen = (size: number, at: number) =>
+          ((size / 2) * (eye - z - at * k)) / eye
+        const inner = (body.end - POST) * k
+        expect(seen(height, FASCIA) - y).toBeLessThan(body.brow * k)
+        expect(seen(width, UPRIGHT) + Math.abs(x)).toBeLessThan(inner)
+        expect(seen(height, SHELF) + y).toBeLessThan(-body.low * k)
       }
   })
 

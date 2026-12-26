@@ -1,7 +1,8 @@
 import { layersOf, type Pictures, type Place } from '../../lib/bricks/pictures'
 import type { Room } from '../bookcase'
-import type { Matrix, Point } from '../geometry'
+import type { Matrix } from '../geometry'
 import type { Item, Picture, Renderer } from '../renderer'
+import { matters } from '../sight'
 import { Build } from './build'
 import * as designs from './designs'
 import { BORDER, UPRIGHT, WIDE } from './frame'
@@ -84,14 +85,15 @@ export class Gallery {
     return moving
   }
 
-  /** Whether it is in the picture, once moved by `model`, up to `top` of it. */
-  private inSight(place: Place, model: Matrix, top = 1) {
+  /** Whether it matters to the picture, once moved by `model`, up to `top` of it. */
+  private shows(place: Place, model: Matrix, top: number) {
     const { at, unit } = this.room!.frames[place]
-    const [across, up] = sizeOf(place).map((n) => (n + 2 * BORDER) * unit)
-    const [x, y, z] = at.map((n, i) => n + model[12 + i]) as Point
-    const { eye, width, height } = this.renderer
-    const [w, h] = [width, height].map((n) => (n / 2 / eye) * (eye - z))
-    return Math.abs(x) - across / 2 < w && y < h && y + up * top > -h
+    const [wide, tall] = sizeOf(place).map((n) => (n + 2 * BORDER) * unit)
+    const [x, low] = at
+    return matters(this.renderer, model, this.room!, {
+      ...{ left: x - wide / 2, right: x + wide / 2 },
+      ...{ low, high: low + tall * top },
+    })
   }
 
   items(model: Matrix): Item[] {
@@ -99,7 +101,7 @@ export class Gallery {
       const { frame, parts } = this.hung[place]
       const { unit } = this.room!.frames[place]
       return [frame, ...parts]
-        .filter(({ top }) => this.inSight(place, model, top))
+        .filter(({ top }) => this.shows(place, model, top))
         .flatMap((build) => build.items(model, unit, this.art))
     })
     // What shows through goes last, so that whatever is behind it is there.
