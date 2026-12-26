@@ -33,7 +33,12 @@ beforeEach(() => {
   down = 200
   isOnSlip = false
   board = Object.assign(new EventTarget(), { clientHeight: 900 })
-  const mover = { push, end: () => [2000, down] }
+  const mover = {
+    push,
+    get isTall() {
+      return down > 1
+    },
+  }
   byWheel(board as HTMLElement, mover as unknown as Mover)
 })
 

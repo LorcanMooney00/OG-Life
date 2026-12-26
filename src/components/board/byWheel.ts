@@ -38,7 +38,7 @@ export function byWheel(view: HTMLElement, mover: Mover) {
     const { deltaX, deltaY, deltaMode, shiftKey, timeStamp } = e
     const unit = deltaMode === 2 ? view.clientHeight : deltaMode ? LINE : 1
     let by: Point = [deltaX * unit, deltaY * unit]
-    const isAcross = shiftKey || mover.end()[1] <= 1
+    const isAcross = shiftKey || !mover.isTall
     if (isAcross && !deltaX && hasClicks(e)) by = [by[1], 0]
 
     if (timeStamp - last > GOES_ON) gone = [0, 0]

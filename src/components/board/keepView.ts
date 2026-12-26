@@ -3,7 +3,7 @@ import { watchHands } from './hands'
 import { isAway } from './mover'
 import { drawnOf, type Drawn } from './place'
 import { putThere } from './putThere'
-import type { Box, Wall } from './rest'
+import { acrossOf, between, type Box, type Wall } from './rest'
 
 /** A line begins further in than its column. */
 const BESIDE = 24
@@ -11,6 +11,8 @@ const BESIDE = 24
 const WIDE = 681
 /** So often it is asked whether the reader is still busy, if anything waits for that. */
 const AGAIN = 500
+/** What comes later may be under what there is today by now, or all that is left there. */
+const ELSE: Partial<Record<Area, Area>> = { soon: 'today', today: 'soon' }
 
 /**
  * Keeps the board where the reader looks, whatever comes, goes or grows on it. It
@@ -22,6 +24,7 @@ export function keepView(view: HTMLElement, settled: () => void) {
   const hands = watchHands(view)
   let columns: Column[] = []
   let stops: number[] = []
+  let across: Wall['across'] = [0, 0]
   let drawn: Drawn
   /** Which one is looked at, and how far beside it, as on the way to another. */
   let looking: { area: Area; nth: number } = { area: 'goals', nth: 0 }
@@ -32,16 +35,17 @@ export function keepView(view: HTMLElement, settled: () => void) {
   let later = 0
   let soon = 0
 
+  const frontOf = ({ left, right }: Box) =>
+    (left + right - view.clientWidth) / 2
   /** How far the board is moved for a column to be in front of the reader. The
    * ends of the board may not let it get quite there. */
-  const stopOf = ({ left, right }: Box) => {
-    const to = (left + right - view.clientWidth) / 2
-    return Math.max(0, Math.min(view.scrollWidth - view.clientWidth, to))
-  }
+  const stopOf = (column: Box) => between(frontOf(column), ...across)
   const home = () => columns.findIndex(({ area }) => area === 'goals')
   /** The column that was looked at, or what is left of its area, or else Goals. */
   const find = () => {
-    const same = columns.filter(({ area }) => area === looking.area)
+    const of = (name?: Area) => columns.filter(({ area }) => area === name)
+    const there = of(looking.area)
+    const same = there.length ? there : of(ELSE[looking.area])
     const column = same.find(({ nth }) => nth === looking.nth) ?? same.at(-1)
     return column ? columns.indexOf(column) : home()
   }
@@ -71,6 +75,9 @@ export function keepView(view: HTMLElement, settled: () => void) {
     clearTimeout(later)
     if (isWanting) later = window.setTimeout(tidy, AGAIN)
     columns = areas.columns()
+    const { scrollWidth, clientWidth: wide } = view
+    const wall = { end: scrollWidth - wide, around: areas.around(), wide }
+    across = acrossOf(columns, frontOf(columns[home()]), wall)
     stops = columns.map(stopOf)
     drawn = drawnOf(view, columns)
     there.head(drawn.pens)
@@ -116,14 +123,15 @@ export function keepView(view: HTMLElement, settled: () => void) {
   const wall = (): Wall => {
     const beside = -view.offsetLeft
     const over = -view.offsetTop
-    const { clientWidth, clientHeight, scrollWidth, scrollHeight } = view
+    const { clientWidth, clientHeight, scrollHeight } = view
     const { paddingTop } = getComputedStyle(view.parentElement!)
     const { offsetHeight: tab } = document.querySelector<HTMLElement>(
       '.app-frame > .hold-notch',
     )!
     const written = columns.filter(({ rows }) => rows.length)
     return {
-      end: [scrollWidth - clientWidth, scrollHeight - clientHeight],
+      across,
+      down: scrollHeight - clientHeight,
       stops: written.map(stopOf),
       isWide: clientWidth - 2 * beside >= WIDE,
       writing: written.map(({ left, top, right, bottom }) => ({
@@ -141,7 +149,7 @@ export function keepView(view: HTMLElement, settled: () => void) {
   const changes = new MutationObserver(settle)
   changes.observe(view.querySelector('.board-surface')!, {
     ...{ subtree: true, childList: true, characterData: true },
-    attributeFilter: ['data-sign', 'data-news'],
+    attributeFilter: ['data-sign'],
   })
   const watch = new ResizeObserver(settle)
   const watched = new Set<HTMLElement>()
@@ -162,6 +170,7 @@ export function keepView(view: HTMLElement, settled: () => void) {
     straight: (x: number) =>
       stops.find((stop) => Math.abs(stop - x) < BESIDE) ?? x,
     wall,
+    across: () => across,
     drawn: () => drawn,
     stop() {
       clearTimeout(later)

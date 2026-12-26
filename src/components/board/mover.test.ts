@@ -32,7 +32,6 @@ class Scroller extends EventTarget {
 }
 const drawn: Drawn = {
   spot: { left: -20, top: 60, width: 2900, height: 700 },
-  writing: { left: 30, top: 30, right: 2870, bottom: 600 },
   middle: 422,
   pens: { green: 1400 },
 }

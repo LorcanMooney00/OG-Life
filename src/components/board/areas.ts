@@ -1,11 +1,11 @@
-import { divide, keepColumns, tallnessOf, tallOf } from './divide'
+import { divide, keepColumns, tallnessOf, tallOf, under } from './divide'
 import { cornerOf } from './place'
 import type { Box } from './rest'
 import { rowsOf, type Written } from './rowsOf'
 
-/** What the board is divided into, from left to right. Goals are always there, and what
- * matters most today is right beside them. */
-export const AREAS = ['soon', 'today', 'goals', 'shopping', 'notes'] as const
+/** What the board is divided into, from left to right. Goals are always there, in the
+ * middle, and what matters most today is right beside them. */
+const AREAS = ['soon', 'today', 'goals', 'shopping'] as const
 export type Area = (typeof AREAS)[number]
 
 /** A column of an area, `nth` counted from 0, and where it is in the room. */
@@ -39,13 +39,17 @@ export class Areas {
   private written: Written[][] = []
   /** The row that each column of each area begins with. */
   private starts: number[][] = []
+  /** Whether what comes later is under what there is today, and not further left. */
+  private isUnder = true
   private size = ''
   private isWanting = false
 
   constructor(view: HTMLElement) {
     this.view = view
     this.surface = view.querySelector('.board-surface')!
-    this.areas = [...this.surface.children] as HTMLElement[]
+    this.areas = AREAS.map((area) =>
+      this.surface.querySelector(`[data-area='${area}']`)!,
+    )
   }
 
   private read = () =>
@@ -92,6 +96,8 @@ export class Areas {
     const written = this.read()
     const [least, most] = this.room()
     const room = tallnessOf(written, least, most)
+    const plans = this.plans(written)
+    const tallPlans = plans.length && tallOf(plans, 0, plans.length)
     const best = written.map((rows) => divide(rows, room))
     const kept = written.map((rows, i) => {
       const was = rows.map(({ el }) => had.get(el)?.nth)
@@ -108,11 +114,18 @@ export class Areas {
         ),
       )
     const isGood =
-      tallest(kept) <= most &&
+      Math.max(tallest(kept), this.isUnder ? tallPlans : 0) <= most &&
       kept.every((starts, i) => starts.length === best[i].length)
     const stays = had.size > 0 && mood !== 'opening'
-    const starts = stays && (isGood || mood === 'busy') ? kept : best
-    const tall = Math.max(starts === best ? room : least, tallest(starts))
+    const isKept = stays && (isGood || mood === 'busy')
+    const starts = isKept ? kept : best
+    // The board gets no taller for that.
+    if (!isKept) this.isUnder = tallPlans <= room
+    const tall = Math.max(
+      isKept ? least : room,
+      tallest(starts),
+      this.isUnder ? tallPlans : 0,
+    )
 
     this.size = size
     had.clear()
@@ -148,7 +161,21 @@ export class Areas {
     delete surface.dataset.flat
     this.written = written
     this.starts = starts
-    return (this.isWanting = isEmptied || (starts === kept && !isGood))
+    surface.toggleAttribute('data-under', this.isUnder)
+    return (this.isWanting = isEmptied || (isKept && !isGood))
+  }
+
+  /** What there is today, with what comes later under it. */
+  private plans([later, today] = this.written) {
+    const { rowGap } = getComputedStyle(this.areas[0].parentElement!)
+    return under(today, later, pixels(rowGap))
+  }
+
+  /** From the edge of the wall to the first column at the end of the board. */
+  around() {
+    const room = getComputedStyle(this.surface.closest('.board-room')!)
+    const { paddingLeft } = getComputedStyle(this.surface)
+    return pixels(room.paddingLeft) + pixels(paddingLeft)
   }
 
   /**
@@ -157,14 +184,18 @@ export class Areas {
    * rows. The room around them is larger while the reader is on the way to the board.
    */
   columns() {
+    const isShown = this.areas.map(({ offsetWidth }) => offsetWidth > 0)
+    const isOne = this.isUnder && isShown[0] && isShown[1]
     return this.areas.flatMap((area, i) => {
+      if (!isShown[i] || (isOne && AREAS[i] === 'soon')) return []
       const flow = area.firstElementChild as HTMLElement
-      if (!flow.offsetWidth) return []
       const gap = pixels(getComputedStyle(flow).columnGap)
       const [x, top] = cornerOf(this.view, flow)
       const count = Number(area.dataset.columns ?? 1)
       const step = (flow.offsetWidth + gap) / count
-      const [rows, starts] = [this.written[i], this.starts[i]]
+      const starts = this.starts[i]
+      const rows =
+        isOne && AREAS[i] === 'today' ? this.plans() : this.written[i]
       return Array.from({ length: count }, (_, at): Column => {
         const nth = 'turned' in area.dataset ? count - 1 - at : at
         const [start, next] = [nth, nth + 1].map(

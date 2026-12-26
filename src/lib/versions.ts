@@ -1,9 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { isTemporary } from './outbox'
 
-/** The lists that can be loaded separately. */
+/** The lists that can be loaded separately. The server counts one more, the activity. */
 export type Part =
-  'calendar' | 'shopping' | 'goals' | 'notes' | 'ticks' | 'activity' | 'people'
+  'calendar' | 'shopping' | 'goals' | 'notes' | 'ticks' | 'people'
 export type Versions = Partial<Record<Part, string>>
 
 /**

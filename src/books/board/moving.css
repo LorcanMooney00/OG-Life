@@ -64,6 +64,16 @@
     --note: clamp(320px, 26vw, 380px);
   }
 }
+/* On a large screen there is room for two columns on either side of Goals, if any side has
+   as many, and soon for the frame around them as well. */
+@media (min-width: 1700px) {
+  .board:has(
+    .board-surface:not([data-under]),
+    [data-columns]:not([data-area='goals'])
+  ) {
+    --note: clamp(300px, 20vw - 67px, 380px);
+  }
+}
 @media (pointer: fine) {
   .board {
     cursor: grab;

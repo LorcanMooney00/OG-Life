@@ -66,8 +66,7 @@
   font: 400 var(--text-entry)/28px var(--writing);
   letter-spacing: 0;
 }
-.cal-description small,
-.activity-row small {
+.cal-description small {
   font-size: var(--text-small);
 }
 .app-frame .count {

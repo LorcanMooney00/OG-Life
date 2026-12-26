@@ -59,26 +59,9 @@
   mask-position: -190px -80px;
 }
 
-/* The week: what there is on a day in blue, and today in red. */
-.app-frame .board .overview .page-strip button > span:first-of-type {
-  font-family: var(--writing);
-}
-.app-frame .board .overview .page-strip small {
-  font-family: var(--print);
-}
-.app-frame .board .overview .ink-marks i {
-  width: 3px;
-  background: var(--blue);
-}
-.app-frame
-  .board
-  .overview
-  :is(.page-strip [aria-pressed='true'], .daily-lines > .event-line)::before {
+/* Today is bracketed in red, and what has a day has it in blue. */
+.app-frame .board .overview .daily-lines > .event-line::before {
   background: var(--red);
-}
-/* Drawn wide enough to go round the marks as well. */
-.app-frame .board .overview .page-strip [aria-pressed='true']::before {
-  inset: -9px max(-5px, calc(50% - 35px)) -9px;
 }
 .app-frame .board .overview .plan-line:not([data-overdue]) > small:first-child {
   color: var(--blue);

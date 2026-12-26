@@ -34,7 +34,6 @@ export function putThere(view: HTMLElement) {
         sign.toggleAttribute('data-shown', !!words)
         if (!words) continue
         sign.firstElementChild!.textContent = words.words
-        sign.toggleAttribute('data-news', words.isNews)
         sign.dataset.area = columns[words.to].area
         const edge = i ? right : left
         sign.style.left = edge - board.offsetLeft + 'px'

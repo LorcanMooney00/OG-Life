@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { divide, keepColumns, tallnessOf, tallOf, type Row } from './divide'
+import {
+  divide,
+  keepColumns,
+  tallnessOf,
+  tallOf,
+  under,
+  type Row,
+} from './divide'
 
 /** Sections of so many lines each, with a heading, 20px apart. */
 const write = (...sections: number[]) => {
@@ -65,6 +72,12 @@ describe('an area of the board', () => {
     rows.push({ top: 136, bottom: 936, begins: 'section', isHeading: false })
     expect(divide(rows, 400)).toEqual([0, 3])
   })
+})
+
+it('has one list under another as if both had been written there', () => {
+  expect(under(write(4, 2), write(7), 20)).toEqual(write(4, 2, 7))
+  expect(under([], write(7), 20)).toEqual(write(7))
+  expect(under(write(4), [], 20)).toEqual(write(4))
 })
 
 describe('the height of the board', () => {

@@ -29,6 +29,8 @@ export class Mover {
   seen: Point = [0, 0]
   /** Told of each picture in which it was moved. */
   onShow = () => {}
+  /** From where to where it can be moved across, if that isn't all of the way. */
+  across = (): Point => [0, this.view.scrollWidth - this.view.clientWidth]
   private view: HTMLElement
   /** Told when a wheel or a key has done its work, and which of the two. */
   private onQuiet: (by: string) => void
@@ -63,10 +65,14 @@ export class Mover {
   get isMoving() {
     return !!(this.frame || this.isHeld || this.glides)
   }
-  /** How far the board can be moved. */
-  end(): Point {
-    const { scrollWidth, scrollHeight, clientWidth, clientHeight } = this.view
-    return [scrollWidth - clientWidth, scrollHeight - clientHeight]
+  /** From where to where the board can be moved, across and down. */
+  ends(): [across: Point, down: Point] {
+    const { scrollHeight, clientHeight } = this.view
+    return [this.across(), [0, scrollHeight - clientHeight]]
+  }
+  /** Whether there is more of it above or below what is in sight. */
+  get isTall() {
+    return this.ends()[1][1] > 1
   }
 
   /** Takes hold of it wherever it is. */
@@ -105,8 +111,8 @@ export class Mover {
     const { at } = this
     // More of the same goes on from where that would have ended.
     const from = (this.by && this.glides?.to) || at
-    const end = this.end()
-    const to = both((i) => between(from[i] + way[i], 0, end[i]))
+    const ends = this.ends()
+    const to = both((i) => between(from[i] + way[i], ...ends[i]))
     const is = both((i) => at[i] - to[i]).map(
       (left, i) => (ms: number) => to[i] + left * Math.exp(-ms / slowly),
     )
@@ -125,7 +131,8 @@ export class Mover {
     this.isHeld = false
     this.glides = undefined
     this.stand.rest()
-    this.at = both((i) => between(Math.round(this.at[i]), 0, this.end()[i]))
+    const ends = this.ends()
+    this.at = both((i) => between(Math.round(this.at[i]), ...ends[i]))
     this.show()
     this.shown = this.at
     return scale
@@ -162,8 +169,8 @@ export class Mover {
   }
   private show() {
     const { view, scale } = this
-    const end = this.end()
-    const inside = both((i) => between(this.at[i], 0, end[i]))
+    const ends = this.ends()
+    const inside = both((i) => between(this.at[i], ...ends[i]))
     this.put = both((i) => Math.round(inside[i]))
     if (view.scrollLeft !== this.put[0]) view.scrollLeft = this.put[0]
     if (view.scrollTop !== this.put[1]) view.scrollTop = this.put[1]

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { cacheKey } from './deviceCache'
+import { defaults, localPrefs } from './space'
 import { remindersBefore, savedSpace, saveSpace } from './spaceCache'
 
 let stored: Record<string, string>
@@ -15,11 +16,10 @@ const key = cacheKey('alex', 'space')
 const data = {
   partners: [{ id: 'sam', name: 'Sam', stone: 'ruby' as const }],
   stone: 'emerald' as const,
-  activity: [],
   invites: [],
   ready: true,
   online: true,
-  versions: { people: '3:a', notes: '3:b' },
+  versions: { people: '3:a', notes: '3:b', activity: '3:c' },
 }
 const row = {
   id: 'car',
@@ -30,12 +30,13 @@ const row = {
 }
 const note = { ...row, id: 'key', body: 'Spare key', due_at: null }
 
-describe('the version of the app before this one', () => {
-  it('can open with what this one keeps, and loads its notes', () => {
+describe('an earlier version of the app', () => {
+  it('can open with what this one keeps, and loads its other lists', () => {
     saveSpace('alex', data)
     expect(JSON.parse(stored[key])).toEqual({
       ...data,
       entries: [],
+      activity: [],
       versions: { people: '3:a' },
     })
   })
@@ -53,7 +54,15 @@ describe('the version of the app before this one', () => {
     })
     expect(savedSpace('alex')).toEqual(data)
   })
-  it('says nothing of them once this one has started', () => {
+  it('leaves its activity, which goes and takes nothing else along', () => {
+    const activity = [{ id: 'milk', actor: 'sam', action: 'added' }]
+    stored[key] = JSON.stringify({ ...data, activity })
+    expect(savedSpace('alex')).toEqual(data)
+    const mine = { title: 'Our place', paper: 'plain' }
+    stored['og:home:alex'] = JSON.stringify({ ...mine, showActivity: false })
+    expect(localPrefs('alex')).toMatchObject({ ...defaults, ...mine })
+  })
+  it('says nothing of its reminders once this one has started', () => {
     expect(remindersBefore('alex')).toBeNull()
     saveSpace('alex', data)
     expect(remindersBefore('alex')).toBeNull()

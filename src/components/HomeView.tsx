@@ -4,10 +4,9 @@ import { useSpace } from '../lib/space'
 import { Board } from './board/Board'
 import { WallHead } from './board/WallHead'
 import { Celebrations } from './Celebrations'
-import { OverviewSetup, EveningPlanner, ActivityFeed } from './SharedHome'
-import { Icon, WeekStrip } from './Design'
+import { OverviewSetup, EveningPlanner } from './SharedHome'
+import { Icon } from './Design'
 import { HomeGoals } from './goals/HomeGoals'
-import { OnOverview as NotesOnOverview } from './notes/OnOverview'
 import { ReminderSheet } from './reminders/ReminderSheet'
 import { OnOverview } from './shopping/OnOverview'
 import { ThisWeek } from './ThisWeek'
@@ -18,9 +17,8 @@ import {
   useRemindersInDays,
 } from '../hooks/useRemindersInDays'
 import { useWritten } from '../hooks/useWritten'
-import { byDay, countOf } from '../lib/byDay'
+import { byDay } from '../lib/byDay'
 import { addDays, parseYmd, toYmd } from '../lib/date'
-import { mondayOf } from '../lib/calendarGrid'
 import { findUpcomingAnniversaries } from '../lib/calendarOccurrences'
 import type { Goal } from '../lib/goals'
 import type { Reminders } from '../lib/reminderList'
@@ -99,15 +97,13 @@ export function HomeView({
   const last = toYmd(addDays(today, 14))
   const first = useOverdueFirst(reminders.all, today)
   const listed = useRemindersInDays(reminders.all, today, first)
-  const onOwnDay = useRemindersInDays(reminders.all, today)
-  const { days, ownDays, celebrations } = useMemo(() => {
-    const [from, to] = [mondayOf(today), addDays(today, 14)]
-    return {
-      days: byDay(events, listed, from, to),
-      ownDays: byDay(events, onOwnDay, from, to),
+  const { days, celebrations } = useMemo(
+    () => ({
+      days: byDay(events, listed, today, addDays(today, 14)),
       celebrations: findUpcomingAnniversaries(events, today, 7),
-    }
-  }, [today, events, listed, onOwnDay])
+    }),
+    [today, events, listed],
+  )
   const things = days.get(key) ?? []
   const photo = space.prefs.wallpaper
   const artwork = photo.startsWith('data:image/jpeg;')
@@ -173,20 +169,6 @@ export function HomeView({
         }
         today={
           <>
-            <section
-              data-pen="blue"
-              data-sign={things.length ? 'Today · ' + things.length : 'Today'}
-              aria-label="Week"
-            >
-              <WeekStrip
-                date={today}
-                counts={
-                  new Map([...ownDays].map(([ymd, on]) => [ymd, on.length]))
-                }
-                words={(ymd) => countOf(ownDays.get(ymd) ?? [])}
-                onSelect={openDay}
-              />
-            </section>
             <TodayLines
               today={today}
               things={things}
@@ -263,12 +245,6 @@ export function HomeView({
               open={openShopping}
             />
           )
-        }
-        notes={
-          <>
-            <NotesOnOverview />
-            {space.prefs.showActivity && <ActivityFeed today={today} />}
-          </>
         }
       />
     </>

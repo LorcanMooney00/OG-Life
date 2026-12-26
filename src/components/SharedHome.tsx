@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { useSpace, relativeTime } from '../lib/space'
+import { useSpace } from '../lib/space'
 import { addDays, formatShortDayLabel, toYmd } from '../lib/date'
 import { collectOccurrencesInRange } from '../lib/calendarOccurrences'
 import type { CalendarEvent } from '../types'
 import { Icon, Sheet, SheetClose } from './Design'
-import { Portrait, Setup } from './Personalize'
+import { Setup } from './Personalize'
 import { EventSheet } from './EventSheet'
 import { useAuth } from '../lib/auth'
 
@@ -125,38 +125,5 @@ export function OverviewSetup() {
         <Setup initial={setup} onClose={() => setSetup(null)} />
       )}
     </>
-  )
-}
-
-/** What it tells of is on the board or in a book, so the last few are enough. */
-const LATEST = 8
-
-export function ActivityFeed({ today }: { today: Date }) {
-  const { me, partners, activity } = useSpace()
-  if (!activity.length) return null
-  return (
-    <section className="panel home-card activity">
-      <h2>
-        <span className="underlined">Recent activity</span>
-      </h2>
-      {activity.slice(0, LATEST).map((row) => {
-        const person = [me, ...partners].find((p) => p.id === row.actor)
-        return (
-          <div
-            key={row.id}
-            className="activity-row"
-            data-mine={person?.id === me.id || undefined}
-          >
-            {person && <Portrait person={person} />}
-            <span>
-              <b>{person?.id === me.id ? 'You' : person?.name || 'Partner'}</b>{' '}
-              {/* It is circled again. A mistake that was put back says the same. */}
-              {row.action === 'put back' ? 'added' : row.action} {row.subject}
-            </span>
-            <small>{relativeTime(row.created_at, today)}</small>
-          </div>
-        )
-      })}
-    </section>
   )
 }
