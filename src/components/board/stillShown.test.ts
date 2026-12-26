@@ -1,28 +1,16 @@
-import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
-import { image } from '../../scene/image'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
+import { unpackStill } from './stillPictures'
 import { stillShown } from './stillShown'
 
-vi.mock('../../scene/image', () => ({ image: vi.fn() }))
+vi.mock('./stillPictures', () => ({ unpackStill: vi.fn() }))
 
-const [NONE, WOOD, LIGHT] = ['none', 'url("/wood.webp")', 'url("/light.webp")']
-const room = {
-  matches: () => true,
-  children: [
-    { backgroundImage: `linear-gradient(red, blue), ${WOOD}, ${WOOD}` },
-    { borderImageSource: LIGHT },
-  ],
-} as unknown as Element
+const room = { matches: () => true } as unknown as Element
 
 beforeAll(() => {
   vi.useFakeTimers()
   vi.stubGlobal('document', { hidden: false })
   vi.stubGlobal('requestAnimationFrame', (then: () => void) => setTimeout(then))
-  vi.stubGlobal('getComputedStyle', (part: object, piece: string | null) => ({
-    ...{ backgroundImage: NONE, borderImageSource: NONE },
-    ...(piece ? {} : part),
-  }))
 })
-beforeEach(() => void vi.mocked(image).mockReset())
 afterAll(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
@@ -35,17 +23,13 @@ function watch(wait: Promise<void>) {
   return said
 }
 
-it('waits for every picture of the room, and for none twice', async () => {
+it('waits for the pictures of the room', async () => {
   let come = () => {}
-  vi.mocked(image).mockReturnValue(
-    new Promise((done) => (come = () => done(null!))),
+  vi.mocked(unpackStill).mockReturnValue(
+    new Promise((done) => (come = () => done([]))),
   )
   const said = watch(stillShown(room))
   await vi.advanceTimersByTimeAsync(500)
-  expect(vi.mocked(image).mock.calls.flat()).toEqual([
-    '/wood.webp',
-    '/light.webp',
-  ])
   expect(said.isOver).toBe(false)
   come()
   await vi.advanceTimersByTimeAsync(20)
@@ -53,7 +37,7 @@ it('waits for every picture of the room, and for none twice', async () => {
 })
 
 it('goes on after a second without one that does not come', async () => {
-  vi.mocked(image).mockReturnValue(new Promise(() => {}))
+  vi.mocked(unpackStill).mockReturnValue(new Promise(() => {}))
   const said = watch(stillShown(room))
   await vi.advanceTimersByTimeAsync(990)
   expect(said.isOver).toBe(false)

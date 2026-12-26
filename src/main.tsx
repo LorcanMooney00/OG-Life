@@ -6,6 +6,7 @@ import { addressNow } from './lib/addresses'
 import { initAppearance } from './lib/appearance'
 import { showNewVersion } from './lib/newVersion'
 import App from './App.tsx'
+import { unpackEarly } from './components/board/stillPictures'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { InstallPromptProvider } from './contexts/InstallPromptProvider'
 import { AuthProvider } from './contexts/AuthProvider'
@@ -37,6 +38,7 @@ function settleAddress() {
 }
 settleAddress()
 window.addEventListener('popstate', settleAddress)
+unpackEarly()
 
 createRoot(document.getElementById('root')!).render(
   <div className="flex min-h-0 min-w-0 flex-1 flex-col">
