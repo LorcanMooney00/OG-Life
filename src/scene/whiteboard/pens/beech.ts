@@ -37,5 +37,5 @@ void main(){
   c *= 1. - .75 * .1 / line * exp(-off * off / (line * line)) * step(.5, high);
   float edge = 1. - clamp(dot(n, normalize(viewer - at)), 0., 1.);
   c *= (.85 + .5 * edge * edge * edge) * (.5 + .5 * clamp(high / ${LAYERS}., 0., 1.));
-  result = shown(polished(mix(wood, c, isFelt), n, mix(.4, 1., isFelt), .04 * (1. - isFelt), open));
+  result = shown(polished(mix(wood, c, isFelt), n, length(fwidth(facing)), mix(.4, 1., isFelt), .04 * (1. - isFelt), open));
 }`
