@@ -1,12 +1,17 @@
 import { atop } from './atop'
+import { boat } from './boat'
 import { paintbrushes } from './brushes'
 import { camera } from './camera'
 import { clock } from './clock'
 import { plant } from './plant'
-import { on, type Thing } from './thing'
+import { beyond, on, type Thing } from './thing'
 
 /** What is on the shelves, wherever there is no picture. */
 export const everyday: Record<string, Thing> = {
+  boat: {
+    ...{ make: boat, places: beyond(-1, 0, [0, -120], -14), size: 1 },
+    ...{ room: [110, 310, 0], foot: [58, 12, 24] },
+  },
   plant: {
     ...{ make: plant, places: on(-1, 1, [4, -112]), size: 1.08 },
     ...{ room: [170, 240, 250], foot: [46, 80, 46] },
