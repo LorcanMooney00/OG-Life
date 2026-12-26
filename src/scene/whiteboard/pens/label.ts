@@ -23,6 +23,6 @@ export function labelArt() {
   pen.letterSpacing = '3px'
   pen.font = '700 40px "Source Sans 3", sans-serif'
   pen.fillText('BOARD MARKER', FROM * WIDE, 0.48 * HIGH, (TO - FROM) * WIDE)
-  pen.fillRect(FROM * WIDE, 0.585 * HIGH, (TO - FROM) * WIDE, 3)
+  pen.fillRect(FROM * WIDE, 0.585 * HIGH, (TO - FROM) * WIDE, 5)
   return canvas
 }

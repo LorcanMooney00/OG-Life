@@ -79,7 +79,7 @@ function clipAt(v: number) {
 function clipped(mesh: Mesh, turn: number) {
   const [up, out] = [Math.sin(turn), Math.cos(turn)]
   // Flat, with rounded edges.
-  const squared = (n: number) => Math.sign(n) * Math.abs(n) ** 0.45
+  const squared = (n: number) => Math.sign(n) * Math.abs(n) ** 0.6
   skin(
     mesh,
     [16, 3 * (clip.length - 1)],

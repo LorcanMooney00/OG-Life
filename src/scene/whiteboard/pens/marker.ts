@@ -19,12 +19,12 @@ const end: Outline = [
   [0.2, 2.7, 0.3],
   [0, 3.4, 0.4],
   [0.7, 4.7, 1],
-  [4.5, 5.02, 0.35],
-  [4.55, 4.5],
+  [4.1, 5.02, 0.6],
+  [4.5, 4.45],
 ]
 const body: Outline = [
-  [4.55, 4.5],
-  [BODY, thick(BODY), 0.3],
+  [4.5, 4.45],
+  [BODY + 0.1, thick(BODY), 0.6],
   ...[-4, -2, -1, -0.4].map((x): [number, number] => [
     MOUTH + x,
     thick(MOUTH + x),
@@ -58,14 +58,17 @@ const fromMouth = (outline: Outline): Outline =>
 export function marker(ink: Tone, clip?: number) {
   const mesh = new Mesh()
   const isCapped = clip !== undefined
-  turned(mesh, end, () => [...plastic(ink), 1])
+  turned(mesh, end, (x) => [
+    ...plastic(ink),
+    1 - 0.5 * Math.exp((x - 4.5) / 0.4),
+  ])
   turned(mesh, body, (x, a) => {
     const across = (x - BODY) / (MOUTH - BODY)
     // There is less light right beside the end and the cap, which are thicker.
     const near = isCapped ? 1 - 0.65 * Math.exp((x - MOUTH) / 0.9) : 1
     return [
       ...labelled(ink, Math.min(1, Math.max(0, across)), 0.5 - a),
-      near * (x < BODY - 0.1 ? 0.4 : 1),
+      near * (1 - 0.5 * Math.exp((4.5 - x) / 0.4)),
     ]
   })
   if (isCapped) cap(mesh, ink, { at: MOUTH, turn: clip })
