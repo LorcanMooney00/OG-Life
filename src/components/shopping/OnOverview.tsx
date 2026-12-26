@@ -1,13 +1,11 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { noted } from '../../lib/shopping/amount'
 import { byAisle, canMove } from '../../lib/shopping/byAisle'
 import { boughtToday, crossOut, takeOff, toGet } from '../../lib/shopping/list'
 import { useSpace } from '../../lib/space'
 import type { ShoppingItem } from '../../types'
 import { Flag } from '../board/Flag'
-import { showUnfolded } from '../board/showUnfolded'
 import { Chapter } from '../Chapter'
-import { Icon } from '../Design'
 import { ThingSlip } from './ThingSlip'
 
 type Props = {
@@ -19,14 +17,12 @@ type Props = {
 }
 
 /**
- * Shopping on Overview: how much there is to get, and the list once unfolded. It
- * is there while there is something to get, and on a day that things were bought.
+ * Shopping on Overview: how much there is to get, and all of it to tick off. It is
+ * there while there is something to get, and on a day that things were bought.
  */
 export function OnOverview({ items, ready, onChange, open }: Props) {
   const { aisleOrder } = useSpace().prefs
-  const [unfolded, setUnfolded] = useState(false)
   const [changing, setChanging] = useState<string | null>(null)
-  const section = useRef<HTMLElement>(null)
   const thing = items.find((item) => item.id === changing)
   const left = toGet(items)
   const bought = boughtToday(items).length
@@ -34,80 +30,60 @@ export function OnOverview({ items, ready, onChange, open }: Props) {
   if (!ready || !all) return null
   const meta = left.length ? left.length + ' to get' : 'All bought'
   return (
-    <>
-      {/* At the foot of the board until the heading is in sight. */}
-      <Flag to="up">
+    <section>
+      <Flag to="left">
         {left.length ? 'Shopping · ' + left.length : 'Shopping'}
       </Flag>
-      <section ref={section}>
-        <div className="shop-summary">
-          <Chapter title="Shopping" meta={meta} open={open} />
-          {left.length > 0 && (
+      <Chapter title="Shopping" meta={meta} open={open} />
+      <div
+        className="measure"
+        role="progressbar"
+        aria-label="Bought today"
+        aria-valuenow={bought}
+        aria-valuemax={all}
+      >
+        <span style={{ width: (100 * bought) / all + '%' }} />
+      </div>
+      {byAisle(left, aisleOrder)
+        .flatMap(({ things }) => things)
+        .map(({ id, name, quantity }) => (
+          <div key={id} className="writing-line" data-shop-row="">
             <button
-              className="show-items"
-              aria-expanded={unfolded}
-              aria-label={unfolded ? 'Fold the list up' : 'Unfold the list'}
-              onClick={() =>
-                showUnfolded(section.current!, () => setUnfolded(!unfolded))
-              }
+              className="check-item"
+              aria-label={'Cross out ' + name}
+              onClick={() => onChange(crossOut(items, id), name + ' bought')}
             >
-              <Icon name="down" size={18} />
+              <span />
             </button>
-          )}
-        </div>
-        <div
-          className="measure"
-          role="progressbar"
-          aria-label="Bought today"
-          aria-valuenow={bought}
-          aria-valuemax={all}
-        >
-          <span style={{ width: (100 * bought) / all + '%' }} />
-        </div>
-        {unfolded &&
-          byAisle(left, aisleOrder)
-            .flatMap(({ things }) => things)
-            .map(({ id, name, quantity }) => (
-              <div key={id} className="writing-line" data-shop-row="">
-                <button
-                  className="check-item"
-                  aria-label={'Cross out ' + name}
-                  onClick={() =>
-                    onChange(crossOut(items, id), name + ' bought')
-                  }
-                >
-                  <span />
-                </button>
-                <button className="list-ink" onClick={() => setChanging(id)}>
-                  {name}
-                  {noted(quantity) && <small>{noted(quantity)}</small>}
-                </button>
-              </div>
-            ))}
-        {thing && (
-          <ThingSlip
-            key={thing.id}
-            thing={thing}
-            canMove={canMove(items)}
-            onSave={(changes) => {
-              onChange(
-                items.map((item) =>
-                  item.id === thing.id ? { ...item, ...changes } : item,
-                ),
-              )
-              setChanging(null)
-            }}
-            onTakeOff={() => {
-              onChange(
-                takeOff(items, thing.id),
-                thing.name + ' taken off the list',
-              )
-              setChanging(null)
-            }}
-            onClose={() => setChanging(null)}
-          />
-        )}
-      </section>
-    </>
+            <button className="list-ink" onClick={() => setChanging(id)}>
+              {name}
+              {noted(quantity) && <small>{noted(quantity)}</small>}
+            </button>
+          </div>
+        ))}
+      {thing && (
+        <ThingSlip
+          key={thing.id}
+          thing={thing}
+          canMove={canMove(items)}
+          onSave={(changes) => {
+            onChange(
+              items.map((item) =>
+                item.id === thing.id ? { ...item, ...changes } : item,
+              ),
+            )
+            setChanging(null)
+          }}
+          onTakeOff={() => {
+            onChange(
+              takeOff(items, thing.id),
+              thing.name + ' taken off the list',
+            )
+            setChanging(null)
+          }}
+          onClose={() => setChanging(null)}
+        />
+      )}
+    </section>
   )
 }
