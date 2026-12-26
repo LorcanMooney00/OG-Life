@@ -1,5 +1,5 @@
 import { spotOf, type Tone } from '../../bricks/palette'
-import { STRIDE, type Mesh, type Point } from '../../geometry'
+import type { Mesh, Point } from '../../geometry'
 import { add, tube } from '../shapes'
 
 /** Where these are in the palette. A twig has too many needles to look each up. */
@@ -36,38 +36,10 @@ export function needle(mesh: Mesh, one: Needle) {
   const [dx, dy] = [across * by, up * by]
   const long = Math.hypot(facing[0], facing[1], facing[2])
   const [p, q, r] = [facing[0] / long, facing[1] / long, facing[2] / long]
-  // All at once, because a tree has thousands.
-  const first = mesh.data.length / STRIDE
-  mesh.corners.push(first, first + 1, first + 2)
-  mesh.data.push(
-    x - dx,
-    y - dy,
-    z,
-    p,
-    q,
-    r,
-    tone,
-    0.5,
-    open[0],
-    x + dx,
-    y + dy,
-    z,
-    p,
-    q,
-    r,
-    tone,
-    0.5,
-    open[0],
-    tip[0],
-    tip[1],
-    tip[2],
-    p,
-    q,
-    r,
-    tone,
-    0.5,
-    open[1],
-  )
+  const first = mesh.put(x - dx, y - dy, z, p, q, r, tone, 0.5, open[0])
+  mesh.put(x + dx, y + dy, z, p, q, r, tone, 0.5, open[0])
+  mesh.put(tip[0], tip[1], tip[2], p, q, r, tone, 0.5, open[1])
+  mesh.triangle(first, first + 1, first + 2)
 }
 
 /** Where the needles of a twig are, from its root to its tip. There are

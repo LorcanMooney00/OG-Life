@@ -1,10 +1,11 @@
 import type { Mesh } from '../geometry'
-import { QUARTER, type Pair, type Spot } from '../room/outline'
+import { openness, QUARTER, type Pair, type Spot } from '../room/outline'
+import { drawersOf } from './drawers'
 import {
+  dim,
   face,
   FASCIA,
   mark,
-  mirrored,
   panel,
   toEnd,
   wrap,
@@ -23,10 +24,8 @@ const CROWN = 86
 /** How far the crown stands out from the frieze, and from the middle of the books. */
 const REACH = 62
 export const AHEAD = FRONT + REACH
-/** Over the last uprights and the others it is plain, and so is the middle of it. */
-const LAST = 50
-const POST = 25
-const MIDDLE = 62
+/** The plain part at either edge of the end of the frieze. */
+const STILE = 40
 
 /** From the top down: a lip, a wave, a band that keeps the light off the hollow under
  * it, and a small round. */
@@ -56,61 +55,82 @@ const bead: Spot[] = [
   [-3, 8.5, -QUARTER],
   [FASCIA - FRONT, 0],
 ]
+/** From the lower edge of the frieze to the foot of the crown. */
+const HIGH = BEAD + 2 * RAIL + PANEL
+
+// What takes light from each of them, as one sees it from its end.
+const underCrown: Pair[][] = [
+  [
+    [0, -RAIL],
+    [0, -HIGH],
+  ],
+]
+const aroundBead: Pair[][] = [
+  [
+    [0, HIGH],
+    [0, BEAD + RAIL],
+  ],
+  [
+    [FASCIA - FRONT, 0],
+    [FASCIA - FRONT, -120],
+  ],
+  profile.map(([out, high]) => [out, high + HIGH]),
+]
+const roof: Pair[][] = [profile.map(([out, high]) => [out, high])]
+/** What is left of the light so far below the crown. */
+const under = (far: number) => openness({ at: [0, -far], way: [1, 0] }, roof)
 
 /** How far up and out all of it goes, from the case. */
 export const crownOf = ({ brow }: Pick<Case, 'brow'>) => ({
-  crown: brow + BEAD + 2 * RAIL + PANEL + CROWN,
+  crown: brow + HIGH + CROWN,
   reach: OUT + REACH,
 })
 
-/** The frieze over the books, and the crown on top of it. */
-export function crown(mesh: Mesh, { end, rear, brow, posts }: Case) {
-  const low = brow + BEAD + RAIL
-  const high = low + PANEL
-  const around = { end: end + OUT, front: FRONT, rear }
-  const under: Pair[] = [
-    [0, -RAIL],
-    [0, -RAIL - PANEL],
-  ]
+export function crown(mesh: Mesh, { end, rear, brow }: Case) {
   wrap(mesh, profile, {
-    ...{ ...around, at: high + RAIL },
-    ...{ shift: [0.12, 0.35], beside: [under] },
+    ...{ end: end + OUT, front: FRONT, rear, at: brow + HIGH },
+    ...{ shift: [0.12, 0.35], beside: underCrown },
   })
-  const over: Pair[] = [
-    [0, BEAD + 2 * RAIL + PANEL],
-    [0, BEAD + RAIL],
-  ]
-  const board: Pair[] = [
-    [FASCIA - FRONT, 0],
-    [FASCIA - FRONT, -120],
-  ]
+}
+/** The lower edge of the frieze. */
+export function edge(mesh: Mesh, { end, rear, brow }: Case) {
   wrap(mesh, bead, {
-    ...{ ...around, at: brow, shift: [0.55, 0.08] },
-    beside: [over, board],
+    ...{ end: end + OUT, front: FRONT, rear, at: brow },
+    ...{ shift: [0.55, 0.08], beside: aroundBead },
   })
+}
 
-  // From one upright to the next there is a panel, and in the middle a plain part.
-  const right = end + OUT
-  const stops = [
-    ...[-right, LAST - right],
-    ...posts.flatMap((at) => [at - POST, at + POST]),
-    ...[right - LAST, right],
-  ]
-  stops.splice(stops.length / 2, 0, -MIDDLE, MIDDLE)
-  framed(mesh, [low, high], stops, FRONT)
-  // And one along each end.
-  const from = mark(mesh)
-  framed(mesh, [low, high], [-FRONT, -FRONT + 40, -rear - 40, -rear], 0)
-  toEnd(mesh, from[0], [right, 0, 0])
-  mirrored(mesh, from)
+/** The frieze under it, with a panel over every drawer, so that what is upright goes on
+ * from the brackets up to the crown. */
+export function frieze(mesh: Mesh, body: Case) {
+  const right = body.end + OUT
+  const panels = drawersOf(body).flatMap(([left, , to]) => [left, to])
+  framed(mesh, body, [-right, ...panels, right], FRONT)
+}
+/** The same at its right end. The other end is never in sight. */
+export function friezeEnd(mesh: Mesh, body: Case) {
+  const [from] = mark(mesh)
+  const [near, far] = [-FRONT, -body.rear]
+  framed(mesh, body, [near, near + STILE, far - STILE, far], 0)
+  toEnd(mesh, from, [body.end + OUT, 0, 0])
 }
 
 /** Plain wood from the first of the `stops` to the second, then a panel, and so on. */
-function framed(mesh: Mesh, [low, high]: Pair, stops: number[], z: number) {
+function framed(mesh: Mesh, { brow }: Case, stops: number[], z: number) {
+  const start = mesh.data.length
+  const low = brow + BEAD + RAIL
+  const high = low + PANEL
   for (let i = 1; i < stops.length; i++) {
     const part: Rect = [stops[i - 1], low, stops[i], high]
     const shift: Pair = [0.17 * i, 0.2 + 0.31 * i]
     if (i % 2) face(mesh, part, { z, upright: true, shift })
     else panel(mesh, part, { z, shift: [0.31, 0.62] })
   }
+  const lights = new Map<number, number>()
+  dim(mesh, start, (_, y) => {
+    const far = Math.round(high + RAIL - y)
+    const light = lights.get(far) ?? under(far)
+    lights.set(far, light)
+    return light
+  })
 }

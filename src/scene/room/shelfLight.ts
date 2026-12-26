@@ -1,3 +1,4 @@
+import { isChristmas } from '../../lib/season'
 import type { Point } from '../geometry'
 import { EVENING, lampWay } from '../light/lamp'
 import type { Light } from '../renderer'
@@ -6,38 +7,65 @@ import type { Plan } from './plan'
 
 /**
  * How the bookcase looks in the light of the room, which its own shader reckons with in
- * another way: how bright the lamp is there and how much less warm than over the shelf,
- * and the soft light of the room, which gets less in the bays.
+ * another way: how bright all of it is, how much of that is the soft light, how much less
+ * warm the lamp and that are than over the shelf, how much of it is missing at the back,
+ * how the room shines in the polish, and what the fairy lights give the bays.
  */
-const LOOKS = {
-  light: { dim: 1.25, room: 0.62, dusk: 0.85, cool: 0.9, pale: 0.6 },
-  dark: { dim: 1.3, room: 0.26, dusk: 0.6, cool: 0, pale: 0 },
+type Look = {
+  dim: number
+  soft: { room: number; dusk: number; cool: number; pale: number }
+  shut: number
+  gleam: Point
+  cosy: Point
 }
-/** The lamp's light falls off a little sooner in the middle than that of the shelf. */
-const WIDER = 0.95
+const LOOKS: Record<'light' | 'dark', Look> = {
+  light: {
+    dim: 0.94,
+    soft: { room: 0.65, dusk: 1, cool: 1, pale: 1 },
+    shut: 0.5,
+    gleam: [0.85, 0.76, 0.71],
+    cosy: [0.036, 0.021, 0.009],
+  },
+  dark: {
+    dim: 1.3,
+    soft: { room: 0.27, dusk: 1, cool: 0, pale: 0.8 },
+    shut: 0.75,
+    gleam: [0.12, 0.09, 0.08],
+    cosy: [0.21, 0.125, 0.053],
+  },
+}
+/** What is left of the colour of the wood. Over the shelf it is lighter than walnut is. */
+const WALNUT: Point = [0.78, 0.79, 0.82]
+const REAR: Point = [0.66, 0.7, 0.6]
+/** The lamp's light falls off a little later at the sides than that of the shelf. */
+const WIDER = 1.3
 
 /** That light for a reader who has moved the room by `view`. */
 export function onBookcase(plan: Plan, [x, y, z]: Point): Light {
-  const { at, far, reach } = lampIn(plan)
+  const { at, spot, far, reach } = lampIn(plan)
   const { bookcase, wall, isDark } = plan
-  const { dim, ...soft } = LOOKS[isDark ? 'dark' : 'light']
+  const { dim, soft, shut, gleam, cosy } = LOOKS[isDark ? 'dark' : 'light']
   // By day it reaches everywhere, so there it can point at the bookcase as well.
-  const spot = isDark
-    ? lampIn(plan).spot
-    : [0, (bookcase.top + bookcase.foot) / 2, wall]
-  const to = at.map((n, i) => n - spot[i])
+  const aim = isDark ? spot : [0, (bookcase.top + bookcase.foot) / 2, wall]
+  const to = at.map((n, i) => n - aim[i])
   const off = Math.hypot(...to)
   const usual = lampWay(EVENING)
-  const wide = reach * WIDER * (isDark ? off / far : 1)
+  const wide = (reach * WIDER * off) / far
   return {
-    pool: [spot[0] + x, spot[1] + y, wide],
+    pool: [aim[0] + x, aim[1] + y, wide],
     depth: -wall - z,
     evening: {
-      ...{ ...EVENING, ...soft, away: off / wide, large: 0, squat: 0 },
+      ...{ ...EVENING, ...soft, away: off / wide, outside: 0.02 },
       lean: to.map((n, i) => n / off - usual[i]) as Point,
-      outside: 0.02,
     },
     settle: 0,
     dim,
+    apart: {
+      part: 1,
+      front: bookcase.front + z,
+      deep: bookcase.front - wall,
+      ...{ shut, gleam, walnut: WALNUT, rear: REAR },
+      cosy: isChristmas(new Date()) ? cosy : [0, 0, 0],
+    },
   }
 }

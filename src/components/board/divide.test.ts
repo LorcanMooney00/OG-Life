@@ -76,6 +76,13 @@ describe('the height of the board', () => {
     expect(tallnessOf([rows, write(2)], 576, 990)).toBe(48 + 13 * 44)
     expect(tallnessOf([rows], 576, 576)).toBe(576)
   })
+  it('is found in a window of any height, also an odd one', () => {
+    const rows = write(13)
+    const tall = 48 + 13 * 44
+    for (const most of [tall, tall + 0.5, tall + 1, tall + 1.5])
+      expect(tallnessOf([rows], 576, most)).toBe(tall)
+    expect(tallnessOf([rows], 576, tall - 0.5)).toBe(576)
+  })
 })
 
 describe('the columns while somebody is busy there', () => {

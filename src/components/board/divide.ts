@@ -71,8 +71,9 @@ export function divide(rows: Row[], room: number): number[] {
 export function tallnessOf(areas: Row[][], least: number, most: number) {
   const countAt = (room: number) =>
     areas.reduce((sum, rows) => sum + divide(rows, room).length, 0)
-  const fewest = countAt(most)
-  let [low, high] = [least, most]
+  // Only whole pixels, or what is looked for between two of them is never found.
+  let [low, high] = [least, Math.floor(most)]
+  const fewest = countAt(high)
   if (countAt(low) === fewest) return low
   while (high - low > 1) {
     const middle = Math.floor((low + high) / 2)

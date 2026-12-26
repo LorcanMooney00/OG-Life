@@ -36,7 +36,7 @@ export function add(
 
 /** Moves every corner from `start` on, and turns the way it faces. It makes
  * nothing new for any of them, as there can be tens of thousands. */
-export function move(data: number[], start: number, m: Matrix) {
+export function move(data: Float32Array, start: number, m: Matrix) {
   for (let i = start; i < data.length; i += STRIDE) {
     const x = data[i]
     const y = data[i + 1]

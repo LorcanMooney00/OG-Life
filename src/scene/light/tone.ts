@@ -39,6 +39,8 @@ const toScreen = OUTPUT.map((row) =>
 )
 
 export const tone = `
+uniform float apart; // From 0 at the shelf to 1 for a reader who sees all of it on the wall.
+
 // Linear light as film would keep it.
 vec3 aces(vec3 c){
   vec3 v = ${times('c', toFilm)};
@@ -47,14 +49,16 @@ vec3 aces(vec3 c){
 }
 
 // From linear light to the screen. At \`settle\` 1 this must leave paper exactly
-// the colour of the real page, or the join shows when the canvas fades.
+// the colour of the real page, or the join shows when the canvas fades. At
+// \`apart\` 1 the bookcase is as plain as the wall and the board next to it.
 vec3 grade(vec3 c){
   // The shelf needs only film and the page only the plain curve. Laid out like
   // this the other is really skipped; one mix at the end works out both.
-  if (settle <= 0.) c = aces(c);
+  float plainly = max(settle, apart);
+  if (plainly <= 0.) c = aces(c);
   else {
     vec3 plain = mix(c, 1. - exp(-(c - .9) / .1) * .1, step(.9, c));
-    if (settle < 1.) c = mix(aces(c), plain, settle);
+    if (plainly < 1.) c = mix(aces(c), plain, plainly);
     else c = plain;
   }
   return pow(max(c, 0.), vec3(1. / 2.2));

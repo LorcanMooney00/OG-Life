@@ -34,8 +34,8 @@ export type BoardPage = {
   stage: HTMLElement
   /** What is written on the board, which is moved as a whole. */
   writing: HTMLElement
-  /** Where the board is right now. */
-  stand: () => Stand
+  /** Where the board is right now, for as long as it is there. */
+  stand: () => Stand | undefined
   /** Has it stand still, as large as ever. */
   halt: () => void
   /** Tells of each picture in which the reader has moved it, until that is called. */
@@ -85,14 +85,16 @@ export class Wall extends Turn {
     return this.place === 'between' && !!this.goal && this.off >= CLOSE
   }
 
-  /** The bookcase on it has another size. */
+  /** The bookcase on it has another size, or other things stand on it. */
   furnish(room: Room) {
     this.room = room
+    // The fairy lights, which shine on the wall as well, may be up or gone by now.
+    this.arranged = ''
     this.arrange()
   }
   hang(page: BoardPage) {
     this.page = page
-    this.look(page.stand())
+    this.arrange()
   }
   /** The page with the board is closed. */
   clear() {
@@ -151,7 +153,8 @@ export class Wall extends Turn {
 
   /** Puts everything in its place again, as when it gets dark. */
   arrange() {
-    if (this.page) this.look(this.page.stand())
+    const stand = this.page?.stand()
+    if (stand) this.look(stand)
   }
 
   private look(stand: Stand) {

@@ -127,10 +127,12 @@ export class Library {
     if (!page) drawing.open(host)
     // The window may have become lower since the board was opened.
     drawing.arrange()
-    if (page && isAgain) wall.rest(0)
-    else if (page) wall.go(0)
+    const isTurning = !!page && animate && !isAgain
+    if (isTurning) wall.go(0)
+    else if (page) wall.rest(0)
     drawing.paint()
-    drawing.wake()
+    if (isTurning) drawing.complete()
+    else drawing.wake()
     // The clock goes on while nobody touches the shelf, and so does the year.
     const minute = setInterval(() => {
       if (things.isOld) drawing.arrange()
@@ -303,6 +305,17 @@ export class Library {
     drawing.wake()
   }
 
+  /** Looks at the board again all at once, for a reader who wants nothing to move. */
+  faceBoard() {
+    const { drawing, shelf } = this
+    if (!shelf.wall.isHung) return
+    this.begin(true)
+    this.picked = false
+    shelf.wall.rest(1)
+    drawing.paint()
+    drawing.wake()
+  }
+
   /** The reader has moved the board, or something on it has changed. */
   follow() {
     this.drawing.follow()
@@ -354,22 +367,21 @@ export class Library {
       done()
     }
     drawing.arrived = this.giveWay = end
-    const begin = () => {
-      // Somebody may have tapped by then, to have it over with.
-      if (!isOver) wall.go(1, launch ? START : undefined)
-      drawing.paint()
-      drawing.wake()
-    }
+    wall.go(1, launch ? START : undefined)
     if (launch)
       drawing.complete(() => {
-        begin()
+        drawing.paint()
+        drawing.wake()
         this.fade = page.stage.animate(
           { opacity: [1, 0] },
           { ...COMES, pseudoElement: '::after' },
         )
       })
-    else begin()
-    if (!launch && !picked && !again) this.putBack(page.stage)
+    else {
+      drawing.paint()
+      drawing.complete()
+      if (!picked && !again) this.putBack(page.stage)
+    }
     return (gently = false) => {
       if (isOver) return
       end()

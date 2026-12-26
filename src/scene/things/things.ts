@@ -188,7 +188,9 @@ export class Things {
     for (const { name, thing, places } of this.things)
       for (const spot of places) {
         const scale = thing.size * (spot.larger ?? 1) * room!.k
-        const [x, y, z] = spot.at.map((n, i) => n + model[12 + i])
+        const x = spot.at[0] + model[12]
+        const y = spot.at[1] + model[13]
+        const z = spot.at[2] + model[14]
         const near = eye / (eye - z - 100 * scale)
         const [wide, high, hangs] = thing.room
         if (

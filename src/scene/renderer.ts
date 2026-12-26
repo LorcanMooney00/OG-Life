@@ -2,6 +2,7 @@ import { isChristmas } from '../lib/season'
 import { Mesh, place, type Matrix, type Point } from './geometry'
 import { Bloom } from './light/bloom'
 import { FULL } from './light/clear'
+import type { Apart } from './light/apart'
 import { bindLamp, EVENING, hang, type Evening } from './light/lamp'
 import { Mirror } from './light/mirror'
 import { Relief, type Carved } from './light/relief'
@@ -81,6 +82,8 @@ export type Light = {
   /** 0 is lamplight, 1 is the plain light of the finished page. */
   settle: number
   dim: number
+  /** For a reader who has stepped back from the bookcase. */
+  apart?: Apart
 }
 
 export type { Program }
@@ -359,7 +362,10 @@ export class Renderer {
         this.light ? 4 : 8,
       )
     if (carved) this.relief.carve(texture, source, carved)
-    return { texture, width: source.width, height: source.height }
+    const { width, height } = source
+    // What was drawn for it takes up memory until a browser gets round to clearing up.
+    if (source instanceof HTMLCanvasElement) source.width = source.height = 0
+    return { texture, width, height }
   }
 
   drop(picture: Picture) {
@@ -370,24 +376,21 @@ export class Renderer {
   solid(name: string, mesh: Mesh): Solid {
     const gl = this.gl
     let solid = this.solids.get(name)
+    const box = around(mesh)
     if (!solid) {
-      solid = { ...buffers(gl), count: 0, from: 0, box: around(mesh) }
+      solid = { ...buffers(gl), count: 0, from: 0, box }
       this.solids.set(name, solid)
     }
     // A moving part changes shape, but never which corners make up a triangle.
     if (solid.count !== mesh.corners.length) {
       gl.bindVertexArray(solid.vao)
-      gl.bufferData(
-        gl.ELEMENT_ARRAY_BUFFER,
-        new Uint32Array(mesh.corners),
-        gl.STATIC_DRAW,
-      )
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.corners, gl.STATIC_DRAW)
       solid.count = mesh.corners.length
     }
     gl.bindVertexArray(null)
     gl.bindBuffer(gl.ARRAY_BUFFER, solid.buffer)
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.data), gl.DYNAMIC_DRAW)
-    solid.box = around(mesh)
+    gl.bufferData(gl.ARRAY_BUFFER, mesh.data, gl.DYNAMIC_DRAW)
+    solid.box = box
     return solid
   }
 

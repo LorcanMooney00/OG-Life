@@ -1,4 +1,5 @@
 import { divide, keepColumns, tallnessOf, tallOf } from './divide'
+import { cornerOf } from './place'
 import type { Box } from './rest'
 import { rowsOf, type Written } from './rowsOf'
 
@@ -20,11 +21,6 @@ const LOW = 380
 const FURTHER = 0.5
 const PHONE = 681
 
-const from = (view: HTMLElement, el: HTMLElement): [number, number] => {
-  const parent = el.offsetParent as HTMLElement | null
-  const [left, top] = parent && parent !== view ? from(view, parent) : [0, 0]
-  return [left + el.offsetLeft, top + el.offsetTop]
-}
 const pixels = (words: string) => parseFloat(words) || 0
 /** Without the room that is left over it at the top of a column. */
 const heightOf = (el: HTMLElement) => el.offsetHeight - el.clientTop
@@ -81,10 +77,14 @@ export class Areas {
     const { clientWidth, clientHeight } = view.parentElement!
     const size = [clientWidth, clientHeight].join()
     const now = this.read().flat()
+    const before = [...had]
     const isSame =
       size === this.size &&
-      now.length === had.size &&
-      now.every(({ el }) => had.get(el)?.height === heightOf(el))
+      now.length === before.length &&
+      now.every(({ el }, i) => {
+        const [was, { height }] = before[i]
+        return was === el && height === heightOf(el)
+      })
     if (isSame && (mood === 'busy' || !this.isWanting)) return this.isWanting
 
     // Each area in one column, to see how tall everything is.
@@ -93,9 +93,12 @@ export class Areas {
     const [least, most] = this.room()
     const room = tallnessOf(written, least, most)
     const best = written.map((rows) => divide(rows, room))
-    const kept = written.map((rows) =>
-      keepColumns(rows.map(({ el }) => had.get(el)?.nth)),
-    )
+    const kept = written.map((rows, i) => {
+      const was = rows.map(({ el }) => had.get(el)?.nth)
+      const old = was.filter((nth) => nth !== undefined)
+      // Nobody has seen yet where most of it is.
+      return old.length < rows.length / 2 ? best[i] : keepColumns(was)
+    })
     const tallest = (starts: number[][]) =>
       Math.max(
         ...starts.flatMap((all, i) =>
@@ -157,7 +160,7 @@ export class Areas {
     return this.areas.flatMap((area, i) => {
       if (!area.offsetWidth) return []
       const gap = pixels(getComputedStyle(area.firstElementChild!).columnGap)
-      const [x, top] = from(this.view, area)
+      const [x, top] = cornerOf(this.view, area)
       const count = Number(area.dataset.columns ?? 1)
       const step = (area.offsetWidth + gap) / count
       const [rows, starts] = [this.written[i], this.starts[i]]
