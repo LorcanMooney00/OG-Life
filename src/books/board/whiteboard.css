@@ -1,7 +1,6 @@
-/* The whiteboard as an object: its surface, its frame, the tray with the pens, and
-   the stand. All of them are pictures of one model, taken from the front, whose
-   middles stretch to the size of the board. They stay in sight while the writing
-   moves up and down, and go sideways with the board. */
+/* The whiteboard as an object: its surface, its frame, and the tray with the pens.
+   All of them are pictures of one model, taken from the front, whose middles stretch
+   to the size of the board. It hangs on the wall, and all of it moves with that. */
 .board {
   --surface: #f0efea;
   --shade: #3a2a147a;
@@ -29,61 +28,64 @@
   --art-green: url('/board/green-dark.webp');
 }
 .board-room {
+  position: relative;
   width: max-content;
   min-width: 100%;
   min-height: 100%;
   display: flex;
-  padding-inline: var(--beside);
-  /* Nobody can move on past the stand, or down past the foot of the wall. */
-  overflow: clip;
+  padding: calc(var(--more) + var(--over)) calc(var(--more) + var(--aside))
+    calc(var(--more) + var(--under));
+}
+/* The wall, whose plaster and light begin at the upper left corner of the board. */
+.board-plaster {
+  position: absolute;
+  inset: 0;
+  --x: calc(var(--more) + var(--aside));
+  --y: calc(var(--more) + var(--over));
+  background:
+    var(--skirting) 0
+      calc(100% + 120px - var(--more) - var(--under) + var(--rail)) / 100% 120px
+      no-repeat,
+    radial-gradient(
+      1100px 800px at calc(var(--x) + 320px) calc(var(--y) - 60px),
+      var(--lamp)
+    ),
+    var(--plaster) var(--x) var(--y) / 480px #d6ccbc;
+  background-color: var(--paint);
 }
 .whiteboard {
+  --cast: 9px 13px 24px -5px var(--shade);
   position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
+  border-radius: 8px;
   background: var(--surface);
+  box-shadow: var(--cast);
 }
-/* Round, as the corners of the frame are. */
-.whiteboard,
+/* The light of the room in the enamel. */
 .whiteboard-shine {
-  border-radius: 8px 8px 0 0;
-}
-/* The light of the room in the enamel. It stays where it is for the reader. */
-.whiteboard-shine {
-  position: sticky;
-  inset: 0 auto auto 0;
-  flex: none;
-  width: min(100%, 100vw);
-  height: var(--room, 100vh);
-  margin-bottom: calc(-1 * var(--room, 100vh));
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   background: var(--art-shine) 0 0 / 100% 100%;
 }
-/* Everything after this lies over the writing: the wall that it goes behind, then
-   the frame at the sides with the stand, and then the top, the corners and the tray. */
 .whiteboard-top,
-.whiteboard-tray,
-.whiteboard-wall {
-  position: sticky;
-  z-index: 5;
+.whiteboard-tray {
+  position: relative;
+  z-index: 3;
   flex: none;
   pointer-events: none;
 }
-/* The frame with its corners, down to the end of its shadow. 4px of the picture are
-   out of sight over it and beside it, or the writing would be seen over the frame. */
+/* The frame with its corners, down to the end of its shadow. */
 .whiteboard-top {
-  top: -4px;
   height: 40px;
   margin: -4px -4px calc(var(--frame) - 36px);
   border: 0 solid;
   border-image: var(--art-top) 0 132 fill / 0 44px;
-  /* The edge of the metal is soft, and nothing is to be seen through that either. */
-  background: linear-gradient(#777 0 0) 50% 3px / calc(100% - 28px) 4px
-    no-repeat;
 }
 /* The frame at the foot and the tray under it, and what lies on that. */
 .whiteboard-tray {
-  bottom: calc(var(--below) - 2px);
   height: 56px;
   margin: -18px -4px -2px;
   border: 0 solid;
@@ -100,44 +102,6 @@
     var(--art-green) calc(50% + var(--today, 0px) + var(--next)) 0 / 110px 56px;
   background-repeat: no-repeat;
 }
-/* What went behind the tray and the wall can't be pressed there, but what is right
-   above the frame can. */
-.whiteboard-tray::after {
-  content: '';
-  position: absolute;
-  inset: 17px 0 0;
-}
-.whiteboard-tray::after,
-.whiteboard-wall {
-  pointer-events: auto;
-}
-.whiteboard-wall {
-  z-index: 3;
-  /* It goes on past the edge of the screen. Ending there, it leaves a line of the
-     writing in sight where a pixel is not a whole number of dots, and so does Chrome
-     when this is not a layer of its own. */
-  --past: 4px;
-  will-change: transform;
-  bottom: calc(-1 * var(--past));
-  height: calc(var(--below) + 6px + var(--past));
-  margin: -6px 0 calc(-1 * var(--past));
-  /* Over a home bar one sees more than the skirting board. That low on the wall the
-     light is even: it is only the end of the lamp's. */
-  background:
-    var(--skirting) 0 calc(100% + 40px - var(--past)) / 100% 120px no-repeat,
-    radial-gradient(1px at 0 -9px, var(--lamp)),
-    var(--wall);
-}
-/* The shadow of the whole board, on the wall far behind it. This is as large as the
-   board, and all that is written on it is to be pressed through it. */
-.whiteboard-wall::before {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  inset: auto 0 calc(var(--below) + 3px + var(--past));
-  height: calc(var(--room, 100vh) - var(--below));
-  box-shadow: 9px 13px 24px -5px var(--shade);
-}
 /* The pens are at Today, also when there is something on one side of it only. Where
    there is nothing, there is no pen either: half of it would be past the tray. */
 .whiteboard:not(:has([data-side='left'] > section)) {
@@ -153,69 +117,22 @@
 ) {
   --today: 0px;
 }
-/* The frame at the sides, in one piece. Of these two pictures it is the inner part,
-   and the stand is the outer one. Both are repeated all the way down: of a strip that
-   is stretched that far, Chrome makes a flat grey band, and on Android a blur. */
+/* The frame at the sides. Of a strip that is stretched that far, Chrome makes a flat
+   grey band, and on Android a blur, so it is repeated. */
 .whiteboard::before,
 .whiteboard::after {
   content: '';
   position: absolute;
   z-index: 2;
-  inset: 8px auto 0 0;
+  inset: 8px auto 12px 0;
   width: 22px;
   border: 0 solid;
   border-image: var(--art-left) 0 0 330 126 fill / 0 / 0 stretch round;
   pointer-events: none;
 }
 .whiteboard::after {
-  inset: 8px 0 0 auto;
+  inset: 8px 0 12px auto;
   border-image: var(--art-right) 0 126 330 0 fill / 0 / 0 stretch round;
-}
-/* The stand: the knob that the board hangs by, and the post down from there. */
-.whiteboard-side {
-  position: absolute;
-  z-index: 4;
-  inset-block: 0;
-  width: 42px;
-  pointer-events: none;
-}
-.whiteboard-side[data-end='left'] {
-  --knob: var(--art-left) 0 66 330 0 fill / 0 0 110px / 0 stretch round;
-  --post: var(--art-left) 345 66 0 0 fill / 0 / 0 stretch round;
-  right: 100%;
-}
-.whiteboard-side[data-end='right'] {
-  --knob: var(--art-right) 0 0 330 66 fill / 0 0 110px / 0 stretch round;
-  --post: var(--art-right) 345 0 0 66 fill / 0 / 0 stretch round;
-  left: 100%;
-}
-.whiteboard-side::before,
-.whiteboard-side::after {
-  --hung: calc(var(--room, 100vh) * 0.46);
-  content: '';
-  position: sticky;
-  top: 0;
-  display: block;
-  height: var(--hung);
-  border: 0 solid;
-  border-image: var(--knob);
-}
-/* A little under the knob's picture, or there is a line between the two. */
-.whiteboard-side::after {
-  top: calc(var(--hung) - 2px);
-  height: calc(var(--room, 100vh) - var(--hung) + 2px);
-  margin-top: -2px;
-  border-image: var(--post);
-  /* A trace of the frame beside it in the picture is a line on the wall otherwise. */
-  clip-path: inset(0 1px);
-}
-/* These are pictures on a border that has no width. Safari leaves out such a one, if
-   it has no background, as soon as it is a layer of its own. */
-.whiteboard::before,
-.whiteboard::after,
-.whiteboard-side::before,
-.whiteboard-side::after {
-  background: linear-gradient(#0000, #0000);
 }
 .board-surface {
   position: relative;
