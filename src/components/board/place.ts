@@ -15,12 +15,14 @@ export type Spot = Record<'left' | 'top' | 'width' | 'height', number>
 export type Drawn = {
   /** Where it would be on the screen if nobody had moved it, and how large it is. */
   spot: Spot
+  /** How far down the middle of what one sees of it is. */
+  middle: number
   /** What of it is written on, counted from its top left corner. */
   writing: Box
   pens: Pens
 }
 /** And where it is in this picture. Whoever has stepped back sees it smaller by
- * `scale`, around the middle of the screen, which `spot` knows nothing of. */
+ * `scale`, around that middle, which `spot` knows nothing of. */
 export type Place = Drawn & { scale: number }
 
 /** Where something is in the room, however far the board is moved. */
@@ -54,6 +56,7 @@ export function drawnOf(view: HTMLElement, columns: Column[]): Drawn {
       ...{ left: view.offsetLeft + x, top: view.offsetTop + y },
       ...{ width: board.offsetWidth, height: board.offsetHeight },
     },
+    middle: view.offsetTop + view.offsetHeight / 2,
     writing: {
       ...{
         left: Math.min(...all('left')) - x,

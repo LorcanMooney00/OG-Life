@@ -14,8 +14,8 @@ export function boardIn(stage: HTMLElement): BoardPage | null {
     stand() {
       const place = placeOf()
       if (!place) return
-      const { spot, scale, pens } = place
-      return { spot, scale, pens, above }
+      const { spot, scale, middle, pens } = place
+      return { spot, scale, middle, pens, above }
     },
   }
 }

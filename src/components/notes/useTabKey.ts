@@ -9,7 +9,8 @@ export function useTabKey(book: RefObject<HTMLElement | null>) {
     const look = (e: Event) => {
       const isKey = e instanceof KeyboardEvent
       if (!isKey || e.key === 'Tab')
-        book.current!.toggleAttribute('data-tab-key', isKey)
+        // It may be gone by now, if that very press has closed it.
+        book.current?.toggleAttribute('data-tab-key', isKey)
     }
     window.addEventListener('keydown', look, true)
     window.addEventListener('pointerdown', look, true)

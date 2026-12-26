@@ -146,6 +146,8 @@ export function keepView(view: HTMLElement, settled: () => void) {
   const watch = new ResizeObserver(settle)
   const watched = new Set<HTMLElement>()
   watch.observe(view)
+  // A notice makes room for itself in there, without any change to the view.
+  watch.observe(view.querySelector('.board-room')!)
   view.addEventListener('scroll', look, { passive: true })
   settle()
   return {
