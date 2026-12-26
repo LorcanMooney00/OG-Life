@@ -14,6 +14,8 @@
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  /* It keeps its place by itself, and Safari would do so once more in the turn. */
+  overflow-anchor: none;
   scroll-snap-type: x proximity;
   /* What is brought into view is clear of the tray, and at its foot there is room for
      the choices that open under a line that is written on. */
