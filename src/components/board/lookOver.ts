@@ -39,6 +39,8 @@ export function lookOver(view: HTMLElement, mover: Mover) {
     const { signal } = over
     const spotOf = (e: PointerEvent): Point => [e.clientX, e.clientY]
     let spot = spotOf(down)
+    /** From its very top a finger pulls the page down, which refreshes it. */
+    const isPull = !isMouse && view.scrollTop < 1
     /** Which way the hand isn't meant to go, and how far it went there lately. */
     let still = -1
     let aside = 0
@@ -83,8 +85,8 @@ export function lookOver(view: HTMLElement, mover: Mover) {
       // Over a few moments, as the very last one is often a standstill.
       const newly = Math.min(1, ms / 40)
       speed = both((i) => speed[i] + (goes[i] / ms - speed[i]) * newly)
-      const isPull = !isMouse && mover.at[1] + goes[1] < 0
-      mover.drag(isPull ? [goes[0], -mover.at[1]] : goes)
+      const isOver = isPull && mover.at[1] + goes[1] < 0
+      mover.drag(isOver ? [goes[0], -mover.at[1]] : goes)
     }
     function end(e: PointerEvent | Event) {
       if (e instanceof PointerEvent && e.pointerId !== down.pointerId) return

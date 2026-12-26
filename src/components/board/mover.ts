@@ -40,6 +40,8 @@ export class Mover {
   /** Told of each picture in which it was moved. */
   onShow = () => {}
   private view: HTMLElement
+  /** The board, and the wall right around it. */
+  private room: HTMLElement
   private stand = new StepBack()
   private isHeld = false
   private glides?: { to: Point; began: number; is: ((ms: number) => number)[] }
@@ -55,6 +57,7 @@ export class Mover {
 
   constructor(view: HTMLElement) {
     this.view = view
+    this.room = view.querySelector('.board-room')!
     const { signal } = this.over
     view.addEventListener('scroll', this.wake, { passive: true, signal })
   }
@@ -72,8 +75,7 @@ export class Mover {
   }
   /** How far it can be moved, across and down. */
   private ranges(): [across: Range, down: Range] {
-    const { view } = this
-    const room = view.querySelector<HTMLElement>('.board-room')!
+    const { room, view } = this
     const range = (from: number, size: number, all: number, sight: number) => ({
       board: [from, from + size - sight] as Span,
       wall: [0, all - sight] as Span,

@@ -54,7 +54,9 @@ beforeEach(() => {
   vi.useFakeTimers()
   vi.stubGlobal('window', (page = new EventTarget()))
   vi.stubGlobal('PointerEvent', Event)
-  board = Object.assign(new EventTarget(), { closest: () => null, dataset: {} })
+  board = Object.assign(new EventTarget(), {
+    ...{ closest: () => null, dataset: {}, scrollTop: 100 },
+  })
   hung = new Hung()
   letGo.mockClear()
   lookOver(board as HTMLElement, hung as unknown as Mover)
@@ -88,10 +90,18 @@ it('follows a hand that turns a corner, without being lifted', () => {
   expect(hung.at[1]).toBe(0)
   const [across] = hung.at
   for (let i = 1; i <= 12; i++)
-    send('pointermove', 30, 330 - i * 9, 300 + i * 10, finger)
+    send('pointermove', 30, 330 + i * 9, 300 + i * 10, finger)
   expect(hung.at[0]).toBe(across)
   // It took a moment to be sure of that as well.
-  expect(hung.at[1]).toBeGreaterThan(80)
+  expect(hung.at[1]).toBeLessThan(-80)
+})
+it('leaves it to the page to be pulled down from the very top', () => {
+  push(0, 120)
+  expect(hung.at[1]).toBeLessThan(-90)
+  hung.at = [0, 0]
+  Object.assign(board, { scrollTop: 0 })
+  push(0, 120)
+  expect(hung.at[1]).toBeCloseTo(0)
 })
 it('leaves a tap alone', () => {
   expect(push(2, -3)).toBe(true)
