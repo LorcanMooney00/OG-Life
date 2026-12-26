@@ -12,10 +12,11 @@ import { gifts } from './christmas/gifts'
 import { around, globe, winter } from './christmas/globe'
 import { lantern } from './christmas/lantern'
 import { tail } from './christmas/tail'
+import { train } from './christmas/train'
 import { tree } from './christmas/tree'
 import { inVase, vase } from './christmas/vase'
 import { onCrown, trimming, wreath } from './christmas/wreath'
-import { on, type Thing } from './thing'
+import { beyond, on, type Thing } from './thing'
 
 const inGlobe: Omit<Thing, 'make'> = {
   ...{ places: on(1, 1, [0, -145]), size: 1.36, room: [99, 196, 10] },
@@ -30,6 +31,10 @@ export const christmas: Record<string, Thing> = {
   tree: {
     ...{ make: tree, places: on(-1, 1, [0, -120]), size: 1 },
     ...{ room: [105, 305, 10], foot: [36, 40, 36] },
+  },
+  train: {
+    ...{ make: train, places: beyond(-1, 1, [0, -110]), size: 1 },
+    ...{ room: [106, 104, 0], foot: [84, 40, 30] },
   },
   shine: { make: around, ...inGlobe, room: [140, 196, 40] },
   globe: { make: globe, ...inGlobe, set: 'globe', foot: [95, 45, 95] },
