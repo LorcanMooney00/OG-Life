@@ -1,55 +1,149 @@
-/* The room that the whiteboard stands in, and the page as a window onto it. */
+/* The wall that the whiteboard hangs on, and what lies over it at rest. */
 :root {
-  --wall: url('/board/plaster.webp') 0 0 / 480px #d6ccbc;
+  --plaster: url('/board/plaster.webp');
+  --wall: var(--plaster) 0 0 / 480px #d6ccbc;
   --skirting: url('/board/skirting.webp');
-  --paint: #eae2d5;
-  --lamp: #fff8ec8c, #fff8ec4d 60%;
+  --paint: #d6ccbc;
+  --panel: #d9d3c7;
+  --lamp: #fff8ec8c, #fff8ec4d 60%, #fff8ec00;
 }
 :root[data-appearance='dark'] {
-  --wall: url('/board/plaster-dark.webp') 0 0 / 480px #2d2a27;
+  --plaster: url('/board/plaster-dark.webp');
+  --wall: var(--plaster) 0 0 / 480px #2d2a27;
   --skirting: url('/board/skirting-dark.webp');
-  --paint: #35332f;
+  --paint: #2d2a27;
+  --panel: #353330;
   --lamp: #ffe4c21a, #ffe4c200 60%;
 }
-/* Under Safari's toolbar the skirting board goes on. */
+/* Behind Safari's toolbar the wall goes on. */
 :root:has(.board) {
   background: var(--paint);
 }
+/* The page is a window onto the wall, and all that stays in its place is the tab at
+   the foot, with a magnet on either side. */
 .app-frame:has(.board) {
-  /* The tab at the bottom of the screen, and the wall in sight under the tray. */
   --tab: calc(60px + max(8px, env(safe-area-inset-bottom)));
-  --below: calc(4px + var(--tab));
-  background:
-    var(--skirting) 0 calc(100% + 40px) / 100% 120px no-repeat,
-    radial-gradient(120% 90% at 30% 0, var(--lamp)),
-    var(--wall);
+  overflow: clip;
+  background: var(--wall);
 }
 .app-frame:has(.board) > .page-stock {
   display: none;
 }
-.app-frame:has(.board) > .running-head {
-  margin-inline: max(18px, env(safe-area-inset-left))
-    max(18px, env(safe-area-inset-right));
-  padding-bottom: 4px;
-  background: none;
-}
-/* The board fills what is left of the wall, and only the board moves. What is
-   under it goes on behind the tab. */
 .app-scroll:has(.board) {
-  margin-bottom: calc(-1 * var(--tab));
-  overflow: hidden;
+  position: absolute;
+  inset: 0;
+  /* What goes on past the screen can't be scrolled to by anything either. */
+  overflow: clip;
+}
+.app-frame:has(.board) > .hold-notch {
+  margin-top: auto;
 }
 .app-frame .workspace:has(.board) {
+  position: relative;
   display: flex;
   flex-direction: column;
   max-width: none;
   height: 100%;
   min-height: 0;
-  /* The wall is in sight down to the frame, which begins a little lower than its
-     corners. */
-  padding: 1px 0 0;
+  margin: 0;
+  padding: var(--clear-top) 0 0;
   background: none;
 }
+/* A notice lies over the wall, on paper of its own. */
 .workspace:has(.board) > .notice {
-  margin-inline: 18px;
+  z-index: 1;
+  margin: 8px 18px 0;
+  padding: 10px 14px;
+  border-radius: 2px;
+  background: var(--color-surface);
+  box-shadow: 0 2px 8px #24150459;
+}
+/* The ring of the scroller would be out of sight. */
+.app-scroll:has(.board:focus-visible)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  outline: 2px solid var(--pine);
+  outline-offset: -2px;
+  pointer-events: none;
+}
+
+/* On a phone the head of the page hangs on the wall, over Goals. */
+.app-frame:has(.board) {
+  --clear-top: max(10px, env(safe-area-inset-top));
+}
+.app-frame:has(.board) > .running-head {
+  display: none;
+}
+.board .running-head {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: var(--green-pen, 50%);
+  translate: -50%;
+  width: calc(100vw - 36px);
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+@media (min-width: 681px) {
+  .board .running-head {
+    display: none;
+  }
+  /* A wide screen has the names of all the books there, and the wall fades out
+     under them. */
+  .app-frame:has(.board) {
+    --clear-top: 76px;
+  }
+  .app-frame:has(.board) > .running-head {
+    position: absolute;
+    z-index: 6;
+    inset: 0 0 auto;
+    display: flex;
+    margin: 0;
+    border: 0;
+    padding: 14px max(18px, env(safe-area-inset-right)) 8px
+      max(18px, env(safe-area-inset-left));
+    background: var(--paint);
+  }
+  .app-frame:has(.board) > .running-head::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 20px;
+    background: linear-gradient(
+      var(--paint),
+      color-mix(in srgb, var(--paint) 45%, transparent) 50%,
+      transparent
+    );
+    pointer-events: none;
+  }
+}
+
+/* Two flat magnets in the cloth of the tab, as writing passes behind them. */
+.app-frame:has(.board) > .corner {
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: 48px;
+  min-height: 0;
+  height: 48px;
+  border-radius: 50%;
+  color: #fff6e2;
+  background:
+    linear-gradient(#ffffff2e, #0003), var(--cloth), var(--binding, #523322);
+  box-shadow:
+    inset 0 1px 1px #ffffff59,
+    inset 0 -2px 2px #0004,
+    0 2px 3px #0006,
+    0 7px 12px -3px #0006;
+}
+.app-frame:has(.board) > .corner-home {
+  left: max(16px, calc((50% - 76px) / 2 - 24px), env(safe-area-inset-left));
+}
+.app-frame:has(.board) > .corner-add {
+  right: max(16px, calc((50% - 76px) / 2 - 24px), env(safe-area-inset-right));
+}
+.app-frame:has(.board) > .corner span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
 }

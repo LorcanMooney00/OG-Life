@@ -5,5 +5,6 @@
 @import './board/whiteboard.css';
 @import './board/strokes.css';
 @import './board/pens.css';
+@import './board/areas.css';
 @import './board/rows.css';
 @import './board/signs.css';

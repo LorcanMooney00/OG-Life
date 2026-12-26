@@ -119,6 +119,8 @@ export class Library {
     place: (spots: ShelfSpots) => void,
     /** The board beside it, if that is where the reader turns from. */
     board?: HTMLElement | null,
+    /** How large that is, if the reader has stepped back from it a little. */
+    scale = 1,
   ) {
     cancelAnimationFrame(this.frame)
     const { gaze, gallery, wall } = this.shelf
@@ -133,7 +135,7 @@ export class Library {
       this.shelf.raised.fill(0)
       gaze.rest()
       wall.leave()
-      wall.rest(board ? 1 : 0)
+      wall.rest(board ? 1 : 0, scale)
     }
     if (board) wall.go(0)
     let landed = () => {}

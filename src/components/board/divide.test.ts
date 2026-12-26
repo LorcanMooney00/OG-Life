@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest'
+import { divide, keepColumns, tallnessOf, tallOf, type Row } from './divide'
+
+/** Sections of so many lines each, with a heading, 20px apart. */
+const write = (...sections: number[]) => {
+  const rows: Row[] = []
+  let top = 0
+  const add = (tall: number, begins: Row['begins'], isHeading: boolean) => {
+    rows.push({ top, bottom: top + tall, begins, isHeading })
+    top += tall
+  }
+  for (const lines of sections) {
+    if (top) top += 20
+    add(48, 'section', true)
+    for (let i = 0; i < lines; i++) add(44, 'row', false)
+  }
+  return rows
+}
+const talls = (rows: Row[], starts: number[]) =>
+  starts.map((from, i) => tallOf(rows, from, starts[i + 1] ?? rows.length))
+
+describe('an area of the board', () => {
+  it('is one column if there is room for it', () => {
+    expect(divide(write(4, 3), 500)).toEqual([0])
+    expect(divide([], 500)).toEqual([])
+  })
+  it('goes on beside it with the next section, rather than within a list', () => {
+    expect(divide(write(4, 6), 500)).toEqual([0, 5])
+  })
+  it('has a long list in as many columns as it takes, one after the other', () => {
+    const rows = write(30)
+    const starts = divide(rows, 506)
+    expect(starts).toHaveLength(3)
+    expect(starts[0]).toBe(0)
+    for (const tall of talls(rows, starts))
+      expect(tall).toBeLessThanOrEqual(506)
+  })
+  it('never leaves a heading at the foot, nor one line alone', () => {
+    for (let lines = 1; lines < 25; lines++)
+      for (let room = 200; room < 700; room += 30) {
+        const rows = write(lines, 9)
+        for (const start of divide(rows, room).slice(1))
+          expect(rows[start - 1].isHeading).toBe(false)
+      }
+    const rows = write(11)
+    expect(rows.length - divide(rows, 500)[1]).toBeGreaterThan(1)
+  })
+  it('leaves room beside the heading that a list goes on under', () => {
+    // One more line than fits, once there is nothing beside the heading.
+    const rows = write(21)
+    expect(divide(rows, 500)).toHaveLength(2)
+    for (const row of rows) if (row.begins === 'row') row.lead = 48
+    const starts = divide(rows, 500)
+    expect(starts).toHaveLength(3)
+    for (const tall of talls(rows, starts))
+      expect(tall).toBeLessThanOrEqual(500)
+  })
+  it('does not begin a column for one short line', () => {
+    const rows = write(4, 4)
+    rows.push({ top: 468, bottom: 512, begins: 'section', isHeading: false })
+    expect(divide(rows, 500)).toEqual([0, 5])
+  })
+  it('has a column of its own for something that is too tall for any', () => {
+    const rows = write(2)
+    rows.push({ top: 136, bottom: 936, begins: 'section', isHeading: false })
+    expect(divide(rows, 400)).toEqual([0, 3])
+  })
+})
+
+describe('the height of the board', () => {
+  it('is what there is room for', () => {
+    expect(tallnessOf([write(4), write(3, 2)], 576, 990)).toBe(576)
+  })
+  it('is only more if that saves a column, and no more than it takes', () => {
+    const rows = write(13)
+    expect(tallnessOf([rows, write(2)], 576, 990)).toBe(48 + 13 * 44)
+    expect(tallnessOf([rows], 576, 576)).toBe(576)
+  })
+})
+
+describe('the columns while somebody is busy there', () => {
+  it('stay, whatever goes', () => {
+    // The first line of the second column went.
+    expect(keepColumns([0, 0, 0, 1, 1])).toEqual([0, 3])
+    expect(keepColumns([0, 0, 2, 2])).toEqual([0, 2])
+  })
+  it('take what is new where it comes', () => {
+    expect(keepColumns([0, 0, undefined, 1, 1, undefined])).toEqual([0, 3])
+    expect(keepColumns([undefined, 0, 1])).toEqual([0, 2])
+  })
+})

@@ -39,7 +39,7 @@ export function ThisWeek({
   const space = useSpace()
   const monday = toYmd(mondayOf(today))
   const todos = weekPlans(events, today)
-  const { shown, isNew, more } = useLeftFirst(
+  const { shown, isNew } = useLeftFirst(
     todos,
     // The first ticks a phone ever gets open it afresh, as a new week does.
     monday + space.ticksShared,
@@ -85,11 +85,6 @@ export function ThisWeek({
           open={openWeek}
         />
       ))}
-      {more > 0 && (
-        <button className="ink-link" onClick={openWeek}>
-          See {more} more this week
-        </button>
-      )}
       <Leftovers
         count={leftovers.length}
         onShow={() => openTodos(addDays(today, -7))}

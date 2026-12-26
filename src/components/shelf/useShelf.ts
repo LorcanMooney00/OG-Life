@@ -19,6 +19,7 @@ import {
 } from '../../scene/library'
 import { takePhotos } from '../album/photos'
 import { useAlbum } from '../album/useAlbum'
+import { halt } from '../board/glide'
 import { boardBeside } from './board'
 import { lookAround } from './lookAround'
 import { stopAt, ways, type Stop } from './places'
@@ -57,6 +58,7 @@ export function useShelf(
       pictures!,
       setSpots,
       boardBeside(element),
+      halt(),
     )
     scene.current = drawn
     around.current = lookAround(element, {
