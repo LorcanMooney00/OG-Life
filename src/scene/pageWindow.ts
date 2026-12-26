@@ -25,6 +25,12 @@ export class PageWindow {
   readonly hung: number = 0
   /** The shadow that the board has on the wall. */
   readonly shadow: string = ''
+  /** Where on the page the middle of its writing begins. */
+  readonly middle: number = 0
+  /** What has another size when something comes, goes or grows on the board. */
+  readonly parts: HTMLElement[] = []
+  private sizes: number[]
+  private scrolled: number[]
   private page: HTMLElement
   private board: HTMLElement | null
   private top: HTMLElement | null
@@ -34,7 +40,11 @@ export class PageWindow {
   private light: Spot
   private columns: HTMLElement[]
 
-  constructor(page: HTMLElement) {
+  /** How much larger the scroller is on each side while the window is open. */
+  readonly beyond: number = 0
+
+  /** `before` is how far it was open until now, if it is only measured anew. */
+  constructor(page: HTMLElement, before = 0) {
     this.page = page
     const find = (name: string) => page.querySelector<HTMLElement>(name)
     const board = (this.board = find('.board'))
@@ -50,6 +60,7 @@ export class PageWindow {
       board.style.overflow = 'hidden'
       board.scrollTo({ left, top, behavior: 'instant' })
     }
+    this.scrolled = [board?.scrollLeft ?? 0, board?.scrollTop ?? 0]
     const { x, y } = page.getBoundingClientRect()
     const spotOf = (el: HTMLElement | null) => {
       const { left, top, width, height } = (el ?? page).getBoundingClientRect()
@@ -60,6 +71,9 @@ export class PageWindow {
     const surface = spotOf(this.surface)
     this.light = spotOf(this.shine)
     this.columns = [...page.querySelectorAll<HTMLElement>('.board-column')]
+    this.parts = [find('.whiteboard'), ...this.columns].filter((el) => !!el)
+    this.sizes = this.measured()
+    this.middle = spotOf(find('[data-side="middle"]')).left
     const held = this.columns.map((column) => {
       const { top } = column.parentElement!.getBoundingClientRect()
       const { paddingTop } = getComputedStyle(column.parentElement!)
@@ -86,12 +100,12 @@ export class PageWindow {
     )
     page.parentElement!.setAttribute('data-between', '')
     if (!board) return
-    const beyond =
-      SPARE +
-      Math.max(
-        board.scrollWidth - board.clientWidth,
-        board.scrollHeight - board.clientHeight,
-      )
+    const across = board.scrollWidth - board.clientWidth
+    // It stays as large if it can, or the browser would have to lay it out twice.
+    const beyond = (this.beyond =
+      before >= Math.max(board.scrollLeft, across - board.scrollLeft)
+        ? before
+        : SPARE + Math.max(across, board.scrollHeight - board.clientHeight))
     board.dataset.beyond = String(beyond)
     board.style.setProperty('--beyond', beyond + 'px')
     board.style.setProperty('--under', this.under + 'px')
@@ -110,8 +124,25 @@ export class PageWindow {
     this.light.top = above
   }
 
-  /** The page is an ordinary one again. */
-  close() {
+  private measured() {
+    return this.parts.flatMap((el) => [el.offsetWidth, el.offsetHeight])
+  }
+
+  /** Whether something came, went or grew on the board since it was measured. */
+  hasGrown() {
+    return this.measured().some((n, i) => Math.abs(n - this.sizes[i]) > 1)
+  }
+
+  /** Whether it was moved since. Chrome still adds the last of a glide. */
+  hasSlid() {
+    const { board, scrolled } = this
+    if (!board) return false
+    const now = [board.scrollLeft, board.scrollTop]
+    return now.some((n, i) => Math.abs(n - scrolled[i]) >= 1)
+  }
+
+  /** The page is an ordinary one again, unless it is only measured `anew`. */
+  close(anew = false) {
     const { page, board, top, tray, shine } = this
     page.parentElement?.removeAttribute('data-between')
     page.style.transform = ''
@@ -125,10 +156,10 @@ export class PageWindow {
       '--under',
       '--tucked',
       'clip-path',
-      'overflow',
-      'scroll-snap-type',
+      ...(anew ? [] : ['overflow', 'scroll-snap-type']),
     ])
       board.style.removeProperty(name)
+    if (anew) return
     // Chrome straightens it by itself, and Safari only once it is moved at all.
     board.scrollTo({ left: board.scrollLeft + 1, behavior: 'instant' })
   }

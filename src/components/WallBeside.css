@@ -59,7 +59,7 @@
   left: 50%;
   top: 50%;
   transform: translate3d(
-      calc(var(--px) * 1px),
+      calc((var(--px) + var(--moved, 0)) * 1px),
       calc(var(--py) * -1px),
       calc(var(--rear) * 1px)
     )
@@ -113,11 +113,11 @@
    part of the page, begins 42px into it. */
 .board-leg {
   --post: var(--post-left);
-  --middle: calc(var(--left) - 10);
+  --middle: calc(var(--left) + var(--moved, 0) - 10);
 }
 .board-leg[data-end='right'] {
   --post: var(--post-right);
-  --middle: calc(var(--left) + var(--width) + 10);
+  --middle: calc(var(--left) + var(--moved, 0) + var(--width) + 10);
 }
 .leg-post {
   --x: calc(var(--middle) - 32);
@@ -162,7 +162,7 @@
   height: 300px;
 }
 .board-bar {
-  --x: calc(var(--left) - 10);
+  --x: calc(var(--left) + var(--moved, 0) - 10);
   --y: calc(var(--floor) + 102);
   --z: -1;
   --leans: -90deg;

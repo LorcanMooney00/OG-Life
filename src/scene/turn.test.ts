@@ -37,6 +37,16 @@ describe('turning to the board', () => {
     expect(turn.at).toBe(0)
   })
 
+  it('says how long it still takes, and nothing once it is there', () => {
+    const turn = new Turn()
+    turn.go(1)
+    const whole = turn.left
+    turn.step(FRAME)
+    expect(turn.left).toBeCloseTo(whole - FRAME)
+    passes(turn)
+    expect(turn.left).toBe(0)
+  })
+
   it('has the rest over with quickly for somebody who taps', () => {
     const turn = new Turn()
     turn.go(1)

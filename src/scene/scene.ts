@@ -97,7 +97,8 @@ export class Library {
   private hang(board: HTMLElement) {
     const { canvas, width, height, eye } = this.renderer
     const { wall, room } = this.shelf
-    wall.hang(board, canvas, room!, [width, height, eye])
+    const show = () => this.shelf.paint(this.shown)
+    wall.hang(board, canvas, room!, [width, height, eye], show)
   }
 
   /** Shows the bookcase and keeps it drawn until the returned function runs. */

@@ -35,6 +35,11 @@ export class Turn {
     this.move = { from, to, speed, time, gone: 0, clock: 0, isSlow: false }
   }
 
+  /** How long it still takes to get there, in milliseconds. */
+  get left() {
+    return Math.max(0, this.move.time - this.move.gone)
+  }
+
   /** Goes on by as long as the last picture took. Says whether it has further to go. */
   step(ms: number) {
     const { from, to, speed, time, gone } = this.move

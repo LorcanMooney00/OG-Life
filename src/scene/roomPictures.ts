@@ -124,7 +124,7 @@ function drawWall(
  * foot. It is the same all along, so it is only a strip that is made wider. */
 function drawPanel(
   canvas: HTMLCanvasElement,
-  { panel, ground }: WallSize,
+  { panel, ground }: Pick<WallSize, 'panel' | 'ground'>,
   { skirting }: ReturnType<typeof colours>,
 ) {
   const height = ground - panel
@@ -141,8 +141,7 @@ function drawPanel(
  * by something beside the canvas, or it would be hollow. */
 function drawCast(
   canvas: HTMLCanvasElement,
-  { width, height }: { width: number; height: number },
-  shadow: string,
+  { width, height, shadow }: { width: number; height: number; shadow: string },
 ) {
   const size = [width + 2 * AROUND, height + 2 * AROUND]
   const pen = penOn(canvas, size, dots(SOFT, size))
@@ -166,6 +165,7 @@ function drawCast(
 /** The bookcase keeps the light off the wall beside it. */
 function drawShade(
   canvas: HTMLCanvasElement,
+  _: null,
   { dusk }: ReturnType<typeof colours>,
 ) {
   const pen = penOn(canvas, [1, 1], [64, 64])
@@ -205,10 +205,10 @@ function drawFloor(
   }
 }
 
-/** What is on the canvases of a room. They leave with it when a book is opened. */
-const drawn = new WeakMap<HTMLElement, string>()
+/** What is on each canvas. They leave with the board when a book is opened. */
+const drawn = new WeakMap<HTMLCanvasElement, string>()
 
-/** Draws all of it, unless it is there from the last time. */
+/** Draws all of it, except for what is there from the last time. */
 export function drawRoom(
   around: HTMLElement,
   wall: WallSize,
@@ -221,20 +221,29 @@ export function drawRoom(
   void loadRoom().then(() => {
     if (loaded.size > had) drawRoom(around, wall, board, floor)
   })
-  const next = JSON.stringify([wall, board, floor, colour, [...loaded.keys()]])
-  if (next === drawn.get(around)) return
-  drawn.set(around, next)
-  const find = (name = '') => [
-    ...around.querySelectorAll<HTMLCanvasElement>('canvas' + name),
-  ]
-  // The browser may empty them while the app is out of sight.
-  for (const canvas of find())
-    canvas.oncontextrestored = () => drawn.delete(around)
-  drawWall(find('.far-wall')[0], wall, colour)
-  drawPanel(find('.far-panel')[0], wall, colour)
-  drawCast(find('.far-cast')[0], board, board.shadow)
-  drawShade(find('.beside-shade')[0], colour)
-  find('.beside-floor').forEach((canvas, i) =>
-    drawFloor(canvas, floor[i], colour),
-  )
+  const draw = <Size>(
+    name: string,
+    paint: (
+      canvas: HTMLCanvasElement,
+      size: Size,
+      colour: ReturnType<typeof colours>,
+    ) => void,
+    ...sizes: Size[]
+  ) =>
+    around
+      .querySelectorAll<HTMLCanvasElement>('canvas.' + name)
+      .forEach((canvas, i) => {
+        const next = JSON.stringify([sizes[i], colour, ...loaded.keys()])
+        if (next === drawn.get(canvas)) return
+        drawn.set(canvas, next)
+        // The browser may empty it while the app is out of sight.
+        canvas.oncontextrestored = () => drawn.delete(canvas)
+        paint(canvas, sizes[i], colour)
+      })
+  const { panel, ground } = wall
+  draw('far-wall', drawWall, wall)
+  draw('far-panel', drawPanel, { panel, ground })
+  draw('far-cast', drawCast, board)
+  draw('beside-shade', drawShade, null)
+  draw('beside-floor', drawFloor, ...floor)
 }
