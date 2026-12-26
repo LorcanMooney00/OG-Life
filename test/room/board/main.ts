@@ -100,32 +100,54 @@ function see(where: string) {
   draw()
 }
 
-/** How long one part, or all of it, takes for a picture, in milliseconds. */
-function cost(which?: number, times = 60) {
-  const { gl } = renderer.stage
+/** How long one part takes for a picture, in milliseconds, without wiping the last one.
+ * With a name, only the solid that is called that is drawn. It is the best of many, as
+ * others work on this machine, too. */
+function cost(which: number, name?: string, times = 30) {
+  const { stage } = renderer
+  const { gl } = stage
   const dot = new Uint8Array(4)
   const once = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot)
   const frame = {
     ...{ camera: renderer.camera(), eye, width, height },
   } as Parameters<(typeof renderer.painters)[number]['draw']>[0]
-  const parts = renderer.painters.filter((_, i) => i === (which ?? i))
+  const part = renderer.painters[which]
+  const all = stage.shapes
+  if (name)
+    stage.shapes = (items, program) => {
+      if (items[0].solid === renderer.saved(name))
+        all.call(stage, items, program)
+    }
   gl.viewport(0, 0, renderer.canvas.width, renderer.canvas.height)
-  const run = () => {
+  const run = (isWiped = false) => {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    for (const part of parts) part.draw(frame, shift)
+    if (!isWiped) part.draw(frame, shift)
   }
-  run()
-  once()
-  const began = performance.now()
-  for (let i = 0; i < times; i++) run()
-  once()
-  return (performance.now() - began) / times
+  const best = (isWiped: boolean) => {
+    let least = Infinity
+    for (let round = 0; round < 12; round++) {
+      once()
+      const began = performance.now()
+      for (let i = 0; i < times; i++) run(isWiped)
+      once()
+      least = Math.min(least, (performance.now() - began) / times)
+    }
+    return least
+  }
+  const took = best(false) - best(true)
+  stage.shapes = all
+  return took
 }
-function arranging(times = 20) {
-  const began = performance.now()
-  for (let i = 0; i < times; i++) arrange()
-  return (performance.now() - began) / times
-}
+/** How long each part takes to find its place again, in milliseconds. */
+const arranging = () =>
+  renderer.painters.map((painter) => {
+    const each = Array.from({ length: 20 }, () => {
+      const began = performance.now()
+      painter.arrange(plan)
+      return performance.now() - began
+    })
+    return Math.min(...each)
+  })
 
 see(asked.get('see') ?? 'rest')
 Object.assign(globalThis, { see, cost, arranging, plan, board, renderer })

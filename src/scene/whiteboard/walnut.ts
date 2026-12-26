@@ -31,7 +31,8 @@ void main(){
   // where they face up. What faces down sees only the dark floor.
   float rubbed = clamp(open - 1., 0., 1.) * (.8 + .9 * cloud.a);
   c *= 1. + rubbed * (.25 + .6 * max(even.y, 0.));
-  vec2 near = among(at, even, way);
+  // What lies on the ledge is only near the lower side.
+  vec2 near = at.y < edge.y + 24. ? among(at, even, way) : vec2(1);
   float seen = past(at, way, boxFrom[0], boxTo[0]) * near.y;
   float free = min(open, 1.);
   free *= free * near.x * (1. + .5 * min(even.y, 0.));
