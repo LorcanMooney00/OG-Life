@@ -75,6 +75,7 @@ const others = {
   fir1: '#1e4229',
   fir2: '#2d5a37',
   fir3: '#4c7a4c',
+  fir4: '#6d9860',
 }
 /** A shade is in the stone of whoever ticked, and a name is always the same. */
 export type Tone = Shade | keyof typeof others
