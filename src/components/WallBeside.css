@@ -33,7 +33,7 @@
 .beside-room {
   will-change: transform;
 }
-.beside i {
+.beside :is(i, canvas) {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -45,6 +45,10 @@
     )
     rotateX(var(--lies, 0deg)) rotateZ(var(--leans, 0deg))
     scale(var(--sx, 1), var(--sy, 1));
+}
+/* These are small pictures that only get larger, see `roomPictures`. */
+.beside canvas {
+  will-change: transform;
 }
 
 /* The wall, in pixels of the screen from its middle, as the reader sees it at the
@@ -60,86 +64,38 @@
       calc(var(--rear) * 1px)
     )
     scale(calc((var(--eye) - var(--rear)) / var(--eye)));
-  --half: calc(var(--wide) * 0.5px);
-  /* The top of the panel, which is behind the tray, and the floor. */
-  --panel: calc(var(--high) * 0.5px - 80px + var(--drop) * 1px);
-  --ground: calc(
-    (var(--py) - var(--floor)) * 1px * var(--eye) / (var(--eye) - var(--rear))
-  );
-  --reach-left: calc((var(--px) - var(--end)) * 1px);
-  --reach-right: calc(var(--half) / var(--near) + 200px);
 }
-.beside .beside-far > i {
-  left: calc(-1 * var(--half) - var(--reach-left));
-  width: calc(2 * var(--half) + var(--reach-left) + var(--reach-right));
-  transform: translateY(var(--rise, 0));
+.beside .beside-far canvas {
+  left: calc((var(--wide) / -2 - var(--reachLeft)) * 1px);
+  width: calc((var(--wide) + var(--reachLeft) + var(--reachRight)) * 1px);
+  transform: none;
 }
-/* The plaster begins at the corner of the screen, and goes on under the border. */
 .beside .beside-far > .far-wall {
-  --reach-up: calc(var(--high) * 0.6px / var(--near));
-  box-sizing: content-box;
-  left: calc(-1 * var(--half) - var(--reach-left));
-  top: calc(var(--high) * -0.5px - var(--reach-up));
-  width: calc(var(--wide) * 1px);
-  height: calc(var(--high) * 1px);
-  border: solid transparent;
-  border-width: var(--reach-up) var(--reach-right) calc(var(--drop) * 1px)
-    var(--reach-left);
-  background:
-    radial-gradient(
-        calc(var(--wide) * 1.2px) calc(var(--high) * 0.9px) at
-          calc(var(--reach-left) + var(--wide) * 0.3px) var(--reach-up),
-        var(--lamp)
-      )
-      border-box,
-    var(--wall);
+  top: calc((var(--high) / -2 - var(--reachUp)) * 1px);
+  height: calc((var(--high) + var(--reachUp)) * 1px);
 }
-/* The lower part of the wall is panelled, from a rail down to the skirting. */
-.beside .beside-far > :is(.far-panel, .far-skirting) {
-  top: var(--panel);
-  height: calc(var(--ground) - var(--panel));
-  border: 0 solid;
-  border-image: var(--skirting) 110 0 36 fill / 36.67px 0 0;
+.beside .beside-far > .far-panel {
+  top: calc(var(--panel) * 1px);
+  height: calc((var(--ground) - var(--panel)) * 1px);
 }
-.beside .beside-far > .far-skirting {
-  top: calc(var(--ground) - 98px);
-  height: 98px;
-}
-/* What the board keeps the light off, which is as large as the board itself. It is
-   cast by something that is out of sight, or it would be hollow. `wall` gives it the
-   shadow that the board has at rest. */
+/* What the board keeps the light off, which is as large as the board itself. */
 .beside .beside-far > .far-cast {
-  --from: 4000px;
-  left: calc((var(--left) - var(--px)) * 1px - var(--from));
-  top: calc((var(--py) - var(--top)) * 1px - 3px);
-  width: calc(var(--width) * 1px);
-  height: calc(var(--height) * 1px - 2px);
-  /* A long board has no more of it than there is of the board in sight. */
-  clip-path: inset(var(--cut, -100px) -9999px -100px);
+  left: calc((var(--left) - var(--px) - var(--around)) * 1px);
+  top: calc((var(--py) - var(--top) - var(--around)) * 1px - 3px);
+  width: calc((var(--width) + 2 * var(--around)) * 1px);
+  height: calc((var(--height) + 2 * var(--around)) * 1px - 2px);
 }
 
 /* The floor lies flat, from the wall to the lower edge of the screen when the reader
-   is furthest away. No further, as a floor that goes on behind the reader is a great
-   deal of work for a browser. It is in two pieces, so that the near one can go before
-   the reader is over it. */
+   is furthest away. It is in pieces, so that a near one can go before the reader is
+   over it. Each lies a little over the next, or there is a line between the two. */
 .beside-floor {
   --x: var(--from);
   --y: var(--floor);
   --z: calc(var(--rear) + var(--begins));
   --lies: 90deg;
-  --sx: 3;
-  --sy: 3;
-  /* It is one floor, whichever piece of it this is. */
-  --across: calc(var(--from) / -3 * 1px);
-  --down: calc(var(--begins) / -3 * 1px);
-  /* Each lies a little over the next, or there is a line between the two. */
-  width: calc((var(--to) - var(--from)) / 3 * 1px + 2px);
-  height: calc(var(--deep) / 3 * 1px + 2px);
-  background:
-    linear-gradient(var(--night), var(--night)),
-    linear-gradient(rgb(var(--dusk) / 0.55), transparent) 0 var(--down) / 100%
-      60px no-repeat,
-    url('/board/floor.webp') var(--across) var(--down) / 600px;
+  width: calc((var(--to) - var(--from) + 6) * 1px);
+  height: calc((var(--deep) + 6) * 1px);
 }
 /* The bookcase keeps the light off the wall beside it. */
 .beside-shade {
@@ -150,17 +106,6 @@
   --sy: calc((var(--cap) - var(--floor)) / 100);
   width: 100px;
   height: 100px;
-  background: linear-gradient(
-    90deg,
-    rgb(var(--dusk) / 0.5),
-    rgb(var(--dusk) / 0.24) 22%,
-    rgb(var(--dusk) / 0.08) 55%,
-    transparent
-  );
-  mask: linear-gradient(transparent, #000 14%);
-  /* Drawn once, as small as it is. Chrome would draw it anew when it comes into sight,
-     and show half of it until that is done. */
-  will-change: transform;
 }
 
 /* The stand: a tube on either side with a knob to turn the board, and a foot on two

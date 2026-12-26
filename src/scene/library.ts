@@ -2,6 +2,7 @@ import type { Subject } from '../lib/bricks/album'
 import type { Look } from '../lib/notebooks'
 import { handFont } from './art'
 import { Renderer } from './renderer'
+import { loadRoom } from './roomPictures'
 import { Library } from './scene'
 
 // The way in to the scene for the rest of the app. It gets everything ready
@@ -66,6 +67,7 @@ export function prepareLibrary() {
     image('/walnut.webp'),
     image('/leather.webp'),
     Promise.all(fonts.map((font) => document.fonts.load(font))),
+    loadRoom(),
   ])
     .then(async ([renderer, wood, grain]) => {
       // Asked any sooner, Safari would hold the page until every shader is
