@@ -96,10 +96,13 @@ export class Sheets {
   private sides = new Int32Array(4)
   private rows = new Float32Array(MOST * ROWS * 4)
 
-  lay(all: { sheet: Sheet; model: Matrix }[], lamp: Point) {
+  lay(items: { sheet?: Sheet; model: Matrix }[], lamp: Point) {
+    type Turning = { sheet: Sheet; model: Matrix }
     // Those that have yet to turn are part of the book, as the map has it. They
     // take over their own share of its shadow on the desk as they set out.
-    const sheets = all.filter(({ sheet }) => sheet.turn > 0)
+    const sheets = items.filter(
+      (item): item is Turning => !!item.sheet && item.sheet.turn > 0,
+    )
     this.count = sheets.length
     if (!this.count) return
     const { page } = sheets[0].sheet

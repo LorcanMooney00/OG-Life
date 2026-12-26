@@ -65,21 +65,19 @@ export class Floor implements Painter {
     const { plan, renderer, programs } = this
     if (!plan) return
     const [program] = programs
-    const { gl, at, made, draw } = paintWith(renderer, program, {
-      frame,
-      shift,
-      plan,
+    const picture = { frame, shift, plan }
+    const { made, draw } = paintWith(renderer, program, picture, (gl, at) => {
+      const { bookcase, board, k, rail, isDark } = plan
+      gl.uniform3fv(at('colour'), OAK(isDark))
+      // A gap between two boards is right in the middle between the bookcase and the board.
+      gl.uniform2f(at('laid'), (bookcase.right + board.left) / 2, k)
+      gl.uniform3fv(at('wallTone'), WALL(isDark))
+      gl.uniform3fv(at('panelTone'), PANELS(isDark))
+      gl.uniform3fv(at('woodTone'), WALNUT(isDark))
+      gl.uniform3fv(at('boardTone'), ENAMEL(isDark))
+      gl.uniform1f(at('railAt'), rail)
     })
-    const { bookcase, board, k, rail, isDark } = plan
     made('oak', 'wear')
-    gl.uniform3fv(at('colour'), OAK(isDark))
-    // A gap between two boards is right in the middle between the bookcase and the board.
-    gl.uniform2f(at('laid'), (bookcase.right + board.left) / 2, k)
-    gl.uniform3fv(at('wallTone'), WALL(isDark))
-    gl.uniform3fv(at('panelTone'), PANELS(isDark))
-    gl.uniform3fv(at('woodTone'), WALNUT(isDark))
-    gl.uniform3fv(at('boardTone'), ENAMEL(isDark))
-    gl.uniform1f(at('railAt'), rail)
     draw('floor')
   }
 }

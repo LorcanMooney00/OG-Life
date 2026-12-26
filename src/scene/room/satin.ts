@@ -18,7 +18,7 @@ const OVER = n(SKIRTING.at(-2)![0])
 /** How long and how wide the picture of the brush strokes is, for a `k` of 1, and how
  * much of them is left under a few coats of good paint. */
 const STROKES = [840, 210]
-const LEFT = 0.05
+const LEFT = 0.09
 
 /**
  * Satin paint on the panelling. It is lit as `sections` says, which is even over every
