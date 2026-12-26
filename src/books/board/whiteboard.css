@@ -81,6 +81,9 @@
   z-index: 3;
   flex: none;
   pointer-events: none;
+  /* Safari leaves out a picture on a border without a width, if it has no background,
+     as soon as it is a layer of its own. */
+  background: linear-gradient(#0000, #0000);
 }
 /* The frame with its corners, from the clips that it hangs by to the end of its shadow. */
 .whiteboard-top {
