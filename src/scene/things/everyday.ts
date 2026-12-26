@@ -3,7 +3,8 @@ import { paintbrushes } from './brushes'
 import { camera } from './camera'
 import { clock } from './clock'
 import { plant } from './plant'
-import { on, type Thing } from './thing'
+import { beyond, on, type Thing } from './thing'
+import { wireless } from './wireless'
 
 /** What is on the shelves, wherever there is no picture. */
 export const everyday: Record<string, Thing> = {
@@ -14,6 +15,10 @@ export const everyday: Record<string, Thing> = {
   camera: {
     ...{ make: camera, places: on(1, 1, [0, -96], -14), size: 1.24 },
     ...{ room: [150, 140, 0], foot: [94, 90, 24] },
+  },
+  wireless: {
+    ...{ make: wireless, places: beyond(1, 1, [0, -110], -30), size: 1 },
+    ...{ room: [105, 150, 0], foot: [84, 90, 50] },
   },
   brushes: {
     ...{ make: paintbrushes, places: on(-1, 2, [-28, -104]), size: 1.34 },
