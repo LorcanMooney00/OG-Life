@@ -1,3 +1,4 @@
+import { pause } from '../lib/pause'
 import { isChristmas } from '../lib/season'
 import { Mesh, place, type Matrix, type Point } from './geometry'
 import { plain } from './image'
@@ -162,8 +163,8 @@ export class Renderer {
 
   private light: boolean
   readonly stage: Stage
-  /** The room around the bookcase, and the whiteboard in it. */
-  readonly painters: Painter[]
+  /** The room around the bookcase, and the whiteboard in it, see `furnish`. */
+  readonly painters: Painter[] = []
   /** What those are made of. */
   materials!: Materials
 
@@ -206,10 +207,6 @@ export class Renderer {
     if (!light) this.mirror = new Mirror(stage)
     this.bloom = new Bloom(stage, this.shadows)
     if (isChristmas(new Date())) this.flurries()
-    // What is in front goes first, so that nothing is worked out twice.
-    this.painters = [Pens, Whiteboard, Panelling, Walls, Floor].map(
-      (Part) => new Part(this),
-    )
     this.noises = gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D, this.noises)
     gl.texImage2D(
@@ -232,6 +229,15 @@ export class Renderer {
     gl.enable(gl.DEPTH_TEST)
     gl.depthFunc(gl.LEQUAL)
     this.white = this.picture(plain('#fff'))
+  }
+
+  /** Makes the room, bit by bit, as the page stands still for as long as each of them takes.
+   * What is in front goes first, for nothing to be worked out twice. */
+  async furnish() {
+    for (const Part of [Pens, Whiteboard, Panelling, Walls, Floor]) {
+      await pause()
+      this.painters.push(new Part(this))
+    }
   }
 
   /** Asks the context itself, since the event for it comes a moment later. */
