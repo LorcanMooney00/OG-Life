@@ -12,7 +12,8 @@ import * as whole from './light/whole'
 import { buffers, build, type Program } from './program'
 import { Floor } from './room/floor'
 import { Panelling } from './room/panelling'
-import type { Painter, Plan } from './room/plan'
+import type { Materials } from './room/materials'
+import { SOME_ROOM, type Painter, type Plan } from './room/plan'
 import { Walls } from './room/walls'
 import * as flurry from './snow/flurry'
 import { Weather } from './snow/weather'
@@ -153,6 +154,8 @@ export class Renderer {
   readonly stage: Stage
   /** The room around the bookcase, and the whiteboard in it. */
   readonly painters: Painter[]
+  /** What those are made of. */
+  materials!: Materials
 
   constructor(light: boolean) {
     this.light = light
@@ -255,6 +258,8 @@ export class Renderer {
     shadows.draw(frame)
     mirror?.draw(frame)
     bloom.gather(frame)
+    this.arrange(SOME_ROOM)
+    this.room(frame, [0, 0, 0])
     // With these still on their way, asking after the main one would make the
     // whole page wait for them.
     await this.drawn()
@@ -557,6 +562,12 @@ export class Renderer {
     return { items, view, camera, eye, width, height, ...hang(view) }
   }
 
+  /** The room, and the whiteboard on its wall. */
+  private room(frame: Frame, shift: Point) {
+    this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null)
+    for (const painter of this.painters) painter.draw(frame, shift)
+  }
+
   /** The picture itself, once the passes above have left theirs. */
   private paint(frame: Frame, grain: Picture, shift?: Point) {
     const { items, view, camera, eye } = frame
@@ -565,7 +576,7 @@ export class Renderer {
     gl.viewport(0, 0, this.canvas.width, this.canvas.height)
     gl.clearColor(0, 0, 0, 1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    if (shift) for (const painter of this.painters) painter.draw(frame, shift)
+    if (shift) this.room(frame, shift)
     const on = Math.min(view.dim / FULL, 1) * (1 - view.settle)
     const { width: wide } = this.canvas
     for (const { model, weather } of items)

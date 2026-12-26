@@ -4,7 +4,11 @@ import type { Program } from '../program'
 import type { Frame, Renderer } from '../renderer'
 import { PLAIN } from '../shaders'
 import { bindLight, light } from './light'
+import type { Materials } from './materials'
 import type { Plan } from './plan'
+
+/** Where the pictures are that every surface sees. Those of its own come before it. */
+const SEEN = 8
 
 const vertex = `#version 300 es
 ${along}
@@ -38,7 +42,7 @@ export const paintFor = ({ stage }: Renderer, main: string) =>
 
 /** Gets it ready for a picture, and says how to draw with it. */
 export function paintWith(
-  { stage, saved }: Renderer,
+  { stage, saved, materials }: Renderer,
   program: Program,
   { frame, shift, plan }: { frame: Frame; shift: Point; plan: Plan },
 ) {
@@ -47,11 +51,20 @@ export function paintWith(
   gl.useProgram(program.program)
   gl.uniform4fv(program.at('camera'), frame.camera)
   gl.uniform3f(program.at('viewer'), -x, -y, frame.eye - z)
+  const dots = stage.canvas.height / frame.height
+  gl.uniform1f(program.at('fine'), 1 / (dots * frame.eye))
   bindLight(gl, program, plan)
+  const behind = materials[plan.isDark ? 'evening' : 'day']
+  stage.texture(program, SEEN, 'surroundings', behind.texture)
   const model = place(shift)
   return {
     gl,
     at: program.at,
+    /** Lets the shader find what it is made of under these names. */
+    made: (...names: (keyof Materials)[]) =>
+      names.forEach((name, i) =>
+        stage.texture(program, i, name, materials[name].texture),
+      ),
     /** Draws the solids with these names. */
     draw: (...names: string[]) =>
       stage.shapes(

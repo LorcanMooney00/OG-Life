@@ -10,7 +10,7 @@ const main = `
 uniform vec3 colour;
 void main(){
   vec3 n = normalize(facing), v = normalize(viewer - at);
-  vec3 c = colour * lit(at, n, 1., 1.);
+  vec3 c = colour * lit(at, n, 1., roomy(at));
   float glance = pow(1. - max(dot(n, v), 0.), 5.);
   c += around(reflect(-v, n), at, .4) * (.03 + .4 * glance);
   result = shown(c);

@@ -1,6 +1,6 @@
 import type { Room } from '../bookcase'
 import type { Point } from '../geometry'
-import type { Frame, Picture, Program } from '../renderer'
+import type { Frame, Program } from '../renderer'
 import type { Standing } from '../walk'
 
 /** The colours that anything on the board is written in, so far as there is any. */
@@ -42,13 +42,19 @@ export type Block = {
  */
 export type Painter = {
   programs: Program[]
-  /** Fetches its pictures. The scene isn't shown before they are here. `walnut` is the
-   * wood of the bookcase, whose alpha is how deep its pores are. */
-  load: (walnut: Picture) => Promise<unknown>
   /** Everything has its place now, or another one, as when a list on the board grows. */
   arrange: (plan: Plan) => void
   /** `shift` is how far all of the room is moved for where the reader stands. */
   draw: (frame: Frame, shift: Point) => void
+}
+
+/** A room like any other, to try all of its shaders on before anyone looks. */
+export const SOME_ROOM: Plan = {
+  ...{ k: 1, wall: -320, floor: -2140, rail: -1580 },
+  bookcase: { left: -1000, right: 1000, top: 600, foot: -1440, front: 40 },
+  board: { left: 1240, right: 3700, top: -700, foot: -1440, front: -290 },
+  pens: { blue: 1500, green: 2500, black: 3000 },
+  isDark: false,
 }
 
 /** What sticks out to the front of the bookcase, over its feet and under its top. */

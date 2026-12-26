@@ -5,13 +5,13 @@ import type { Painter, Plan } from './plan'
 
 /** How far everything goes on beyond what one sees. */
 const FAR = 9000
-const PAINT = tone('#d6ccbc', '#2d2a27')
+const PAINT = tone('#e4d6bd', '#54463a')
 
 const main = `
 uniform vec3 colour;
 void main(){
   vec3 way = toLamp(at);
-  result = shown(colour * lit(at, normalize(facing), shaded(at, way), 1.));
+  result = shown(colour * lit(at, normalize(facing), shaded(at, way), roomy(at)));
 }`
 
 /** The plaster over the rail. */
