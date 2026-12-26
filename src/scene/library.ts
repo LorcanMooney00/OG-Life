@@ -22,8 +22,6 @@ let library: Library | null = null
 let renderer: Renderer | null = null
 let started: Promise<Renderer> | null = null
 let loading: Promise<Library | null> | null = null
-/** Has the renderer start without waiting any longer. */
-let hurry = () => {}
 /** Those who have something to draw, and nothing yet to draw it with. */
 const waiting: (() => void)[] = []
 let look: Look | null = null
@@ -44,8 +42,7 @@ export function dressAlbum(subject?: Subject) {
 
 /** Shaders take a while to build, so they start before the artwork is here, but after
  * the page can be read, which all of this would hold up. */
-async function startRenderer(first?: Promise<void>) {
-  await Promise.race([first, new Promise<void>((go) => (hurry = go))])
+async function startRenderer() {
   await painted()
   heavy('start', () => !library || library.busy)
   const made = new Renderer(
@@ -56,9 +53,8 @@ async function startRenderer(first?: Promise<void>) {
   return made
 }
 
-/** Null when this device cannot draw the books. The app works without them. What there is
- * to see `first` has its time, unless somebody asks as well who has nothing to wait for. */
-export function prepareLibrary(first?: Promise<void>) {
+/** Null when this device cannot draw the books. The app works without them. */
+export function prepareLibrary() {
   if (isLeftOut('start')) return Promise.resolve(null)
   // Everything on it is gone, so start again, even if it had yet to finish.
   if (renderer?.lost) {
@@ -72,9 +68,8 @@ export function prepareLibrary(first?: Promise<void>) {
     '400 20px Kalam',
     '700 20px Kalam',
   ]
-  if (!first) hurry()
   loading ??= Promise.all([
-    (started ??= startRenderer(first)),
+    (started ??= startRenderer()),
     image('/walnut.webp'),
     image('/leather.webp'),
     fetchMaterials(),
@@ -107,9 +102,11 @@ export function prepareLibrary(first?: Promise<void>) {
   return loading
 }
 
-/** Waits until there is one. Where that fails, somebody else may ask again later. */
-async function libraryThere(first?: Promise<void>) {
-  if (await prepareLibrary(first)) return
+/** Waits until there is one. What there is to see `first` has the line and the page for
+ * itself until then. Where it fails, somebody else may ask again later. */
+async function libraryThere(first?: () => Promise<void>) {
+  await first?.()
+  if (await prepareLibrary()) return
   await new Promise<void>((go) => waiting.push(go))
 }
 
@@ -122,10 +119,7 @@ export const showOnCanvas = (
   show: (library: Library, isAgain: boolean) => () => void,
   first?: () => Promise<void>,
 ) =>
-  keepShown(
-    { ready: readyLibrary, prepare: () => libraryThere(first?.()) },
-    show,
-  )
+  keepShown({ ready: readyLibrary, prepare: () => libraryThere(first) }, show)
 
 /**
  * Draws the room around the board for as long as the page with it is open, which the
