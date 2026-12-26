@@ -40,8 +40,8 @@ const NEARER = 0.7
 /** The parts of the way, by how far the reader has turned. They step back until they
  * see the room, which is where the app starts, stay for a moment, go along the wall,
  * and step up to the board. The first is the longest, as they come from so close. */
-export const BACK = 0.5
-const OVER = [0.55, 0.9]
+export const BACK = 0.53
+const OVER = [0.55, 0.94]
 const UP = 0.79
 
 /** Sets off as fast as the turn does, goes on evenly and comes to rest slowly. The turn
