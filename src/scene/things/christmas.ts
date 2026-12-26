@@ -49,9 +49,17 @@ export const christmas: Record<string, Thing> = {
     ...{ make: gifts, places: on(-1, 2, [0, -110]), size: 1.14 },
     ...{ room: [120, 180, 10], foot: [92, 90, 50] },
   },
+  advent: {
+    ...{ fetch, places: beyond(-1, 2, [0, -110]), size: 1 },
+    ...{ room: [250, 270, 80], foot: [92, 14, 74] },
+  },
   lantern: {
     ...{ make: lantern, places: on(1, 2, [0, -110]), size: 1 },
     ...{ room: [250, 270, 80], foot: [50, 160, 50] },
+  },
+  candlesticks: {
+    ...{ fetch, places: beyond(1, 0, [0, -120]), size: 1 },
+    ...{ room: [250, 460, 60], foot: [70, 30, 44] },
   },
   vase: { make: vase, places: inVase, size: 1, room: [110, 190, 45] },
   ...Object.fromEntries(
