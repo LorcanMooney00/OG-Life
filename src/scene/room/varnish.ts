@@ -1,3 +1,7 @@
+import { BAR, FALLS, PANE } from './daylight'
+
+const n = (value: number) => value.toFixed(4)
+
 /**
  * What the varnish of the floor mirrors: the wall with all that is on it. There is no
  * second picture of the room for that. It is worked out where the mirrored ray meets the
@@ -9,9 +13,17 @@ uniform float railAt;
 
 // How much of a box one sees along a ray that is at \`a\` where its front is, and at \`b\`
 // at the wall.
-float covers(vec2 a, vec2 b, vec3 from, vec3 to, vec2 soft){
-  vec4 in_ = eased(vec4(max(a.x, b.x) - from.x, to.x - min(a.x, b.x), max(a.y, b.y) - from.y, to.y - min(a.y, b.y)) / soft.xxyy);
+float covers(vec2 a, vec2 b, vec3 from, vec3 to, vec2 blur){
+  vec4 in_ = eased(vec4(max(a.x, b.x) - from.x, to.x - min(a.x, b.x), max(a.y, b.y) - from.y, to.y - min(a.y, b.y)) / blur.xxyy);
   return in_.x * in_.y * in_.z * in_.w;
+}
+// The light of the window on the wall, drawn out into one long streak towards the reader.
+// It is always right under the window, so it slides over the boards as one walks past.
+vec3 streak(vec2 wall, float tall, float blur){
+  const float wide = ${n(2 * PANE[0] + BAR)};
+  float x = (wall.x - sunAt.x) * sunAt.z, soft_ = 140. + blur * sunAt.z;
+  float below = max(sunAt.y - ${n(FALLS)} * (wall.x - sunAt.x) - wall.y, 0.) / tall;
+  return sunTone * ((smoothstep(-soft_, soft_, x) - smoothstep(wide - soft_, wide + soft_, x)) / (1. + below * below));
 }
 
 vec3 mirrored(vec3 p, vec3 r, float rough){
@@ -19,13 +31,15 @@ vec3 mirrored(vec3 p, vec3 r, float rough){
   vec2 wall = p.xy + r.xy * far;
   // From so low, a dull mirror smears everything far more upright than across.
   float wide = far * rough;
-  vec2 soft = vec2(wide * (.12 + r.y), wide * .75) + 6. + fine * viewer.z;
-  vec3 c = mix(panelTone, wallTone, eased((wall.y - railAt) / soft.y));
+  vec2 blur = vec2(wide * (.12 + r.y), wide * .75) + 6. + fine * viewer.z;
+  vec3 c = mix(panelTone, wallTone, eased((wall.y - railAt) / blur.y));
   vec2 at_ = p.xy + r.xy * max(p.z - boxTo[1].z, 0.) / slow;
-  c = mix(c, boardTone, covers(at_, wall, boxFrom[1], boxTo[1], soft));
+  c = mix(c, boardTone, covers(at_, wall, boxFrom[1], boxTo[1], blur));
   at_ = p.xy + r.xy * max(p.z - boxTo[0].z, 0.) / slow;
-  c = mix(c, woodTone, covers(at_, wall, boxFrom[0], boxTo[0], soft));
-  return c * lit(vec3(wall, corner.y), vec3(0, 0, 1), 1., 1.);
+  c = mix(c, woodTone, covers(at_, wall, boxFrom[0], boxTo[0], blur));
+  // Most of what it smears comes down from above.
+  vec3 spot = vec3(wall.x, wall.y + .5 * blur.y, corner.y), out_ = vec3(0, 0, 1);
+  return c * (lamplit(spot, out_) + soft(spot, out_) + glowing(spot, out_) + 3.5 * streak(wall, 1.2 * wide + 1., blur.x));
 }
 
 // How much a varnished surface mirrors that is seen at this angle: \`up\` is 1 from right

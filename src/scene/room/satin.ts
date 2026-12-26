@@ -26,7 +26,7 @@ const LEFT = 0.05
  * lamp off what is beside them.
  */
 const satin = `
-uniform vec3 colour, oakTone;
+uniform vec3 colour;
 uniform highp sampler2DArray sections;
 uniform sampler2D paint;
 uniform vec4 field;    // The middle of one, half of how large its opening is.
@@ -48,14 +48,6 @@ float over(float far, float high, float steep, float dot_){
 vec3 brushed(vec2 p, float dot_){
   vec3 c = textureLod(paint, p / vec2(${n(STROKES[0])}, ${n(STROKES[1])}), log2(max(dot_ * ${n(512 / STROKES[1])}, 1.))).rgb;
   return vec3((c.rg * 255. - 128.) / 127. * ${n(LEFT)}, c.b - .502);
-}
-
-// The light that the oak of the floor throws back up, which is warm. It is a part of all
-// the light of the room, so there is as much less of the rest.
-const float REST = .72;
-vec3 thrownUp(vec3 p, vec3 n){
-  vec3 floor_ = vec3(p.x, corner.x, corner.y + 300.);
-  return oakTone * lit(floor_, vec3(0, 1, 0), 1., 1.) * (.5 - .5 * n.y);
 }
 `
 
@@ -119,8 +111,7 @@ void main(){
   vec3 own = colour * (1. + .02 * strokes.z) * (upright ? 1.006 : .997) * (1. - .2 * joint);
   // In every groove light goes back and forth between the paint, and takes on its colour.
   vec3 back = free / (1. - own * (1. - free));
-  vec3 lamp_ = lit(at, n, seen, 0.);
-  vec3 c = own * (lamp_ + (lit(at, n, seen, REST * roomy(at)) - lamp_ + thrownUp(at, n)) * back);
+  vec3 c = own * (lit(at, n, seen, 0.) + soft(at, n) * roomy(at) * back);
 
   vec3 v = normalize(viewer - at);
   float rough = .4 - .12 * strokes.z + .5 * (1. - even), glance = pow(1. - clamp(dot(n, v), 0., 1.), 5.);
