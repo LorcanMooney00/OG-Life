@@ -33,11 +33,14 @@ uniform vec4 glowAt;    // How far across it is, from where to where up, and how
 uniform vec3 glowTone;
 uniform float glowNear; // How far it is from the wall.
 
-vec3 glowing(vec3 p, vec3 n){
-  if (glowTone.r <= 0.) return vec3(0);
+// How much of it there is, across and to the front, and what of that a spot takes which
+// faces that way.
+vec2 glowThere(vec3 p){
   vec2 to = vec2(glowAt.x - abs(p.x), glowAt.w - p.z), ends = vec2(p.y - glowAt.y, glowAt.z - p.y);
   float far = dot(to, to) + 1.;
   ends *= inversesqrt(ends * ends + far);
-  return glowTone * (glowNear * max(dot(vec2(n.x * sign(p.x), n.z), to), 0.) / far * .5 * (ends.x + ends.y));
+  return vec2(to.x * sign(p.x), to.y) * (glowNear / far * .5 * (ends.x + ends.y));
 }
+vec3 glowOn(vec3 n, vec2 there){ return glowTone * max(dot(n.xz, there), 0.); }
+vec3 glowing(vec3 p, vec3 n){ return glowTone.r > 0. ? glowOn(n, glowThere(p)) : vec3(0); }
 `

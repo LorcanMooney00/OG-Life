@@ -9,7 +9,7 @@ import {
   type Standing,
   type View,
 } from '../../../src/scene/walk'
-import { changed, price } from './price'
+import { price, race } from './price'
 
 // The room with nothing written on the board, from any place and in both looks, to work
 // on its light. It knows nobody and asks for no login. `view` draws one picture.
@@ -166,10 +166,18 @@ async function cost(tag: string, options = {}, times = 40) {
 const asked = new URLSearchParams(location.search)
 const prices = (tag: string, options = {}) =>
   price(renderer, () => view(tag, options))
-const change = (name: string, words: [string, string][]) =>
-  changed(renderer, shelf.wall.plan!, name, words)
+const trials = (
+  tag: string,
+  options: Parameters<typeof view>[1],
+  name: string,
+  words: Parameters<typeof race>[3],
+) => {
+  view(tag, options)
+  const show = () => view(tag, options)
+  return race(renderer, { plan: shelf.wall.plan!, show }, name, words)
+}
 Object.assign(globalThis, {
-  ...{ view, only, cost, prices, change, shelf, renderer },
+  ...{ view, only, cost, prices, trials, shelf, renderer },
 })
 view(asked.get('place') ?? 'shelf', { dark: asked.has('dark') })
 document.body.dataset.ready = ''

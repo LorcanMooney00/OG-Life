@@ -6,11 +6,14 @@ import { PLAIN } from '../shaders'
 import { bindLight, light } from './light'
 import type { Materials } from './materials'
 import type { Plan } from './plan'
+import { shown } from './shown'
 
 /** Where the pictures are that every surface sees. Those of its own come before it. */
 const SEEN = 8
 
-const vertex = `#version 300 es
+/** `spread` is what a surface works out at the corners of its triangles, in a function
+ * of that name. In between it goes evenly from one to the next, at no cost. */
+const vertex = (spread: string) => `#version 300 es
 ${along}
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
@@ -20,8 +23,10 @@ uniform vec4 model[4], camera[4];
 out vec3 at, facing;
 out vec2 st;
 out float open;
+${spread && light + spread}
 void main(){
   at = position; facing = normal; st = uv; open = shade;
+  ${spread && 'spread();'}
   gl_Position = ALONG(camera, ALONG(model, position) + model[3]) + camera[3];
 }`
 
@@ -34,11 +39,12 @@ in vec3 at, facing;
 in vec2 st;
 in float open;
 out vec4 result;
-${light}`
+${light}${shown}`
 
-/** Asks for the shader of a surface in the room, which is `main` and what it needs. */
-export const paintFor = ({ stage }: Renderer, main: string) =>
-  stage.program(vertex, head(stage.phone) + main)
+/** Asks for the shader of a surface in the room, which is `main` and what it needs, and
+ * `spread` for what is enough to know at the corners of its triangles. */
+export const paintFor = ({ stage }: Renderer, main: string, spread = '') =>
+  stage.program(vertex(spread), head(stage.phone) + main)
 
 /** Gets it ready for a picture, and says how to draw with it. */
 export function paintWith(

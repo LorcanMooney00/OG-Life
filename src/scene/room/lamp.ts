@@ -59,8 +59,9 @@ float pooled(vec3 p){
   float far = dot(to, to), part = clamp((dot(to, lampWay) * inversesqrt(far) - lampCone.x) * lampCone.y, 0., 1.);
   return lampCone.z / far * part * part * (3. - 2. * part);
 }
-// Its light on a spot that faces that way, with nothing in between.
-vec3 lamplit(vec3 p, vec3 n){
-  return lampTone * (pooled(p) * max(dot(n, toLamp(p)), 0.) / lampWay.z);
-}
+// Its light on a spot that faces that way, with nothing in between: how much of it there
+// is, and what of that such a spot takes.
+float lampThere(vec3 p){ return pooled(p) / lampWay.z; }
+vec3 lampOn(vec3 n, vec3 way, float there){ return lampTone * (there * max(dot(n, way), 0.)); }
+vec3 lamplit(vec3 p, vec3 n){ return lampOn(n, toLamp(p), lampThere(p)); }
 `

@@ -7,6 +7,8 @@ import type { Block, Plan } from './plan'
  * and how far. */
 const FRAME = { out: 6, before: 7.5 }
 const LEDGE = { from: 5, to: 17, before: 54 }
+/** How large the lamp is for its distance, which is how soft shadows get. */
+export const SOFTNESS = 0.21
 /** How far up the wall and out on the floor their corner is in the shade. */
 const CORNER = 38
 
@@ -49,7 +51,7 @@ uniform vec3 boxFrom[3], boxTo[3]; // The bookcase, the board, and the ledge und
 // which the boxes have under them.
 uniform vec4 corner;
 uniform float fine;  // The size of a dot, for each unit that it is away.
-const float LARGE = .21; // The lamp, for its distance: how soft shadows get.
+const float LARGE = ${SOFTNESS};
 
 // From 0 at -1 to 1 at 1, and so smooth that the eye finds neither end.
 vec4 eased(vec4 x){ x = clamp(x, -1., 1.); return .5 + x * (.9375 - x * x * (.625 - .1875 * x * x)); }
@@ -75,9 +77,11 @@ float past(vec3 p, vec3 way, vec3 from, vec3 to){
   float edge = eased((dot(size, abs(aside)) - abs(off)) / (LARGE * far + least));
   return 1. - side.x * side.y * side.z * side.w * edge;
 }
-// The same past everything. What is part of the bookcase or the board leaves that out.
-float shaded(vec3 p, vec3 way){
-  float seen = past(p, way, boxFrom[0], boxTo[0]) * past(p, way, boxFrom[1], boxTo[1]);
+// The same past the bookcase, which is the only thing whose shadow goes far.
+float shaded(vec3 p, vec3 way){ return past(p, way, boxFrom[0], boxTo[0]); }
+// And past the board and its ledge, for the wall right behind them.
+float pastBoard(vec3 p, vec3 way){
+  float seen = past(p, way, boxFrom[1], boxTo[1]);
   // Only the wall right under the ledge is ever in its shadow.
   if (p.y < boxTo[2].y && p.y > boxFrom[2].y - 1.5 * (boxTo[2].z - p.z)) seen *= past(p, way, boxFrom[2], boxTo[2]);
   return seen;
@@ -89,22 +93,30 @@ float under(float down, float deep, vec3 p, vec3 way){
   return 1. - eased((deep * way.y / way.z - down) / (LARGE * deep + least)) * step(0., down);
 }
 
-// How much of what comes from above a box keeps off a spot: all of it right under the box,
-// half of it right beside that, and nothing over it.
-float hides(vec3 p, vec3 from, vec3 to){
+// How much of what comes from above a box leaves to a spot. It takes all of it right under
+// itself, half of it right beside itself, and nothing from what is higher.
+float leaves(vec3 p, vec3 from, vec3 to){
   float deep = max(to.z - p.z, 0.) * .8;
   vec4 far = vec4(to.xy - p.xy, p.x - from.x, from.y - p.y);
   far.yw = max(far.yw, 0.);
   vec4 part = far * inversesqrt(far * far + deep * deep + .25);
-  return .5 * (part.x + part.z) * (part.y - part.w) * step(.5, deep);
+  // A little always finds its way in from the walls and the wood.
+  return max(1. - corner.w * .5 * (part.x + part.z) * (part.y - part.w) * step(.5, deep), .1);
+}
+float boardLeaves(vec3 p){ return leaves(p, boxFrom[1], boxTo[1]) * leaves(p, boxFrom[2], boxTo[2]); }
+// How much gets into the corner between floor and wall.
+float nook(vec3 p){
+  float far = max(max(p.y - corner.x, p.z - corner.y), 0.);
+  return .5 + .5 * far * inversesqrt(far * far + corner.z * corner.z);
 }
 // How open a spot on the wall or the floor is to the soft light of the room, and to what the
 // floor throws back. That comes from below, so it is all that is left under the bookcase.
-vec2 roomy(vec3 p){
-  float far = max(max(p.y - corner.x, p.z - corner.y), 0.);
-  vec3 hidden = vec3(hides(p, boxFrom[0], boxTo[0]), hides(p, boxFrom[1], boxTo[1]), hides(p, boxFrom[2], boxTo[2]));
-  // A little always finds its way in from the walls and the wood.
-  vec3 open = max(1. - corner.w * hidden, .1);
-  return (.5 + .5 * far * inversesqrt(far * far + corner.z * corner.z)) * vec2(open.x * open.y * open.z, 1);
+// The board is thin, and hangs too high to matter to anything but the wall behind it.
+vec2 roomy(vec3 p){ return nook(p) * vec2(leaves(p, boxFrom[0], boxTo[0]), 1); }
+
+// Whether a spot is so close to the board that it is in any shade of that.
+bool byBoard(vec3 p){
+  vec2 off = abs(p.xy - .5 * (boxFrom[1].xy + boxTo[1].xy)) - .5 * (boxTo[1].xy - boxFrom[1].xy);
+  return max(off.x, off.y) < 170.;
 }
 `

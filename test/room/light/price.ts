@@ -1,90 +1,113 @@
-import type { Renderer } from '../../../src/scene/renderer'
-import type { Plan } from '../../../src/scene/room/plan'
+import type { Point } from '../../../src/scene/geometry'
+import type { Frame, Renderer } from '../../../src/scene/renderer'
+import type { Painter, Plan } from '../../../src/scene/room/plan'
+
+type Words = [from: string, to: string][]
+type Draw = () => void
 
 /**
- * What each surface of the room costs the graphics chip, by itself: milliseconds for one
- * picture, how much of the screen it covers, and what it would be for a whole screen.
- * Each is drawn many times over itself, half through, as the chip would leave out
- * whatever is hidden by the next one.
+ * How long the graphics chip takes for each of these, in milliseconds. Each is drawn many
+ * times over itself, half through, as the chip would leave out whatever is hidden by the
+ * next one. They take turns for a number of rounds, and the best of each one counts, as
+ * something else on the computer may slow down any of them.
  */
-export function price(renderer: Renderer, show: () => void, times = 60) {
-  const { gl } = renderer.stage
-  const names = renderer.painters.map((painter) => painter.constructor.name)
-  const drawn: (() => void)[] = []
+function timed({ stage }: Renderer, draws: Draw[], rounds: number) {
+  const { gl } = stage
+  const dot = new Uint8Array(4)
+  const wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot)
+  gl.enable(gl.BLEND)
+  gl.blendColor(0, 0, 0, 0.5)
+  gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA)
+  gl.depthFunc(gl.ALWAYS)
+  const took = (draw: Draw, times: number) => {
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    wait()
+    const began = performance.now()
+    for (let n = 0; n < times; n++) draw()
+    wait()
+    return performance.now() - began
+  }
+  const best = draws.map(() => [Infinity, Infinity])
+  for (let round = 0; round < rounds; round++)
+    draws.forEach((draw, i) => {
+      best[i][0] = Math.min(best[i][0], took(draw, 44))
+      best[i][1] = Math.min(best[i][1], took(draw, 4))
+    })
+  gl.disable(gl.BLEND)
+  gl.depthFunc(gl.LEQUAL)
+  return best.map(([many, few]) => (many - few) / 40)
+}
+
+/** What each surface of the room is drawn with in the picture that `show` makes. */
+function drawing(renderer: Renderer, show: Draw) {
+  const seen: [Frame, Point][] = []
   renderer.painters.forEach((painter, i) => {
-    const { draw } = Object.getPrototypeOf(painter) as typeof painter
+    const { draw } = Object.getPrototypeOf(painter) as Painter
     painter.draw = (frame, shift) => {
-      drawn[i] = () => draw.call(painter, frame, shift)
+      seen[i] = [frame, shift]
       draw.call(painter, frame, shift)
     }
   })
   show()
-  const { width, height } = renderer.canvas
-  const dot = new Uint8Array(4)
-  const wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot)
-  const clear = () => {
-    gl.clearColor(0, 0, 0, 0)
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-  }
-  const costs = drawn.map((again, i) => {
-    clear()
-    again()
-    const all = new Uint8Array(width * height * 4)
-    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, all)
-    let covered = 0
-    for (let k = 3; k < all.length; k += 4) covered += all[k] ? 1 : 0
-    gl.enable(gl.BLEND)
-    gl.blendColor(0, 0, 0, 0.5)
-    gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA)
-    gl.depthFunc(gl.ALWAYS)
-    const took = (count: number) => {
-      const runs = Array.from({ length: 7 }, () => {
-        clear()
-        wait()
-        const began = performance.now()
-        for (let n = 0; n < count; n++) again()
-        wait()
-        return performance.now() - began
-      })
-      return Math.min(...runs)
-    }
-    const each = (took(times) - took(4)) / (times - 4)
-    gl.disable(gl.BLEND)
-    gl.depthFunc(gl.LEQUAL)
-    const part = covered / (width * height)
-    return {
-      name: names[i],
-      ms: each,
-      part,
-      whole: each / Math.max(part, 0.01),
-    }
-  })
   for (const painter of renderer.painters)
     delete (painter as { draw?: unknown }).draw
-  return costs
+  return seen
 }
 
-/** Puts one of the surfaces there with some words of its shader changed, as [what, by
- * what], to see how much each of its parts costs. Without any it is as it was. */
-export function changed(
+/** How much of the picture that covers. */
+function covered({ stage, canvas }: Renderer, draw: Draw) {
+  const { gl } = stage
+  const { width, height } = canvas
+  gl.clearColor(0, 0, 0, 0)
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+  draw()
+  const all = new Uint8Array(width * height * 4)
+  gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, all)
+  let count = 0
+  for (let i = 3; i < all.length; i += 4) count += all[i] ? 1 : 0
+  return count / (width * height)
+}
+
+/** What each surface of the room costs in that picture, and how much of it it covers. */
+export function price(renderer: Renderer, show: Draw, rounds = 6) {
+  const seen = drawing(renderer, show)
+  const draws = renderer.painters.map(
+    (painter, i) => () => painter.draw(...seen[i]),
+  )
+  const parts = draws.map((draw) => covered(renderer, draw))
+  return timed(renderer, draws, rounds).map((ms, i) => ({
+    ...{ name: renderer.painters[i].constructor.name, ms, part: parts[i] },
+  }))
+}
+
+/** What one of them costs there with some words of its shader changed, to see how much
+ * each of its parts takes. */
+export function race(
   renderer: Renderer,
-  plan: Plan,
+  { plan, show, rounds = 10 }: { plan: Plan; show: Draw; rounds?: number },
   name: string,
-  words: [string, string][],
+  trials: Record<string, Words>,
 ) {
   const { stage, painters } = renderer
   const i = painters.findIndex((painter) => painter.constructor.name === name)
+  const seen = drawing(renderer, show)[i]
   const { program } = stage
-  stage.program = (vertex, fragment) =>
-    program(
-      ...([vertex, fragment].map((text) =>
-        words.reduce((all, [from, to]) => all.replaceAll(from, to), text),
-      ) as [string, string]),
-    )
-  const Kind = painters[i].constructor as new (
-    of: Renderer,
-  ) => (typeof painters)[0]
-  painters[i] = new Kind(renderer)
+  const Kind = painters[i].constructor as new (of: Renderer) => Painter
+  const made = Object.values(trials).map((words) => {
+    const changed = (text: string) =>
+      words.reduce((all, [from, to]) => {
+        if (!all.includes(from) && !text.includes('ALONG(camera'))
+          throw new Error(`There is no "${from}" in ${name}`)
+        return all.replaceAll(from, to)
+      }, text)
+    stage.program = (vertex, fragment) =>
+      program(changed(vertex), changed(fragment))
+    const painter = new Kind(renderer)
+    painter.arrange(plan)
+    return painter
+  })
   stage.program = program
-  painters[i].arrange(plan)
+  const draws = made.map((painter) => () => painter.draw(...seen))
+  const costs = timed(renderer, draws, rounds)
+  return Object.keys(trials).map((title, k) => ({ title, ms: costs[k] }))
 }

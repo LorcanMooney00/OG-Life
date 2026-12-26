@@ -48,18 +48,21 @@ uniform vec4 sunWay;  // Which way it is, and where the wall is.
 uniform vec3 sunAt;   // Its lower left corner on the wall, and one by how large it is.
 uniform vec3 sunTone;
 
+const float SOFT = ${glsl(SOFT)};
+const vec2 PANE = vec2(${wide}, ${high}), NEXT = PANE + ${glsl(BAR)}, WINDOW = PANE + NEXT;
 // Two panes with a bar between them, across and up.
 vec2 panes(vec2 v){
-  const vec2 pane = vec2(${wide}, ${high}), next = pane + ${glsl(BAR)};
-  const float soft = ${glsl(SOFT)};
-  return smoothstep(-soft, soft, v) - smoothstep(pane - soft, pane + soft, v)
-    + smoothstep(next - soft, next + soft, v) - smoothstep(next + pane - soft, next + pane + soft, v);
+  return smoothstep(-SOFT, SOFT, v) - smoothstep(PANE - SOFT, PANE + SOFT, v)
+    + smoothstep(NEXT - SOFT, NEXT + SOFT, v) - smoothstep(WINDOW - SOFT, WINDOW + SOFT, v);
 }
 vec3 sunny(vec3 p, vec3 n){
   if (sunTone.r <= 0.) return vec3(0);
   vec2 at_ = p.xy - sunWay.xy / sunWay.z * (p.z - sunWay.w) - sunAt.xy;
   at_.y += ${glsl(FALLS)} * at_.x;
-  vec2 part = panes(at_ * sunAt.z);
+  at_ *= sunAt.z;
+  // Most of the wall is out of its way.
+  if (any(greaterThan(abs(at_ - .5 * WINDOW), .5 * WINDOW + SOFT))) return vec3(0);
+  vec2 part = panes(at_);
   return sunTone * (part.x * part.y * max(dot(n, sunWay.xyz), 0.) / sunWay.z);
 }
 `

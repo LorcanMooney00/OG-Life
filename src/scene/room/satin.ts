@@ -90,7 +90,7 @@ void main(){
   n = normalize(n / even - vec3(upright ? strokes.yx : strokes.xy, 0));
   float free = mix(open, far.z, away);
 
-  // The lamp, past the bookcase and the board, and then past the wood itself.
+  // The lamp, past the bookcase, and then past the wood itself.
   vec3 way = toLamp(at);
   float seen = shaded(at, way);
   vec2 bead = half_ + ${n(-BEAD[0])};
@@ -111,7 +111,7 @@ void main(){
   vec3 own = colour * (1. + .02 * strokes.z) * (upright ? 1.006 : .997) * (1. - .2 * joint);
   // In every groove light goes back and forth between the paint, and takes on its colour.
   vec3 back = free / (1. - own * (1. - free));
-  vec3 c = own * (lit(at, n, seen, 0.) + soft(at, n, roomy(at)) * back);
+  vec3 c = own * (lamplit(at, n) * seen + glowing(at, n) + soft(at, n, roomy(at)) * back);
 
   vec3 v = normalize(viewer - at);
   float rough = .4 - .12 * strokes.z + .5 * (1. - even), glance = pow(1. - clamp(dot(n, v), 0., 1.), 5.);

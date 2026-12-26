@@ -1,9 +1,10 @@
 import { Mesh, type Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
+import { lines, net } from '../room/net'
 import { paintFor, paintWith, tone } from '../room/paint'
 import type { Painter, Plan } from '../room/plan'
 import { brass } from './brass'
-import { enamel } from './enamel'
+import { enamel, enamelSpread } from './enamel'
 import { edgeOf } from './frame'
 import { bindLying } from './lying'
 import { drawnApart, made } from './made'
@@ -11,6 +12,8 @@ import { IN } from './shapes'
 import { walnut } from './walnut'
 
 const ENAMEL = tone('#f1efe8', '#111315')
+/** From one line of the enamel's net to the next. */
+const CELL = 120
 /** How much the gloss of the enamel shows, and the most it adds: by day, and in the
  * evening. */
 const GLOSS = [
@@ -32,9 +35,10 @@ export class Whiteboard implements Painter {
 
   constructor(renderer: Renderer) {
     this.renderer = renderer
-    this.programs = [brass, walnut, enamel].map((main) =>
-      paintFor(renderer, main),
-    )
+    this.programs = [
+      ...[brass, walnut].map((main) => paintFor(renderer, main)),
+      paintFor(renderer, enamel, enamelSpread),
+    ]
   }
 
   arrange(plan: Plan) {
@@ -43,10 +47,9 @@ export class Whiteboard implements Painter {
     const { left, right, top, foot, front } = plan.board
     renderer.solid('board-brass', drawnApart(parts.brass, plan))
     renderer.solid('board-walnut', drawnApart(parts.walnut, plan))
-    renderer.solid(
-      'board-enamel',
-      new Mesh().sheet(left + IN, foot + IN, right - IN, top - IN, front, 1),
-    )
+    const across = lines([left + IN, CELL], [right - IN, 0])
+    const up = lines([foot + IN, CELL], [top - IN, 0])
+    renderer.solid('board-enamel', net(new Mesh(), across, up, front))
   }
 
   draw(frame: Frame, shift: Point) {
