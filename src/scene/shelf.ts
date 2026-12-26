@@ -4,6 +4,7 @@ import { Album } from './album/album'
 import { ALBUM } from './album/artwork'
 import { EDGE, spineDepth, type Volume } from './book'
 import { buildBookcase, shelved, type Room } from './bookcase'
+import { Parts } from './bookcase/parts'
 import { Gallery } from './bricks/gallery'
 import { mix } from './easing'
 import { Gaze, type Way } from './gaze'
@@ -62,6 +63,7 @@ export class Shelf {
   readonly gallery: Gallery
   readonly things: Things
   readonly album: Album
+  private parts: Parts
   readonly wall = new Wall()
   private renderer: Renderer
   private pictures: Pictures
@@ -70,12 +72,14 @@ export class Shelf {
     this.gallery = new Gallery(renderer, pictures.tones)
     this.album = new Album(renderer, pictures)
     this.things = new Things(renderer, pictures.tones)
+    this.parts = new Parts(renderer)
     this.renderer = renderer
     this.pictures = pictures
   }
 
   build() {
     this.room = buildBookcase(this.renderer)
+    this.parts.arrange(this.room)
     this.gallery.arrange(this.room)
     this.things.arrange(this.room)
     this.album.arrange(this.room)
@@ -85,7 +89,10 @@ export class Shelf {
   /** Makes one more of the things that were not in sight so far, if any. */
   prepare() {
     return (
-      this.gallery.prepare() || this.things.prepare() || this.album.prepare()
+      this.gallery.prepare() ||
+      this.things.prepare() ||
+      this.album.prepare() ||
+      this.parts.prepare()
     )
   }
 
@@ -232,6 +239,7 @@ export class Shelf {
         { solid: get('pages' + i), model: at, kind: EDGES, colour: EDGE },
       )
     })
+    items.push(...this.parts.items(model, this.pictures.wood))
     items.push(...this.things.items(model, this.pictures.wood))
     items.push(...this.gallery.items(model))
     if (skip !== ALBUM)
