@@ -47,6 +47,8 @@ export function paintWith(
   gl.useProgram(program.program)
   gl.uniform4fv(program.at('camera'), frame.camera)
   gl.uniform3f(program.at('viewer'), -x, -y, frame.eye - z)
+  const dots = stage.canvas.height / frame.height
+  gl.uniform1f(program.at('fine'), 1 / (dots * frame.eye))
   bindLight(gl, program, plan)
   const model = place(shift)
   return {
