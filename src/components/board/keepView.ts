@@ -11,6 +11,8 @@ const BESIDE = 24
 const WIDE = 681
 /** So often it is asked whether the reader is still busy, if anything waits for that. */
 const AGAIN = 500
+/** What comes later may be under what there is today by now, or all that is left there. */
+const ELSE: Partial<Record<Area, Area>> = { soon: 'today', today: 'soon' }
 
 /**
  * Keeps the board where the reader looks, whatever comes, goes or grows on it. It
@@ -39,12 +41,11 @@ export function keepView(view: HTMLElement, settled: () => void) {
    * ends of the board may not let it get quite there. */
   const stopOf = (column: Box) => between(frontOf(column), ...across)
   const home = () => columns.findIndex(({ area }) => area === 'goals')
-  /** The column that was looked at, or what is left of its area, or else Goals. What
-   * comes later may be under what there is today by now. */
+  /** The column that was looked at, or what is left of its area, or else Goals. */
   const find = () => {
-    const of = (name: Area) => columns.filter(({ area }) => area === name)
-    const isUnder = looking.area === 'soon' && !of('soon').length
-    const same = of(isUnder ? 'today' : looking.area)
+    const of = (name?: Area) => columns.filter(({ area }) => area === name)
+    const there = of(looking.area)
+    const same = there.length ? there : of(ELSE[looking.area])
     const column = same.find(({ nth }) => nth === looking.nth) ?? same.at(-1)
     return column ? columns.indexOf(column) : home()
   }
