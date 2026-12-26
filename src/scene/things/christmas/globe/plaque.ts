@@ -59,5 +59,5 @@ export function plaque(
   piece([a, 0], [1 - a, 1], 16)
   piece([0, b], [a, 1 - b], 1)
   piece([1 - a, b], [1, 1 - b], 1)
-  return { mesh, kind: BRASS, art: 'plaque', colour: '#5a4d44' }
+  return { mesh, kind: BRASS, art: plaqueArt, colour: '#5a4d44' }
 }

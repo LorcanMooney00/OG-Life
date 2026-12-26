@@ -25,7 +25,7 @@ const screens = [
   [2560, 1300],
 ]
 const names = Object.keys(atop)
-const made = names.map((name) => atop[name].make())
+const made = names.map((name) => atop[name].make!())
 
 /** The furthest that a thing goes to each side when it is moved like that. */
 function extent(i: number, model: Matrix) {

@@ -128,7 +128,9 @@ else {
   const ready = performance.now() - began
   const still = new URLSearchParams(location.search).has('still')
   const open = (animate: boolean) =>
-    library.showShelf(host, animate, pictures(), () => {})
+    library.showShelf(host, pictures(), () => {}, {
+      ...{ animate, isAgain: false, page: null },
+    })
   let shelf = open(!still)
   if (!still) watch('Shelf comes up', 1200)
   let at: Way = [0, 0]

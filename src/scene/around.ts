@@ -24,6 +24,13 @@ const FURTHER = 0.82
  * room for the edge of the books. */
 const MARGIN = 18
 
+/** How deep in the shelf something stands further out than a picture, if there is so much
+ * bare wood in sight beside that, as on a wide screen. */
+const BACK_OUT = -120
+const BARE = 260
+/** No higher than a phone that is held sideways, which has no memory to spare for more. */
+const LOW = 500
+
 const outer = (size: Size) => size.map((n) => n + 2 * BORDER)
 
 /**
@@ -52,13 +59,21 @@ export function aroundOf(
   const foot = (TAB - height / 2) / FURTHER
   const row = (y: number) => ({ y, look: Math.max(0, foot - y) })
   const near = eye / (eye - BACK * k + back)
-  const across = side + half - (width / 2 - MARGIN * k) / near
+  /** How far there is to look to either side. */
+  const across = Math.max(
+    side + half - (width / 2 - MARGIN * k) / near,
+    side * 0.6,
+  )
+  const seen = across + ((width / 2) * (eye - BACK_OUT * k + back)) / eye
+  const bare = seen - side - half
   return {
     side,
     half,
     tall: tall * wide,
-    /** How far there is to look to either side, and how far back that is. */
-    across: Math.max(across, side * 0.6),
+    /** The middle of the bare wood beside a picture, where something is to stand there. */
+    out: height > LOW && bare > BARE * k ? side + half + bare / 2 : undefined,
+    across,
+    /** How far back the reader stands who looks around. */
     back,
     /** Each shelf: how high it is, and how far down that is to look. */
     rows: [{ y: deck, look: 0 }, row(ground), row(lowest)],

@@ -25,6 +25,7 @@ vi.mock('./shelf', () => ({
       },
       go() {},
     }
+    things = {}
   },
 }))
 vi.mock('./drawing', () => ({

@@ -6,8 +6,8 @@ export type Part = {
   mesh: Mesh
   kind: number
   colour?: string
-  /** What its colours are read from. */
-  art?: 'tones' | 'wood' | 'dial' | 'globe' | 'plaque'
+  /** What its colours are read from. A drawing of its own is made along with it. */
+  art?: 'tones' | 'wood' | (() => HTMLCanvasElement)
   grainScale?: number
   /** Turned about its own middle, once it is known what time it is. */
   hand?: { at: Point; turnsADay: number }

@@ -5,19 +5,14 @@ import { place, STRIDE } from '../geometry'
 import { eyeAt, type Picture, type Renderer } from '../renderer'
 import { viewFrom } from '../view'
 import { christmas } from './christmas'
+import { drawNothing } from './drawNothing'
 import { everyday } from './everyday'
 import { Things } from './things'
 
-vi.mock('./christmas/globe/colours', async (real) => ({
-  ...(await real<object>()),
-  globeArt: () => null,
-}))
-vi.mock('./christmas/globe/plaque', async (real) => ({
-  ...(await real<object>()),
-  plaqueArt: () => null,
-}))
-
-beforeEach(() => void vi.useFakeTimers({ now: new Date(2026, 11, 20) }))
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date(2026, 11, 20) })
+  drawNothing()
+})
 afterEach(() => void vi.useRealTimers())
 
 const BOOKS: Way = [0, 0]
@@ -61,15 +56,52 @@ it('lets it snow only where one sees that, though the globe is drawn before', ()
   expect(things.ball).not.toBe(null)
 })
 
-it('has nothing that goes further back than to either side', () => {
+const DAYS = [
+  ['at Christmas', new Date(2026, 11, 20), christmas],
+  ['on any other day', new Date(2027, 1, 20), everyday],
+] as const
+const fetchedOf = (all: typeof christmas) =>
+  Object.keys(all).filter((name) => all[name].fetch)
+
+it.each(DAYS)(
+  'has more at the ends of a wide shelf, once that has been fetched, %s',
+  async (_, day, all) => {
+    vi.setSystemTime(day)
+    const { isMade, things } = setUp(1440, 900)
+    const come = vi.spyOn(things, 'come')
+    while (things.prepare());
+    const names = fetchedOf(all)
+    expect(names.length).toBeGreaterThan(0)
+    expect(names.filter(isMade)).toEqual([])
+    await all[names[0]].fetch!()
+    await vi.waitFor(() => expect(come).toHaveBeenCalled())
+    while (things.prepare());
+    expect(names.filter(isMade)).toEqual(names)
+  },
+)
+
+it.each(DAYS)(
+  'does not fetch what a phone has no room for, %s',
+  async (_, day, all) => {
+    vi.setSystemTime(day)
+    const fetches = fetchedOf(all).map((name) => vi.spyOn(all[name], 'fetch'))
+    setUp(390, 844)
+    for (const fetch of fetches) expect(fetch).not.toHaveBeenCalled()
+    setUp(1440, 900)
+    for (const fetch of fetches) expect(fetch).toHaveBeenCalled()
+  },
+)
+
+it('has nothing that goes further back than to either side', async () => {
   const renderer = {
     ...{ width: 1440, height: 900, eye: eyeAt(1440, 900), solid: () => {} },
   } as unknown as Renderer
   const room = buildBookcase(renderer)
-  for (const thing of [christmas, everyday].flatMap((all) =>
-    Object.values(all),
-  ))
-    for (const { mesh } of thing.make())
+  for (const [name, thing] of [christmas, everyday].flatMap((all) =>
+    Object.entries(all),
+  )) {
+    const make = thing.make ?? (await thing.fetch!())[name]
+    for (const { mesh } of make())
       for (const { turn } of thing.places(room)) {
         const [, , z0, , , , z1, , , , z2] = place([0, 0, 0], 1, turn)
         let back = 0
@@ -79,4 +111,5 @@ it('has nothing that goes further back than to either side', () => {
         }
         expect(-back).toBeLessThan(thing.room[0])
       }
+  }
 })
