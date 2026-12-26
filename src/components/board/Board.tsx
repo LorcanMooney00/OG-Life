@@ -51,9 +51,8 @@ export function Board({ left, middle, right }: Record<Side, ReactNode>) {
             )}
             {column('right', right)}
           </div>
-          <div className="whiteboard-foot" aria-hidden="true">
-            <i />
-          </div>
+          <div className="whiteboard-tray" aria-hidden="true" />
+          <div className="whiteboard-wall" aria-hidden="true" />
           <div className="whiteboard-side" data-end="left" aria-hidden="true" />
           <div
             className="whiteboard-side"
