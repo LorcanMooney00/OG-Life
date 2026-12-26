@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildBookcase } from './bookcase'
 import type { Renderer } from './renderer'
 import { Turn } from './turn'
-import { floorSeen, standing, walk } from './walk'
+import { floorSeen, isInSight, standing, walk } from './walk'
 
 /** Phones, upright and on their side, a tablet and wide screens. */
 const screens = [
@@ -100,36 +100,40 @@ describe('the way from the books to the board', () => {
     },
   )
 
-  it.each(cases)(
-    'has a floor wherever one looks, on %j with %j',
-    (size, spot) => {
-      const { eye, room, project } = setUp(size)
-      const board = standing(room, [...size, eye], spot)
-      const { books, lowest, left, right } = floorSeen(board, room, [
-        ...size,
-        eye,
-      ])
-      // From the books, and from the shelf with the album.
-      for (const [row, deep] of [
-        [0, books],
-        [room.rows.length - 1, lowest],
-      ])
-        for (let t = 0; t <= 1; t += 0.013) {
-          const before = row ? 1 - t : 0
-          const [x, up, further] = walk(board, eye, t)
-          const y = up + room.rows[row].look * before
-          const z = further - room.back * before
-          // Not in sight at all, or it goes on to below the screen.
-          if (project(board.floor, room.rear, y, z) < -size[1] / 2) continue
-          if (board.floor + y >= 0) continue
-          const near = room.rear + deep
-          if (near < eye - z)
-            expect(project(board.floor, near, y, z)).toBeLessThan(-size[1] / 2)
-          expect(project(left, room.rear, x, z)).toBeLessThan(1 - size[0] / 2)
-          expect(project(right, room.rear, x, z)).toBeGreaterThan(
-            size[0] / 2 - 1,
-          )
-        }
-    },
-  )
+  it.each(cases)('has a floor wherever one looks, %j, %j', (size, spot) => {
+    const { eye, room } = setUp(size)
+    const board = standing(room, [...size, eye], spot)
+    const pieces = floorSeen(board, room, [...size, eye])
+    const lowest = room.rows.length - 1
+    // From the books, and from the shelf with the album.
+    for (const row of [0, lowest])
+      for (let t = 0; t <= 1; t += 0.013) {
+        const before = row ? 1 - t : 0
+        const [x, up, further] = walk(board, eye, t)
+        const y = up + room.rows[row].look * before
+        const z = further - room.back * before
+        const seen = pieces.filter((piece) =>
+          isInSight(piece, [x, y, z], room, [...size, eye]),
+        )
+        // Those that are slow to draw are only there for who needs them.
+        if (!row) expect(seen.length).toBeLessThan(3)
+        for (const across of [-0.5, -0.2, 0.1, 0.5])
+          for (const down of [0.1, 0.2, 0.3, 0.4, 0.5]) {
+            // What of the floor is in that place on the screen, if it is there.
+            const away = ((room.floor + y) * eye) / (-down * size[1])
+            const deep = eye - z - away - room.rear
+            if (away <= 0 || deep < 0) continue
+            const over = (across * size[0] * away) / eye - x
+            const isLaid = seen.some(
+              ({ from, to, begins, deep: far }) =>
+                over >= from - 0.01 &&
+                over <= to + 0.01 &&
+                deep >= begins - 0.01 &&
+                deep <= begins + far + 0.01,
+            )
+            if (!isLaid)
+              throw Error(`No floor at ${across}, ${down} from ${row}, ${t}`)
+          }
+      }
+  })
 })

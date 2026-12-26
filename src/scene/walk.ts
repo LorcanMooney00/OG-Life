@@ -109,19 +109,23 @@ export function walk(
 /** In so many places on the way it is worked out what one sees of the floor. */
 const STEPS = 60
 
+/** A piece of the floor: from where to where across, and how far from the wall it
+ * begins and how deep it is. */
+export type Piece = { from: number; to: number; begins: number; deep: number }
+
 /**
- * How much of the floor there has to be: how far it goes from the wall for whoever
- * turns from the books, how far for whoever turns from the lowest shelf and so has
- * it closer to their feet, and how far to either side.
+ * The floor, as far as anyone sees of it on the way, and in pieces, as a large one
+ * that goes on behind the reader is slow to draw. The first two are for whoever
+ * turns from the books. Who turns from the lowest shelf has the floor closer to
+ * their feet and sees more of it, also before the bookcase: that is on the others.
  */
 export function floorSeen(
   board: Standing,
   { rows, back, rear, end }: Bookcase,
   [width, height, eye]: number[],
-) {
-  let [left, right] = [end, end]
+): Piece[] {
   const [books, lowest] = [0, rows.length - 1].map((row) => {
-    let deep = 0
+    let [deep, left, right] = [0, end, end]
     for (let i = 0; i <= STEPS; i++) {
       const before = row ? 1 - i / STEPS : 0
       const [x, up, further] = walk(board, eye, i / STEPS)
@@ -130,12 +134,36 @@ export function floorSeen(
       // Where the lower edge of the screen meets it.
       const seen = far + (under * 2 * eye) / height - rear
       if (under >= 0 || seen <= 0) continue
-      deep = Math.max(deep, seen + SPARE)
       const half = ((width / 2) * (far - rear)) / eye
+      deep = Math.max(deep, seen + SPARE)
       left = Math.min(left, -half - x - SPARE)
       right = Math.max(right, half - x + SPARE)
     }
-    return deep
+    return { deep, left, right }
   })
-  return { books, lowest: Math.max(books, lowest), left, right }
+  const { deep, left } = books
+  const aside = Math.min(left, lowest.left)
+  const right = Math.max(books.right, lowest.right)
+  const further = Math.max(0, lowest.deep - deep)
+  return [
+    { from: left, to: right, begins: 0, deep: deep / 2 },
+    { from: left, to: right, begins: deep / 2, deep: deep / 2 },
+    { from: aside, to: left, begins: 0, deep },
+    { from: aside, to: right, begins: deep, deep: further },
+  ]
+}
+
+/** Whether any of a piece is on the screen, which its far right corner says. */
+export function isInSight(
+  { to, begins }: Piece,
+  [x, y, z]: Point,
+  { floor, rear }: Pick<Bookcase, 'floor' | 'rear'>,
+  [width, height, eye]: number[],
+) {
+  const far = eye - z - rear - begins
+  if (far <= 0) return false
+  return (
+    ((floor + y) * eye) / far > -height / 2 &&
+    ((to + x) * eye) / far > -width / 2
+  )
 }

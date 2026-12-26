@@ -129,17 +129,16 @@
   --lies: 90deg;
   --sx: 3;
   --sy: 3;
+  /* It is one floor, whichever piece of it this is. */
+  --across: calc(var(--from) / -3 * 1px);
+  --down: calc(var(--begins) / -3 * 1px);
   width: calc((var(--to) - var(--from)) / 3 * 1px);
   height: calc(var(--deep) / 3 * 1px);
   background:
     linear-gradient(var(--night), var(--night)),
-    linear-gradient(rgb(var(--dusk) / 0.55), transparent 60px),
-    url('/board/floor.webp') 0 0 / 600px;
-}
-.beside-floor + .beside-floor {
-  background:
-    linear-gradient(var(--night), var(--night)),
-    url('/board/floor.webp') 0 calc(var(--begins) / -3 * 1px) / 600px;
+    linear-gradient(rgb(var(--dusk) / 0.55), transparent) 0 var(--down) / 100%
+      60px no-repeat,
+    url('/board/floor.webp') var(--across) var(--down) / 600px;
 }
 /* The bookcase keeps the light off the wall beside it. */
 .beside-shade {
