@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest'
+import { buildBookcase } from './bookcase'
+import { place, type Point } from './geometry'
+import { hang } from './light/lamp'
+import { eyeAt, type Renderer } from './renderer'
+import { SOME_ROOM } from './room/plan'
+import { onBookcase } from './room/shelfLight'
+import { matters } from './sight'
+import { standing } from './walk'
+
+const spot = { left: 20, top: 77, width: 1050, height: 868 }
+
+describe.each([
+  [390, 844],
+  [320, 568],
+  [844, 390],
+  [820, 1180],
+  [1440, 900],
+  [3440, 1440],
+])('what matters to a picture of %i by %i', (width, height) => {
+  const eye = eyeAt(width, height)
+  const renderer = { width, height, eye, solid: () => {} } as never as Renderer
+  const room = buildBookcase(renderer)
+  /** Whether something small does that is so far from the middle of the room. */
+  const isTaken = (x: number, y: number, moved: Point = [0, 0, 0]) =>
+    matters(renderer, place(moved), room, {
+      ...{ left: x - 1, right: x + 1, low: y - 1, high: y + 1 },
+    })
+  /** So much of the wall is in sight to either side, and up and down. */
+  const [w, h] = [width / 2, height / 2].map(
+    (n) => (n * (eye - room.rear)) / eye,
+  )
+
+  it('is all that is in sight, as far back as the wall', () => {
+    for (const x of [-w, 0, w])
+      for (const y of [-h, 0, h]) expect(isTaken(x, y)).toBe(true)
+    expect(isTaken(w + 2, 0)).toBe(false)
+    expect(isTaken(0, -h - 2)).toBe(false)
+  })
+
+  it('is more for a reader who has stepped back', () => {
+    expect(isTaken(1.5 * w, -1.5 * h)).toBe(false)
+    expect(isTaken(1.5 * w, -1.5 * h, [0, 0, -eye])).toBe(true)
+  })
+
+  it('is whatever throws its shadow into it as well, but nothing further away', () => {
+    const { k, rear, end, crown, foot } = room
+    const { floor } = standing(room, [width, height, eye], spot, 132)
+    const front = 40 * k
+    const bookcase = { left: -end, right: end, top: crown, foot, front }
+    const plan = { ...SOME_ROOM, bookcase, k, floor, wall: rear }
+    for (const isDark of [false, true]) {
+      const { lamp } = hang(onBookcase({ ...plan, isDark }, [0, 0, 0]))
+      // From the front of the bookcase to the wall, with its soft edge.
+      const [right, down] = [-lamp[0], lamp[1]].map(
+        (n) => (n / lamp[2] + 0.09) * (front - rear),
+      )
+      expect(isTaken(-w - right, 0)).toBe(true)
+      expect(isTaken(0, h + down)).toBe(true)
+      expect(isTaken(-w - 1.5 * down, 0)).toBe(false)
+      expect(isTaken(0, h + 1.5 * down)).toBe(false)
+    }
+  })
+})

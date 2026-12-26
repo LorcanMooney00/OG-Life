@@ -92,9 +92,9 @@ describe('what is kept on top of the bookcase', () => {
     for (const aside of [-1 - give, -1, 0, 1, 1 + give])
       for (const down of [-give, 0, 1, 2, 2 + give]) {
         const model = place(viewFrom(room, [aside, down]))
-        expect(things.items(model, art)).toHaveLength(0)
+        expect(things.items(model, art, false)).toHaveLength(0)
       }
     const back = place([0, -crown, -4 * eye])
-    expect(things.items(back, art)).toHaveLength(made.flat().length)
+    expect(things.items(back, art, true)).toHaveLength(made.flat().length)
   })
 })

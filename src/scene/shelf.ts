@@ -154,7 +154,9 @@ export class Shelf {
     const { deck, k, stout, top } = this.room!
     const get = (name: string) => this.renderer.saved(name)
     const shift: Point = [model[12], model[13], model[14]]
-    const [boards, planks] = this.parts.boards(model)
+    // On the way to the board more of the bookcase is in sight than from the books.
+    const isBack = this.wall.place !== 'books'
+    const [boards, planks] = this.parts.boards(isBack)
     const items: Item[] = [
       {
         solid: boards,
@@ -240,8 +242,8 @@ export class Shelf {
         { solid: get('pages' + i), model: at, kind: EDGES, colour: EDGE },
       )
     })
-    items.push(...this.parts.items(model, this.pictures.wood))
-    items.push(...this.things.items(model, this.pictures.wood))
+    items.push(...this.parts.items(model, this.pictures.wood, isBack))
+    items.push(...this.things.items(model, this.pictures.wood, isBack))
     items.push(...this.gallery.items(model))
     if (skip !== ALBUM)
       items.push(...this.album.items(model, this.raised[ALBUM]))

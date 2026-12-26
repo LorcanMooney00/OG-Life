@@ -2,47 +2,46 @@ import { Mesh, place, type Matrix } from '../geometry'
 import type { Making } from '../light/nestle'
 import type { Item, Picture, Renderer } from '../renderer'
 import { BRASS, WOOD } from '../shaders'
+import { matters, type Extent } from '../sight'
 import { base } from './base'
-import { brackets } from './brackets'
-import { crown, edge, frieze, friezeEnd } from './crown'
+import { brackets, DOWN } from './brackets'
+import { crown, crownOf, edge, frieze, friezeEnd } from './crown'
 import { drawers, drawersOf, FRONT } from './drawers'
-import { DEEP, handles, topOn } from './handles'
-import { FASCIA, POST, SHELF, UPRIGHT, type Case } from './joinery'
+import { handles, topOn } from './handles'
+import type { Case } from './joinery'
 import { outside, posts } from './sides'
 
-/** What one sees of a plane that faces the reader, so far forward in the case. */
-type Sight = (z: number) => Record<'left' | 'right' | 'low' | 'high', number>
 type Make = (mesh: Mesh, body: Case) => void
 type Part = Pick<Item, 'kind' | 'colour' | 'grainScale'> & {
   /** What adds up to it. None of it takes long. */
   make: Make[]
-  /** Whether there could be any of it in the picture. */
-  shows: (body: Case, seen: Sight) => boolean
+  /** Its lower edge and its upper one. */
+  spans: (body: Case) => Pick<Extent, 'low' | 'high'>
+  /** None of it is in sight from in front of the shelves. */
+  isAround?: boolean
 }
 
 const parts: Record<string, Part> = {
   crown: {
     make: [crown, edge, frieze, friezeEnd],
-    shows: ({ brow }, seen) => seen(FASCIA).high > brow,
+    spans: ({ brow }) => ({ low: brow, high: crownOf({ brow }).crown }),
+    isAround: true,
     kind: WOOD,
   },
   case: {
     make: [posts, outside, base, brackets],
-    shows: ({ end, low }, seen) => {
-      const { left, right } = seen(UPRIGHT)
-      const inner = end - POST
-      return right > inner || left < -inner || seen(SHELF).low < low
-    },
+    spans: ({ foot, brow }) => ({ low: foot - DOWN, high: brow }),
+    isAround: true,
     kind: WOOD,
   },
   drawers: {
     make: [drawers],
-    shows: ({ under }, seen) => seen(UPRIGHT).low < under,
+    spans: ({ low, under }) => ({ low, high: under }),
     kind: WOOD,
   },
   handles: {
     make: [(mesh, body) => handles(mesh, drawersOf(body), FRONT)],
-    shows: (body, seen) => seen(FRONT + DEEP).low < topOn(drawersOf(body)[0]),
+    spans: (body) => ({ low: body.low, high: topOn(drawersOf(body)[0]) }),
     kind: BRASS,
     colour: '#c9b396',
   },
@@ -121,43 +120,39 @@ export class Parts {
     return this.renderer.saved(name)
   }
 
-  private shown(model: Matrix) {
-    const { renderer, room } = this
-    const { k, body } = room!
-    const { eye, width, height } = renderer
-    const seen: Sight = (at) => {
-      const far = (eye - model[14] - at * k) / eye
-      const [w, h] = [(width / 2) * far, (height / 2) * far]
-      const [x, y] = [model[12], model[13]]
-      return {
-        ...{ left: (-w - x) / k, right: (w - x) / k },
-        ...{ low: (-h - y) / k, high: (h - y) / k },
-      }
-    }
-    return Object.entries(parts).filter(([, { shows }]) => shows(body, seen))
+  /** What matters of it to the picture, for a reader who `isBack` from the shelves or for
+   * one who isn't. */
+  private shown(model: Matrix, isBack: boolean) {
+    const { k, body } = this.room!
+    const wall = { k, rear: body.rear * k }
+    const side = (body.end + crownOf(body).reach) * k
+    return Object.entries(parts).filter(([, { spans, isAround }]) => {
+      if (isAround && !isBack) return false
+      const { low, high } = spans(body)
+      const extent = { left: -side, right: side, low: low * k, high: high * k }
+      return matters(this.renderer, model, wall, extent)
+    })
   }
 
-  /** The boards and the planks behind them. For a reader who has stepped back, so that
-   * more comes into sight than from in front of the shelves, they are the whole ones,
-   * unless those aren't ready: hardly anything would be missing then. */
-  boards(model: Matrix) {
+  /** The boards and the planks behind them. For a reader who has stepped back they are the
+   * whole ones, unless those aren't ready: hardly anything would be missing then. */
+  boards(isBack: boolean) {
     const { left, renderer } = this
-    const isBack = this.shown(model).some(
-      ([name]) => name === 'crown' || name === 'case',
-    )
     const isReady = !left.has('boards') && !left.has('planks')
     return (isBack && isReady ? ['boards', 'planks'] : ['frame', 'wall']).map(
       (name) => renderer.saved(name),
     )
   }
 
-  items(model: Matrix, wood: Picture): Item[] {
+  items(model: Matrix, wood: Picture, isBack: boolean): Item[] {
     const at = place([model[12], model[13], model[14]], this.room!.k)
-    return this.shown(model).map(([name, { kind, colour, grainScale }]) => ({
-      solid: this.get(name),
-      model: at,
-      art: kind === WOOD ? wood : undefined,
-      ...{ kind, colour, grainScale },
-    }))
+    return this.shown(model, isBack).map(
+      ([name, { kind, colour, grainScale }]) => ({
+        solid: this.get(name),
+        model: at,
+        art: kind === WOOD ? wood : undefined,
+        ...{ kind, colour, grainScale },
+      }),
+    )
   }
 }
