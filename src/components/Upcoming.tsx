@@ -100,43 +100,40 @@ export function Upcoming({
   ].sort((a, b) => +a.date - +b.date)
   if (!rows.length) return null
   return (
-      <section
-        className="upcoming"
-        data-pen="blue"
-        data-sign={'Upcoming · ' + rows.length}
-      >
-        <div className="week-heading">
-          <h2>
-            <button
-              className="chapter"
-              onClick={() => openBook('agenda', today)}
-            >
-              <span className="underlined">Upcoming</span>{' '}
-              <Icon name="next" size={16} />
-            </button>
-          </h2>
-          <button className="ink-link" onClick={onFindEvenings}>
-            Find free evenings
+    <section
+      className="upcoming"
+      data-pen="blue"
+      data-sign={'Upcoming · ' + rows.length}
+    >
+      <div className="week-heading">
+        <h2>
+          <button className="chapter" onClick={() => openBook('agenda', today)}>
+            <span className="underlined">Upcoming</span>{' '}
+            <Icon name="next" size={16} />
           </button>
-        </div>
-        {rows.map(({ id, date, line }, i) => {
-          const again = +(rows[i - 1]?.date ?? 0) === +date
-          return (
-            <Fragment key={id}>
-              {line(
-                <>
-                  {again && <i aria-hidden="true">”</i>}
-                  <span className={again ? 'sr-only' : ''}>
-                    {toYmd(date) === toYmd(tomorrow)
-                      ? 'Tomorrow'
-                      : shortDay(date)}
-                  </span>
-                </>,
-                written.includes(id),
-              )}
-            </Fragment>
-          )
-        })}
-      </section>
+        </h2>
+        <button className="ink-link" onClick={onFindEvenings}>
+          Find free evenings
+        </button>
+      </div>
+      {rows.map(({ id, date, line }, i) => {
+        const again = +(rows[i - 1]?.date ?? 0) === +date
+        return (
+          <Fragment key={id}>
+            {line(
+              <>
+                {again && <i aria-hidden="true">”</i>}
+                <span className={again ? 'sr-only' : ''}>
+                  {toYmd(date) === toYmd(tomorrow)
+                    ? 'Tomorrow'
+                    : shortDay(date)}
+                </span>
+              </>,
+              written.includes(id),
+            )}
+          </Fragment>
+        )
+      })}
+    </section>
   )
 }

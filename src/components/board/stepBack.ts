@@ -35,9 +35,7 @@ export class StepBack {
     this.gone += moved
     this.speed += (moved / ms - this.speed) * (1 - Math.exp(-ms / 50))
     const isFast = holds ? 1 : part((this.speed - REST) / (FAST - REST))
-    const goal = writing
-      ? 0
-      : smooth(part((this.gone - TINY) / FAR)) * isFast
+    const goal = writing ? 0 : smooth(part((this.gone - TINY) / FAR)) * isFast
     const slowly = goal > this.back ? BACK : CLOSER
     this.back += (goal - this.back) * (1 - Math.exp(-ms / slowly))
     if (!goal && this.back < 0.004) this.back = 0

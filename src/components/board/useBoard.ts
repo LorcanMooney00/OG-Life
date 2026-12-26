@@ -65,7 +65,8 @@ export function useBoard() {
 
   return {
     board,
-    /** Brings what the sign on that side says in front of the reader. */
-    follow: (way: -1 | 1) => move({ left: kept.current!.beyondSign(way) }),
+    /** Brings what the sign on that side says in front of the reader, from its top. */
+    follow: (way: -1 | 1) =>
+      move({ left: kept.current!.beyondSign(way), top: 0 }),
   }
 }

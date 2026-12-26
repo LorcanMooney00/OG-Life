@@ -33,7 +33,11 @@ export function lookOver(
     const target = down.target as Element
     const isMouse = down.pointerType === 'mouse'
     const isOther = down.button !== 0 || down.ctrlKey || !down.isPrimary
-    if (isOther || target.closest('dialog') || (isMouse && target.closest(FIELDS)))
+    if (
+      isOther ||
+      target.closest('dialog') ||
+      (isMouse && target.closest(FIELDS))
+    )
       return
     const over = new AbortController()
     const { signal } = over

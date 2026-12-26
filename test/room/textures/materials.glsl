@@ -41,7 +41,7 @@ Material enamelled(vec2 p, vec3 colour){
 // Here `p` is how far to the right, and how far from the wall. The boards go from the wall
 // to the reader.
 Material boards(vec2 p){
-  vec2 st = p.yx / vec2(3.6, 1.5), dx = dFdx(st), dy = dFdy(st);
+  vec2 st = p.yx / vec2(4.14, 1.5), dx = dFdx(st), dy = dFdy(st);
   // Each board begins somewhere else, and half of them are turned round, or one would see
   // the same eight boards again and again.
   float row = floor(st.y * 8.), chance = fract(row * (.37 + .0731 * row));
