@@ -3,7 +3,7 @@
  * the room: fine relief, what they mirror, and what the frame keeps the light off.
  */
 export const gloss = `
-uniform sampler2D noises, surroundings;
+uniform sampler2D noises;
 uniform vec4 edge;    // The outer edge of the frame: left, foot, right, top.
 uniform float front;  // Where the enamel is.
 const float HIGH = 7.5, TOP = 10.; // How high the frame is over that, and until where.

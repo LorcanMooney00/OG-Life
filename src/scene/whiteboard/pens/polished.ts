@@ -1,7 +1,6 @@
 /** The light on what lies on the ledge, which is of walnut, as is what is behind it. */
 export const polished = `
 uniform float ledge; // How high up it lies.
-uniform sampler2D surroundings;
 const vec3 WALNUT = vec3(.17, .066, .026);
 
 // The room behind the reader, from 0, almost a mirror, to 1.
