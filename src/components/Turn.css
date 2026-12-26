@@ -44,7 +44,8 @@
   background: none;
 }
 [data-between] .whiteboard-shine {
-  background-color: var(--surface);
+  /* Only a picture, which Chrome never draws larger than it is. */
+  border-radius: 0;
   transform-origin: 0 0;
   clip-path: inset(0 0 var(--tucked));
 }

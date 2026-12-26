@@ -11,6 +11,7 @@ import {
   type Standing,
 } from './walk'
 import { PageWindow } from './pageWindow'
+import { AROUND, drawRoom } from './roomPictures'
 
 /** A few pixels are no other line. */
 const CLOSE = 4
@@ -30,11 +31,8 @@ export class Wall extends Turn {
     /** What is around the board, and the part of that which moves. */
     around: HTMLElement
     room: HTMLElement
-    /** What gives way to the wall behind the page, what goes up with the tray, and
-     * what goes up and down with the knobs of the stand. */
+    /** What gives way to the wall behind the page. */
     walls: HTMLElement[]
-    risen: HTMLElement[]
-    posts: HTMLElement[]
     /** The floor, from the wall to the reader. */
     floors: { style: CSSStyleDeclaration; piece: Piece }[]
   }
@@ -59,8 +57,7 @@ export class Wall extends Turn {
       ...around.querySelectorAll<HTMLElement>(name),
     ]
     const [moved] = all('.beside-room')
-    const risen = all('[data-rises]')
-    const [walls, posts] = [all('[data-fades]'), all('.leg-post')]
+    const walls = all('[data-fades]')
     const pieces = floorSeen(this.board, room, size)
     const floors = all('.beside-floor').map(({ style }, i) => {
       const piece = pieces[i]
@@ -74,40 +71,40 @@ export class Wall extends Turn {
       around,
       room: moved,
       walls,
-      risen,
-      posts,
       floors,
     }
     const { page: middle, near } = this.board
     const { left, top, floor, width, height } = this.board
     const { k, end, cap, rear } = room
-    const { under, hung, drop } = board
+    const { under, hung } = board
+    const [wide, high, eye] = size
+    const wall = {
+      ...{ wide, high, reachLeft: middle[0] - end },
+      reachRight: wide / 2 / near + 200,
+      reachUp: (high * 0.6) / near,
+      // The top of the panel is behind the tray.
+      panel: high / 2 - 80,
+      ground: ((middle[1] - floor) * eye) / (eye - rear),
+    }
     const numbers = {
+      ...wall,
       ...{ left, top, floor, width, height, near },
-      ...{ k, end, cap, rear, under, hung, drop },
+      ...{ k, end, cap, rear, under, hung },
       ...{ px: middle[0], py: middle[1] },
-      ...{ wide: size[0], high: size[1], eye: size[2] },
+      ...{ eye, around: AROUND },
     }
     for (const [name, n] of Object.entries(numbers))
       around.style.setProperty('--' + name, String(n))
-    // The whole of the shadow is cast from where the thing itself is out of sight.
-    const [cast] = all('.far-cast')
-    const from = parseFloat(getComputedStyle(cast).getPropertyValue('--from'))
-    cast.style.boxShadow = board.shadow.replace(
-      /-?[\d.]+px/,
-      (across) => parseFloat(across) + from + 'px',
-    )
+    drawRoom(around, wall, { width, height, shadow: board.shadow }, pieces)
   }
 
   /** The page is an ordinary one again. */
   leave() {
     if (!this.hung) return
-    const { page, canvas, around, room, walls, risen, posts, floors } =
-      this.hung
+    const { page, canvas, around, room, walls, floors } = this.hung
     page.close()
     canvas.style.visibility = ''
-    for (const el of [around, room, ...walls, ...risen, ...posts])
-      el.removeAttribute('style')
+    for (const el of [around, room, ...walls]) el.removeAttribute('style')
     for (const { style } of floors) style.cssText = ''
     this.hung = undefined
   }
@@ -134,23 +131,18 @@ export class Wall extends Turn {
    */
   follow([x, y, z]: Point, bookcase: Room) {
     if (!this.hung || !this.board) return true
-    const { page, canvas, room, walls, risen, posts, floors } = this.hung
+    const { page, canvas, room, walls, floors } = this.hung
     const { end, rear } = bookcase
     const [width, height, eye] = this.size
     const near = eye / (eye - z)
     const [across, up] = this.board.page
-    page.move([across + x, -up - y], near, this.size, this.at)
+    page.move([across + x, -up - y], near, width)
     this.off =
       Math.abs(across + x) +
       Math.abs(up + y) +
       ((1 - near) * Math.max(width, height)) / 2
     const fades = 1 - smooth(clamp((this.at - FADES) / (1 - FADES)))
     for (const { style } of walls) style.opacity = String(fades)
-    for (const { style } of risen) {
-      style.setProperty('--rise', page.risen + 'px')
-      style.setProperty('--cut', page.cut ? page.cut + 'px' : '')
-    }
-    for (const { style } of posts) style.translate = `0 ${page.slid}px`
     room.style.transform = `perspective(${eye}px) translate3d(${x}px, ${-y}px, ${z}px)`
     for (const { style, piece } of floors)
       style.visibility = isInSight(piece, [x, y, z], bookcase, this.size)
