@@ -22,7 +22,8 @@ it.each(screens)('has nothing before it at %i x %i', (width, height) => {
   const eye = 2.3 * Math.max(height, width * 0.62)
   const { k } = scaleOf(width, height)
   const room = {
-    ...{ k, top: 340 * k },
+    // Where the bookcase ends on the right, far from the globe.
+    ...{ k, top: 340 * k, end: 2 * width },
     ...aroundOf([width, height, eye], { k, deck: 0 }),
   }
   const { globe, ...others } = christmas
