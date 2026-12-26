@@ -41,8 +41,8 @@ export const christmas: Record<string, Thing> = {
   globe: { make: globe, ...inGlobe, set: 'globe', foot: [95, 45, 95] },
   winter: { make: winter, ...inGlobe, set: 'globe' },
   reindeer: {
-    ...{ make: reindeer, places: beyond(1, 1, [0, -120], 14), size: 1 },
-    ...{ room: [105, 270, 0], foot: [56, 110, 24] },
+    ...{ make: reindeer, places: beyond(1, 1, [0, -120], 4), size: 1 },
+    ...{ room: [105, 270, 0], foot: [78, 9, 24] },
   },
   gifts: {
     ...{ make: gifts, places: on(-1, 2, [0, -110]), size: 1.14 },
