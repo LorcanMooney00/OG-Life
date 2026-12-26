@@ -69,14 +69,14 @@ export function standing(
   [width, height, eye]: number[],
   spot: Spot,
   /** How far over the rail the board ends. */
-  over: number,
+  above: number,
 ) {
   const plane = rear + HUNG * k
   // From in front of the board the far edge of its end is the last one sees of it.
   const past = (width / 2) * ((plane - rear) / eye)
   const left = end + Math.max(APART * k, past + spot.left + CLEAR)
   const rail = floor + RAIL * k
-  const top = rail + over + spot.height
+  const top = rail + above + spot.height
   const near = Math.max(
     SMALLEST,
     Math.min(
@@ -93,14 +93,20 @@ export function standing(
     (top + floor - TAB / near) / 2,
     top + AROUND - height / 2 / near,
   )
+  const page = [left + width / 2 - spot.left, top + spot.top - height / 2]
+  // A board that is too wide for the screen even then is passed along, and only as
+  // far as to where the reader steps up to it.
+  const centre = left + spot.width / 2
+  const over = Math.max(0, spot.width / 2 + AROUND - width / 2 / near)
+  const across = centre + Math.max(-over, Math.min(over, page[0] - centre))
   return {
     ...{ left, top, floor, rail, plane },
     ...{ width: spot.width, height: spot.height },
     /** The middle of the page, once the reader stands in front of it. */
-    page: [left + width / 2 - spot.left, top + spot.top - height / 2],
-    /** The middle of the view of all of it, and how large it is then. Its top is
-     * always in sight. */
-    whole: [left + spot.width / 2, middle],
+    page,
+    /** The middle of the view from furthest away, and how large the board is then.
+     * Its top is always in sight. */
+    whole: [across, middle],
     near,
     /** All of the bookcase, and how large it is with some of the wall around it. */
     shelf: {

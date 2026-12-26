@@ -1,10 +1,11 @@
 import { useEffectEvent, useLayoutEffect, useRef } from 'react'
 import { useArrival } from '../../hooks/useArrival'
 import { glide, setMover } from './glide'
-import { keepView, type Side } from './keepView'
+import { keepView } from './keepView'
 import { lookOver } from './lookOver'
 import { Mover } from './mover'
 import { restOf, type Push } from './rest'
+import { wheelAcross } from './wheelAcross'
 
 /** Where on the board the reader looks, and the ways to look elsewhere. */
 export function useBoard() {
@@ -38,9 +39,11 @@ export function useBoard() {
     }
     setMover(mover, view.straight)
     const leave = lookOver(board.current!, mover, letGo)
+    const unwheel = wheelAcross(board.current!, mover, () => comeToRest())
     return () => {
       view.stop()
       leave()
+      unwheel()
       mover.stop()
       setMover()
     }
@@ -52,7 +55,7 @@ export function useBoard() {
   const arrival = useArrival()
   const opened = useRef(arrival)
   const startAgain = useEffectEvent(() =>
-    move({ left: kept.current!.stopOf('middle'), top: 0 }),
+    move({ left: kept.current!.home(), top: 0 }),
   )
   useLayoutEffect(() => {
     if (opened.current === arrival) return
@@ -62,16 +65,7 @@ export function useBoard() {
 
   return {
     board,
-    /** Brings that side of the board in front of the reader. */
-    lookAt: (side: Side) => move({ left: kept.current!.stopOf(side) }),
-    /** Moves it until a section is in sight, or as much of it as there is room for. */
-    show: (section: Element) =>
-      glide(board.current!, () =>
-        section.scrollIntoView({
-          block: 'nearest',
-          inline: 'center',
-          behavior: 'instant',
-        }),
-      ),
+    /** Brings what the sign on that side says in front of the reader. */
+    follow: (way: -1 | 1) => move({ left: kept.current!.beyondSign(way) }),
   }
 }

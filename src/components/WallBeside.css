@@ -52,7 +52,7 @@
   left: 50%;
   top: 50%;
   transform: translate3d(
-      calc((var(--px) + var(--moved, 0)) * 1px),
+      calc((var(--px) + var(--moved)) * 1px),
       calc(var(--py) * -1px),
       calc(var(--rear) * 1px)
     )
@@ -71,8 +71,10 @@
   top: calc(var(--panelTop) * 1px);
   height: calc((var(--ground) - var(--panelTop)) * 1px);
 }
-/* What the board keeps the light off, which is as large as the board itself. */
+/* What the board keeps the light off, which is as large as the board itself, and
+   goes along while that is not quite in its place yet. */
 .beside .beside-far > .far-cast {
+  transform: translateY(calc(var(--raised) / var(--larger) * -1px));
   left: calc((var(--cornerLeft) - var(--around)) * 1px);
   top: calc((var(--boardTop) - var(--around)) * 1px);
   width: calc((var(--width) + 2 * var(--around)) * 1px);

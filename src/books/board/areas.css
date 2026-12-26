@@ -1,0 +1,57 @@
+/* The areas of the board next to each other, and each of them in as many columns as it
+   takes. `Areas` says how many, how far down they go, and what each begins with. */
+.board-surface {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--between);
+  padding: 18px calc(var(--frame) + var(--clear)) 40px;
+  /* Hardly to be seen: what was wiped off it. */
+  background: var(--art-traces) 50% 0 / 1900px;
+}
+.app-frame .board-column {
+  position: relative;
+  flex: none;
+  width: calc(
+    var(--columns, 1) * (var(--note) + var(--between)) - var(--between)
+  );
+}
+.board-column:not([data-area='goals']):not(:has(section)) {
+  display: none;
+}
+/* It goes a bit further down than the writing, unseen, so that a line that is new has
+   room at the foot of its column until the board has been laid out again. */
+.app-frame .board-flow {
+  --spare: 180px;
+  display: block;
+  min-height: calc(var(--tall, 0px) + var(--spare));
+  margin-bottom: calc(-1 * var(--spare));
+  column-gap: var(--between);
+}
+.app-frame .board-surface:not([data-flat]) [data-columns] > .board-flow {
+  height: calc(var(--tall) + var(--spare));
+  column-count: var(--columns);
+  column-fill: auto;
+}
+.board-surface[data-flat] .board-flow {
+  width: var(--note);
+}
+.app-frame .board-surface:not([data-flat]) .overview [data-starts] {
+  break-before: column;
+  margin-top: var(--lead);
+}
+/* "The same day" says nothing at the top of a column. */
+.board-surface [data-starts] .plan-line > small > i {
+  display: none;
+}
+.app-frame .board-surface [data-starts] .plan-line > small > .sr-only {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+}

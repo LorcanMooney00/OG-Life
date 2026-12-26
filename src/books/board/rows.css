@@ -22,13 +22,14 @@
     --apart: 20px;
   }
 }
-.app-frame .board .overview.board-column > section {
+.app-frame .board .overview > section {
   margin-top: var(--apart);
   padding: 0;
 }
 .app-frame
   .board
-  .overview:not([data-side='middle'])
+  [data-area]:not([data-area='goals'])
+  > .overview
   > section:not(section ~ section) {
   margin-top: 0;
 }
@@ -54,16 +55,6 @@
 /* The loop round "All done" stays clear of what is written beside the column. */
 .board .week-heading > .count:last-child {
   margin-right: 11px;
-}
-
-/* The first and the last column stay clear of the frame. */
-@media (max-width: 1079px) {
-  .app-frame .board .overview[data-side='left'] {
-    padding-left: 8px;
-  }
-  .app-frame .board .overview[data-side='right'] {
-    padding-right: 8px;
-  }
 }
 
 /* Room for the stroke under a heading, inside what its ink is thinned in. */

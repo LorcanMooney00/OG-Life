@@ -179,14 +179,16 @@ export function contentsPage(
   return [front, ...months, tornOut].filter(({ rows }) => rows.length)
 }
 
-/** The page that the Overview shows: the first with news, or the first at the front. */
-export function pageForOverview(shown: Shown, who: Who, now: Date) {
+/** The pages that the Overview shows: those with news, then those at the front. Any
+ * other stays in the book, as the board is there for everyone in the room to read. */
+export function pagesForOverview(shown: Shown, who: Who, now: Date) {
   const groups = contentsPage(shown, who, now)
-  const rows = groups.flatMap((group) => group.rows)
-  return (
-    rows.find(({ look }) => look === 'news') ??
-    groups.find(({ atFront }) => atFront)?.rows[0]
-  )
+  const isNew = ({ look }: Row) => look === 'news'
+  const front = groups.find(({ atFront }) => atFront)?.rows ?? []
+  return [
+    ...groups.flatMap(({ rows }) => rows.filter(isNew)),
+    ...front.filter((row) => !isNew(row)),
+  ]
 }
 
 /** "Sam tore it out on 20 Dec". */

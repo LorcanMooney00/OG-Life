@@ -101,31 +101,17 @@
   border: 0 solid;
   border-image: var(--art-tray) 0 132 fill / 0 44px;
 }
+/* The pens under what is written with them. Where there is nothing in a colour, there
+   is no pen either. */
 .whiteboard-tray::before {
-  --next: calc(var(--note) + var(--between));
   content: '';
   position: absolute;
   inset: 0;
   background:
-    var(--art-pens) calc(50% + var(--today, 0px)) 0 / 284px 56px,
-    var(--art-blue) calc(50% + var(--today, 0px) - var(--next)) 0 / 110px 56px,
-    var(--art-black) calc(50% + var(--today, 0px) + var(--next)) 0 / 110px 56px;
+    var(--art-pens) calc(var(--green-pen, 50%) - 138px) 0 / 284px 56px,
+    var(--art-blue) calc(var(--blue-pen, -999px) - 51px) 0 / 110px 56px,
+    var(--art-black) calc(var(--black-pen, -999px) - 51px) 0 / 110px 56px;
   background-repeat: no-repeat;
-}
-/* The eraser is in the middle, also when there is something on one side only. Where
-   there is nothing, there is no pen either: half of it would be past the tray. */
-.whiteboard:not(:has([data-side='left'] > section)) {
-  --today: calc((var(--note) + var(--between)) / -2);
-  --art-blue: none;
-}
-.whiteboard:not(:has([data-side='right'] > section)) {
-  --today: calc((var(--note) + var(--between)) / 2);
-  --art-black: none;
-}
-.whiteboard:not(
-  :has([data-side='left'] > section, [data-side='right'] > section)
-) {
-  --today: 0px;
 }
 /* The frame at the sides. A strip stretched that far is a flat grey band in Chrome, and
    a blur on Android, so it is repeated. */
@@ -142,15 +128,4 @@
 .whiteboard::after {
   inset: 12px -4px 12px auto;
   background-image: var(--art-right);
-}
-.board-surface {
-  position: relative;
-  flex: 1;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  gap: var(--between);
-  padding: 18px calc(var(--frame) + var(--clear)) 40px;
-  /* Hardly to be seen: what was wiped off it. */
-  background: var(--art-traces) 50% 0 / 1900px;
 }

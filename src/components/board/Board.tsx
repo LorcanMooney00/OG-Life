@@ -1,35 +1,19 @@
 import type { ReactNode } from 'react'
-import { Flag } from './Flag'
-import type { Side } from './keepView'
+import { AREAS, type Area } from './areas'
 import { showFocused } from './showFocused'
 import { useBoard } from './useBoard'
 
 /**
- * The whiteboard on the wall beside the bookcase, written on in three columns. It is
- * larger than a phone, and moves under a finger, with the wall and the `head` of the
- * page that hangs there. Whatever is in sight can be read and ticked.
+ * The whiteboard on the wall beside the bookcase, with all there is to know on it. It
+ * is wider than the screen, and moves under a finger with the wall and the `head` of
+ * the page that hangs there. Each area is as many columns wide as it takes, see
+ * `Areas`, and nothing on the board scrolls by itself.
  */
 export function Board({
   head,
-  left,
-  middle,
-  right,
-}: Record<Side | 'head', ReactNode>) {
-  const { board, lookAt, show } = useBoard()
-  const column = (side: Side, written: ReactNode) => (
-    <div
-      className="overview board-column"
-      data-side={side}
-      onClick={(e) => {
-        const flag = (e.target as Element).closest<HTMLElement>('.board-flag')
-        // The heading further down that it stands for comes right after it.
-        if (flag?.dataset.to === 'up') show(flag.nextElementSibling!)
-        else if (flag) lookAt(side)
-      }}
-    >
-      {written}
-    </div>
-  )
+  ...areas
+}: Record<Area | 'head', ReactNode>) {
+  const { board, follow } = useBoard()
   return (
     <div
       ref={board}
@@ -48,20 +32,24 @@ export function Board({
           <div className="whiteboard-shine" aria-hidden="true" />
           <div className="whiteboard-top" aria-hidden="true" />
           <div className="board-surface">
-            {column('left', left)}
-            {column(
-              'middle',
-              <>
-                <div className="board-home">
-                  <Flag to="left">Goals</Flag>
-                  <Flag to="right">Goals</Flag>
-                </div>
-                {middle}
-              </>,
-            )}
-            {column('right', right)}
+            {AREAS.map((area) => (
+              <div key={area} className="board-column" data-area={area}>
+                <div className="overview board-flow">{areas[area]}</div>
+              </div>
+            ))}
           </div>
           <div className="whiteboard-tray" aria-hidden="true" />
+          {([-1, 1] as const).map((way) => (
+            <span
+              key={way}
+              className="board-sign"
+              data-to={way < 0 ? 'left' : 'right'}
+              aria-hidden="true"
+              onClick={() => follow(way)}
+            >
+              <span />
+            </span>
+          ))}
         </div>
       </div>
     </div>

@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom'
 import { useMemo, useState } from 'react'
 import { useSpace } from '../lib/space'
 import { Board } from './board/Board'
-import { Flag } from './board/Flag'
 import { WallHead } from './board/WallHead'
 import { Celebrations } from './Celebrations'
 import { OverviewSetup, EveningPlanner, ActivityFeed } from './SharedHome'
@@ -154,12 +153,13 @@ export function HomeView({
       )}
       <Board
         head={<WallHead today={today} />}
-        left={
+        today={
           <>
-            <section data-pen="blue" aria-label="Week">
-              <Flag to="right">
-                {things.length ? 'Today · ' + things.length : 'Today'}
-              </Flag>
+            <section
+              data-pen="blue"
+              data-sign={things.length ? 'Today · ' + things.length : 'Today'}
+              aria-label="Week"
+            >
               <WeekStrip
                 date={today}
                 counts={
@@ -190,6 +190,10 @@ export function HomeView({
                 openTodos={openTodos}
               />
             )}
+          </>
+        }
+        soon={
+          <>
             {calendarReady && (
               <Upcoming
                 today={today}
@@ -206,7 +210,7 @@ export function HomeView({
             <Celebrations on={celebrations} openDay={openDay} />
           </>
         }
-        middle={
+        goals={
           <>
             <OverviewSetup />
             <div
@@ -250,16 +254,18 @@ export function HomeView({
             )}
           </>
         }
-        right={
+        shopping={
+          space.prefs.showShopping && (
+            <OnOverview
+              items={items}
+              ready={shoppingReady}
+              onChange={onShoppingChange}
+              open={openShopping}
+            />
+          )
+        }
+        notes={
           <>
-            {space.prefs.showShopping && (
-              <OnOverview
-                items={items}
-                ready={shoppingReady}
-                onChange={onShoppingChange}
-                open={openShopping}
-              />
-            )}
             <NotesOnOverview />
             {space.prefs.showActivity && <ActivityFeed today={today} />}
           </>
