@@ -9,7 +9,7 @@ export type Room = {
   crown: number
   rear: number
   vase?: Point
-} & Pick<Around, 'side' | 'rows' | 'album'>
+} & Pick<Around, 'side' | 'out' | 'rows' | 'album'>
 /** One spot where a thing is, how it is turned, how much larger it is there, and
  * whether it is the other way round, as in a mirror. */
 export type Place = {
@@ -42,3 +42,10 @@ export const on =
   ({ k, side, rows }: Room): Place[] => [
     { at: [way * side + x * k, rows[row].y, z * k], turn },
   ]
+
+/** The same beyond the picture on that side, where only a wide screen has room: `x` is how
+ * much further out it is. The books are on shelf 0. */
+export const beyond =
+  (way: -1 | 1, row: number, [x, z]: [x: number, z: number], turn?: number) =>
+  ({ k, out, rows }: Room): Place[] =>
+    out ? [{ at: [way * (out + x * k), rows[row].y, z * k], turn }] : []
