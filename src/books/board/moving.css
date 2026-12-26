@@ -16,7 +16,7 @@
   overscroll-behavior: none;
   /* It keeps its place by itself, and Safari would do so once more in the turn. */
   overflow-anchor: none;
-  scroll-snap-type: x mandatory;
+  scroll-snap-type: x proximity;
   /* What is brought into view is clear of the tray, and at its foot there is room for
      the choices that open under a line that is written on. */
   scroll-padding-block: calc(var(--frame) + 18px) calc(var(--foot) + 52px);
@@ -78,10 +78,17 @@
     --beside: clamp(32px, (100vw - 1356px) / 2, 40px);
   }
 }
+/* A finger always leaves it on a column. Not in Safari, where the least slant of a push
+   down could turn to the next one: only iPhones and iPads know this property. */
+@supports not (-webkit-touch-callout: none) {
+  @media (pointer: coarse) {
+    .board {
+      scroll-snap-type: x mandatory;
+    }
+  }
+}
 @media (pointer: fine) {
   .board {
     cursor: grab;
-    /* Or in Safari the least slant of a trackpad would turn to the next column. */
-    scroll-snap-type: x proximity;
   }
 }
