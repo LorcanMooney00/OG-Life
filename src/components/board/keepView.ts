@@ -1,5 +1,5 @@
 import { Areas, type Area, type Column } from './areas'
-import { CALM, watchHands } from './hands'
+import { watchHands } from './hands'
 import { isAway } from './mover'
 import { putThere } from './putThere'
 import type { Box, Wall } from './rest'
@@ -8,6 +8,8 @@ import type { Box, Wall } from './rest'
 const BESIDE = 24
 /** From here on several columns are in sight at once. */
 const WIDE = 681
+/** So often it is asked whether the reader is still busy, if anything waits for that. */
+const AGAIN = 500
 
 /**
  * Keeps the board where the reader looks, whatever comes, goes or grows on it. It
@@ -26,6 +28,7 @@ export function keepView(view: HTMLElement, settled: () => void) {
   let stood = 0
   let width = 0
   let later = 0
+  let soon = 0
 
   /** How far the board is moved for a column to be in front of the reader. The
    * ends of the board may not let it get quite there. */
@@ -37,7 +40,7 @@ export function keepView(view: HTMLElement, settled: () => void) {
   /** The column that was looked at, or what is left of its area, or else Goals. */
   const find = () => {
     const same = columns.filter(({ area }) => area === looking.area)
-    const column = same[Math.min(looking.nth, same.length - 1)]
+    const column = same.find(({ nth }) => nth === looking.nth) ?? same.at(-1)
     return column ? columns.indexOf(column) : home()
   }
   const say = (at: number) => {
@@ -64,11 +67,12 @@ export function keepView(view: HTMLElement, settled: () => void) {
     const isWanting = areas.arrange(hands.mood())
     changes.takeRecords()
     clearTimeout(later)
-    if (isWanting) later = window.setTimeout(tidy, CALM)
-    columns = areas.columns
+    if (isWanting) later = window.setTimeout(tidy, AGAIN)
+    columns = areas.columns()
     stops = columns.map(stopOf)
     there.pens(columns)
-    for (const { rows } of columns) for (const { el } of rows) watch.observe(el)
+    cancelAnimationFrame(soon)
+    soon = requestAnimationFrame(watchRows)
 
     const at = find()
     const { area, nth } = columns[at]
@@ -85,9 +89,25 @@ export function keepView(view: HTMLElement, settled: () => void) {
     }
     if (!isAway(view)) settled()
   }
+  /** Any of them can get taller, as when choices open under a line. Not right away, as
+   * nothing new can be watched while it is told of what has changed. */
+  const watchRows = () => {
+    const rows = columns.flatMap((column) => column.rows.map(({ el }) => el))
+    for (const el of watched)
+      if (!rows.includes(el)) {
+        watch.unobserve(el)
+        watched.delete(el)
+      }
+    for (const el of rows)
+      if (!watched.has(el)) {
+        watched.add(el)
+        watch.observe(el)
+      }
+  }
+  /** Rows may change their columns as soon as the reader isn't busy any more. */
   const tidy = () => {
     if (hands.mood() !== 'busy') return settle()
-    later = window.setTimeout(tidy, CALM)
+    later = window.setTimeout(tidy, AGAIN)
   }
   /** What of the board one can come to rest at. */
   const wall = (): Wall => {
@@ -98,11 +118,12 @@ export function keepView(view: HTMLElement, settled: () => void) {
     const { offsetHeight: tab } = document.querySelector<HTMLElement>(
       '.app-frame > .hold-notch',
     )!
+    const written = columns.filter(({ rows }) => rows.length)
     return {
       end: [scrollWidth - clientWidth, scrollHeight - clientHeight],
-      stops,
+      stops: written.map(stopOf),
       isWide: clientWidth - 2 * beside >= WIDE,
-      writing: columns.map(({ left, top, right, bottom }) => ({
+      writing: written.map(({ left, top, right, bottom }) => ({
         ...{ left: left - beside, right: right - beside },
         ...{ top: top - over, bottom: bottom - over },
       })),
@@ -120,6 +141,7 @@ export function keepView(view: HTMLElement, settled: () => void) {
     attributeFilter: ['data-sign', 'data-news'],
   })
   const watch = new ResizeObserver(settle)
+  const watched = new Set<HTMLElement>()
   watch.observe(view)
   view.addEventListener('scroll', look, { passive: true })
   settle()
@@ -137,6 +159,7 @@ export function keepView(view: HTMLElement, settled: () => void) {
     wall,
     stop() {
       clearTimeout(later)
+      cancelAnimationFrame(soon)
       changes.disconnect()
       watch.disconnect()
       hands.stop()
