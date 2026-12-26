@@ -17,7 +17,7 @@ import {
   type ShelfScene,
   type ShelfSpots,
 } from '../../scene/library'
-import { boardOver } from './board'
+import { boardBeside } from './board'
 import { lookAround } from './lookAround'
 import { placeAt, ways } from './places'
 import { useBricks } from './useBricks'
@@ -48,7 +48,7 @@ export function useShelf(
       animateBooks(),
       pictures!,
       setSpots,
-      boardOver(element),
+      boardBeside(element),
     )
     scene.current = drawn
     around.current = lookAround(element, {
@@ -100,7 +100,7 @@ export function useShelf(
     /** The picture that is looked at, if it is one. */
     place,
     leave: () => scene.current?.leave(),
-    /** Once the reader looks at the shelf, and not down to it from the board. */
+    /** Once the reader looks at the shelf, and is not on the way from the board. */
     whenThere: (done: () => void) =>
       scene.current ? scene.current.land(done) : done(),
     /** Looks at a picture, or at the books again. */

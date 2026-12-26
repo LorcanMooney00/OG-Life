@@ -37,6 +37,9 @@ const SHELF: Evening = {
 }
 /** How much further across it reaches for all that a wide screen shows more. */
 const REACH = 0.2
+/** How much wider it gets for a reader who is twice as far away, on the way to the
+ * board. From there one sees the bookcase as a whole, in the light of the room. */
+const WIDER = 1
 /** How bright it is, at first and in the end. */
 const LIGHT_FIRST = 0.4
 const SHELF_LIGHT = 1.38
@@ -78,7 +81,7 @@ export class Shelf {
     return this.gallery.prepare() || this.things.prepare()
   }
 
-  /** Where in the bookcase the reader looks, or did before looking up from it. */
+  /** Where in the bookcase the reader looks, or did before turning from it. */
   private gazed() {
     return this.gaze.at.map((n) => n * (1 - this.wall.at))
   }
@@ -104,12 +107,8 @@ export class Shelf {
     const { look, below } = this.looking()
     const [aside] = this.gazed()
     const away = smooth(1 - (1 - Math.min(1, Math.abs(aside))) * (1 - below))
-    const [up, further] = this.lookedUp()
-    return [-across * aside, look + up, -back * away + further]
-  }
-
-  private lookedUp() {
-    return this.wall.shift(this.renderer.height, this.renderer.eye)
+    const [turned, up, further] = this.wall.shift()
+    return [-across * aside + turned, look + up, -back * away + further]
   }
 
   /** The column and the shelf that a spot on the screen belongs to, if any. */
@@ -249,13 +248,15 @@ export class Shelf {
     const [x, y, wide] = POOL.map((n, i) => mix(POOL_FIRST[i], n, up) * k)
     const across = this.renderer.width / (POOL[2] * k)
     const reach = 1 + REACH * Math.max(0, across - 1)
+    const [, , further] = this.wall.shift()
+    const wider = 1 - (WIDER * further) / this.renderer.eye
     return {
       depth: -CLOSER * k * (1 - entrance) - this.view()[2],
       // It goes along to wherever the reader looks.
       pool: [
         x,
-        shelf + mix(y, POOL_BELOW * k, below) + look + this.lookedUp()[0],
-        wide * reach,
+        shelf + mix(y, POOL_BELOW * k, below) + look,
+        wide * reach * wider,
       ],
       evening: {
         ...SHELF,
@@ -264,13 +265,13 @@ export class Shelf {
       },
       settle: 0,
       dim: mix(LIGHT_FIRST, SHELF_LIGHT, up),
+      isOpen: this.wall.isHung,
     }
   }
 
   paint(entrance: number) {
-    const { height, eye } = this.renderer
     const [x, y, z] = this.view()
-    if (!this.wall.follow([x, y, z], height, eye)) return
+    if (!this.wall.follow([x, y, z], this.room!)) return
     const closer = CLOSER * this.room!.k * (1 - entrance)
     this.renderer.draw(
       this.items(place([x, y, z + closer])),

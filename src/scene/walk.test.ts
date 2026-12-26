@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest'
+import { buildBookcase } from './bookcase'
+import type { Renderer } from './renderer'
+import { Turn } from './turn'
+import { standing, walk } from './walk'
+
+/** Phones, upright and on their side, a tablet and wide screens. */
+const screens = [
+  [390, 844],
+  [320, 568],
+  [412, 915],
+  [844, 390],
+  [820, 1180],
+  [1280, 800],
+  [1440, 900],
+  [2560, 1300],
+]
+/** A board that fits on the screen, and one with a long list on it, scrolled down
+ * and to the right. */
+const boards = [
+  { left: 20, top: 77, width: 1050, height: 868 },
+  { left: -640, top: -900, width: 1050, height: 2600 },
+]
+const cases = screens.flatMap((screen) =>
+  boards.map((spot) => [screen, spot] as const),
+)
+const setUp = ([width, height]: number[]) => {
+  const eye = 2.3 * Math.max(height, width * 0.62)
+  const renderer = { width, height, eye, solid: () => {} }
+  const room = buildBookcase(renderer as unknown as Renderer)
+  /** Where a spot is on the screen, from its middle. */
+  const project = (n: number, z: number, moved: number, back: number) =>
+    ((n + moved) * eye) / (eye - z - back)
+  return { eye, room, project }
+}
+
+describe('the way from the books to the board', () => {
+  it.each(screens)('begins at the books on %i by %i', (...screen) => {
+    const { eye, room, project } = setUp(screen)
+    const board = standing(room, screen, boards[0])
+    for (const n of walk(board, eye, 0)) expect(n).toBeCloseTo(0)
+    // Not even pulled all the way to one side does the bookcase show its end.
+    const inner = room.end - 38 * room.k
+    const least = project(inner, room.rear, -1.083 * room.across, -room.back)
+    expect(least).toBeGreaterThan(screen[0] / 2)
+    // Nor its top.
+    const top = project(room.cap - 34 * room.k, 24 * room.k, -30, -room.back)
+    expect(top).toBeGreaterThan(screen[1] / 2)
+  })
+
+  it.each(cases)(
+    'ends right where the page is, on %j with %j',
+    (size, spot) => {
+      const { eye, room } = setUp(size)
+      const board = standing(room, size, spot)
+      const [x, y, z] = walk(board, eye, 1)
+      expect(x).toBeCloseTo(-board.page[0])
+      expect(y).toBeCloseTo(-board.page[1])
+      expect(z).toBeCloseTo(0)
+    },
+  )
+
+  it.each(cases)('shows all of the board on %j with %j', (size, spot) => {
+    const { eye, room, project } = setUp(size)
+    const board = standing(room, size, spot)
+    const [x, y, z] = walk(board, eye, 0.5)
+    const { left, top, width, height, floor } = board
+    expect(project(left - 40, 0, x, z)).toBeGreaterThan(-size[0] / 2)
+    expect(project(left + width + 40, 0, x, z)).toBeLessThan(size[0] / 2)
+    expect(project(top, 0, y, z)).toBeLessThan(size[1] / 2)
+    // The feet are over the tab at the bottom of the screen, unless the board is
+    // so long that nothing could be made out from that far away.
+    if (board.near > 0.2)
+      expect(project(floor, 230, y, z)).toBeGreaterThan(74 - size[1] / 2)
+    // It stands on its legs, and not in the floor.
+    expect(top - height - floor).toBeGreaterThan(250)
+  })
+
+  it.each(cases)(
+    'is unhurried from picture to picture, %j, %j',
+    (size, spot) => {
+      const { eye, room } = setUp(size)
+      const board = standing(room, size, spot)
+      const turn = new Turn()
+      turn.go(1)
+      let before = walk(board, eye, 0)
+      while (turn.step(1000 / 60)) {
+        const now = walk(board, eye, turn.at)
+        const [near, last] = [now, before].map(([, , z]) => eye / (eye - z))
+        expect(Math.abs(Math.log(near / last))).toBeLessThan(0.1)
+        for (const axis of [0, 1])
+          expect(Math.abs(now[axis] - before[axis]) * near).toBeLessThan(
+            0.12 * Math.max(...size),
+          )
+        before = now
+      }
+    },
+  )
+})

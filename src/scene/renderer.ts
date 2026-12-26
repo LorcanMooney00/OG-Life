@@ -54,6 +54,8 @@ export type Light = {
   /** 0 is lamplight, 1 is the plain light of the finished page. */
   settle: number
   dim: number
+  /** Set when there is more behind the canvas, which shows around everything. */
+  isOpen?: boolean
 }
 
 export type Program = {
@@ -498,7 +500,7 @@ export class Renderer {
     const { gl, main, stage } = this
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.viewport(0, 0, this.canvas.width, this.canvas.height)
-    gl.clearColor(0, 0, 0, 1)
+    gl.clearColor(0, 0, 0, view.isOpen ? 0 : 1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     gl.useProgram(main.program)
     gl.uniform4fv(main.at('camera'), camera)

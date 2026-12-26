@@ -43,9 +43,21 @@ export type Room = Scale & {
   /** The height of the shelf the books stand on, and of the board above. */
   deck: number
   top: number
+  /** Its right end, its own top, its back and the floor. None of them are in sight
+   * from the shelves, but the reader goes past them to the board. */
+  end: number
+  cap: number
+  rear: number
+  floor: number
   /** The middle of each spine, and how far forward it stands. */
   books: { x: number; z: number }[]
 } & Around
+
+/** Where the cornice is, in screens over the middle of the books. */
+const CAP = 0.7
+/** An upright, and how far the cornice stands out over the last one. */
+const POST = 38
+const LIP = 20
 
 /** The shape of a shut book standing on the shelf. */
 export function shelved(thick: number, tall: number): Volume {
@@ -122,51 +134,68 @@ export function buildBookcase(renderer: Renderer): Room {
   const [, , lowest] = rows
   // Far enough out to keep its shadow off the picture beside it.
   const bay = potted ? post : Math.max(post, side + slim + 130 * k)
-  const room = { k, stout, gap, deck, top, books, ...around }
-
   const back = -300 * k
   const front = 40 * k
   const half = across + width * 1.1 + 200
   const low = -height * 0.64 - lowest.look - 150 * k
+  const floor = low - 90 * k
+  // The last upright, unless what it hides could be seen beside a picture. The
+  // shelves give a little when they are pulled further than they go.
+  const seen =
+    across * 1.09 +
+    ((width / 2) * (renderer.eye + further - back)) / renderer.eye
+  const end = Math.max(bay + (POST / 2) * k, seen + (POST + 4) * k)
+  const cap = Math.max(height * CAP, top + 90 * k)
+  const edges = { end, cap: cap + 34 * k, rear: back, floor }
+  const room = { k, stout, gap, deck, top, books, ...edges, ...around }
   const grain = 760 * k
+  // Shelves go into the last upright, and what lies on it ends flush with it.
+  const last = end - (POST / 2) * k
   const frame = new Mesh()
-    .box([-half, deck - 36 * k, back], [half, deck, front], 3 * k, grain, 0.13)
-    .box([-half, top, back], [half, top + 40 * k, front], 3 * k, grain, 0.57)
+    .box([-half, deck - 36 * k, back], [last, deck, front], 3 * k, grain, 0.13)
+    .box([-half, top, back], [end, top + 40 * k, front], 3 * k, grain, 0.57)
     .box(
       [-half, top + 40 * k, back],
-      [half, height, front - 16 * k],
+      [end, cap, front - 16 * k],
       3 * k,
       grain,
       0.31,
     )
-    .box([-half, low - 90 * k, back], [half, low, front], 3 * k, grain, 0.71)
+    .box(
+      [-half, cap, back],
+      [end + LIP * k, cap + 34 * k, front + (LIP - 16) * k],
+      3 * k,
+      grain,
+      0.83,
+    )
+    .box([-half, floor, back], [end, low, front], 3 * k, grain, 0.71)
   rows
     .slice(1)
     .forEach(({ y }, i) =>
       frame.box(
         [-half, y - 36 * k, back],
-        [half, y, front],
+        [last, y, front],
         3 * k,
         grain,
         0.44 - i * 0.25,
       ),
     )
-  for (const way of [-1, 1])
+  for (const at of last - bay > 1 ? [-bay, bay, last] : [-bay, bay])
     frame.box(
-      [way * bay - 19 * k, low, back],
-      [way * bay + 19 * k, top, front - 6 * k],
+      [at - (POST / 2) * k, low, back],
+      [at + (POST / 2) * k, top, front - 6 * k],
       3 * k,
       grain,
-      way * 0.23,
+      Math.sign(at) * 0.23,
     )
 
   const wall = new Mesh()
   const plank = 118 * k
   const count = Math.ceil(half / plank)
-  for (let i = -count; i < count; i++)
+  for (let i = -count; i * plank < last; i++)
     wall.box(
       [i * plank + 0.8 * k, low, back - 12 * k],
-      [(i + 1) * plank - 0.8 * k, top, back],
+      [Math.min((i + 1) * plank - 0.8 * k, end), top, back],
       2.4 * k,
       grain * 0.8,
       i * 0.538,
