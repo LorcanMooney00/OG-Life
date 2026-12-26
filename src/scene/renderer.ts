@@ -552,8 +552,12 @@ export class Renderer {
 
   /** The room, and the whiteboard on its wall. */
   private room(frame: Frame, shift: Point) {
-    this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null)
+    const { gl } = this
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     for (const painter of this.painters) painter.draw(frame, shift)
+    // All of the bookcase is in front of that. It has units of its own, in which the
+    // same wall is further away.
+    gl.clear(gl.DEPTH_BUFFER_BIT)
   }
 
   /** The picture itself, once the passes above have left theirs. */

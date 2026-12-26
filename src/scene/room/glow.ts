@@ -1,23 +1,25 @@
 import { isChristmas } from '../../lib/season'
 import type { Program } from '../program'
+import { SIZE } from '../size'
 import { lookIn } from './looks'
 import type { Plan } from './plan'
 
 /** They are this far before the wall and beyond the sides of the bookcase, from the
- * lowest garland to the topmost, over the floor. */
+ * lowest garland to the topmost, over the foot of that. */
 const BEFORE = 283
 const BEYOND = 42
-const FROM = 1240
-const TO = 2576
+const FROM = 540
+const TO = 1876
 
 export function bindGlow(
   gl: WebGL2RenderingContext,
   { at }: Program,
   plan: Plan,
 ) {
-  const { bookcase, floor, wall, k } = plan
+  const { bookcase, wall } = plan
   const { glow } = lookIn(plan)
-  const [low, high] = [FROM, TO].map((n) => floor + n * k)
+  const k = plan.k * SIZE
+  const [low, high] = [FROM, TO].map((n) => bookcase.foot + n * k)
   const across = bookcase.right + BEYOND * k
   gl.uniform3fv(at('glowTone'), isChristmas(new Date()) ? glow : [0, 0, 0])
   gl.uniform4f(at('glowAt'), across, low, high, wall + BEFORE * k)

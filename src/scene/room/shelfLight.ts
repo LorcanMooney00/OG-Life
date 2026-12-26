@@ -2,6 +2,7 @@ import { isChristmas } from '../../lib/season'
 import type { Point } from '../geometry'
 import { EVENING, lampWay } from '../light/lamp'
 import type { Light } from '../renderer'
+import { SIZE } from '../size'
 import { lampIn } from './lamp'
 import type { Plan } from './plan'
 
@@ -40,14 +41,17 @@ const REAR: Point = [0.66, 0.7, 0.6]
 /** The lamp's light falls off a little later at the sides than that of the shelf. */
 const WIDER = 1.3
 
-/** That light for a reader who has moved the room by `view`. */
+/** That light for a reader who has the bookcase moved like that. It is all in the units of
+ * the bookcase, which has another size in the room. */
 export function onBookcase(plan: Plan, [x, y, z]: Point): Light {
   const { at, spot, far, reach } = lampIn(plan)
-  const { bookcase, wall, isDark } = plan
+  const { bookcase, isDark } = plan
+  const [front, wall] = [bookcase.front / SIZE, plan.wall / SIZE]
   const { dim, soft, shut, gleam, cosy } = LOOKS[isDark ? 'dark' : 'light']
   // By day it reaches everywhere, so there it can point at the bookcase as well.
-  const aim = isDark ? spot : [0, (bookcase.top + bookcase.foot) / 2, wall]
-  const to = at.map((n, i) => n - aim[i])
+  const middle = [0, (bookcase.top + bookcase.foot) / 2, plan.wall]
+  const aim = (isDark ? spot : middle).map((n) => n / SIZE)
+  const to = at.map((n, i) => n / SIZE - aim[i])
   const off = Math.hypot(...to)
   const usual = lampWay(EVENING)
   const wide = (reach * WIDER * off) / far
@@ -62,8 +66,8 @@ export function onBookcase(plan: Plan, [x, y, z]: Point): Light {
     dim,
     apart: {
       part: 1,
-      front: bookcase.front + z,
-      deep: bookcase.front - wall,
+      front: front + z,
+      deep: front - wall,
       ...{ shut, gleam, walnut: WALNUT, rear: REAR },
       cosy: isChristmas(new Date()) ? cosy : [0, 0, 0],
     },

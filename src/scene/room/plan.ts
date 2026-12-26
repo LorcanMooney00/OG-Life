@@ -1,6 +1,6 @@
-import type { Room } from '../bookcase'
 import type { Point } from '../geometry'
 import type { Frame, Program } from '../renderer'
+import type { Hung } from '../size'
 import type { Standing } from '../walk'
 
 /** The colours that anything on the board is written in, so far as there is any. */
@@ -57,18 +57,14 @@ export const SOME_ROOM: Plan = {
   isDark: false,
 }
 
-/** What sticks out to the front of the bookcase, over its feet and under its top. */
-const FRONT = 40
-
 export function planOf(
-  { k, end, crown, foot }: Room,
+  { k, end, crown, foot, front, rear }: Hung,
   { left, top, width, height, floor, rail, plane }: Standing,
-  rear: number,
   pens: Pens,
 ): Plan {
   return {
     ...{ k, wall: rear, floor, rail },
-    bookcase: { left: -end, right: end, top: crown, foot, front: FRONT * k },
+    bookcase: { left: -end, right: end, top: crown, foot, front },
     board: {
       ...{ left, right: left + width },
       ...{ top, foot: top - height, front: plane },

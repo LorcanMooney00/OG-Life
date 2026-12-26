@@ -1,5 +1,6 @@
 import { Mesh, type Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
+import { SIZE } from '../size'
 import { endsOf } from './ends'
 import { lines, net } from './net'
 import { paintFor, paintWith, tone } from './paint'
@@ -54,33 +55,35 @@ const BEHIND = 4
 const EDGE = 0.1
 
 /** Its net, with a hole for the bookcase, or that would shine through between its boards.
- * The lines are close together where the light changes fast. */
+ * The lines are close together where the light changes fast, which is as far from the
+ * bookcase as that is large. */
 export function wallNet(plan: Plan) {
   const { k, wall, rail, bookcase } = plan
   const { left, right, top, foot } = bookcase
   const [from, to] = endsOf(plan)
+  const own = k * SIZE
   type Lines = Parameters<typeof lines>
   // The shadow falls to the right and down, and has its soft edges there. On a wide screen
   // the lamp is over the left end of the bookcase, and some of it falls to the left.
   const before: Lines = [
     [from, 15],
-    [left - 600 * k, 8],
-    [left - 160 * k, 16],
+    [left - 600 * own, 8],
+    [left - 160 * own, 16],
   ]
   const corner: Lines = [
     [left, 26],
-    [left + 264 * k, 16],
+    [left + 264 * own, 16],
   ]
   const after: Lines = [
     [right + EDGE, 26],
-    [right + 264 * k, 11],
-    [right + 700 * k, 30],
+    [right + 264 * own, 11],
+    [right + 700 * own, 30],
     [to],
   ]
   const beside: Lines = [
     [foot - EDGE, 15],
-    [top - 700 * k, 14],
-    [top - 340 * k, 24],
+    [top - 700 * own, 14],
+    [top - 340 * own, 24],
     [top + EDGE],
   ]
   const under: Lines = [[rail, 10], [foot - EDGE]]

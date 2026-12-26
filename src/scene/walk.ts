@@ -1,14 +1,7 @@
-import { AHEAD } from './bookcase/crown'
 import { clamp, smooth } from './easing'
 import type { Point } from './geometry'
+import type { Hung } from './size'
 
-/** The bookcase, as far as it matters to the board beside it: how large things are,
- * where its right end is, how far out and up its crown goes, the floor under it, and
- * the wall behind it. */
-type Bookcase = Record<
-  'k' | 'end' | 'wide' | 'crown' | 'floor' | 'rear',
-  number
->
 /** Where the board is on the screen for a reader who stands right in front of it, and
  * how large. */
 export type Spot = Record<'left' | 'top' | 'width' | 'height', number>
@@ -30,6 +23,9 @@ const RAIL = 560
  * this part of the width at the most, for its shadow and where the board begins. */
 const EDGE = 0.05
 const TAKES = 0.85
+/** They go further back than that for the board beside it, until all of both is in the
+ * picture, or up to this many times as far. */
+const FURTHER = 1.35
 /** Under it is some of the floor. On a tall screen that begins so far down, and there is
  * more of the wall over the bookcase instead. */
 const GROUND = 160
@@ -57,7 +53,7 @@ export const along = (turned: number) => slowing(turned / BACK)
 
 /** Where the board hangs beside the bookcase, and from where both are looked at. */
 export function standing(
-  { k, end, wide, crown, floor, rear }: Bookcase,
+  { k, end, wide, crown, ahead, floor, rear }: Hung,
   [width, height, eye]: number[],
   spot: Spot,
   /** How far over the rail the board ends. */
@@ -77,11 +73,13 @@ export function standing(
   const [across, high] = [width / 2 - edge, height / 2 - edge]
   const ground = floor - GROUND * k
   // The crown is so much closer to the reader than the board, and looks larger for it.
-  const closer = (AHEAD * k - plane) / eye
-  const away = Math.max(
+  const closer = (ahead - plane) / eye
+  const least = Math.max(
     (2 * wide) / (width * TAKES) + closer,
     (crown - ground + high * closer) / (height - edge),
   )
+  const both = ((wide + left + spot.width) / across + closer) / 2
+  const away = Math.max(least, Math.min(both, least * FURTHER))
   /** What is in the middle when the floor begins that far down, or it would be higher. */
   const calm = (far: number) => floor + (LOW - 0.5) * height * far
   const room = {

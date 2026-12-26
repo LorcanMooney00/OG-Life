@@ -18,6 +18,7 @@ import { beside } from './light/occlusion'
 import type { Pictures } from './pictures'
 import { onBookcase } from './room/shelfLight'
 import { isClear, type Item, type Light, type Renderer } from './renderer'
+import { roomMoved } from './size'
 import { Wall } from './wall'
 
 type Box = { left: number; top: number; width: number; height: number }
@@ -300,7 +301,9 @@ export class Shelf {
       this.pictures.grain,
       this.light(entrance),
       // From in front of the books there is nothing of the room in sight.
-      isHung && stands !== 'books' ? [x, y, z] : undefined,
+      isHung && stands !== 'books'
+        ? roomMoved([x, y, z], this.renderer.eye)
+        : undefined,
     )
   }
 
