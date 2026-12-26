@@ -37,7 +37,13 @@ describe.each([0.49, 1, 1.125])('the wall of a room for a `k` of %s', (k) => {
   })
 
   test('is not too much to draw', () => {
-    expect(sheets.length).toBeLessThan(16000)
+    expect(sheets.length).toBeLessThan(18000)
+  })
+
+  test('has the same corners as in any other room, as the renderer keeps them', () => {
+    const other = wallNet(SOME_ROOM)
+    expect(mesh.size).toBe(other.size)
+    expect(corners).toEqual([...other.corners])
   })
 
   test('has no corner of its net right at the edge of the bookcase', () => {

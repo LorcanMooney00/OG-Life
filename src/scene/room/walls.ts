@@ -56,67 +56,48 @@ export function wallNet(plan: Plan) {
   const { k, wall, rail, bookcase } = plan
   const { left, right, top, foot } = bookcase
   const [from, to] = endsOf(plan)
-  const wide = 170 * k
   type Lines = Parameters<typeof lines>
+  // The shadow falls to the right and down, and has its soft edges there. On a wide screen
+  // the lamp is over the left end of the bookcase, and some of it falls to the left.
   const before: Lines = [
-    [from, wide],
-    [left - 600 * k, 60 * k],
-  ]
-  // The shadow falls to the right and down, and has its soft edges there.
-  const shadow: Lines = [
-    [right + EDGE, 10 * k],
-    [right + 264 * k, 40 * k],
-    [right + 700 * k, wide],
-    [to, 0],
+    [from, 15],
+    [left - 600 * k, 8],
+    [left - 160 * k, 16],
   ]
   const corner: Lines = [
-    [left, 10 * k],
-    [left + 264 * k, wide],
+    [left, 26],
+    [left + 264 * k, 16],
+  ]
+  const after: Lines = [
+    [right + EDGE, 26],
+    [right + 264 * k, 11],
+    [right + 700 * k, 30],
+    [to],
   ]
   const beside: Lines = [
-    [foot - EDGE, 100 * k],
-    [top - 700 * k, 50 * k],
-    [top - 340 * k, 14.7 * k],
-    [top + EDGE, 0],
+    [foot - EDGE, 15],
+    [top - 700 * k, 14],
+    [top - 340 * k, 24],
+    [top + EDGE],
   ]
-  const over: Lines = [
-    [top + EDGE, wide],
-    [top + 2000 * k, 1000 * k],
-    [top + HIGH, 0],
-  ]
+  const under: Lines = [[rail, 10], [foot - EDGE]]
+  const over: Lines = [[top + EDGE, 12], [top + 2000 * k, 7], [top + HIGH]]
   const [l, r] = [left + BEHIND, right - BEHIND]
   const sheets: [Lines, Lines][] = [
-    [[...before, [left - EDGE, wide], [l, 0]], beside],
-    [[[r, wide], ...shadow], beside],
+    [[...before, [left - EDGE], [l]], beside],
+    [[[r], ...after], beside],
+    [[...before, ...corner, ...after], under],
+    [[[from, 64], [to]], over],
+    // Behind its lower and its upper edge.
     [
-      [...before, ...corner, ...shadow],
-      [
-        [rail, 14.7 * k],
-        [foot - EDGE, 0],
-      ],
+      [[l, 16], [r]],
+      [[foot - EDGE], [foot + BEHIND]],
     ],
     [
-      [
-        [from, wide],
-        [to, 0],
-      ],
-      over,
+      [[l, 16], [r]],
+      [[top - BEHIND], [top + EDGE]],
     ],
   ]
-  for (const [low, high] of [
-    [foot - EDGE, foot + BEHIND],
-    [top - BEHIND, top + EDGE],
-  ])
-    sheets.push([
-      [
-        [l, wide],
-        [r, 0],
-      ],
-      [
-        [low, wide],
-        [high, 0],
-      ],
-    ])
   const mesh = new Mesh()
   for (const [across, up] of sheets)
     net(mesh, lines(...across), lines(...up), wall)

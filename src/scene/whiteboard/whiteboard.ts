@@ -13,8 +13,8 @@ import { IN } from './shapes'
 import { walnut } from './walnut'
 
 const ENAMEL = tone('#f1efe8', '#111315')
-/** From one line of the enamel's net to the next. */
-const CELL = 120
+/** How many parts the net of the enamel has, across and up. */
+const PARTS = [20, 10]
 /** How the wall, the thin line of brass, the enamel, the wall in the shadow under the
  * ledge, and the wood of the frame look on the whole, for what is right beside them. */
 const WALL = tone('#cdb99e', '#42382f')
@@ -54,8 +54,8 @@ export class Whiteboard implements Painter {
     const { left, right, top, foot, front } = plan.board
     renderer.solid('board-brass', drawnApart(parts.brass, plan))
     renderer.solid('board-walnut', drawnApart(parts.walnut, plan))
-    const across = lines([left + IN, CELL], [right - IN, 0])
-    const up = lines([foot + IN, CELL], [top - IN, 0])
+    const across = lines([left + IN, PARTS[0]], [right - IN])
+    const up = lines([foot + IN, PARTS[1]], [top - IN])
     renderer.solid('board-enamel', net(new Mesh(), across, up, front))
   }
 

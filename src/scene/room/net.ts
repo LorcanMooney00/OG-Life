@@ -1,15 +1,18 @@
+import { mix } from '../easing'
 import type { Mesh } from '../geometry'
 
-/** Where the lines of a net go: from each place on in steps of so much at the most, up to
- * where the next one begins. The last one only ends it. */
-export function lines(...places: [from: number, step: number][]) {
-  const all = [places[0][0]]
-  places.slice(1).forEach(([to], i) => {
-    const from = all.at(-1)!
-    const count = Math.ceil((to - from) / places[i][1] - 1e-6)
-    for (let n = 1; n <= count; n++) all.push(from + ((to - from) * n) / count)
+/**
+ * Where the lines of a net go: from each place on in so many equal steps to where the next
+ * one begins. The last one only ends it. How many there are is the same in every room, and
+ * only their places differ. The renderer needs that, as it keeps the corners of a solid for
+ * as long as there are as many of them.
+ */
+export function lines(...places: [from: number, steps?: number][]) {
+  return places.flatMap(([from, steps = 1], i) => {
+    const to = places[i + 1]?.[0]
+    if (to === undefined) return from
+    return Array.from({ length: steps }, (_, n) => mix(from, to, n / steps))
   })
-  return all
 }
 
 /**
