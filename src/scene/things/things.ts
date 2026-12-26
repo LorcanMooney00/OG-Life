@@ -3,12 +3,18 @@ import { isChristmas } from '../../lib/season'
 import { place, type Matrix, type Point } from '../geometry'
 import type { Item, Picture, Renderer } from '../renderer'
 import { christmas } from './christmas'
+import { globeArt } from './christmas/globe/colours'
+import { plaqueArt } from './christmas/globe/plaque'
 import { dialArt } from './clock'
 import { everyday } from './everyday'
 import type { Part } from './shapes'
 import type { Place, Room, Thing } from './thing'
 
 const { thick, tall, wide } = albumBinding
+/** Pictures that only one thing needs, so they are drawn along with it. */
+const drawn: Partial<
+  Record<NonNullable<Part['art']>, () => HTMLCanvasElement>
+> = { dial: dialArt, globe: globeArt, plaque: plaqueArt }
 
 /** The everyday things are in storage over Christmas. */
 const thingsNow = () => (isChristmas(new Date()) ? christmas : everyday)
@@ -71,7 +77,8 @@ export class Things {
   private make(name: string, thing: Thing) {
     const { renderer, art } = this
     const parts = thing.make().map(({ mesh, ...part }, i) => {
-      if (part.art === 'dial') art.dial ??= renderer.picture(dialArt())
+      const draw = part.art && drawn[part.art]
+      if (part.art && draw) art[part.art] ??= renderer.picture(draw())
       renderer.solid(name + i, mesh)
       return part
     })

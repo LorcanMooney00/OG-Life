@@ -1,0 +1,91 @@
+import { STRIDE, type Mesh, type Point } from '../../../geometry'
+
+/** A light in the cabin, or an opening that its light comes out of. */
+export type Light = {
+  at: Point
+  bright: number
+  /** How far off it is half as bright. */
+  near: number
+  /** Which way an opening faces. */
+  way?: Point
+}
+/** Something round that keeps the light off what is behind it. */
+export type Blob = { at: Point; r: number }
+
+type Where = {
+  lights: Light[]
+  blobs?: Blob[]
+  /** Light that is all over the room, thrown back by its walls. */
+  room?: number
+  /** How much of the cold light of the evening gets here. */
+  cold?: number
+  /** What it gives everything in place of its own way of facing, or half of it,
+   * so that the lamp over the shelf leaves it alone. */
+  facing: Point
+  /** How much of its own way it keeps, for that lamp. */
+  keeps?: number
+}
+
+/** Where the cold light comes from: high on the left. */
+const MOON: Point = [-0.46, 0.72, 0.52]
+
+/** How much of a light gets past everything that stands in between. */
+function past(blobs: Blob[], [x, y, z]: Point, [a, b, c]: Point) {
+  let through = 1
+  const [dx, dy, dz] = [a - x, b - y, c - z]
+  const all = dx * dx + dy * dy + dz * dz
+  for (const { at, r } of blobs) {
+    const [ex, ey, ez] = [at[0] - x, at[1] - y, at[2] - z]
+    const t = Math.min(0.9, (ex * dx + ey * dy + ez * dz) / all)
+    if (t < 0.06) continue
+    const off = Math.hypot(ex - dx * t, ey - dy * t, ez - dz * t) / r
+    // Soft at its edge, as a fire is no small light.
+    const s = Math.max(0, Math.min(1, (off - 0.45) / 0.85))
+    through *= 0.18 + 0.82 * s * s * (3 - 2 * s)
+  }
+  return through
+}
+
+/**
+ * Works out the light at every corner of a mesh, once, as only the lamp over the
+ * shelf lights anything by itself. It ends up as how lit a colour is, from the
+ * cold to the fire, and how bright that is.
+ */
+export function light(mesh: Mesh, where: Where) {
+  const { lights, blobs = [], room = 0, cold = 0, facing, keeps = 0 } = where
+  const { data } = mesh
+  for (let i = 0; i < data.length; i += STRIDE) {
+    const spot: Point = [data[i], data[i + 1], data[i + 2]]
+    const [nx, ny, nz] = [data[i + 3], data[i + 4], data[i + 5]]
+    if (!data[i + 7]) {
+      let warm = room
+      for (const { at, bright, near, way } of lights) {
+        const [x, y, z] = [at[0] - spot[0], at[1] - spot[1], at[2] - spot[2]]
+        const far = Math.hypot(x, y, z) || 1
+        let much = (nx * x + ny * y + nz * z) / far
+        much = (much + 0.2) / 1.2
+        let less = 1 + (far / near) ** 2
+        if (way) {
+          // An opening shines most straight ahead, and not as far.
+          much *= -(way[0] * x + way[1] * y + way[2] * z) / far
+          if (way[0] * x + way[1] * y + way[2] * z > 0) continue
+          less *= less
+        }
+        if (much <= 0) continue
+        much *= bright / less
+        warm += much > 0.03 ? much * past(blobs, spot, at) : much
+      }
+      const moon = nx * MOON[0] + ny * MOON[1] + nz * MOON[2]
+      const cool = cold * (0.3 + 1.5 * Math.max(0, moon) ** 1.5)
+      const open = data[i + 8]
+      data[i + 7] = warm / (warm + cool + 0.001)
+      data[i + 8] = open * (warm + cool)
+    }
+    // Not up to its edges, where the picture begins again.
+    data[i + 7] = 0.07 + 0.86 * data[i + 7]
+    data[i + 3] = facing[0] + (nx - facing[0]) * keeps
+    data[i + 4] = facing[1] + (ny - facing[1]) * keeps
+    data[i + 5] = facing[2] + (nz - facing[2]) * keeps
+  }
+  return mesh
+}

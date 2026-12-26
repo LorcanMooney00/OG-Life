@@ -1,0 +1,56 @@
+/**
+ * What everything in the globe is made of: how it looks out in the cold, and in
+ * the light of the fire. Boughs run from fir into snow, so those stay in line.
+ */
+const paints = {
+  fir0: ['#081614', '#2c3010'],
+  fir1: ['#0d2621', '#4c4f1c'],
+  fir2: ['#1d4039', '#7a6f30'],
+  snow: ['#6b93de', '#ffa552'],
+  frost: ['#9dbcf4', '#ffc98c'],
+  log0: ['#3c3240', '#843f12'],
+  log1: ['#4a3d48', '#a3551a'],
+  beam: ['#3a2a28', '#7d3f16'],
+  board0: ['#33241f', '#9a4f1c'],
+  board1: ['#2b1e1b', '#7f3e14'],
+  dark: ['#0d0b10', '#2a1408'],
+  stone0: ['#3b4252', '#6e4a30'],
+  stone1: ['#4a5163', '#835a3a'],
+  stone2: ['#2f3543', '#543420'],
+  red0: ['#3a1016', '#7d1812'],
+  red1: ['#4a161c', '#b02a1c'],
+  red2: ['#5a2226', '#cf5a34'],
+  cream: ['#7d8196', '#d9a868'],
+  gold: ['#5a4a30', '#d29a3c'],
+  green: ['#1c2a22', '#4f5a26'],
+  blue: ['#1c2434', '#4a4a52'],
+  ember: ['#ff5a12', '#ff5a12'],
+  flame: ['#ff9a24', '#ff9a24'],
+  core: ['#ffdf8e', '#ffdf8e'],
+  pane: ['#ffb84a', '#ffb84a'],
+} satisfies Record<string, [cold: string, lit: string]>
+export type Paint = keyof typeof paints
+
+const names = Object.keys(paints)
+/** Dots for each. Fewer, and one would run into the next where they are small. */
+const WIDE = 8
+
+/** Where in the picture below a colour is. How lit it is goes down. */
+export const columnOf = (paint: Paint) =>
+  (names.indexOf(paint) + 0.5) / names.length
+
+/** All of them side by side, from the cold at the top to the firelight below. */
+export function globeArt() {
+  const canvas = document.createElement('canvas')
+  canvas.width = names.length * WIDE
+  canvas.height = WIDE
+  const pen = canvas.getContext('2d')!
+  Object.values(paints).forEach(([cold, lit], i) => {
+    const fade = pen.createLinearGradient(0, 0.5, 0, WIDE - 0.5)
+    fade.addColorStop(0, cold)
+    fade.addColorStop(1, lit)
+    pen.fillStyle = fade
+    pen.fillRect(i * WIDE, 0, WIDE, WIDE)
+  })
+  return canvas
+}

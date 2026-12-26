@@ -21,23 +21,41 @@ float pane(vec3 r, vec3 way, vec2 size, float bar){
   return step(0., dot(r, way)) * inside.x * inside.y * bars.x * bars.y * (.7 + .3 * p.y);
 }
 
+// The same of something large and soft that shines in the cold outside. It goes
+// along the edge of a ball.
+float soft(vec3 r, vec3 way, vec2 size, float bar){
+  vec3 along = normalize(cross(way, vec3(0, 0, 1)));
+  vec2 p = vec2(dot(r, along), dot(r, cross(along, way))) / size, q = 1. - smoothstep(.55, 1., abs(p));
+  return step(0., dot(r, way)) * q.x * q.y * (1. - bar * (1. - smoothstep(.03, .09, abs(p.y - .35))));
+}
+
 // Clear glass shows only where it turns away, as a thin bright line, and where
 // it reflects the window. On a ball that is high on the left, bent as the ball
-// is, and once more, small, low on the right.
+// is, and once more, small, low on the right. With no \`grainScale\` it is a ball
+// out in the cold, and holds the evening in it as far as \`open\` is below 1.
 vec4 glass(vec3 v){
   vec3 n = normalize(facing);
   bool behind = !gl_FrontFacing;
   if (behind) n = -n;
   float away = 1. - clamp(dot(n, v), 0., 1.), edge = away * away * away, shine = 0.;
+  bool cold = grainScale == 0.;
   if (!behind) {
     vec3 r = reflect(-v, n);
-    shine = .62 * pane(r, normalize(vec3(-.67, .72, -.17)), vec2(.26, .34), .08)
+    if (cold) shine = .62 * soft(r, normalize(vec3(-.66, .62, -.42)), vec2(.62, .34), .6)
+      + .5 * soft(r, normalize(vec3(.78, -.42, -.46)), vec2(.42, .09), 0.);
+    else shine = .62 * pane(r, normalize(vec3(-.67, .72, -.17)), vec2(.26, .34), .08)
       + .34 * pane(r, normalize(vec3(.9, -.34, -.26)), vec2(.08, .26), .001);
   }
   // The line is brightest towards the lamp, and across from there.
   vec2 lit = normalize(toward(at).xy), side = n.xy / max(length(n.xy), .001);
   float along = dot(lit, side), line = edge * edge * (.35 + .5 * along * along);
   vec3 light = grade(vec3(1., .88, .72) * pooling(at) * dim);
+  if (cold) {
+    float night = max(1. - open, 0.);
+    vec3 deep = mix(vec3(.036, .078, .15), vec3(.01, .02, .046), smoothstep(-.35, .6, n.y));
+    return vec4(light * (.008 + .02 * edge + .65 * line) + light * vec3(.62, .85, 1.15) * shine + deep * night + vec3(1., .42, .12) * max(open - 1., 0.) * edge,
+      max(.02 + .12 * edge + .35 * shine, night));
+  }
   return vec4(light * (.025 + .1 * edge + line + shine), .03 + .3 * edge + .4 * shine);
 }
 `
