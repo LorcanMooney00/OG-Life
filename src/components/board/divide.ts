@@ -18,7 +18,12 @@ export type Row = {
 const BREAK = { section: 0, part: 250, row: 600 }
 const LONELY = 350
 const SMALL = 700
-const EMPTY = 100
+/** For a column with nothing in it. A list is rather broken than that half of a column
+ * stays empty while it goes on beside that. */
+const EMPTY = 1200
+/** For each line that there was still room for where a list is broken. More than it can
+ * save to have that line in the next column. */
+const EARLY = 200
 const COLUMN = 10_000
 const ALONE = 5_000_000
 const TOO_TALL = 1_000_000
@@ -41,8 +46,8 @@ export function under<Of extends Row>(over: Of[], rows: Of[], apart: number) {
 
 /**
  * Divides an area into columns that are no taller than there is room for: as few as
- * can be, and rather between two sections than in the middle of a list. Returns the
- * row that each of them begins with.
+ * can be, each of them full before the next one begins, and rather between two sections
+ * than in the middle of a list. Returns the row that each of them begins with.
  */
 export function divide(rows: Row[], room: number): number[] {
   /** The best way to go on from each row: what it costs, and where the next begins. */
@@ -59,9 +64,15 @@ export function divide(rows: Row[], room: number): number[] {
       // Hardly anything, for a column of its own.
       if (isOnly && tall < room / 4) costs += SMALL
       if (next < rows.length) {
-        costs += BREAK[rows[next].begins] + (EMPTY * (room - tall)) / room
+        const { begins, top, bottom } = rows[next]
+        const left = Math.max(0, room - tall)
+        const isList = begins === 'row'
+        costs += BREAK[begins]
+        costs += isList
+          ? EARLY * Math.floor(left / (bottom - top))
+          : (EMPTY * left) / room
         if (rows[next - 1].isHeading) costs += ALONE
-        else if (rows[next].begins === 'row') {
+        else if (isList) {
           // One line of a list by itself, here or there, looks lost.
           if (isOnly || rows[next - 2].isHeading) costs += LONELY
           if ((rows[next + 1]?.begins ?? 'section') !== 'row') costs += LONELY
@@ -74,6 +85,20 @@ export function divide(rows: Row[], room: number): number[] {
   const starts = []
   for (let i = 0; i < rows.length; i = from(i).next) starts.push(i)
   return starts
+}
+
+/**
+ * How far down the writing goes, at the least and at the most, so that these rows go on
+ * below each other before they go on beside, up to `furthest`. Everything else on the
+ * board has as much room then.
+ */
+export function roomFor(
+  rows: Row[],
+  [least, most, furthest]: [least: number, most: number, furthest: number],
+) {
+  const tall = rows.length && tallOf(rows, 0, rows.length)
+  const from = Math.max(least, Math.min(tall, furthest))
+  return [from, Math.max(most, from)]
 }
 
 /**
