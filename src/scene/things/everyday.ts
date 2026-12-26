@@ -1,3 +1,4 @@
+import { atop } from './atop'
 import { paintbrushes } from './brushes'
 import { camera } from './camera'
 import { clock } from './clock'
@@ -22,4 +23,5 @@ export const everyday: Record<string, Thing> = {
     ...{ make: clock, places: on(1, 2, [0, -120]), size: 1.55 },
     ...{ room: [90, 160, 0], foot: [78, 110, 32] },
   },
+  ...atop,
 }

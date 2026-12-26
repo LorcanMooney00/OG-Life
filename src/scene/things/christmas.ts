@@ -1,3 +1,4 @@
+import { atop } from './atop'
 import {
   bunch,
   ends,
@@ -60,4 +61,5 @@ export const christmas: Record<string, Thing> = {
       },
     ]),
   ),
+  ...atop,
 }
