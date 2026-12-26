@@ -77,7 +77,7 @@
 }
 .board .running-head {
   position: absolute;
-  bottom: calc(100% + 10px);
+  bottom: calc(100% + 16px);
   left: var(--green-pen, 50%);
   translate: -50%;
   width: calc(100vw - 36px);

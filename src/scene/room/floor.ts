@@ -27,7 +27,7 @@ void main(){
   vec3 n = normalize(vec3(-oak_.bent, 1, 0)), v = normalize(viewer - at);
   float rough = clamp(.33 + .12 * oak_.dull, .2, .6);
   // Right at the skirting hardly any light gets in. Far from there the varnish is worn.
-  float open_ = roomy(at) * (1. - .5 * exp(-off / 3.)), worn = 1. / (1. + off * off / 7.e6);
+  float open_ = roomy(at).x * (1. - .5 * exp(-off / 3.)), worn = 1. / (1. + off * off / 7.e6);
   float glance = min(.29, 1.15 * mirrors(max(dot(n, v), 0.), rough)) * oak_.whole;
   vec3 window, wall = mirrored(at, reflect(-v, n), rough, oak_.bent, window);
   vec3 c = colour * oak_.tone * lit(at, vec3(0, 1, 0), 1., open_) * (1. - glance * worn);

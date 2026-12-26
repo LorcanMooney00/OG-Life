@@ -1,5 +1,5 @@
 /** How long a turn from the books to the board takes, or back. */
-const PACE = 1900
+const PACE = 1800
 /** The rest of the way, for somebody who does not want to wait for it. */
 export const HURRY = 170
 /** So much of the time that one picture took counts at once, in milliseconds. */
@@ -28,11 +28,18 @@ export class Turn {
     this.move.time = 0
   }
 
-  /** Sets off from wherever it is and as fast as it goes, so it never jumps. */
-  go(to: number, pace = PACE) {
+  /** Sets off from wherever it is and as fast as it goes, so it never jumps, or
+   * stands still for a while `before` that. */
+  go(to: number, { pace = PACE, before = 0 } = {}) {
     const time = pace * Math.max(0.5, Math.sqrt(Math.abs(to - this.at)))
     const { at: from, speed } = this
-    this.move = { from, to, speed, time, gone: 0, clock: 0, isSlow: false }
+    const gone = -before
+    this.move = { from, to, speed, time, gone, clock: gone, isSlow: false }
+  }
+
+  /** Where it goes. */
+  get goal() {
+    return this.move.time ? this.move.to : this.at
   }
 
   /** How long it still takes to get there, in milliseconds. */
@@ -42,28 +49,29 @@ export class Turn {
 
   /** Goes on by as long as the last picture took. Says whether it has further to go. */
   step(ms: number) {
-    const { from, to, speed, time, gone } = this.move
-    // TRIAL: held still for pictures, see `walk`.
-    if ('stage' in globalThis) {
+    // TRIAL: held still for pictures, see `trial`.
+    if ('stage' in globalThis && this.move.time) {
       this.at = 0.5
       return true
     }
+    const { from, to, speed, time, gone } = this.move
     if (!time) return false
     const some = Math.min(ms, LONG)
     const clock = (this.move.clock += this.move.isSlow ? ms : some)
     this.move.isSlow ||= ms > LONG
     this.move.gone = Math.max(gone + some, clock - LATE * time)
-    const t = Math.min(1, this.move.gone / time)
+    const t = Math.max(0, Math.min(1, this.move.gone / time))
     if (t === 1) {
       this.rest(to)
       return false
     }
-    // The smoothest way there is from one place and speed to a standstill.
+    // It speeds up from the first moment, as a tap wants an answer, and keeps the
+    // speed that it had.
     const far = to - from
     const v = speed * time
-    const [a, b, c] = [10 * far - 6 * v, 8 * v - 15 * far, 6 * far - 3 * v]
-    this.at = from + t * (v + t * t * (a + t * (b + t * c)))
-    this.speed = (v + t * t * (3 * a + t * (4 * b + t * 5 * c))) / time
+    const [a, b] = [3 * far - 2 * v, v - 2 * far]
+    this.at = from + t * (v + t * (a + t * b))
+    this.speed = (v + t * (2 * a + t * 3 * b)) / time
     return true
   }
 }

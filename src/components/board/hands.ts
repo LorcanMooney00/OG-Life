@@ -1,7 +1,7 @@
 import type { Mood } from './areas'
 
 /** So long after the last touch, nothing can move away from under a finger. */
-export const CALM = 2_500
+const CALM = 2_500
 /** And so long after it, nobody remembers where exactly each line was. */
 const LONG = 60_000
 

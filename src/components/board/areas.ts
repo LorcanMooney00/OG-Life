@@ -1,9 +1,11 @@
 import { divide, keepColumns, tallnessOf, tallOf } from './divide'
+import { cornerOf } from './place'
 import type { Box } from './rest'
 import { rowsOf, type Written } from './rowsOf'
 
-/** What the board is divided into, from left to right. Goals are always there. */
-export const AREAS = ['today', 'soon', 'goals', 'shopping', 'notes'] as const
+/** What the board is divided into, from left to right. Goals are always there, and what
+ * matters most today is right beside them. */
+export const AREAS = ['soon', 'today', 'goals', 'shopping', 'notes'] as const
 export type Area = (typeof AREAS)[number]
 
 /** A column of an area, `nth` counted from 0, and where it is in the room. */
@@ -19,12 +21,9 @@ const LOW = 380
 const FURTHER = 0.5
 const PHONE = 681
 
-const from = (view: HTMLElement, el: HTMLElement): [number, number] => {
-  const parent = el.offsetParent as HTMLElement | null
-  const [left, top] = parent && parent !== view ? from(view, parent) : [0, 0]
-  return [left + el.offsetLeft, top + el.offsetTop]
-}
 const pixels = (words: string) => parseFloat(words) || 0
+/** Without the room that is left over it at the top of a column. */
+const heightOf = (el: HTMLElement) => el.offsetHeight - el.clientTop
 
 /**
  * Lays out what is written on the board in columns that go down no further than the
@@ -32,12 +31,14 @@ const pixels = (words: string) => parseFloat(words) || 0
  * column, and is still one list on the page.
  */
 export class Areas {
-  columns: Column[] = []
   private view: HTMLElement
   private surface: HTMLElement
   private areas: HTMLElement[]
   /** Which column of its area each row is in, and how tall it was. */
   private had = new Map<HTMLElement, { nth: number; height: number }>()
+  private written: Written[][] = []
+  /** The row that each column of each area begins with. */
+  private starts: number[][] = []
   private size = ''
   private isWanting = false
 
@@ -79,7 +80,7 @@ export class Areas {
     const isSame =
       size === this.size &&
       now.length === had.size &&
-      now.every(({ el }) => had.get(el)?.height === el.offsetHeight)
+      now.every(({ el }) => had.get(el)?.height === heightOf(el))
     if (isSame && (mood === 'busy' || !this.isWanting)) return this.isWanting
 
     // Each area in one column, to see how tall everything is.
@@ -111,45 +112,61 @@ export class Areas {
     for (const el of surface.querySelectorAll('[data-starts]'))
       el.removeAttribute('data-starts')
     surface.style.setProperty('--tall', tall + 'px')
+    let isEmptied = false
     for (const [i, area] of areas.entries()) {
       const rows = written[i]
       const all = starts[i]
       // What is beside it stays there when somebody ticks off all of a column.
       const was = mood === 'busy' ? Number(area.dataset.columns ?? 1) : 1
       const count = Math.max(1, all.length, was)
+      isEmptied ||= count > Math.max(1, all.length)
       area.toggleAttribute('data-columns', count > 1)
       if (count > 1) area.dataset.columns = String(count)
       area.style.setProperty('--columns', String(count))
+      // Then the week is on the other side of today, which stays right beside Goals.
+      const isTurned =
+        AREAS[i] === 'today' &&
+        count === 2 &&
+        (all.length < 2 || rows[all[1]].begins === 'section')
+      area.toggleAttribute('data-turned', isTurned)
       let nth = -1
       for (const [r, { el, head, lead = 0 }] of rows.entries()) {
         if (all.includes(r) && ++nth > 0) {
           head.dataset.starts = ''
           head.style.setProperty('--lead', lead + 'px')
         }
-        had.set(el, { nth, height: el.offsetHeight })
+        had.set(el, { nth, height: heightOf(el) })
       }
     }
     delete surface.dataset.flat
-    this.columns = this.measure(written, starts)
-    return (this.isWanting = starts === kept && !isGood)
+    this.written = written
+    this.starts = starts
+    return (this.isWanting = isEmptied || (starts === kept && !isGood))
   }
 
-  /** Where the columns are, as far as they reach. */
-  private measure(written: Written[][], starts: number[][]) {
+  /**
+   * Where the columns are right now, from left to right, and how far down each of them
+   * is written on. One that was ticked off only just now is still there, without any
+   * rows. The room around them is larger while the reader is on the way to the board.
+   */
+  columns() {
     return this.areas.flatMap((area, i) => {
       if (!area.offsetWidth) return []
-      const flow = area.firstElementChild as HTMLElement
-      const [x, top] = from(this.view, area)
-      const gap = pixels(getComputedStyle(flow).columnGap)
+      const gap = pixels(getComputedStyle(area.firstElementChild!).columnGap)
+      const [x, top] = cornerOf(this.view, area)
       const count = Number(area.dataset.columns ?? 1)
       const step = (area.offsetWidth + gap) / count
-      return starts[i].map((start, nth): Column => {
-        const next = starts[i][nth + 1] ?? written[i].length
-        const left = x + nth * step
+      const [rows, starts] = [this.written[i], this.starts[i]]
+      return Array.from({ length: count }, (_, at): Column => {
+        const nth = 'turned' in area.dataset ? count - 1 - at : at
+        const [start, next] = [nth, nth + 1].map(
+          (n) => starts[n] ?? rows.length,
+        )
+        const left = x + at * step
+        const tall = start < next ? tallOf(rows, start, next) : 0
         return {
-          ...{ area: AREAS[i], nth, rows: written[i].slice(start, next) },
-          ...{ left, right: left + step - gap, top },
-          bottom: top + tallOf(written[i], start, next),
+          ...{ area: AREAS[i], nth, rows: rows.slice(start, next) },
+          ...{ left, right: left + step - gap, top, bottom: top + tall },
         }
       })
     })

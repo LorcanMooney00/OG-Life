@@ -107,7 +107,7 @@ void main(){
   vec3 own = colour * (1. + .02 * strokes.z) * (upright ? 1.006 : .997) * (1. - .2 * joint);
   // In every groove light goes back and forth between the paint, and takes on its colour.
   vec3 back = free / (1. - own * (1. - free));
-  vec3 c = own * (lit(at, n, seen, 0.) + soft(at, n) * roomy(at) * back);
+  vec3 c = own * (lit(at, n, seen, 0.) + soft(at, n, roomy(at)) * back);
 
   vec3 v = normalize(viewer - at);
   float rough = .4 - .12 * strokes.z + .5 * (1. - even), glance = pow(1. - clamp(dot(n, v), 0., 1.), 5.);

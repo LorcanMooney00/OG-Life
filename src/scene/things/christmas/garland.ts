@@ -15,8 +15,10 @@ const DROP_SHORT = 13
 /** How thick a board is, and how wide an upright. */
 const BOARD = 36
 const POST = 38
-/** How far forward it hangs, before the case, and how far the card does. */
+/** How far forward it hangs, before the case and on the last uprights, which stand out
+ * from that, and how far the card does. */
 const BEFORE = 46
+const ON_LAST = 60
 const CARD = 40
 /** How far out needles reach. The lights are in front, or some would cross them. */
 export const NEEDLES = 22
@@ -92,38 +94,31 @@ export function bunch(which: number): Part[] {
   return [baubles(all, { round: 18, high: 10 })]
 }
 
-/** How far it goes to the right: up to the middle of the last upright. */
+/** How far it goes to either side: up to the middle of the last upright. */
 const end = ({ k, end }: Room) => end - (POST / 2) * k
-/** To the left it goes on for so many columns, which is further than anyone sees. */
-const COLUMNS = 2.5
-/** What is left at the end, as a part of a whole swag, gets none of its own if it
- * is less than this, and a short one if it is less than that. */
+/** What is left at an end, as a part of a whole swag, gets none of its own if it is
+ * less than this, and a short one if it is less than that. */
 const NONE = 0.3
 const WHOLE = 0.7
 
 /**
- * The nails along each board that something can hang from. Either there is one in
- * the middle of every column, or that is right between two of them. The last one is
- * at the end, wherever that is.
+ * The nails along each board that something can hang from, `at` so many swags from the
+ * middle of the books. Either there is one right there, or that is between two of them.
+ * The last one is at the end on either side, wherever that is.
  */
 function nails(room: Room) {
   const { k, top, side, rows } = room
   const count = Math.max(1, Math.round(side / (APART * k)))
   const apart = side / count
   const last = end(room) / apart
-  const first = -Math.ceil(COLUMNS * count)
   const line = (y: number, by: number) => {
-    const on = Math.floor(last - by - NONE) - first + 1
-    const all = Array.from({ length: on }, (_, n) => first + n + by).filter(
-      (at) => at > NONE - last,
-    )
+    const most = Math.floor(last - NONE - by) + by
+    const all = Array.from({ length: 2 * most + 1 }, (_, n) => n - most)
     // Counted from further to the left, so that none of them is below nothing.
-    const i = 8 * count + Math.round(all[0] - by)
+    const i = 8 * count - most - by
     return [-last, ...all, last].map((at, n) => ({
-      i: i - 1 + n,
-      y,
-      at,
-      apart,
+      ...{ i: i - 1 + n, y, at, apart },
+      isEnd: Math.abs(at) === last,
     }))
   }
   const under = (row: number) => rows[row].y + (6 - BOARD) * k
@@ -154,20 +149,24 @@ export const swags = (which: number) =>
   spans((wide, i) => wide >= WHOLE && i % 2 === which)
 export const shortSwags = spans((wide) => wide < WHOLE, SHORT)
 
-const hung = (room: Room, some: (i: number, isLast: boolean) => boolean) =>
+const hung = (room: Room, some: (i: number, isEnd: boolean) => boolean) =>
   nails(room).flatMap((line, row) =>
     line
-      .filter(({ i }) => some(i + row, i === line.at(-1)!.i))
-      .map(({ at, y, apart }): Place => {
+      .filter(({ i, isEnd }) => some(i + row, isEnd))
+      .map(({ at, y, apart, isEnd }) => {
         const larger = apart / (APART * room.k)
-        return {
-          at: [at * apart, y, forward(row, at, larger) * room.k],
-          larger,
-        }
+        const z = isEnd ? ON_LAST : forward(row, at, larger)
+        return { at: [at * apart, y, z * room.k] as Point, larger }
       }),
   )
 const { length } = bunches
 export const hooks = (which: number) => (room: Room) =>
   hung(room, (i) => i % length === which)
-/** Where the end of it hangs down. */
-export const ends = (room: Room) => hung(room, (_, isLast) => isLast)
+
+/** How long each end is, from the top left one: not two of them alike, as by hand. */
+const LONG = [1.04, 0.94, 0.9, 1.08, 1.1, 0.98]
+/** Where the ends of it hang down. */
+export const ends = (room: Room) =>
+  hung(room, (_, isEnd) => isEnd).map(({ at, larger }, i): Place => ({
+    ...{ at, larger: larger * LONG[i], mirrored: at[0] < 0 },
+  }))

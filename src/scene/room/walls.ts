@@ -1,10 +1,11 @@
 import { Mesh, type Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
+import { endsOf } from './ends'
 import { paintFor, paintWith, tone } from './paint'
 import type { Painter, Plan } from './plan'
 
-/** How far everything goes on beyond what one sees. */
-const FAR = 9000
+/** How far it goes on over the bookcase, out of everyone's sight. */
+const HIGH = 9000
 const PAINT = tone('#d6c7ac', '#443f3c')
 /** How much of the wall a metre is. */
 const METRE = 700
@@ -22,10 +23,10 @@ void main(){
   // picture, turned and larger.
   float cloud = texture(plaster, vec2(dot(st, vec2(.94, -.34)), dot(st, vec2(.34, .94))) / 2.6).b - .502;
   vec3 n = normalize(vec3(-slope.x, slope.y, 1));
-  float open_ = roomy(at);
+  vec2 open_ = roomy(at);
   vec3 light = lit(at, n, shaded(at, toLamp(at)), open_);
   // It is dull, but not quite: even in the shade it shows a little of the warm room.
-  vec3 shine = vec3(.017, .0145, .012) * soft(at, n) * open_;
+  vec3 shine = vec3(.017, .0145, .012) * soft(at, n, open_);
   result = shown(colour * (1. + .05 * cloud) * light + shine);
 }`
 
@@ -46,13 +47,14 @@ export class Walls implements Painter {
     // Not behind the bookcase, or it would shine through between the boards of that.
     const { left, right, top, foot } = plan.bookcase
     const [l, r, t, b] = [left + 4, right - 4, top - 4, foot + 4]
+    const [from, to] = endsOf(plan)
     this.renderer.solid(
       'plaster',
       new Mesh()
-        .sheet(-FAR, rail, FAR, b, wall, 1)
-        .sheet(-FAR, b, l, t, wall, 1)
-        .sheet(r, b, FAR, t, wall, 1)
-        .sheet(-FAR, t, FAR, t + FAR, wall, 1),
+        .sheet(from, rail, to, b, wall, 1)
+        .sheet(from, b, l, t, wall, 1)
+        .sheet(r, b, to, t, wall, 1)
+        .sheet(from, t, to, t + HIGH, wall, 1),
     )
   }
 

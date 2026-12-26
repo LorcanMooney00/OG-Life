@@ -9,11 +9,8 @@ import { useBoard } from './useBoard'
  * the page that hangs there. Each area is as many columns wide as it takes, see
  * `Areas`, and nothing on the board scrolls by itself.
  */
-export function Board({
-  head,
-  ...areas
-}: Record<Area | 'head', ReactNode>) {
-  const { board, follow } = useBoard()
+export function Board({ head, ...areas }: Record<Area | 'head', ReactNode>) {
+  const { board, press, follow } = useBoard()
   return (
     <div
       ref={board}
@@ -24,6 +21,7 @@ export function Board({
       aria-label="Overview"
       tabIndex={0}
       onFocus={(e) => showFocused(e.currentTarget, e.target)}
+      onKeyDown={press}
     >
       <div className="board-room">
         <div className="board-plaster" aria-hidden="true" />

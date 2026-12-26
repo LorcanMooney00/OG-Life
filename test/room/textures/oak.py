@@ -6,7 +6,7 @@ slope across goes into wear.webp: every one is bent a little, and rounded at its
 import sys
 from tile import *
 
-H, W = 1024, 2048  # For 1.5 m across the boards and 3.6 m along them.
+H, W = 1024, 2048  # For 1.5 m across the boards and 4.14 m along them.
 ROWS = 8
 WIDE = H // ROWS
 STEEP = 0.12  # The steepest slope there is room for.
@@ -15,18 +15,19 @@ COLOUR = np.array([190, 157, 121]) / 255  # The mean of all of it.
 BROWN = np.array([0.76, 1, 1.32])
 
 # Where the boards are in each scan: the row that each begins and ends at, and what part of
-# its length is free of knots, from one place to another. The second scan is a smaller one.
+# its length is free of knots, from one place to another. Those of the second scan are half
+# as wide, so only a short part is needed of each, or their grain would lie in curls.
 FLOOR = [(i * 455.1 + 11, i * 455.1 + 445, end + 12, end + 4085) for i, end in enumerate([3741, 2890, 1517, 3753, 2838, 1528, 554, 3952, 1617])]
 PLANKS = [
-    (1272, 1574, 160, 4040),
-    (1596, 1892, 2080, 5760),
-    (1918, 2240, 300, 4096),
-    (2596, 2858, 0, 4096),
-    (2878, 3136, 400, 4490),
-    (3466, 3802, 0, 4096),
-    (3826, 4076, 480, 4300),
+    (1272, 1574, 900, 3700),
+    (1596, 1892, 2150, 4950),
+    (1918, 2240, 1750, 4550),
+    (2596, 2858, 150, 2950),
+    (2878, 3136, 480, 3280),
+    (3466, 3802, 1200, 4000),
+    (3826, 4076, 1050, 3850),
 ]
-CONTRAST = (0.62, 0.8)  # Of each scan, so that both are as calm.
+CONTRAST = (0.62, 0.72)  # Of each scan, so that both are as calm.
 
 
 def boards(paths):
@@ -39,7 +40,7 @@ def boards(paths):
         light = a @ np.array([0.3, 0.59, 0.11])
         for top, foot, left, right in places:
             part = light.take(np.arange(round(top), round(foot)), 0, mode='wrap').take(np.arange(left, right), 1, mode='wrap')
-            # As long as it has to be, which draws the grain out by up to a quarter.
+            # As long as it has to be, which draws the grain out by about a half.
             part = np.maximum(resized(part[..., None], WIDE + 8, 1290)[..., 0], 1e-3)
             all_.append(calm(part, contrast))
     return all_
@@ -54,7 +55,8 @@ def calm(board, contrast):
 
 
 def ends(r):
-    """Where the two boards of each row begin. Neighbours never end close to each other."""
+    """Where the two boards of each row begin. Neighbours never end close to each other, and
+    src/scene/room/boards.ts moves the rows along so that they never do: these must stay."""
     begins = []
     while len(begins) < ROWS:
         at = r.integers(0, W)

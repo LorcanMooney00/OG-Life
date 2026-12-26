@@ -1,6 +1,6 @@
 import { dropPress, isByHand } from './dropPress'
 import type { Mover } from './mover'
-import type { Point, Push } from './rest'
+import { both, type Point, type Push } from './rest'
 
 /** How far a finger goes before it moves the board, and a mouse in a steadier hand. */
 const FIRM = 10
@@ -13,8 +13,6 @@ const ASIDE = 26
 const PUT = 80
 /** What a mouse writes in or chooses from, rather than takes hold of. */
 const FIELDS = 'input, textarea, select, [contenteditable]'
-
-const both = (at: (axis: 0 | 1) => number): Point => [at(0), at(1)]
 
 /** Which way a push doesn't go at all: 0 across, 1 up and down. */
 const stillOf = (gone: Point) =>
@@ -33,7 +31,11 @@ export function lookOver(
     const target = down.target as Element
     const isMouse = down.pointerType === 'mouse'
     const isOther = down.button !== 0 || down.ctrlKey || !down.isPrimary
-    if (isOther || target.closest('dialog') || (isMouse && target.closest(FIELDS)))
+    if (
+      isOther ||
+      target.closest('dialog') ||
+      (isMouse && target.closest(FIELDS))
+    )
       return
     const over = new AbortController()
     const { signal } = over

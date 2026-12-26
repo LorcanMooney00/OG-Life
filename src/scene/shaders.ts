@@ -1,6 +1,7 @@
 // Every surface is lit by the same lamp, so covers, pages and wood agree. Each
 // kind of light has its own file in `light`; this puts them together.
 import { aloft } from './light/aloft'
+import { apart } from './light/apart'
 import { bloom } from './light/bloom'
 import { clear } from './light/clear'
 import { lamp, room } from './light/lamp'
@@ -77,6 +78,7 @@ export const fragment = (phone: boolean) =>
   head(phone) +
   surface +
   lamp +
+  apart +
   noise +
   relief +
   rough +
@@ -130,7 +132,7 @@ Surface material(){
   } else if (kind == WOOD) {
     s.print = texture(art, st);
     s.height = s.print.g;
-    s.base *= linear(s.print.rgb) * 1.25;
+    s.base *= linear(s.print.rgb) * 1.25 * (grainScale < 1. ? rear : walnut);
   } else if (kind == BRICK) s.base *= linear(texture(art, st).rgb);
   else if (kind == BRASS) {
     s.gold = 1.;
@@ -150,14 +152,15 @@ void main(){
   polish(s);
 
   float falloff = pooling(at);
-  float lit = mix(shade(s.flat_), kind == WOOD ? past(at) : 1., shelter), ao = occlude(s, falloff);
+  float deep = inside();
+  float lit = mix(shade(s.flat_), kind == WOOD ? past(at) : 1., shelter), ao = occlude(s, falloff) * (1. - inner.z * deep);
   vec3 way = toward(at);
   float toLamp = dot(s.n, way);
   if (kind == PAPER) falloff = onPaper(falloff);
   vec3 bulb = lampColour() * falloff;
   // Paper facing the reader ends at exactly the page's own colour.
   float key = .72 / lamp.z;
-  vec3 ambient = sky(falloff) * (.72 + .28 * s.flat_.z + .1 * s.flat_.y) * ao;
+  vec3 ambient = sky(falloff) * (.72 + .28 * s.flat_.z + .1 * s.flat_.y) * ao + cosy * deep;
   float direct = max(toLamp, 0.) * lit * key;
   vec3 bounced = bounce(toLamp, lit, falloff);
   if (kind == WINDOW) {
@@ -179,7 +182,7 @@ void main(){
   // The room itself is dimmer wherever the lamp does not reach.
   float dusk = ao * (.35 + .65 * lit);
   vec3 seen = kind == PAPER ? vec3(0) : around(reflect(-v, s.n), way, s.rough);
-  vec3 sheen = seen * falloff * dusk * (s.gloss * .7 + .4 * (1. - s.rough) * pow(1. - nv, 5.));
+  vec3 sheen = (seen * falloff * (1. - apart) + gleam) * dusk * (s.gloss * .7 + .4 * (1. - s.rough) * pow(1. - nv, 5.));
   vec3 sweep = vec3(0);
   if (kind == LEATHER) {
     if (isCover()) sweep = bulb * sweeping(dot(s.flat_, half_), toLamp) * lit;
@@ -187,6 +190,8 @@ void main(){
     shine = (shine + sweep * SWEEP_LEATHER) * wax;
     sheen *= wax;
   }
+  // From the room the lamp is hardly to be seen in the varnish.
+  if (kind == WOOD) shine *= 1. - .85 * apart;
   // Dark oil under a polish colours whatever shines on it.
   if (kind == WOOD && grainScale > 1.) sheen *= vec3(1., .7, .44);
   c += shine + sheen;

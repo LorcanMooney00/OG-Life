@@ -10,6 +10,9 @@
   --date: 13.2;
   --half-date: 7;
 }
+.app-frame .board .overview > .chapter {
+  margin-top: 18px;
+}
 /* A little closer together on a phone, for a whole day to be in sight, and for the
    same reason on a wide screen that is not tall. */
 @media (max-width: 680px) {
@@ -20,6 +23,11 @@
 @media (min-width: 1080px) and (max-height: 950px) {
   .board {
     --apart: 20px;
+  }
+  .app-frame .board .overview > .chapter {
+    min-height: 44px;
+    margin-top: 6px;
+    padding-block: 0;
   }
 }
 .app-frame .board .overview > section {
@@ -38,9 +46,6 @@
   max-width: calc(100% + 12px);
   margin-inline: -6px;
   padding-inline: 6px;
-}
-.app-frame .board .overview > .chapter {
-  margin-top: 18px;
 }
 /* Beside a long heading it takes two lines. */
 .app-frame .board .overview .week-heading .ink-link {

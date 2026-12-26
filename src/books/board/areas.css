@@ -11,6 +11,12 @@
   /* Hardly to be seen: what was wiped off it. */
   background: var(--art-traces) 50% 0 / 1900px;
 }
+/* A laptop is wide but not high, so everything there is a little closer together. */
+@media (min-width: 681px) {
+  .board-surface {
+    padding-block: 16px 26px;
+  }
+}
 .app-frame .board-column {
   position: relative;
   flex: none;
@@ -35,12 +41,26 @@
   column-count: var(--columns);
   column-fill: auto;
 }
+/* The first of its columns is the one on the right. */
+.board-column[data-turned] > .board-flow {
+  direction: rtl;
+}
+.board-column[data-turned] > .board-flow > * {
+  direction: ltr;
+}
 .board-surface[data-flat] .board-flow {
   width: var(--note);
 }
 .app-frame .board-surface:not([data-flat]) .overview [data-starts] {
   break-before: column;
-  margin-top: var(--lead);
+  margin-top: 0;
+  /* Safari leaves out a margin there. */
+  box-sizing: content-box;
+  border-top: var(--lead) solid transparent;
+}
+/* Or Safari leaves its words for screen readers where one long column would be. */
+.app-frame .board-flow .event-line {
+  position: relative;
 }
 /* "The same day" says nothing at the top of a column. */
 .board-surface [data-starts] .plan-line > small > i {

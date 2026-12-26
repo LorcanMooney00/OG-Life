@@ -1,66 +1,107 @@
-import { Mesh, type Point } from '../geometry'
-import type { Frame, Program, Renderer } from '../renderer'
-import { paintFor, paintWith, tone } from '../room/paint'
-import type { Painter, Pens as Places, Plan } from '../room/plan'
+import { Mesh, place, STRIDE, type Point } from '../geometry'
+import type { Frame, Picture, Program, Renderer } from '../renderer'
+import { paintFor, paintWith } from '../room/paint'
+import type { Painter, Plan } from '../room/plan'
+import { move } from '../things/shapes'
+import { LEDGE } from './ledge'
+import { lyingOn, type Name } from './lying'
+import { beech, COLOURS } from './pens/beech'
+import { cap, CAP } from './pens/cap'
+import { eraser } from './pens/eraser'
+import { feltArt } from './pens/felt'
+import { labelArt } from './pens/label'
+import { BARE, LONG, marker } from './pens/marker'
+import { pen, tonesFor } from './pens/plastic'
 
-const INKS = {
-  blue: tone('#1f4fb0', '#2f62c8'),
-  green: tone('#0f7a45', '#1c9058'),
-  black: tone('#26262a', '#3a3a40'),
+/** Each of them lying along x with its middle at 0, and how far its print has rolled up,
+ * in degrees. */
+const things: Record<
+  Name,
+  { make: () => Mesh; long: number; rolled?: number }
+> = {
+  blue: { make: () => marker('blue'), long: BARE, rolled: 4 },
+  cap: { make: () => alone('blue', 0.2), long: CAP },
+  green: { make: () => marker('green', 0.17), long: LONG, rolled: 10 },
+  red: { make: () => marker('red', 0.03), long: LONG, rolled: 160 },
+  eraser: { make: eraser, long: 0 },
+  black: { make: () => marker('black', 0.26), long: LONG, rolled: -8 },
 }
-const LONG = 78
-const THICK = 13
 
-const main = `
-uniform vec3 colour;
-void main(){
-  vec3 n = normalize(facing), v = normalize(viewer - at);
-  float seen = past(at, toLamp(at), boxFrom[0], boxTo[0]);
-  result = shown(colour * lit(at, n, seen, 1.) + around(reflect(-v, n), at, .3) * .06);
-}`
+function alone(ink: 'blue', turn: number) {
+  const mesh = new Mesh()
+  cap(mesh, ink, { at: 0, turn, isHollow: true })
+  return mesh
+}
 
 /** What lies on the ledge of the board: a pen under what is written with it. */
 export class Pens implements Painter {
   programs: Program[]
   private renderer: Renderer
   private plan?: Plan
+  private art?: Record<'label' | 'felt', Picture>
+  private made?: Record<Name, Mesh>
 
   constructor(renderer: Renderer) {
     this.renderer = renderer
-    this.programs = [paintFor(renderer, main)]
+    this.programs = [pen, beech].map((main) => paintFor(renderer, main))
   }
 
-  load() {
-    return Promise.resolve()
+  /** Once, while the bookcase is still on its way. */
+  private make() {
+    const { renderer } = this
+    this.art = {
+      label: renderer.picture(labelArt()),
+      felt: renderer.picture(feltArt()),
+    }
+    return Object.fromEntries(
+      Object.entries(things).map(([name, { make }]) => [name, make()]),
+    ) as Record<Name, Mesh>
   }
 
   arrange(plan: Plan) {
     this.plan = plan
+    const made = (this.made ??= this.make())
     const { foot, front } = plan.board
-    for (const [ink, x] of Object.entries(plan.pens))
-      this.renderer.solid(
-        'pen-' + ink,
-        new Mesh().box(
-          [x - LONG / 2, foot, front + 26],
-          [x + LONG / 2, foot + THICK, front + 26 + THICK],
-          4,
-          400,
-        ),
-      )
+    const [pens, block] = [new Mesh(), new Mesh()]
+    for (const { name, x, z, turn, thick, wider } of lyingOn(plan)) {
+      const all = name === 'eraser' ? block : pens
+      const { long, rolled = 0 } = things[name]
+      const { data, corners } = made[name]
+      const start = all.data.length
+      const first = start / STRIDE
+      for (const n of data) all.data.push(n)
+      for (const n of corners) all.corners.push(n + first)
+      if (long) {
+        for (let i = start; i < all.data.length; i += STRIDE)
+          all.data[i] -= long / 2
+        const lean = (Math.atan(wider) * 180) / Math.PI
+        move(all.data, start, place([0, thick, 0], 1, 0, -rolled, lean))
+      }
+      move(all.data, start, place([x, foot + LEDGE.top, front + z], 1, turn))
+    }
+    this.renderer.solid('pens', pens)
+    this.renderer.solid('eraser', block)
   }
 
   draw(frame: Frame, shift: Point) {
-    const { plan, renderer, programs } = this
-    if (!plan) return
-    const [program] = programs
-    const { gl, at, draw } = paintWith(renderer, program, {
-      frame,
-      shift,
-      plan,
-    })
-    for (const ink of Object.keys(plan.pens) as (keyof Places)[]) {
-      gl.uniform3fv(at('colour'), INKS[ink](plan.isDark))
-      draw('pen-' + ink)
+    const { plan, renderer, programs, art } = this
+    if (!plan || !art) return
+    const { isDark, board } = plan
+    const paint = (program: Program) => {
+      const ready = paintWith(renderer, program, { frame, shift, plan })
+      ready.gl.uniform1f(ready.at('ledge'), board.foot + LEDGE.top)
+      return ready
     }
+    const [forPens, forEraser] = programs
+    const { gl, at, draw } = paint(forPens)
+    renderer.stage.texture(forPens, 0, 'label', art.label.texture)
+    gl.uniform4fv(at('tones'), tonesFor(isDark))
+    draw('pens')
+    const other = paint(forEraser)
+    other.made('walnut')
+    renderer.stage.texture(forEraser, 1, 'felt', art.felt.texture)
+    for (const [name, colour] of Object.entries(COLOURS))
+      gl.uniform3fv(other.at(name), colour(isDark))
+    other.draw('eraser')
   }
 }
