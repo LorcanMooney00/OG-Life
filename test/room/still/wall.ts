@@ -92,8 +92,8 @@ export function lightOnWall(
 /** The relief of the plaster in that colour. */
 export function plasterOf(
   look: Look,
-  { board: [, h] }: Screen,
   k: number,
+  { board: [, h] }: Screen,
   colour: Dot,
 ) {
   const long = TILE * k
