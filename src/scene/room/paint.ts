@@ -46,14 +46,16 @@ ${light}${shown}`
 export const paintFor = ({ stage }: Renderer, main: string, spread = '') =>
   stage.program(vertex(spread), head(stage.phone) + main)
 
-/** What the light in each shader was worked out for, which keeps that until it changes. */
-const litFor = new WeakMap<Program, Plan>()
+/** Which room each shader was told about, and keeps in mind until that changes. */
+const known = new WeakMap<Program, Plan>()
 
-/** Gets it ready for a picture, and says how to draw with it. */
+/** Gets it ready for a picture, and says how to draw with it. `tell` hands over what
+ * stays the same in each picture of the room, as the light does. */
 export function paintWith(
   { stage, saved, materials }: Renderer,
   program: Program,
   { frame, shift, plan }: { frame: Frame; shift: Point; plan: Plan },
+  tell: (gl: WebGL2RenderingContext, at: Program['at']) => void,
 ) {
   const { gl } = stage
   const [x, y, z] = shift
@@ -62,16 +64,16 @@ export function paintWith(
   gl.uniform3f(program.at('viewer'), -x, -y, frame.eye - z)
   const dots = stage.canvas.height / frame.height
   gl.uniform1f(program.at('fine'), 1 / (dots * frame.eye))
-  if (litFor.get(program) !== plan) {
+  if (known.get(program) !== plan) {
     bindLight(gl, program, plan)
-    litFor.set(program, plan)
+    tell(gl, program.at)
+    known.set(program, plan)
   }
   const behind = materials[plan.isDark ? 'evening' : 'day']
   stage.texture(program, SEEN, 'surroundings', behind.texture)
   const model = place(shift)
   return {
     gl,
-    at: program.at,
     /** Lets the shader find what it is made of under these names. */
     made: (...names: (keyof Materials)[]) =>
       names.forEach((name, i) =>

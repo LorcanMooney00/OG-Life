@@ -62,29 +62,27 @@ export class Whiteboard implements Painter {
   draw(frame: Frame, shift: Point) {
     const { plan, renderer, programs } = this
     if (!plan) return
-    const { left, foot, right, top } = edgeOf(plan.board)
+    const picture = { frame, shift, plan }
     for (const [i, name] of (
       ['brass', 'walnut', 'enamel'] as const
     ).entries()) {
       const program = programs[i]
-      const { gl, at, made, draw } = paintWith(renderer, program, {
-        ...{ frame, shift, plan },
+      const { made, draw } = paintWith(renderer, program, picture, (gl, at) => {
+        const { board, isDark } = plan
+        const { left, foot, right, top } = edgeOf(board)
+        gl.uniform4f(at('edge'), left, foot, right, top)
+        gl.uniform1f(at('front'), board.front)
+        gl.uniform3fv(
+          at('beside_'),
+          [WALL, LINE, ENAMEL, UNDER, WOOD].flatMap((one) => one(isDark)),
+        )
+        if (name === 'walnut') bindLying(gl, program, plan)
+        if (name !== 'enamel') return bindBehind(gl, program, plan)
+        gl.uniform3fv(at('colour'), ENAMEL(isDark))
+        gl.uniform2fv(at('bright'), GLOSS[+isDark])
       })
       if (name !== 'brass') made(name)
       renderer.stage.texture(program, 1, 'noises', renderer.noises)
-      gl.uniform4f(at('edge'), left, foot, right, top)
-      gl.uniform1f(at('front'), plan.board.front)
-      const { isDark } = plan
-      gl.uniform3fv(
-        at('beside_'),
-        [WALL, LINE, ENAMEL, UNDER, WOOD].flatMap((one) => one(isDark)),
-      )
-      if (name !== 'enamel') bindBehind(gl, program, plan)
-      if (name === 'walnut') bindLying(gl, program, plan)
-      if (name === 'enamel') {
-        gl.uniform3fv(at('colour'), ENAMEL(isDark))
-        gl.uniform2fv(at('bright'), GLOSS[+isDark])
-      }
       draw('board-' + name)
     }
   }

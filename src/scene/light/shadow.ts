@@ -204,18 +204,15 @@ export class Shadows {
   /** Runs before the picture is drawn. */
   draw({ items, eye, width, height, lamp }: Frame) {
     const { gl } = this.stage
-    this.sheets.lay(
-      items.flatMap(({ sheet, model }) => (sheet ? { sheet, model } : [])),
-      lamp,
-    )
+    this.sheets.lay(items, lamp)
     const takes = ({ shelter = 0 }: Item) => shelter < 1
     // Once the desk takes shadows, the shelf listed before it is out of sight.
     const desk = items.findIndex((item) => item.casts === false && takes(item))
     // Pages have no use for the map, and leaves throw theirs without it.
-    const near = items
-      .slice(Math.max(0, desk))
-      .filter(({ solid, kind }) => solid.count && kind !== PAPER)
-      .filter(({ kind }) => !CLEAR.includes(kind))
+    const near = items.filter(
+      ({ solid, kind }, i) =>
+        i >= desk && solid.count && kind !== PAPER && !CLEAR.includes(kind),
+    )
     // The map lies flat on the desk, or stands up facing the reader. Anything
     // level with it is then the same depth all over, and cannot shade itself.
     const m = items[desk]?.model

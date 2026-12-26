@@ -124,12 +124,12 @@ export class Walls implements Painter {
     const { plan, renderer, programs } = this
     if (!plan) return
     const [program] = programs
-    const { gl, at, draw, made } = paintWith(renderer, program, {
-      ...{ frame, shift, plan },
+    const picture = { frame, shift, plan }
+    const { draw, made } = paintWith(renderer, program, picture, (gl, at) => {
+      gl.uniform3fv(at('colour'), PAINT(plan.isDark))
+      gl.uniform1f(at('metre'), 1 / (METRE * plan.k))
     })
     made('plaster')
-    gl.uniform3fv(at('colour'), PAINT(plan.isDark))
-    gl.uniform1f(at('metre'), 1 / (METRE * plan.k))
     draw('plaster')
   }
 }

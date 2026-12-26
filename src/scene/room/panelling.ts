@@ -49,24 +49,26 @@ export class Panelling implements Painter {
     const { plan, fields, renderer, programs, sections } = this
     if (!plan || !fields) return
     const [program] = programs
-    const { gl, at, made, draw } = paintWith(renderer, program, {
-      frame,
-      shift,
-      plan,
-    })
-    const { k, rail, floor, isDark } = plan
-    const { first, pitch, low, high } = fields
-    made('paint')
-    gl.uniform3fv(at('colour'), PAINT(isDark))
-    gl.uniform4f(
-      at('field'),
-      ...([first + pitch / 2, (low + high) / 2] as const),
-      ...([(pitch - STILE * k) / 2, (high - low) / 2] as const),
+    const { gl, made, draw } = paintWith(
+      renderer,
+      program,
+      { frame, shift, plan },
+      (gl, at) => {
+        const { k, rail, floor, isDark } = plan
+        const { first, pitch, low, high } = fields
+        gl.uniform3fv(at('colour'), PAINT(isDark))
+        gl.uniform4f(
+          at('field'),
+          ...([first + pitch / 2, (low + high) / 2] as const),
+          ...([(pitch - STILE * k) / 2, (high - low) / 2] as const),
+        )
+        gl.uniform4f(at('measure'), pitch, rail, floor, k)
+        gl.uniform1i(at('sections'), 1)
+      },
     )
-    gl.uniform4f(at('measure'), pitch, rail, floor, k)
+    made('paint')
     gl.activeTexture(gl.TEXTURE1)
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, sections)
-    gl.uniform1i(at('sections'), 1)
     draw('panelling')
   }
 }

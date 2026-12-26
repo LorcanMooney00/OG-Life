@@ -289,11 +289,14 @@ export function place(
   turnX = 0,
   turnZ = 0,
 ): Matrix {
+  // One by one, as lists of them would be thrown away for each thing in each picture.
   const rad = Math.PI / 180
-  const [sy, cy] = [Math.sin(turnY * rad), Math.cos(turnY * rad)]
-  const [sx, cx] = [Math.sin(turnX * rad), Math.cos(turnX * rad)]
-  const [sz, cz] = [Math.sin(turnZ * rad), Math.cos(turnZ * rad)]
-  // One by one, as a list of them would be thrown away for each thing in each picture.
+  const sx = Math.sin(turnX * rad)
+  const cx = Math.cos(turnX * rad)
+  const sy = Math.sin(turnY * rad)
+  const cy = Math.cos(turnY * rad)
+  const sz = Math.sin(turnZ * rad)
+  const cz = Math.cos(turnZ * rad)
   const m = new Float32Array(16)
   m[0] = scale * (cz * cy - sz * sx * sy)
   m[1] = scale * (sz * cy + cz * sx * sy)
