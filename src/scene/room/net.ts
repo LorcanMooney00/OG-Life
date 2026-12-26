@@ -4,8 +4,7 @@ import type { Mesh } from '../geometry'
 /**
  * Where the lines of a net go: from each place on in so many equal steps to where the next
  * one begins. The last one only ends it. How many there are is the same in every room, and
- * only their places differ. The renderer needs that, as it keeps the corners of a solid for
- * as long as there are as many of them.
+ * only their places differ.
  */
 export function lines(...places: [from: number, steps?: number][]) {
   return places.flatMap(([from, steps = 1], i) => {

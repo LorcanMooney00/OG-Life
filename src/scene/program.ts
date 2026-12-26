@@ -34,6 +34,15 @@ export function build(
   }
 }
 
+/** One number for all corners of a mesh, to tell them from those of another. The same
+ * part often has as many again in a room of another size, but others. */
+export function orderOf(corners: Uint32Array) {
+  let sum = corners.length
+  for (let i = 0; i < corners.length; i++)
+    sum = (Math.imul(sum, 31) + corners[i]) | 0
+  return sum
+}
+
 /** Buffers for a mesh, laid out as every shader reads them. */
 export function buffers(gl: WebGL2RenderingContext) {
   const [vao, buffer, corners] = [

@@ -10,7 +10,7 @@ import { NOISE, noiseTile } from './light/noise'
 import { around, Shadows, type Box } from './light/shadow'
 import type { Sheet } from './light/sheet'
 import * as whole from './light/whole'
-import { buffers, build, type Program } from './program'
+import { buffers, build, orderOf, type Program } from './program'
 import { Floor } from './room/floor'
 import { Panelling } from './room/panelling'
 import type { Materials } from './room/materials'
@@ -40,6 +40,8 @@ type Solid = {
   /** How many corners to draw, and how many to skip first. */
   count: number
   from: number
+  /** Which corners those are, see `orderOf`. */
+  order: number
   box: Box
 }
 export type Item = {
@@ -378,14 +380,16 @@ export class Renderer {
     let solid = this.solids.get(name)
     const box = around(mesh)
     if (!solid) {
-      solid = { ...buffers(gl), count: 0, from: 0, box }
+      solid = { ...buffers(gl), count: 0, from: 0, order: 0, box }
       this.solids.set(name, solid)
     }
-    // A moving part changes shape, but never which corners make up a triangle.
-    if (solid.count !== mesh.corners.length) {
+    // A moving part changes shape, but not which corners make up a triangle.
+    const order = orderOf(mesh.corners)
+    if (solid.order !== order) {
       gl.bindVertexArray(solid.vao)
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.corners, gl.STATIC_DRAW)
       solid.count = mesh.corners.length
+      solid.order = order
     }
     gl.bindVertexArray(null)
     gl.bindBuffer(gl.ARRAY_BUFFER, solid.buffer)
