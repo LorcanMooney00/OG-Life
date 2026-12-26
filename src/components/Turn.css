@@ -25,23 +25,14 @@
     calc(var(--beyond) + var(--more) + var(--aside))
     calc(var(--beyond) + var(--more) + var(--under));
 }
-/* The wall of the page is only there at the end, over the same one of the room, and
-   has the shadow of the board on it, which is on that of the room before. */
+/* The wall is that of the room, with the shadow of the board on it. The board has to be
+   a layer of its own, or it is drawn on one as large as all that is open around it. */
 [data-between] .board-plaster {
-  inset: var(--beyond, 0);
-  opacity: 0;
-  will-change: opacity;
-}
-[data-between] .board-plaster::after {
-  content: '';
-  position: absolute;
-  inset: calc(var(--more) + var(--over)) calc(var(--more) + var(--aside))
-    calc(var(--more) + var(--under));
-  border-radius: 8px;
-  box-shadow: var(--cast);
+  visibility: hidden;
 }
 [data-between] .whiteboard {
   box-shadow: none;
+  will-change: transform;
 }
 [data-between] .app-frame .board-column {
   /* So that the others are still there when one of them comes or grows. */

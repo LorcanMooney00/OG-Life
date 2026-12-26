@@ -12,6 +12,9 @@ export const WallBeside = () => (
         <canvas className="far-wall" />
         <canvas className="far-panel" />
         <canvas className="far-cast" />
+        <div className="far-end">
+          <div />
+        </div>
       </div>
       <canvas className="beside-shade" />
       <canvas className="beside-floor" />

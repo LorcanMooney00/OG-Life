@@ -44,8 +44,6 @@ export class PageWindow {
   private scrolled: number[]
   private page: HTMLElement
   private board: HTMLElement | null
-  /** The wall that the page has around the board. */
-  private plaster: HTMLElement | null
 
   /** How much larger the scroller is on each side while the window is open. */
   readonly beyond: number = 0
@@ -56,7 +54,6 @@ export class PageWindow {
     this.page = page
     const find = (name: string) => page.querySelector<HTMLElement>(name)
     const board = (this.board = find('.board'))
-    this.plaster = find('.board-plaster')
     // One that still glides would come away from its wall.
     if (board) {
       const { scrollLeft: left, scrollTop: top } = board
@@ -122,13 +119,12 @@ export class PageWindow {
    * the turn stays until then.
    */
   close(anew = false, isThere = false) {
-    const { page, board, plaster } = this
+    const { page, board } = this
     const stage = page.parentElement!
     stage.removeAttribute('data-between')
     page.style.transform = ''
     stage.toggleAttribute('data-landed', isThere)
     land(isThere ? LANDS : 0, () => stage.removeAttribute('data-landed'))
-    plaster?.style.removeProperty('opacity')
     if (!board) return
     delete board.dataset.beyond
     board.style.removeProperty('--beyond')
@@ -138,10 +134,5 @@ export class PageWindow {
   /** Moves the page across and down, as large as `near`. */
   move([across, down]: number[], near: number) {
     this.page.style.transform = `scale(${near}) translate(${across}px, ${down}px)`
-  }
-
-  /** Lets the wall of the page be seen as much as that, over the one of the room. */
-  cover(some: number) {
-    if (this.plaster) this.plaster.style.opacity = String(some)
   }
 }
