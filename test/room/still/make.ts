@@ -17,12 +17,11 @@ const root = join(import.meta.dirname, '../../..')
 const rest = mkdtempSync(join(tmpdir(), 'still-'))
 /** How well each kind is kept. The rest is small anyway. */
 const QUALITY: Record<string, string[]> = {
-  frame: ['-q', '75', '-alpha_q', '90', '-sharp_yuv'],
   light: ['-q', '80', '-alpha_q', '100'],
   plaster: ['-q', '60'],
   panelling: ['-lossless'],
 }
-const USUAL = ['-q', '80', '-alpha_q', '90', '-sharp_yuv']
+const USUAL = ['-q', '78', '-alpha_q', '90', '-sharp_yuv']
 
 function keep(name: string, body: Buffer) {
   if (name === 'light.css') {

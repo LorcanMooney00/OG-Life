@@ -5,7 +5,7 @@ import { followMover, placeOf } from './glide'
 import type { Place } from './place'
 
 /** How far before the board its pens lie. */
-const PENS = 24
+export const PENS = 24
 
 /**
  * Where the pictures go on a screen of that size, for each of them to be where the scene

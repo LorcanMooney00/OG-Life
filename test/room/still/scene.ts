@@ -6,6 +6,7 @@ import type { Materials } from '../../../src/scene/room/materials'
 import { planOf, type Pens, type Plan } from '../../../src/scene/room/plan'
 import type { Shelf } from '../../../src/scene/shelf'
 import { standing } from '../../../src/scene/walk'
+import { PENS } from '../../../src/components/board/still'
 import { made, type Dots } from './dots'
 
 /** What the room is drawn from, by the names that the scene has for it. */
@@ -46,8 +47,9 @@ export type Piece = {
   /** What is there. The rest still keeps the light off, but for what is taken away. */
   parts: Part[]
   without?: 'board' | 'pens'
-  /** What of it is as large as on the page: the enamel, or the wall behind it. */
-  on?: 'board' | 'wall'
+  /** What of it is as large as on the page, and where the page has it: the enamel, the
+   * wall behind that, or the pens before it. */
+  on?: 'board' | 'wall' | 'pens'
   /** What one sees where nothing is, from 0 to 1. */
   behind?: number
   /** Whether nothing has any grain or relief, for the light alone to show. */
@@ -107,7 +109,7 @@ function draw(
   const shift: Point = [
     aside - board.left - x,
     up - board.top + y,
-    -(on === 'wall' ? wall : board.front),
+    -{ board: board.front, wall, pens: board.front + PENS }[on],
   ]
   // Only this piece of the screen, as large as the whole canvas.
   const camera = renderer.camera()

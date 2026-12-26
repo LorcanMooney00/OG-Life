@@ -39,7 +39,9 @@ async function make(form: string, isDark: boolean): Promise<Light> {
   const rows = { wood, line, lip }
   const of = (name: string) =>
     name + (form === 'wide' ? '-wide' : '') + (isDark ? '-dark' : '')
-  await keepPicture(of('frame'), frameOf(look, screen, rows, shade))
+  const { corners, rails } = frameOf(look, screen, rows, shade)
+  await keepPicture(of('frame'), corners)
+  await keepPicture(of('rails'), rails)
   const wall = lightOnWall(look, screen)
   await keepPicture(of('light'), wall.shade)
 

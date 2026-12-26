@@ -8,11 +8,15 @@ import type { Look, Piece, Screen } from './scene'
 const BESIDE = 26
 const OVER = 8
 const UNDER = 36
-/** The grain of the wood comes again after so much, and goes over into itself in this.
- * Half of it is enough for what stands. */
+/** The grain of the wood comes again after so much, only a little higher each time, and
+ * goes over into itself in this. Half of it is enough for what stands. */
 const GRAIN = 420
-const SHORT = 210
+const SHORT = GRAIN / 2
 const JOINT = 60
+/** The rails are cut from here on, and so far. That is what phones show at the start, with
+ * little on the board and with much. */
+const HERE = 700
+const LONG = 2 * GRAIN
 /** Dots for a pixel. */
 const FINE = 2
 /** How wide the frame is over the board, with the fine line of brass at the end of that,
@@ -26,9 +30,10 @@ const LIP = 25
 type Along = Record<'wood' | 'line' | 'lip', number[]>
 
 /**
- * The frame of the board with its ledge, in nine parts as a `border-image` has them. Its
- * rails are the same all along, as light as at their lightest place, and still.css has
- * the shade that lies over them. Inside is what the frame takes of the light on the enamel.
+ * The frame of the board with its ledge. What stands and the `corners` are in nine parts, as
+ * a `border-image` has them, and the two `rails` one under the other. Those are as light all
+ * along as at their lightest place, and still.css has the shade that lies over them. Inside
+ * is what the frame takes of the light on the enamel.
  */
 export function frameOf(
   look: Look,
@@ -67,8 +72,8 @@ export function frameOf(
     )
   }
   const rail = (y: number, high: number, tilt: number) => {
-    const from: Size = [w / 2 - GRAIN / 2 - JOINT, y]
-    const strip = seen(from, [GRAIN + JOINT, high], [0, tilt], (x, y) => {
+    const from: Size = [HERE - JOINT, y]
+    const strip = seen(from, [LONG + JOINT, high], [0, tilt], (x, y) => {
       const light = lightOf(y)
       return light ? 1 / lightAt(light, (x - CORNER) / (w - 2 * CORNER)) : 1
     })
@@ -84,19 +89,30 @@ export function frameOf(
   }
   const [right, foot] = [w - CORNER, h - CORNER]
   const [high, low] = [OVER + CORNER, CORNER + UNDER]
-  const [across, below] = [wide + GRAIN, high + SHORT]
-  const parts: [Dots, x: number, y: number][] = [
-    [seen([-BESIDE, -OVER], [wide, high], [-side, up]), 0, 0],
-    [rail(-OVER, high, up), wide, 0],
-    [seen([right, -OVER], [wide, high], [side, up]), across, 0],
-    [post(-BESIDE, -side), 0, high],
-    [post(right, side), across, high],
-    [seen([-BESIDE, foot], [wide, low], [-side, down]), 0, below],
-    [rail(foot, low, down), wide, below],
-    [seen([right, foot], [wide, low], [side, down]), across, below],
-  ]
-  return dots.together(
-    [(across + wide) * FINE, (below + low) * FINE],
-    parts.map(([part, x, y]) => [part, x * FINE, y * FINE]),
-  )
+  const below = high + SHORT
+  const at = ([wide, high]: Size, parts: [Dots, x: number, y: number][]) =>
+    dots.together(
+      [wide * FINE, high * FINE],
+      parts.map(([part, x, y]) => [part, x * FINE, y * FINE]),
+    )
+  return {
+    corners: at(
+      [2 * wide, below + low],
+      [
+        [seen([-BESIDE, -OVER], [wide, high], [-side, up]), 0, 0],
+        [seen([right, -OVER], [wide, high], [side, up]), wide, 0],
+        [post(-BESIDE, -side), 0, high],
+        [post(right, side), wide, high],
+        [seen([-BESIDE, foot], [wide, low], [-side, down]), 0, below],
+        [seen([right, foot], [wide, low], [side, down]), wide, below],
+      ],
+    ),
+    rails: at(
+      [LONG, high + low],
+      [
+        [rail(-OVER, high, up), 0, 0],
+        [rail(foot, low, down), 0, high],
+      ],
+    ),
+  }
 }

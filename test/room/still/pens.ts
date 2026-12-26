@@ -20,6 +20,7 @@ export function pensOf(
     from: [pens[pen]! - wide / 2, board[1] - OVER] as [number, number],
     size: [wide, OVER + UNDER] as [number, number],
     tilt: [0, tilts.down] as [number, number],
+    on: 'pens' as const,
     dots: 2,
   }
   const [black, white] = [0, 1].map((behind) =>

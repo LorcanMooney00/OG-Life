@@ -38,30 +38,34 @@
     var(--plaster) left 240px bottom 240px / calc(525px * var(--k));
 }
 
-/* The frame has nine parts as well: a corner is 46px of the board, and what stands out
-   from that. The rails lie in the light that falls along them. */
+/* The corners of the frame are 46px of the board each, with what stands out from it, and
+   what stands between them comes again and again. */
 .still-room > .still-board {
   transform: scale(var(--board-is));
-  border-image: var(--framed) 108 144 164 144 / 54px 72px 82px 72px / 8px 26px
-    36px 26px repeat;
+  border-image: var(--corners) 108 144 164 / 54px 72px 82px / 8px 26px 36px
+    repeat;
   background: var(--enamel);
 }
+/* The two rails are one under the other in one picture. Their grain begins at the left, as
+   in the room, and over it lies how the light gets less along them. */
 .still-board::before,
 .still-board::after {
   content: '';
-  inset: -6px 46px auto;
-  height: 24px;
+  inset: -8px 45px auto;
+  height: 54px;
   background:
-    var(--on-wood) 0 0 / 100% 20px no-repeat,
-    var(--on-line) 0 100% / 100% 4px no-repeat;
+    var(--on-wood) 0 2px / 100% 20px no-repeat,
+    var(--on-line) 0 22px / 100% 4px no-repeat,
+    var(--rails) 655px 0 / 840px 136px repeat-x;
 }
 .still-board::after {
-  inset: auto 46px -33px;
-  height: 51px;
+  inset: auto 45px -36px;
+  height: 82px;
   background:
-    var(--on-line) 0 0 / 100% 4px no-repeat,
-    var(--on-wood) 0 4px / 100% 39px no-repeat,
-    var(--on-lip) 0 100% / 100% 8px no-repeat;
+    var(--on-line) 0 28px / 100% 4px no-repeat,
+    var(--on-wood) 0 32px / 100% 39px no-repeat,
+    var(--on-lip) 0 71px / 100% 8px no-repeat,
+    var(--rails) 655px -54px / 840px 136px repeat-x;
 }
 
 /* On the ledge under it lie the pens, each under what is written with it. */
@@ -79,7 +83,8 @@
 }
 
 .still-room {
-  --framed: url('/board/frame.webp');
+  --corners: url('/board/frame.webp');
+  --rails: url('/board/rails.webp');
   --on-wall: url('/board/light.webp');
   --plaster: url('/board/plaster.webp');
   --panelling: url('/board/panelling.webp');
@@ -88,7 +93,8 @@
   --black-one: url('/board/black.webp');
 }
 :root[data-appearance='dark'] .still-room {
-  --framed: url('/board/frame-dark.webp');
+  --corners: url('/board/frame-dark.webp');
+  --rails: url('/board/rails-dark.webp');
   --on-wall: url('/board/light-dark.webp');
   --plaster: url('/board/plaster-dark.webp');
   --panelling: url('/board/panelling-dark.webp');
@@ -99,11 +105,13 @@
 /* The ends of a wide board are seen from further beside them. */
 @media (min-aspect-ratio: 1) {
   .still-room {
-    --framed: url('/board/frame-wide.webp');
+    --corners: url('/board/frame-wide.webp');
+    --rails: url('/board/rails-wide.webp');
     --on-wall: url('/board/light-wide.webp');
   }
   :root[data-appearance='dark'] .still-room {
-    --framed: url('/board/frame-wide-dark.webp');
+    --corners: url('/board/frame-wide-dark.webp');
+    --rails: url('/board/rails-wide-dark.webp');
     --on-wall: url('/board/light-wide-dark.webp');
   }
 }
