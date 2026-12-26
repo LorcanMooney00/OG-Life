@@ -10,6 +10,7 @@ import { bookAt, indexOf } from '../lib/addresses'
 import { animateBooks } from '../lib/bookAnimation'
 import { hasReplaced } from '../lib/newVersion'
 import { ONE_PRESS } from '../lib/onePress'
+import { isAppleTouch, turnsToBoard } from '../lib/turnsToBoard'
 import { dressLibrary, prepareLibrary, readyLibrary } from '../scene/library'
 import { TurnProvider } from './shelf/board'
 import { useCovers } from './useCovers'
@@ -60,7 +61,11 @@ export function BookStage({ children }: { children: ReactNode }) {
     previous.current = index
     turned.current = turns
     if (!root) return
-    if (!animateBooks() || (hasReplaced && launch)) {
+    const isStill = isBoard ? !turnsToBoard() : !animateBooks()
+    if (isStill || (hasReplaced && launch)) {
+      const library = readyLibrary()
+      if (library) library.picked = false
+      if (isAppleTouch()) return
       // The shelf still needs its artwork, but nothing has to wait for it.
       const later = window.setTimeout(() => void prepareLibrary(), 600)
       return () => clearTimeout(later)
