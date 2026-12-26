@@ -100,6 +100,8 @@ vec2 among(vec3 p, vec3 n, vec3 way){
   float least = max(.5, fine * (viewer.z - p.z));
   for (int i = 0; i < ${MOST}; i++) {
     vec4 bar = bars[i], bend = bends[i];
+    // There is no pen of a colour that nothing is written in.
+    if (bar.z <= 0.) continue;
     vec3 d = along(p - vec3(bar.x, ledge, bar.y), bend.xy);
     vec3 face = along(n, bend.xy), ray = along(way, bend.xy);
     float r = bar.w + bend.z * clamp(d.x, -bar.z, bar.z), up = r - d.y;
