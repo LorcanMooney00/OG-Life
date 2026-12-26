@@ -7,16 +7,17 @@ import { divided, FRAME, RAIL, SKIRTING, STILE, wainscot } from './wainscot'
 /** The room as it is on some screens: how large it all is, half of the bookcase, and
  * where the board and the foot of both are. */
 const ROOMS: Record<string, [number, number, number, number]> = {
-  phone: [1.048, 724.5, 976.1, -1472.4],
-  'phone on its side': [0.49, 730, 848, -700],
-  laptop: [1, 1489.3, 1729.3, -1437.9],
-  'large screen': [1.125, 1675.4, 1945.4, -1606.3],
+  phone: [1.048, 326, 577.6, -662.6],
+  'phone on its side': [0.4875, 406.8, 523.8, -336.3],
+  laptop: [1, 670.2, 910.2, -647.1],
+  'large screen': [1.125, 753.9, 1023.9, -722.9],
 }
 function planFor([k, end, left, foot]: [number, number, number, number]): Plan {
-  const floor = foot - 700 * k
+  const rail = foot - 132
+  const floor = rail - 560 * k
   return {
     ...SOME_ROOM,
-    ...{ k, floor, rail: floor + 560 * k },
+    ...{ k, floor, rail },
     bookcase: { ...SOME_ROOM.bookcase, left: -end, right: end, foot },
     board: { ...SOME_ROOM.board, left, right: left + 2000, foot },
   }

@@ -47,7 +47,11 @@ const server = await createServer({
   root: import.meta.dirname,
   publicDir: join(root, 'public'),
   cacheDir: join(rest, 'vite'),
-  server: { host: '127.0.0.1', port: 6112, hmr: false },
+  server: {
+    host: '127.0.0.1',
+    port: Number(process.env.PORT ?? 6112),
+    hmr: false,
+  },
   plugins: [
     {
       name: 'keep',

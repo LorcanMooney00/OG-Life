@@ -5,6 +5,7 @@ import type { Point } from '../../../src/scene/geometry'
 import { dressLibrary, prepareLibrary } from '../../../src/scene/library'
 import { planOf } from '../../../src/scene/room/plan'
 import type { Shelf } from '../../../src/scene/shelf'
+import { hungIn, shelfMoved } from '../../../src/scene/size'
 import { movedFor, standing } from '../../../src/scene/walk'
 
 const asked = new URLSearchParams(location.search)
@@ -26,13 +27,12 @@ renderer.resize(innerWidth, innerHeight)
 shelf.build()
 while (shelf.prepare());
 const { eye, width, height } = renderer
-const room = shelf.room!
-const board = standing(room, [width, height, eye], spot, 132)
+const bookcase = hungIn(shelf.room!)
+const board = standing(bookcase, [width, height, eye], spot, 132)
 const pens = { blue: 0.12, green: 0.5, black: 0.7 }
 const plan = planOf(
-  room,
+  bookcase,
   board,
-  room.rear,
   Object.fromEntries(
     Object.entries(pens).map(([name, n]) => [
       name,
@@ -48,14 +48,14 @@ arrange()
 /** Where one looks at from there, and how large everything is then. */
 function placeOf(tag: string): number[] {
   const { left, top, page, whole, room: all } = board
-  const { end, cap, foot } = room
+  const { end, crown, foot } = bookcase
   const [right, low] = [left + board.width, top - board.height]
   const seen = ({ x, y, far }: typeof page) => [x, y, 1 / far]
   const places: Record<string, number[]> = {
     all: seen(all),
     board: seen(whole),
     rest: seen(page),
-    top: [0, cap, 0.5],
+    top: [0, crown, 0.5],
     foot: [0, foot, 0.5],
     'corner-tl': [left + 60, top - 60, 1],
     'corner-tr': [right - 60, top - 60, 1],
@@ -76,12 +76,14 @@ function placeOf(tag: string): number[] {
   return [corner + x, height + y, size]
 }
 
+/** How the room is moved for that. */
 let shift: Point = [0, 0, 0]
 const { wall } = shelf
 wall.plan = plan
 wall.at = 0.5
 wall.place = 'between'
-Object.assign(wall, { view: () => shift, follow: () => true })
+const view = () => shelfMoved(shift, eye)
+Object.assign(wall, { view, follow: () => true })
 Object.defineProperty(wall, 'isHung', { value: true })
 function see(where: string) {
   const [x, y, size] = placeOf(where)

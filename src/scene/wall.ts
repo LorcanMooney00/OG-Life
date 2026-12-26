@@ -3,6 +3,7 @@ import { mix, smooth } from './easing'
 import type { Point } from './geometry'
 import type { Renderer } from './renderer'
 import { planOf, type Pens, type Plan } from './room/plan'
+import { hungIn, roomMoved, shelfMoved } from './size'
 import { Turn } from './turn'
 import {
   movedFor,
@@ -168,11 +169,12 @@ export class Wall extends Turn {
     const path = had && this.path()
     const { width, height, eye } = renderer
     const { spot, scale, middle, pens, above } = stand
-    const board = standing(room, [width, height, eye], spot, above)
+    const bookcase = hungIn(room)
+    const board = standing(bookcase, [width, height, eye], spot, above)
     this.stand = stand
     this.board = board
     const lie = Object.entries(pens).map(([pen, at]) => [pen, board.left + at])
-    this.plan = planOf(room, board, room.rear, Object.fromEntries(lie))
+    this.plan = planOf(bookcase, board, Object.fromEntries(lie))
     const says = JSON.stringify(this.plan)
     if (says !== this.arranged) {
       this.arranged = says
@@ -223,25 +225,26 @@ export class Wall extends Turn {
     }
   }
 
-  /** How everything is moved for a reader who has turned that far from the shelves:
+  /** How the bookcase is moved for a reader who has turned that far from the shelves:
    * across, up, and back. `gazed` is the same before that. */
   view(gazed: Point): Point {
     const { at, board } = this
     if (!at || !board) return gazed
     const { eye } = this.renderer
-    const seen = walk(this.path(), viewAt(gazed, board.plane, eye), at)
-    return movedFor(seen, board.plane, eye)
+    const from = viewAt(roomMoved(gazed, eye), board.plane, eye)
+    const seen = walk(this.path(), from, at)
+    return shelfMoved(movedFor(seen, board.plane, eye), eye)
   }
 
   /**
-   * Moves the writing to where the board is, with everything moved like that. Says
-   * whether any of the bookcase is in sight.
+   * Moves the writing to where the board is, with the bookcase moved like that. Says
+   * whether any of this is in sight.
    */
   follow(moved: Point) {
     const { page, stand, board, room } = this
     if (!page || !stand || !board || !room) return true
     const { width, height, eye } = this.renderer
-    const { x, y, far } = viewAt(moved, board.plane, eye)
+    const { x, y, far } = viewAt(roomMoved(moved, eye), board.plane, eye)
     const across = (board.left - x) / far + width / 2 - stand.spot.left
     const down = (y - board.top) / far + height / 2 - stand.spot.top
     this.off =
@@ -255,7 +258,7 @@ export class Wall extends Turn {
         ? `translate(${across}px, ${down}px) scale(${1 / far})`
         : ''
     // From in front of the board, the last one sees of it is its far edge.
-    const edge = ((room.end - x) * eye) / (eye - moved[2] - room.rear)
+    const edge = ((room.end + moved[0]) * eye) / (eye - moved[2] - room.rear)
     return (this.isSeen = edge > -width / 2)
   }
 }

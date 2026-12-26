@@ -2,8 +2,9 @@ import { isChristmas } from '../../lib/season'
 import type { Point } from '../geometry'
 import { EVENING, lampWay } from '../light/lamp'
 import type { Light } from '../renderer'
+import { SIZE } from '../size'
 import { lampIn } from './lamp'
-import type { Plan } from './plan'
+import type { Block, Plan } from './plan'
 
 /**
  * How the bookcase looks in the light of the room, which its own shader reckons with in
@@ -39,11 +40,27 @@ const WALNUT: Point = [0.78, 0.79, 0.82]
 const REAR: Point = [0.66, 0.7, 0.6]
 /** The lamp's light falls off a little later at the sides than that of the shelf. */
 const WIDER = 1.3
+/** How high over a floor it hangs for the lamp, whatever is under it in the room. */
+const HANGS = 700
 
-/** That light for a reader who has moved the room by `view`. */
+/**
+ * The room in the units of the bookcase, as if that were as large there as in those. So its
+ * lamp is as much closer to it, and has as much smaller a pool, as the bookcase is smaller.
+ * The one that lights the wall points past it now, and would leave it darker, but has to
+ * stay where it is right for the board.
+ */
+function around(plan: Plan) {
+  const all = Object.entries(plan.bookcase).map(([side, n]) => [side, n / SIZE])
+  const bookcase: Block = Object.fromEntries(all)
+  const floor = bookcase.foot - HANGS * plan.k
+  return { ...plan, bookcase, floor, wall: plan.wall / SIZE }
+}
+
+/** That light for a reader who has the bookcase moved like that. */
 export function onBookcase(plan: Plan, [x, y, z]: Point): Light {
-  const { at, spot, far, reach } = lampIn(plan)
-  const { bookcase, wall, isDark } = plan
+  const room = around(plan)
+  const { at, spot, far, reach } = lampIn(room, 1)
+  const { bookcase, wall, isDark } = room
   const { dim, soft, shut, gleam, cosy } = LOOKS[isDark ? 'dark' : 'light']
   // By day it reaches everywhere, so there it can point at the bookcase as well.
   const aim = isDark ? spot : [0, (bookcase.top + bookcase.foot) / 2, wall]

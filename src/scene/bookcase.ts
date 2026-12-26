@@ -49,14 +49,13 @@ export type Room = Scale & {
   /** The height of the shelf the books stand on, and of the board above. */
   deck: number
   top: number
-  /** Its right end, its own top, the wall behind it, its lower edge and the floor.
+  /** Its right end, its own top, the wall behind it, and its lower edge.
    * None of them are in sight from the shelves, but on the way to the board. To the
    * left it goes just as far. */
   end: number
   cap: number
   rear: number
   foot: number
-  floor: number
   /** The same for all of it, with what stands out at its top and under it: how far it
    * goes to either side, and from where to where. */
   wide: number
@@ -190,7 +189,6 @@ export function buildBookcase(renderer: Renderer): Room {
     cap: cap + 34 * k,
     rear: back,
     foot,
-    floor: foot - 700 * k,
     wide: end + reach * k,
     crown: crown * k,
     under: foot - DOWN * k,

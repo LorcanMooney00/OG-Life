@@ -18,6 +18,7 @@ import { beside } from './light/occlusion'
 import type { Pictures } from './pictures'
 import { onBookcase } from './room/shelfLight'
 import { isClear, type Item, type Light, type Renderer } from './renderer'
+import { roomMoved } from './size'
 import { Wall } from './wall'
 
 type Box = { left: number; top: number; width: number; height: number }
@@ -48,7 +49,7 @@ const REACH = 0.2
  * board. From there one sees the bookcase as a whole, in the light of the room. */
 const WIDER = 1
 /** The light of the room is there by the time that all of the bookcase is in sight. */
-const SOONER = 1.5
+const SOONER = 2
 /** How bright it is, at first and in the end. */
 const LIGHT_FIRST = 0.4
 const SHELF_LIGHT = 1.38
@@ -300,7 +301,9 @@ export class Shelf {
       this.pictures.grain,
       this.light(entrance),
       // From in front of the books there is nothing of the room in sight.
-      isHung && stands !== 'books' ? [x, y, z] : undefined,
+      isHung && stands !== 'books'
+        ? roomMoved([x, y, z], this.renderer.eye)
+        : undefined,
     )
   }
 

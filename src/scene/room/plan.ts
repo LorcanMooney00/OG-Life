@@ -1,6 +1,6 @@
-import type { Room } from '../bookcase'
 import type { Point } from '../geometry'
 import type { Frame, Program } from '../renderer'
+import type { Hung } from '../size'
 import type { Standing } from '../walk'
 
 /** The colours that anything on the board is written in, so far as there is any. */
@@ -50,25 +50,21 @@ export type Painter = {
 
 /** A room like any other, to try all of its shaders on before anyone looks. */
 export const SOME_ROOM: Plan = {
-  ...{ k: 1, wall: -320, floor: -2140, rail: -1580 },
-  bookcase: { left: -1000, right: 1000, top: 600, foot: -1440, front: 40 },
-  board: { left: 1240, right: 3700, top: -700, foot: -1440, front: -290 },
+  ...{ k: 1, wall: -135, floor: -1342, rail: -782 },
+  bookcase: { left: -670, right: 670, top: 310, foot: -650, front: 18 },
+  board: { left: 910, right: 3370, top: 90, foot: -650, front: -105 },
   pens: { blue: 1500, green: 2500, black: 3000 },
   isDark: false,
 }
 
-/** What sticks out to the front of the bookcase, over its feet and under its top. */
-const FRONT = 40
-
 export function planOf(
-  { k, end, crown, foot }: Room,
+  { k, end, crown, foot, front, rear }: Hung,
   { left, top, width, height, floor, rail, plane }: Standing,
-  rear: number,
   pens: Pens,
 ): Plan {
   return {
     ...{ k, wall: rear, floor, rail },
-    bookcase: { left: -end, right: end, top: crown, foot, front: FRONT * k },
+    bookcase: { left: -end, right: end, top: crown, foot, front },
     board: {
       ...{ left, right: left + width },
       ...{ top, foot: top - height, front: plane },

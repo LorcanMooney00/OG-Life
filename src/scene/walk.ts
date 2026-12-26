@@ -1,14 +1,7 @@
-import { AHEAD } from './bookcase/crown'
 import { clamp, smooth } from './easing'
 import type { Point } from './geometry'
+import type { Hung } from './size'
 
-/** The bookcase, as far as it matters to the board beside it: how large things are,
- * where its right end is, how far out and up its crown goes, the floor under it, and
- * the wall behind it. */
-type Bookcase = Record<
-  'k' | 'end' | 'wide' | 'crown' | 'floor' | 'rear',
-  number
->
 /** Where the board is on the screen for a reader who stands right in front of it, and
  * how large. */
 export type Spot = Record<'left' | 'top' | 'width' | 'height', number>
@@ -22,14 +15,17 @@ export type View = { x: number; y: number; far: number }
 const APART = 240
 /** How far the front of the board is from the wall. */
 export const HUNG = 30
-/** How high the rail on the wall is. The board is over that, at the height of the eyes,
- * and a longer one goes further up. */
+/** How high the rail on the wall is. Bookcase and board end at the same height over that,
+ * the board at the height of the eyes, and a longer one goes further up. */
 const RAIL = 560
 /** From furthest away the reader sees the room: all of the bookcase, with so much of
  * the wall beside and over it, as a part of the shorter side of the screen. It takes up
  * this part of the width at the most, for its shadow and where the board begins. */
 const EDGE = 0.05
 const TAKES = 0.85
+/** They go further back than that for the board beside it, until all of both is in the
+ * picture, or up to this many times as far. */
+const FURTHER = 1.35
 /** Under it is some of the floor. On a tall screen that begins so far down, and there is
  * more of the wall over the bookcase instead. */
 const GROUND = 160
@@ -43,30 +39,32 @@ const TAB = 74
 const NEARER = 0.7
 /** The parts of the way, by how far the reader has turned. They step back until they
  * see the room, which is where the app starts, stay for a moment, go along the wall,
- * and step up to the board. */
-export const BACK = 0.29
-const OVER = [0.36, 0.74]
-const UP = 0.71
+ * and step up to the board. The first is the longest, as they come from so close. */
+export const BACK = 0.53
+const OVER = [0.55, 0.94]
+const UP = 0.79
 
-/** Sets off as fast as the turn does, and comes to rest slowly. */
-const slowing = (t: number) => 1 - (1 - clamp(t)) ** 3
+/** Sets off as fast as the turn does, goes on evenly and comes to rest slowly. The turn
+ * begins with the square of the time, so the root of that goes by the clock. */
+const evenly = (t: number) => clamp(t) * (3 - 2 * Math.sqrt(clamp(t)))
 
 /** How much of the step back is done. By then the reader looks at no shelf any more,
  * but at the bookcase. */
-export const along = (turned: number) => slowing(turned / BACK)
+export const along = (turned: number) => evenly(turned / BACK)
 
 /** Where the board hangs beside the bookcase, and from where both are looked at. */
 export function standing(
-  { k, end, wide, crown, floor, rear }: Bookcase,
+  { k, end, wide, crown, foot, ahead, rear }: Hung,
   [width, height, eye]: number[],
   spot: Spot,
-  /** How far over the rail the board ends. */
+  /** How far over the rail both end. */
   above: number,
 ) {
   const plane = rear + HUNG * k
   const left = end + APART * k
-  const rail = floor + RAIL * k
-  const top = rail + above + spot.height
+  const top = foot + spot.height
+  const rail = foot - above
+  const floor = rail - RAIL * k
   const page = {
     x: left + width / 2 - spot.left,
     y: top + spot.top - height / 2,
@@ -77,11 +75,13 @@ export function standing(
   const [across, high] = [width / 2 - edge, height / 2 - edge]
   const ground = floor - GROUND * k
   // The crown is so much closer to the reader than the board, and looks larger for it.
-  const closer = (AHEAD * k - plane) / eye
-  const away = Math.max(
+  const closer = (ahead - plane) / eye
+  const least = Math.max(
     (2 * wide) / (width * TAKES) + closer,
     (crown - ground + high * closer) / (height - edge),
   )
+  const both = ((wide + left + spot.width) / across + closer) / 2
+  const away = Math.max(least, Math.min(both, least * FURTHER))
   /** What is in the middle when the floor begins that far down, or it would be higher. */
   const calm = (far: number) => floor + (LOW - 0.5) * height * far
   const room = {
@@ -159,7 +159,7 @@ export function walk(
   const parts = [
     along(t),
     smooth(clamp((t - OVER[0]) / (OVER[1] - OVER[0]))),
-    1 - slowing((1 - t) / (1 - UP)),
+    1 - evenly((1 - t) / (1 - UP)),
   ]
   const views = [from, room, whole, page]
   const seen = { ...from }
