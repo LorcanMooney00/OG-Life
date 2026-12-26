@@ -10,9 +10,9 @@ import { planShot } from './opening/shot'
 import { PACE } from './opening/timeline'
 import { Pictures as Artwork } from './pictures'
 import type { Renderer } from './renderer'
-import { Shelf, type ShelfSpots } from './shelf'
 import { Pane } from './snow/pane'
 import { Snowfall } from './snow/snowfall'
+import { Shelf, type ShelfSpots } from './shelf'
 import { HURRY } from './wall'
 
 /** How long the shelf is on show when the app starts on the board over it. */
@@ -129,12 +129,12 @@ export class Library {
     let leaving = false
     let last = 0
     const paint = () => {
+      this.snowfall.stop()
       this.shelf.paint(this.shown)
       // What there is to press goes along.
       host.style.setProperty('--view', this.shelf.viewOnPage())
     }
     const tick = (now: number) => {
-      this.snowfall.stop()
       const step = last ? Math.min(40, now - last) : 16
       if (last) this.renderer.pace(now - last)
       last = now
