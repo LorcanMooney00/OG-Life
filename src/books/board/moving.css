@@ -1,0 +1,94 @@
+/* How the whiteboard moves, and how large everything on it is. */
+.board {
+  /* The whiteboard: its frame, how far the writing stays from that, what is in
+     sight from the frame at its foot down, and the wall and stand beside it. */
+  --frame: 14px;
+  --clear: 8px;
+  --foot: calc(36px + var(--below));
+  --beside: 40px;
+  /* How wide a column is, and how far from the next one across. */
+  --note: calc(100vw - 72px);
+  --between: 40px;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: none;
+  /* It keeps its place by itself, and Safari would do so once more in the turn. */
+  overflow-anchor: none;
+  scroll-snap-type: x proximity;
+  /* What is brought into view is clear of the tray, and at its foot there is room for
+     the choices that open under a line that is written on. */
+  scroll-padding-block: calc(var(--frame) + 18px) calc(var(--foot) + 52px);
+  scrollbar-width: none;
+  outline: none;
+}
+.board::-webkit-scrollbar {
+  display: none;
+}
+.board:focus-visible {
+  outline: 2px solid var(--pine);
+  outline-offset: -2px;
+  isolation: isolate;
+}
+/* The ring is around the frame, and not behind it. */
+.board:focus-visible > .board-room {
+  position: relative;
+  z-index: -1;
+}
+.board[data-held],
+.board[data-held] * {
+  cursor: grabbing;
+}
+.app-frame .board-column {
+  flex: none;
+  width: var(--note);
+  scroll-snap-align: center;
+  /* Short ones stay in sight beside a long one, so there is no empty corner. */
+  position: sticky;
+  top: min(
+    calc(var(--frame) + 18px),
+    calc(var(--room, 100vh) - var(--tall, 0px) - var(--foot) - 40px)
+  );
+}
+/* However hard the push, nobody is taken past today. */
+.board-column[data-side='middle'] {
+  scroll-snap-stop: always;
+}
+.board-column:not([data-side='middle']):not(:has(> section)) {
+  display: none;
+}
+@media (max-width: 360px) {
+  .board {
+    --note: calc(100vw - 64px);
+    --between: 36px;
+  }
+}
+@media (min-width: 681px) {
+  .board {
+    --note: 380px;
+    --between: 44px;
+  }
+}
+/* Room for all three next to each other. */
+@media (min-width: 1080px) {
+  .board {
+    --note: clamp(286px, (100vw - 220px) / 3, 400px);
+    --between: 56px;
+    --beside: clamp(32px, (100vw - 1356px) / 2, 40px);
+  }
+}
+/* A finger always leaves it on a column. Not in Safari, where the least slant of a push
+   down could turn to the next one: only iPhones and iPads know this property. */
+@supports not (-webkit-touch-callout: none) {
+  @media (pointer: coarse) {
+    .board {
+      scroll-snap-type: x mandatory;
+    }
+  }
+}
+@media (pointer: fine) {
+  .board {
+    cursor: grab;
+  }
+}

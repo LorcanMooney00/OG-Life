@@ -1,7 +1,7 @@
 /* On lined paper every row is one line deep, or two when the words run on, and a
    blank line sets one list apart from the next. */
 :root[data-paper='lined'] .app-frame .goals-book {
-  --below: 5px;
+  --raise: 5px;
 }
 :root[data-paper='lined']
   .app-frame
@@ -12,9 +12,9 @@
   margin: 0;
   border-image: repeating-linear-gradient(
       0deg,
-      transparent 0 var(--below),
-      var(--rule-ink) var(--below) calc(var(--below) + 1px),
-      transparent calc(var(--below) + 1px) 44px
+      transparent 0 var(--raise),
+      var(--rule-ink) var(--raise) calc(var(--raise) + 1px),
+      transparent calc(var(--raise) + 1px) 44px
     )
     fill 0 / 0 / 0 var(--bleed);
 }
@@ -72,9 +72,9 @@
 /* What is still blank is ruled as well, on from the last line written on. */
 :root[data-paper='lined'] .app-frame .goals-book .goals-page::after {
   background: linear-gradient(
-      transparent calc(43px - var(--below)),
-      var(--rule-ink) calc(43px - var(--below)) calc(44px - var(--below)),
-      transparent calc(44px - var(--below))
+      transparent calc(43px - var(--raise)),
+      var(--rule-ink) calc(43px - var(--raise)) calc(44px - var(--raise)),
+      transparent calc(44px - var(--raise))
     )
     0 0 / 100% 44px;
 }

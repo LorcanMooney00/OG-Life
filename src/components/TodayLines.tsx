@@ -1,5 +1,5 @@
 import { countOf, shortDay, thingOn, type Dated } from '../lib/byDay'
-import { formatClockTime, toYmd } from '../lib/date'
+import { formatClockTime, hasHalfDays, toYmd } from '../lib/date'
 import type { Reminders } from '../lib/reminderList'
 import { dayOf, type Reminder } from '../lib/reminders'
 import { attendee, useSpace } from '../lib/space'
@@ -38,7 +38,7 @@ export function TodayLines({
   )
   const openDay = () => openBook(isMixed ? 'agenda' : 'calendar', today)
   return (
-    <section>
+    <section data-pen="blue">
       <Chapter
         title="Today"
         meta={ready ? countOf(things) : ''}
@@ -49,7 +49,7 @@ export function TodayLines({
           {failed ? 'Your agenda couldn’t be loaded.' : 'Loading events…'}
         </p>
       ) : (
-        <div className="daily-lines">
+        <div className="daily-lines" data-half-days={hasHalfDays || undefined}>
           {shown.map((on) =>
             'event' in on ? (
               <PlanLine

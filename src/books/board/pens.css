@@ -1,0 +1,154 @@
+/* The four pens on the tray, and what each of them is for: blue for what has a
+   day, green for what is done or can be, red for now, and black for the rest. */
+.board {
+  --black: #24282b;
+  --worn: #555c61;
+  --blue: #1a49a6;
+  --green: #07582f;
+  --red: #bf211d;
+}
+:root[data-appearance='dark'] .board {
+  --black: #f1f3ee;
+  --worn: #b7beba;
+  --blue: #93c5ff;
+  --green: #8be0a6;
+  --red: #ffa095;
+}
+.app-frame .board .overview {
+  color: var(--black);
+}
+/* All that is written on the board. A slip that is opened from it is paper. */
+.app-frame .board-column > :not(section, dialog),
+.app-frame .board-column > section > :not(dialog) {
+  --ink: var(--black);
+  --pen-ink: var(--black);
+  --muted: var(--worn);
+  --pine: var(--green);
+  --warm: var(--red);
+  --rule-ink: transparent;
+  --text-heading: var(--heading);
+  /* A marker is thicker than the pen that these hands were drawn with. */
+  -webkit-text-stroke: var(--thick, 0.45px);
+}
+:root[data-hand='flowing'] .board {
+  --thick: 0.5px;
+}
+:root[data-hand='printed'] .board {
+  --thick: 0.6px;
+}
+:root[data-hand='typed'] .board {
+  --thick: 0.35px;
+}
+
+/* Headings, with a little less ink here and there. */
+.app-frame .board .overview :is(h1, .underlined) {
+  color: var(--black);
+  font-weight: 700;
+  -webkit-mask: var(--dry);
+  mask: var(--dry);
+}
+.app-frame .board :is([data-pen='blue'] .underlined, h1) {
+  color: var(--blue);
+}
+.app-frame .board .overview .date-flourish {
+  fill: var(--blue);
+}
+.app-frame .board [data-pen='green'] .underlined {
+  color: var(--green);
+}
+
+/* Or they would all be thin in the same place. */
+.board .overview > :nth-child(2n) .underlined {
+  -webkit-mask-position: -110px -45px;
+  mask-position: -110px -45px;
+}
+.board .overview > :nth-child(3n) .underlined {
+  -webkit-mask-position: -190px -80px;
+  mask-position: -190px -80px;
+}
+
+/* The week: what there is on a day in blue, and today in red. */
+.app-frame .board .overview .page-strip button > span:first-of-type {
+  font-family: var(--writing);
+}
+.app-frame .board .overview .page-strip small {
+  font-family: var(--print);
+}
+.app-frame .board .overview .ink-marks i {
+  width: 3px;
+  background: var(--blue);
+}
+.app-frame
+  .board
+  .overview
+  :is(.page-strip [aria-pressed='true'], .daily-lines)::before {
+  background: var(--red);
+}
+/* Drawn wide enough to go round the marks as well. */
+.app-frame .board .overview .page-strip [aria-pressed='true']::before {
+  inset: -9px max(-5px, calc(50% - 35px)) -9px;
+}
+.app-frame .board .overview .plan-line:not([data-overdue]) > small:first-child {
+  color: var(--blue);
+}
+
+/* The slip has the colour of the books behind its words as well. */
+.board-column dialog {
+  --surface: var(--color-surface);
+}
+
+/* What is drawn without words. The small brick has thin edges of its own. */
+.app-frame .board .overview svg:not(:where(dialog *, .pen-brick)) {
+  stroke-width: 2.4;
+}
+.app-frame .board .overview .event-check path:first-child {
+  stroke: var(--black);
+  stroke-width: 2.1;
+}
+.app-frame .board .overview .event-check path + path {
+  stroke-width: 3.4;
+}
+.app-frame .board .overview .goal-draft > div svg {
+  stroke-width: 2.1;
+}
+.app-frame .board .overview .check-item span::before {
+  background: var(--black);
+}
+.app-frame .board .overview .pen-loop:not(dialog *) {
+  stroke-width: 2.8;
+}
+/* What is still to be done is only a trace of a stroke that was rubbed out. */
+.app-frame .board .overview .tally path {
+  stroke-width: 2.4;
+  opacity: 0.3;
+}
+.app-frame .board .overview .tally path + path {
+  stroke-width: 3;
+  opacity: 0;
+}
+.app-frame .board .overview .tally [data-inked] path + path {
+  opacity: 1;
+}
+/* The same goes for what there is still to get. */
+.app-frame .board .overview .measure:not(.tally)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--worn);
+  -webkit-mask: var(--pen-under) 0 0 / 100% 100%;
+  mask: var(--pen-under) 0 0 / 100% 100%;
+  opacity: 0.3;
+}
+/* The photo is held by one flat magnet. */
+.app-frame .board .overview .photo-print::after {
+  content: '';
+  position: absolute;
+  inset: -7px auto auto calc(50% - 10px);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: linear-gradient(#4a5156, #2c3134);
+  box-shadow:
+    inset 0 1px #ffffff40,
+    0 1px 2px #0f1a1f80;
+}

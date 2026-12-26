@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { noted } from '../../lib/shopping/amount'
 import { byAisle, canMove } from '../../lib/shopping/byAisle'
 import { boughtToday, crossOut, takeOff, toGet } from '../../lib/shopping/list'
 import { useSpace } from '../../lib/space'
 import type { ShoppingItem } from '../../types'
 import { Flag } from '../board/Flag'
+import { showUnfolded } from '../board/showUnfolded'
 import { Chapter } from '../Chapter'
 import { Icon } from '../Design'
 import { ThingSlip } from './ThingSlip'
@@ -25,6 +26,11 @@ export function OnOverview({ items, ready, onChange, open }: Props) {
   const { aisleOrder } = useSpace().prefs
   const [unfolded, setUnfolded] = useState(false)
   const [changing, setChanging] = useState<string | null>(null)
+  const section = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const rows = section.current?.querySelectorAll('[data-shop-row]')
+    if (unfolded && rows?.length) showUnfolded(section.current!, rows)
+  }, [unfolded])
   const thing = items.find((item) => item.id === changing)
   const left = toGet(items)
   const bought = boughtToday(items).length
@@ -33,9 +39,11 @@ export function OnOverview({ items, ready, onChange, open }: Props) {
   const meta = left.length ? left.length + ' to get' : 'All bought'
   return (
     <>
-      {/* In sight at the foot of the board until the list itself is. */}
-      <Flag to="up">{'Shopping · ' + meta}</Flag>
-      <section>
+      {/* At the foot of the board until the heading is in sight. */}
+      <Flag to="up">
+        {left.length ? 'Shopping · ' + left.length : 'Shopping'}
+      </Flag>
+      <section ref={section}>
         <div className="shop-summary">
           <Chapter title="Shopping" meta={meta} open={open} />
           {left.length > 0 && (

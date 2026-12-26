@@ -1,0 +1,255 @@
+/* The room around the board, as the reader sees it on the way there. Everything has
+   its place in the same space as the bookcase: `--x`, `--y` and `--z` are where the
+   upper left corner is, with `--y` counted upwards. `wall` sets the numbers that
+   they are worked out from. The wall and the stand are the same pictures as around
+   the board at rest, and lie right over those when the reader gets there. */
+:root {
+  --dusk: 29 15 6;
+  --night: transparent;
+  --post-left: url('/board/left.webp');
+  --post-right: url('/board/right.webp');
+}
+:root[data-appearance='dark'] {
+  --dusk: 0 0 0;
+  --night: #0a0705a6;
+  --post-left: url('/board/left-dark.webp');
+  --post-right: url('/board/right-dark.webp');
+}
+.beside {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+[data-between] > .beside {
+  display: block;
+}
+.beside-room,
+.board-leg {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.beside-room {
+  will-change: transform;
+}
+.beside i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: 0 0;
+  transform: translate3d(
+      calc(var(--x) * 1px),
+      calc(var(--y) * -1px),
+      calc(var(--z, 0) * 1px)
+    )
+    rotateX(var(--lies, 0deg)) rotateZ(var(--leans, 0deg))
+    scale(var(--sx, 1), var(--sy, 1));
+}
+
+/* The wall, in pixels of the screen from its middle, as the reader sees it at the
+   end. It is as much larger as it is further away. All that is on it lies flat, as
+   Safari could not tell which of them is before the other. */
+.beside-far {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate3d(
+      calc(var(--px) * 1px),
+      calc(var(--py) * -1px),
+      calc(var(--rear) * 1px)
+    )
+    scale(calc((var(--eye) - var(--rear)) / var(--eye)));
+  --half: calc(var(--wide) * 0.5px);
+  /* The top of the panel, which is behind the tray, and the floor. */
+  --panel: calc(var(--high) * 0.5px - 80px + var(--drop) * 1px);
+  --ground: calc(
+    (var(--py) - var(--floor)) * 1px * var(--eye) / (var(--eye) - var(--rear))
+  );
+  --reach-left: calc((var(--px) - var(--end)) * 1px);
+  --reach-right: calc(var(--half) / var(--near) + 200px);
+}
+.beside .beside-far > i {
+  left: calc(-1 * var(--half) - var(--reach-left));
+  width: calc(2 * var(--half) + var(--reach-left) + var(--reach-right));
+  transform: translateY(var(--rise, 0));
+}
+/* The plaster begins at the corner of the screen, and goes on under the border. */
+.beside .beside-far > .far-wall {
+  --reach-up: calc(var(--high) * 0.6px / var(--near));
+  box-sizing: content-box;
+  left: calc(-1 * var(--half) - var(--reach-left));
+  top: calc(var(--high) * -0.5px - var(--reach-up));
+  width: calc(var(--wide) * 1px);
+  height: calc(var(--high) * 1px);
+  border: solid transparent;
+  border-width: var(--reach-up) var(--reach-right) calc(var(--drop) * 1px)
+    var(--reach-left);
+  background:
+    radial-gradient(
+        calc(var(--wide) * 1.2px) calc(var(--high) * 0.9px) at
+          calc(var(--reach-left) + var(--wide) * 0.3px) var(--reach-up),
+        var(--lamp)
+      )
+      border-box,
+    var(--wall);
+}
+/* The lower part of the wall is panelled, from a rail down to the skirting. */
+.beside .beside-far > :is(.far-panel, .far-skirting) {
+  top: var(--panel);
+  height: calc(var(--ground) - var(--panel));
+  border: 0 solid;
+  border-image: var(--skirting) 110 0 36 fill / 36.67px 0 0;
+}
+.beside .beside-far > .far-skirting {
+  top: calc(var(--ground) - 98px);
+  height: 98px;
+}
+/* What the board keeps the light off, which is as large as the board itself. It is
+   cast by something that is out of sight, or it would be hollow. `wall` gives it the
+   shadow that the board has at rest. */
+.beside .beside-far > .far-cast {
+  --from: 4000px;
+  left: calc((var(--left) - var(--px)) * 1px - var(--from));
+  top: calc((var(--py) - var(--top)) * 1px - 3px);
+  width: calc(var(--width) * 1px);
+  height: calc(var(--height) * 1px - 2px);
+  /* A long board has no more of it than there is of the board in sight. */
+  clip-path: inset(var(--cut, -100px) -9999px -100px);
+}
+
+/* The floor lies flat, from the wall to the lower edge of the screen when the reader
+   is furthest away. No further, as a floor that goes on behind the reader is a great
+   deal of work for a browser. It is in two pieces, so that the near one can go before
+   the reader is over it. */
+.beside-floor {
+  --x: var(--from);
+  --y: var(--floor);
+  --z: calc(var(--rear) + var(--begins));
+  --lies: 90deg;
+  --sx: 3;
+  --sy: 3;
+  /* It is one floor, whichever piece of it this is. */
+  --across: calc(var(--from) / -3 * 1px);
+  --down: calc(var(--begins) / -3 * 1px);
+  /* Each lies a little over the next, or there is a line between the two. */
+  width: calc((var(--to) - var(--from)) / 3 * 1px + 2px);
+  height: calc(var(--deep) / 3 * 1px + 2px);
+  background:
+    linear-gradient(var(--night), var(--night)),
+    linear-gradient(rgb(var(--dusk) / 0.55), transparent) 0 var(--down) / 100%
+      60px no-repeat,
+    url('/board/floor.webp') var(--across) var(--down) / 600px;
+}
+/* The bookcase keeps the light off the wall beside it. */
+.beside-shade {
+  --x: var(--end);
+  --y: var(--cap);
+  --z: calc(var(--rear) + 2);
+  --sx: calc(4.4 * var(--k));
+  --sy: calc((var(--cap) - var(--floor)) / 100);
+  width: 100px;
+  height: 100px;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--dusk) / 0.5),
+    rgb(var(--dusk) / 0.24) 22%,
+    rgb(var(--dusk) / 0.08) 55%,
+    transparent
+  );
+  mask: linear-gradient(transparent, #000 14%);
+  /* Drawn once, as small as it is. Chrome would draw it anew when it comes into sight,
+     and show half of it until that is done. */
+  will-change: transform;
+}
+
+/* The stand: a tube on either side with a knob to turn the board, and a foot on two
+   castors. The picture of the tube is 64px wide, and the frame of the board, which is
+   part of the page, begins 42px into it. */
+.board-leg {
+  --post: var(--post-left);
+  --middle: calc(var(--left) - 10);
+}
+.board-leg[data-end='right'] {
+  --post: var(--post-right);
+  --middle: calc(var(--left) + var(--width) + 10);
+}
+.leg-post {
+  --x: calc(var(--middle) - 32);
+  --y: calc(var(--top) - var(--hung) + 120);
+  width: 42px;
+  height: calc((var(--y) - var(--floor) - 34) * 1px);
+  background: var(--post) 0 0 / 64px 120px no-repeat;
+}
+.board-leg[data-end='right'] .leg-post {
+  --x: calc(var(--middle) - 10);
+  background-position-x: 100%;
+}
+/* What it is like below the knob goes on down to the foot, repeated as on the page. */
+.leg-post::after {
+  content: '';
+  position: absolute;
+  inset: 118px 0 0;
+  border: 0 solid;
+  border-image: var(--post) 345 66 0 0 fill / 0 / 0 stretch round;
+}
+.board-leg[data-end='right'] .leg-post::after {
+  border-image: var(--post) 345 0 0 66 fill / 0 / 0 stretch round;
+}
+/* As on the page, Safari may leave these out without a background. */
+.leg-post::after,
+.leg-foot,
+.board-bar {
+  background: linear-gradient(#0000, #0000);
+}
+.leg-foot,
+.board-bar {
+  width: 14px;
+  border: 0 solid;
+  border-image: var(--post, var(--post-left)) 345 75 0 fill / 0 / 0 stretch
+    round;
+}
+.leg-foot {
+  --x: calc(var(--middle) - 7);
+  --y: calc(var(--floor) + 38);
+  --z: -150;
+  --lies: 90deg;
+  height: 300px;
+}
+.board-bar {
+  --x: calc(var(--left) - 10);
+  --y: calc(var(--floor) + 102);
+  --z: -1;
+  --leans: -90deg;
+  --sy: calc((var(--width) + 20) / 100);
+  height: 100px;
+}
+.leg-castor {
+  --x: calc(var(--middle) - 16);
+  --y: calc(var(--floor) + 41);
+  --z: 150;
+  width: 32px;
+  height: 41px;
+  background:
+    linear-gradient(var(--night), var(--night)), url('/board/castor.webp');
+  background-size: 100% 100%;
+  mask: url('/board/castor.webp') 0 0 / 100% 100%;
+}
+/* The end of the foot is on the far side of this one. */
+.leg-castor[data-back] {
+  --z: -130;
+  clip-path: inset(13px 0 0);
+}
+.leg-cast {
+  --x: calc(var(--middle) - 40);
+  --y: calc(var(--floor) + 1);
+  --z: -190;
+  --lies: 90deg;
+  width: 100px;
+  height: 400px;
+  background: radial-gradient(
+    closest-side,
+    rgb(var(--dusk) / 0.6),
+    transparent
+  );
+}

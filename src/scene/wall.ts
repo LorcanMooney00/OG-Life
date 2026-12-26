@@ -1,75 +1,114 @@
+import type { Room } from './bookcase'
+import { clamp, smooth } from './easing'
 import type { Point } from './geometry'
+import { Turn } from './turn'
+import {
+  floorSeen,
+  isInSight,
+  standing,
+  walk,
+  type Piece,
+  type Standing,
+} from './walk'
+import { PageWindow } from './pageWindow'
 
-/** How long a look from the books up to the board takes, or back down. */
-const PACE = 850
-/** The rest of the way, for somebody who does not want to wait for it. */
-export const HURRY = 170
-/** How much smaller all of it is halfway, as the reader takes a step back. */
-const SMALLER = 0.94
-/** How high the bookcase is, in screens from the middle of the books. At rest its
- * top is just out of sight, also from further back. */
-const TOP = 0.62
+/** A few pixels are no other line. */
+const CLOSE = 4
+/** From here on the wall of the room gives way to the one behind the page, which it
+ * lies over by then. */
+const FADES = 0.96
 
 /**
- * The wall over the bookcase and the board on it, which is the Overview. Nothing
- * of it is drawn on the canvas: that ends at the cornice, and from there up it is
- * the page itself, moved along with the shelves.
+ * The wall beside the bookcase, and the board that stands before it, which is the
+ * Overview. None of it is drawn on the canvas. There is only the bookcase on that,
+ * and around it the page shows, which moves along with the shelves.
  */
-export class Wall {
-  /** Where the reader looks: 0 is at the books, and 1 at the board. */
-  at = 0
-  /** How fast that changes, in a millisecond. */
-  private speed = 0
-  private move = { from: 0, to: 0, speed: 0, time: 0, gone: 0 }
-  private hung?: { page: HTMLElement; canvas: HTMLElement; foot: number }
-
-  /** Looks there without a move. */
-  rest(at: number) {
-    this.at = at
-    this.speed = 0
-    this.move.time = 0
+export class Wall extends Turn {
+  private hung?: {
+    page: PageWindow
+    canvas: HTMLElement
+    /** What is around the board, and the part of that which moves. */
+    around: HTMLElement
+    room: HTMLElement
+    /** What gives way to the wall behind the page, what goes up with the tray, and
+     * what goes up and down with the knobs of the stand. */
+    walls: HTMLElement[]
+    risen: HTMLElement[]
+    posts: HTMLElement[]
+    /** The floor, from the wall to the reader. */
+    floors: { style: CSSStyleDeclaration; piece: Piece }[]
   }
-
-  /** Sets off from wherever it is and as fast as it goes, so it never jumps. */
-  go(to: number, pace = PACE) {
-    const time = pace * Math.max(0.5, Math.sqrt(Math.abs(to - this.at)))
-    this.move = { from: this.at, to, speed: this.speed, time, gone: 0 }
-  }
-
-  /** Whether it has further to go. */
-  step(ms: number) {
-    const { from, to, speed, time } = this.move
-    if (!time) return false
-    const t = Math.min(1, (this.move.gone += ms) / time)
-    if (t === 1) {
-      this.rest(to)
-      return false
-    }
-    // The smoothest way there is from one place and speed to a standstill.
-    const far = to - from
-    const v = speed * time
-    const [a, b, c] = [10 * far - 6 * v, 8 * v - 15 * far, 6 * far - 3 * v]
-    this.at = from + t * (v + t * t * (a + t * (b + t * c)))
-    this.speed = (v + t * t * (3 * a + t * (4 * b + t * 5 * c))) / time
-    return true
-  }
+  private board?: Standing
+  private size = [0, 0, 0]
+  /** How far the page is from its place at the most, in pixels. */
+  private off = 0
 
   /** Lets the page go along, until `leave`. */
-  hang(page: HTMLElement, canvas: HTMLElement) {
+  hang(
+    page: HTMLElement,
+    canvas: HTMLElement,
+    room: Room,
+    size: [width: number, height: number, eye: number],
+  ) {
     this.leave()
-    page.parentElement!.setAttribute('data-between', '')
-    page.style.willChange = 'transform'
-    const foot = page.querySelector<HTMLElement>(':scope > .wall-foot')!
-    this.hung = { page, canvas, foot: foot.offsetHeight }
+    const board = new PageWindow(page)
+    this.size = size
+    this.board = standing(room, size, board.spot)
+    const around = page.parentElement!.querySelector<HTMLElement>('.beside')!
+    const all = (name: string) => [
+      ...around.querySelectorAll<HTMLElement>(name),
+    ]
+    const [moved] = all('.beside-room')
+    const risen = all('[data-rises]')
+    const [walls, posts] = [all('[data-fades]'), all('.leg-post')]
+    const pieces = floorSeen(this.board, room, size)
+    const floors = all('.beside-floor').map(({ style }, i) => {
+      const piece = pieces[i]
+      for (const [name, n] of Object.entries(piece))
+        style.setProperty('--' + name, String(n))
+      return { style, piece }
+    })
+    this.hung = {
+      page: board,
+      canvas,
+      around,
+      room: moved,
+      walls,
+      risen,
+      posts,
+      floors,
+    }
+    const { page: middle, near } = this.board
+    const { left, top, floor, width, height } = this.board
+    const { k, end, cap, rear } = room
+    const { under, hung, drop } = board
+    const numbers = {
+      ...{ left, top, floor, width, height, near },
+      ...{ k, end, cap, rear, under, hung, drop },
+      ...{ px: middle[0], py: middle[1] },
+      ...{ wide: size[0], high: size[1], eye: size[2] },
+    }
+    for (const [name, n] of Object.entries(numbers))
+      around.style.setProperty('--' + name, String(n))
+    // The whole of the shadow is cast from where the thing itself is out of sight.
+    const [cast] = all('.far-cast')
+    const from = parseFloat(getComputedStyle(cast).getPropertyValue('--from'))
+    cast.style.boxShadow = board.shadow.replace(
+      /-?[\d.]+px/,
+      (across) => parseFloat(across) + from + 'px',
+    )
   }
 
   /** The page is an ordinary one again. */
   leave() {
     if (!this.hung) return
-    const { page, canvas } = this.hung
-    page.parentElement?.removeAttribute('data-between')
-    page.style.willChange = page.style.transform = ''
-    canvas.style.clipPath = ''
+    const { page, canvas, around, room, walls, risen, posts, floors } =
+      this.hung
+    page.close()
+    canvas.style.visibility = ''
+    for (const el of [around, room, ...walls, ...risen, ...posts])
+      el.removeAttribute('style')
+    for (const { style } of floors) style.cssText = ''
     this.hung = undefined
   }
 
@@ -77,31 +116,49 @@ export class Wall {
     return !!this.hung
   }
 
-  /** How high the middle of the board hangs over the middle of the books. */
-  private high(height: number) {
-    return (TOP + 0.5) * height + (this.hung?.foot ?? 0)
+  /** Whether the page is as good as in its place, so that a finger lifts from the
+   * line that it pressed. */
+  get isThere() {
+    return this.off < CLOSE
   }
 
-  /** How far this moves the shelves up, and back. */
-  shift(height: number, eye: number): [up: number, back: number] {
-    if (!this.at) return [0, 0]
-    const away = Math.sin(Math.PI * Math.max(0, Math.min(1, this.at)))
-    return [-this.at * this.high(height), -eye * (1 / SMALLER - 1) * away]
+  /** How far this moves the shelves: across, up, and back. */
+  shift(): Point {
+    if (!this.at || !this.board) return [0, 0, 0]
+    return walk(this.board, this.size[2], this.at)
   }
 
   /**
-   * Moves the page to where the shelves are seen from, and ends the canvas at the
-   * cornice. Says whether any of the bookcase is still in sight.
+   * Moves the page to where the shelves are seen from. Says whether any of the
+   * bookcase is still in sight.
    */
-  follow([x, y, z]: Point, height: number, eye: number) {
-    if (!this.hung) return true
-    const { page, canvas } = this.hung
+  follow([x, y, z]: Point, bookcase: Room) {
+    if (!this.hung || !this.board) return true
+    const { page, canvas, room, walls, risen, posts, floors } = this.hung
+    const { end, rear } = bookcase
+    const [width, height, eye] = this.size
     const near = eye / (eye - z)
-    const up = y + this.high(height)
-    page.style.transform = `scale(${near}) translate(${x}px, ${-up}px)`
-    // A hair above the edge of the cornice, so that no light gets in between.
-    const cornice = height / 2 - near * (y + TOP * height) - 0.5
-    canvas.style.clipPath = `inset(${Math.max(0, cornice)}px 0 0)`
-    return cornice < height
+    const [across, up] = this.board.page
+    page.move([across + x, -up - y], near, this.size, this.at)
+    this.off =
+      Math.abs(across + x) +
+      Math.abs(up + y) +
+      ((1 - near) * Math.max(width, height)) / 2
+    const fades = 1 - smooth(clamp((this.at - FADES) / (1 - FADES)))
+    for (const { style } of walls) style.opacity = String(fades)
+    for (const { style } of risen) {
+      style.setProperty('--rise', page.risen + 'px')
+      style.setProperty('--cut', page.cut ? page.cut + 'px' : '')
+    }
+    for (const { style } of posts) style.translate = `0 ${page.slid}px`
+    room.style.transform = `perspective(${eye}px) translate3d(${x}px, ${-y}px, ${z}px)`
+    for (const { style, piece } of floors)
+      style.visibility = isInSight(piece, [x, y, z], bookcase, this.size)
+        ? ''
+        : 'hidden'
+    // From in front of the board, the last one sees of it is its far edge.
+    const isSeen = ((end + x) * eye) / (eye - z - rear) > -width / 2
+    canvas.style.visibility = isSeen ? '' : 'hidden'
+    return isSeen
   }
 }

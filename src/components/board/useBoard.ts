@@ -1,21 +1,22 @@
 import { useEffectEvent, useLayoutEffect, useRef } from 'react'
 import { useArrival } from '../../hooks/useArrival'
-import { animateBooks } from '../../lib/bookAnimation'
 import { dragByMouse } from './dragByMouse'
+import { glide } from './glide'
 import { keepView, type Side } from './keepView'
 
 /** Where on the board the reader looks, and the ways to look elsewhere. */
 export function useBoard() {
   const board = useRef<HTMLDivElement>(null)
   const kept = useRef<ReturnType<typeof keepView>>(null)
-  const gently = () => (animateBooks() ? 'smooth' : 'instant')
   const move = (to: ScrollToOptions) =>
-    board.current!.scrollTo({ behavior: gently(), ...to })
+    glide(board.current!, (behavior) =>
+      board.current!.scrollTo({ behavior, ...to }),
+    )
 
   useLayoutEffect(() => {
     const view = keepView(board.current!)
     kept.current = view
-    const letGo = dragByMouse(board.current!, view.nearly, gently)
+    const letGo = dragByMouse(board.current!, view.nearest)
     return () => {
       view.stop()
       letGo()
@@ -40,12 +41,14 @@ export function useBoard() {
     board,
     /** Brings that side of the board in front of the reader. */
     lookAt: (side: Side) => move({ left: kept.current!.stopOf(side) }),
-    /** Moves it until all of a paper is in sight, or else its first lines. */
-    show: (paper: Element) =>
-      paper.scrollIntoView({
-        block: 'nearest',
-        inline: 'center',
-        behavior: gently(),
-      }),
+    /** Moves it until a section is in sight, or as much of it as there is room for. */
+    show: (section: Element) =>
+      glide(board.current!, (behavior) =>
+        section.scrollIntoView({
+          block: 'nearest',
+          inline: 'center',
+          behavior,
+        }),
+      ),
   }
 }

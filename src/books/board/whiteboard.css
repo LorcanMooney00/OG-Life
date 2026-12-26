@@ -1,0 +1,225 @@
+/* The whiteboard as an object: its surface, its frame, the tray with the pens, and
+   the stand. All of them are pictures of one model, taken from the front, whose
+   middles stretch to the size of the board. They stay in sight while the writing
+   moves up and down, and go sideways with the board. */
+.board {
+  --surface: #f0efea;
+  --shade: #3a2a147a;
+  --art-shine: url('/board/surface.webp');
+  --art-traces: url('/board/traces.webp');
+  --art-top: url('/board/top.webp');
+  --art-tray: url('/board/tray.webp');
+  --art-left: url('/board/left.webp');
+  --art-right: url('/board/right.webp');
+  --art-pens: url('/board/pens.webp');
+  --art-black: url('/board/black.webp');
+  --art-green: url('/board/green.webp');
+}
+:root[data-appearance='dark'] .board {
+  --surface: #111214;
+  --shade: #000000b3;
+  --art-shine: url('/board/surface-dark.webp');
+  --art-traces: url('/board/traces-dark.webp');
+  --art-top: url('/board/top-dark.webp');
+  --art-tray: url('/board/tray-dark.webp');
+  --art-left: url('/board/left-dark.webp');
+  --art-right: url('/board/right-dark.webp');
+  --art-pens: url('/board/pens-dark.webp');
+  --art-black: url('/board/black-dark.webp');
+  --art-green: url('/board/green-dark.webp');
+}
+.board-room {
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+  display: flex;
+  padding-inline: var(--beside);
+  /* Nobody can move on past the stand. */
+  overflow-x: clip;
+}
+.whiteboard {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+/* Round, as the corners of the frame are. */
+.whiteboard,
+.whiteboard-shine {
+  border-radius: 8px 8px 0 0;
+}
+/* The light of the room in the enamel. It stays where it is for the reader. */
+.whiteboard-shine {
+  position: sticky;
+  inset: 0 auto auto 0;
+  flex: none;
+  width: min(100%, 100vw);
+  height: var(--room, 100vh);
+  margin-bottom: calc(-1 * var(--room, 100vh));
+  background: var(--art-shine) 0 0 / 100% 100%;
+}
+/* Everything after this lies over the writing: the wall that it goes behind, then
+   the frame at the sides with the stand, and then the top, the corners and the tray. */
+.whiteboard-top,
+.whiteboard-tray,
+.whiteboard-wall {
+  position: sticky;
+  z-index: 5;
+  flex: none;
+  pointer-events: none;
+}
+/* The frame with its corners, down to the end of its shadow. 4px of the picture are
+   out of sight over it and beside it, or the writing would be seen over the frame. */
+.whiteboard-top {
+  top: -4px;
+  height: 40px;
+  margin: -4px -4px calc(var(--frame) - 36px);
+  border: 0 solid;
+  border-image: var(--art-top) 0 132 fill / 0 44px;
+  /* The edge of the metal is soft, and nothing is to be seen through that either. */
+  background: linear-gradient(#777 0 0) 50% 3px / calc(100% - 28px) 4px
+    no-repeat;
+}
+/* The frame at the foot and the tray under it, and what lies on that. */
+.whiteboard-tray {
+  bottom: calc(var(--below) - 2px);
+  height: 56px;
+  margin: -18px -4px -2px;
+  border: 0 solid;
+  border-image: var(--art-tray) 0 132 fill / 0 44px;
+}
+.whiteboard-tray::before {
+  --next: calc(var(--note) + var(--between));
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    var(--art-pens) calc(50% + var(--today, 0px)) 0 / 284px 56px,
+    var(--art-black) calc(50% + var(--today, 0px) - var(--next)) 0 / 110px 56px,
+    var(--art-green) calc(50% + var(--today, 0px) + var(--next)) 0 / 110px 56px;
+  background-repeat: no-repeat;
+}
+/* What went behind the tray and the wall can't be pressed there, but what is right
+   above the frame can. */
+.whiteboard-tray::after {
+  content: '';
+  position: absolute;
+  inset: 17px 0 0;
+}
+.whiteboard-tray::after,
+.whiteboard-wall {
+  pointer-events: auto;
+}
+.whiteboard-wall {
+  z-index: 3;
+  bottom: 0;
+  height: calc(var(--below) + 6px);
+  margin-top: -6px;
+  /* Over a home bar one sees more than the skirting board. That low on the wall the
+     light is even: it is only the end of the lamp's. */
+  background:
+    var(--skirting) 0 calc(100% + 40px) / 100% 120px no-repeat,
+    radial-gradient(1px at 0 -9px, var(--lamp)),
+    var(--wall);
+}
+/* The shadow of the whole board, on the wall far behind it. This is as large as the
+   board, and all that is written on it is to be pressed through it. */
+.whiteboard-wall::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: auto 0 calc(var(--below) + 3px);
+  height: calc(var(--room, 100vh) - var(--below));
+  box-shadow: 9px 13px 24px -5px var(--shade);
+}
+/* The pens are at Today, also when there is something on one side of it only. Where
+   there is nothing, there is no pen either: half of it would be past the tray. */
+.whiteboard:not(:has([data-side='left'] > section)) {
+  --today: calc((var(--note) + var(--between)) / -2);
+  --art-black: none;
+}
+.whiteboard:not(:has([data-side='right'] > section)) {
+  --today: calc((var(--note) + var(--between)) / 2);
+  --art-green: none;
+}
+.whiteboard:not(
+  :has([data-side='left'] > section, [data-side='right'] > section)
+) {
+  --today: 0px;
+}
+/* The frame at the sides, in one piece. Of these two pictures it is the inner part,
+   and the stand is the outer one. Both are repeated all the way down: of a strip that
+   is stretched that far, Chrome makes a flat grey band, and on Android a blur. */
+.whiteboard::before,
+.whiteboard::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 8px auto 0 0;
+  width: 22px;
+  border: 0 solid;
+  border-image: var(--art-left) 0 0 330 126 fill / 0 / 0 stretch round;
+  pointer-events: none;
+}
+.whiteboard::after {
+  inset: 8px 0 0 auto;
+  border-image: var(--art-right) 0 126 330 0 fill / 0 / 0 stretch round;
+}
+/* The stand: the knob that the board hangs by, and the post down from there. */
+.whiteboard-side {
+  position: absolute;
+  z-index: 4;
+  inset-block: 0;
+  width: 42px;
+  pointer-events: none;
+}
+.whiteboard-side[data-end='left'] {
+  --knob: var(--art-left) 0 66 330 0 fill / 0 0 110px / 0 stretch round;
+  --post: var(--art-left) 345 66 0 0 fill / 0 / 0 stretch round;
+  right: 100%;
+}
+.whiteboard-side[data-end='right'] {
+  --knob: var(--art-right) 0 0 330 66 fill / 0 0 110px / 0 stretch round;
+  --post: var(--art-right) 345 0 0 66 fill / 0 / 0 stretch round;
+  left: 100%;
+}
+.whiteboard-side::before,
+.whiteboard-side::after {
+  --hung: calc(var(--room, 100vh) * 0.46);
+  content: '';
+  position: sticky;
+  top: 0;
+  display: block;
+  height: var(--hung);
+  border: 0 solid;
+  border-image: var(--knob);
+}
+/* A little under the knob's picture, or there is a line between the two. */
+.whiteboard-side::after {
+  top: calc(var(--hung) - 2px);
+  height: calc(var(--room, 100vh) - var(--hung) + 2px);
+  margin-top: -2px;
+  border-image: var(--post);
+  /* A trace of the frame beside it in the picture is a line on the wall otherwise. */
+  clip-path: inset(0 1px);
+}
+/* These are pictures on a border that has no width. Safari leaves out such a one, if
+   it has no background, as soon as it is a layer of its own. */
+.whiteboard::before,
+.whiteboard::after,
+.whiteboard-side::before,
+.whiteboard-side::after {
+  background: linear-gradient(#0000, #0000);
+}
+.board-surface {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--between);
+  padding: 18px calc(var(--frame) + var(--clear)) 40px;
+  /* Hardly to be seen: what was wiped off it. */
+  background: var(--art-traces) 50% 0 / 1900px;
+}

@@ -1,0 +1,55 @@
+/* The room that the whiteboard stands in, and the page as a window onto it. */
+:root {
+  --wall: url('/board/plaster.webp') 0 0 / 480px #d6ccbc;
+  --skirting: url('/board/skirting.webp');
+  --paint: #eae2d5;
+  --lamp: #fff8ec8c, #fff8ec4d 60%;
+}
+:root[data-appearance='dark'] {
+  --wall: url('/board/plaster-dark.webp') 0 0 / 480px #2d2a27;
+  --skirting: url('/board/skirting-dark.webp');
+  --paint: #35332f;
+  --lamp: #ffe4c21a, #ffe4c200 60%;
+}
+/* Under Safari's toolbar the skirting board goes on. */
+:root:has(.board) {
+  background: var(--paint);
+}
+.app-frame:has(.board) {
+  /* The tab at the bottom of the screen, and the wall in sight under the tray. */
+  --tab: calc(60px + max(8px, env(safe-area-inset-bottom)));
+  --below: calc(4px + var(--tab));
+  background:
+    var(--skirting) 0 calc(100% + 40px) / 100% 120px no-repeat,
+    radial-gradient(120% 90% at 30% 0, var(--lamp)),
+    var(--wall);
+}
+.app-frame:has(.board) > .page-stock {
+  display: none;
+}
+.app-frame:has(.board) > .running-head {
+  margin-inline: max(18px, env(safe-area-inset-left))
+    max(18px, env(safe-area-inset-right));
+  padding-bottom: 4px;
+  background: none;
+}
+/* The board fills what is left of the wall, and only the board moves. What is
+   under it goes on behind the tab. */
+.app-scroll:has(.board) {
+  margin-bottom: calc(-1 * var(--tab));
+  overflow: hidden;
+}
+.app-frame .workspace:has(.board) {
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  height: 100%;
+  min-height: 0;
+  /* The wall is in sight down to the frame, which begins a little lower than its
+     corners. */
+  padding: 1px 0 0;
+  background: none;
+}
+.workspace:has(.board) > .notice {
+  margin-inline: 18px;
+}
