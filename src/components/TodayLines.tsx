@@ -38,7 +38,7 @@ export function TodayLines({
   )
   const openDay = () => openBook(isMixed ? 'agenda' : 'calendar', today)
   return (
-    <section>
+    <section data-pen="blue">
       <Chapter
         title="Today"
         meta={ready ? countOf(things) : ''}

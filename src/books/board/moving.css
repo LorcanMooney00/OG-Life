@@ -7,7 +7,7 @@
   --beside: 20px;
   /* How wide a column is, and how far from the next one across. */
   --note: calc(100vw - 72px);
-  --between: 32px;
+  --between: 40px;
   position: relative;
   flex: 1;
   min-height: 0;
@@ -51,7 +51,7 @@
 @media (max-width: 360px) {
   .board {
     --note: calc(100vw - 64px);
-    --between: 30px;
+    --between: 36px;
   }
 }
 @media (min-width: 681px) {
