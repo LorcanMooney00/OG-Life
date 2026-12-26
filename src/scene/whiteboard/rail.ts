@@ -1,73 +1,50 @@
 import type { Mesh } from '../geometry'
 import { placesOf, type Pair, type Spot } from '../room/outline'
-import type { Plan } from '../room/plan'
-import { mould } from '../room/profile'
-import { edgeOf, flat, GRAIN } from './frame'
-import { LEDGE_CUT, WALNUT } from './shapes'
-import { BRASS, thicker } from './sleeves'
-import { wrap } from './wrap'
+import type { Block } from '../room/plan'
+import { edgeOf, GRAIN } from './frame'
+import { flat, fewer, RAIL, WALNUT } from './shapes'
+import { BRASS } from './sleeves'
+import { even, wrap } from './wrap'
 
-/** How far inside the edge of the frame the wood ends, and from where to where its ends
- * of brass go. */
+/** How far inside the edge of the frame the wood ends, and how far beyond it the brass
+ * does. */
 const ENDS = 5
-const CAP = [-0.6, 6]
-/** How much thicker those are than the wood, with worn edges. */
-const THICK = 0.8
+const BEYOND = 0.6
+/** The brass around each end, from there on: a little thicker, with worn edges. */
 const SWELL: Spot[] = [
   [0, -2],
   [0, 0.1],
-  [0.7, THICK],
-  [5.9, THICK],
+  [0.7, 0.8],
+  [5.9, 0.8],
   [6.6, 0.1],
   [6.6, -2],
 ]
 
-/** The ledge from the wall on. */
-const cutOf = ({ board, wall }: Plan): Spot[] => [
-  [-26, wall - board.front],
-  ...LEDGE_CUT,
-]
-
-/** The ledge under the frame. */
-export function ledge(mesh: Mesh, plan: Plan) {
-  const { board, wall } = plan
+/** The ledge under the frame, which is in `wood`, and its ends, which are in `metal`. */
+export function ledge(wood: Mesh, metal: Mesh, board: Block) {
   const { left, right, foot } = edgeOf(board)
-  const path: Pair[] = [
-    [left + ENDS, foot],
-    [right - ENDS, foot],
+  const cut = placesOf(RAIL, 99, [flat(WALNUT)])
+  wrap(
+    wood,
+    cut,
+    even(left + ENDS, right - ENDS),
+    (x, up) => ({ at: [x, foot + up], along: [1, 0], across: [0, 1] }),
+    (_, far) => [4, far / GRAIN + 0.41],
+  )
+  const ends: Pair[] = [
+    [left - BEYOND, 1],
+    [right + BEYOND, -1],
   ]
-  // The frame stands right behind it.
-  const behind: Pair[] = [
-    [0, wall - board.front],
-    ...flat(WALNUT),
-    [24, 0],
-    [900, 0],
-  ]
-  return mould(mesh, cutOf(plan), path, {
-    ...{ z: board.front, soft: 99, grain: GRAIN, shift: [0.37, 0.41] },
-    beside: [behind],
-  })
-}
-
-/** What closes its ends. */
-export function ledgeEnds(mesh: Mesh, plan: Plan) {
-  const { left, right, foot } = edgeOf(plan.board)
-  const cut = placesOf(cutOf(plan), 99)
-  const swell = placesOf(SWELL, 0.5)
-  for (const [x, way] of [
-    [left, 1],
-    [right, -1],
-  ])
+  for (const [x, way] of ends)
     wrap(
-      mesh,
-      cut,
-      swell,
-      (along, across) => ({
-        at: [x + way * (CAP[0] + along), foot + across],
+      metal,
+      fewer(cut),
+      placesOf(SWELL, 0.5),
+      (along, up) => ({
+        at: [x + way * along, foot + up],
         along: [way, 0],
         across: [0, 1],
       }),
-      { z: plan.board.front, grain: BRASS },
+      (along, far) => [along / BRASS, far / BRASS],
     )
-  return thicker(cut, THICK)
 }

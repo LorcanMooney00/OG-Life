@@ -1,25 +1,25 @@
 import { gloss } from './gloss'
 
-/** Brass that has been there for a while: warm, rubbed bright on its edges, and brown
- * where no hand gets to. */
+/** Brass that has been there for a while: warm, rubbed bright where hands get to, and
+ * brown where they don't. */
 export const brass = `
 ${gloss}
-const vec3 METAL = vec3(1., .61, .2);
-const vec3 BROWN = vec3(.8, .52, .34);
+const vec3 METAL = vec3(1., .59, .21);
+const vec3 BROWN = vec3(.75, .5, .36);
+const vec3 CREAM = vec3(1.05, .94, .72); // As bright as it gets, so that it never glints green.
 
 void main(){
-  vec3 even = normalize(facing), v = normalize(viewer - at), way = toLamp(at);
-  vec4 worn = texture(noises, at.xy / 190.) - .5;
-  vec4 fibre = texture(noises, st * vec2(1.3, 9.)) - .5;
-  vec3 n = even;
-  float rough = clamp(.3 + .35 * worn.a + .2 * fibre.b, .12, .6);
+  vec3 n = normalize(facing), v = normalize(viewer - at), way = toLamp(at);
+  vec4 worn = texture(noises, at.xy / 190.) - .5, dull = texture(noises, at.yx / 45.) - .5;
+  vec4 fibre = texture(noises, st * vec2(.9, 3.2)) - .5;
+  float rough = clamp(.27 + .3 * worn.a + .2 * dull.a + .15 * fibre.b, .12, .7);
   float seen = past(at, way, boxFrom[0], boxTo[0]) * overFrame(at, way);
   vec3 r = reflect(-v, n);
-  vec3 c = mirrored(r, way, rough) * mix(.25, 1., open) * mix(.5, 1., smoothstep(-.6, .3, r.z));
-  c += lampTone * pooled(at) * seen * glint(n, v, way, rough) * 1.2;
-  c += .1 * lit(at, n, seen, open);
+  // Seen in itself, it gets darker and redder.
+  vec3 c = mirrored(r, rough) * mix(METAL * .3, vec3(1), smoothstep(.1, .9, open)) * mix(.4, 1., smoothstep(-.6, .3, r.z));
+  c += .06 * lit(at, n, seen, open);
   float bright = dot(c, vec3(.3, .5, .2));
-  c *= METAL * mix(BROWN, vec3(1), smoothstep(0., .6, bright * open));
-  c *= 1. + .35 * worn.r + .12 * fibre.b;
-  result = shown(c);
+  c *= METAL * mix(BROWN, vec3(1), smoothstep(0., .55, bright));
+  c *= (1. + .35 * worn.r + .15 * fibre.b) * (1. - .3 * max(dull.r, 0.)) * mix(.35, 1., smoothstep(0., .1, open));
+  result = shown(CREAM * (1. - exp(-1.3 * c / CREAM)));
 }`

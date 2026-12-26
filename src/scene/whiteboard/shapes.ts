@@ -1,4 +1,4 @@
-import type { Spot } from '../room/outline'
+import type { Pair, Place, Spot } from '../room/outline'
 
 /**
  * The board as one sees it cut across, in pixels of the page. For the frame that is how
@@ -9,10 +9,12 @@ import type { Spot } from '../room/outline'
 /** How far the frame goes on beyond the edge of the board, and how much of it covers. */
 export const OUT = 6
 export const IN = 18
+/** The wall is at least so far behind the enamel. All of it goes on to there. */
+export const DEEP = 30
 
-/** The walnut: a flat top with a round shoulder, a small cove, and a low bead. Behind its
- * first spot it goes on to the wall. */
+/** The walnut: a flat top with a round shoulder, a small cove, and a low bead. */
 export const WALNUT: Spot[] = [
+  [0, -DEEP],
   [0, 3.2],
   [0.7, 5.2],
   [2.4, 6.8],
@@ -41,7 +43,8 @@ export const STRIP: Spot[] = [
 
 /** The ledge, from its lower edge at the wall over its round nose to where it meets the
  * frame. `LEDGE` says the same for those who lay something on it. */
-export const LEDGE_CUT: Spot[] = [
+export const RAIL: Spot[] = [
+  [-26, -DEEP],
   [-26, 3],
   [-23, 5],
   [-17.4, 12],
@@ -60,3 +63,33 @@ export const LEDGE_CUT: Spot[] = [
   [-1.6, 4.5],
   [0, 2],
 ]
+
+export const flat = (spots: Spot[]) => spots.map(([a, b]): Pair => [a, b])
+
+/** The same, only so much thicker. */
+export const thicker = (places: Place[], by: number) =>
+  places.map((place): Place => {
+    const { at, way } = place
+    return { ...place, at: [at[0] + way[0] * by, at[1] + way[1] * by] }
+  })
+
+/** Leaves out the places between which hardly anything changes. An edge stays. */
+export function fewer(places: Place[]) {
+  const kept = [places[0]]
+  for (let i = 1; i < places.length - 1; i++) {
+    const [last, before, place, next] = [
+      kept.at(-1)!,
+      ...places.slice(i - 1, i + 2),
+    ]
+    const isEdge = Math.min(next.far - place.far, place.far - before.far) < 1e-6
+    const [[a, b], [c, d]] = [last.way, next.way]
+    if (
+      isEdge ||
+      a * c + b * d < 0.95 ||
+      Math.abs(next.open - last.open) > 0.12 ||
+      next.far - last.far > 6
+    )
+      kept.push(place)
+  }
+  return [...kept, places.at(-1)!]
+}
