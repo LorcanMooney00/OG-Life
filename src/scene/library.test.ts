@@ -3,6 +3,7 @@ import { afterAll, beforeEach, expect, it, vi } from 'vitest'
 const starts = vi.hoisted(() => vi.fn())
 vi.mock('./renderer', () => ({
   Renderer: class {
+    canvas = new EventTarget()
     constructor() {
       starts()
     }
@@ -14,6 +15,10 @@ vi.mock('./renderer', () => ({
 }))
 vi.mock('./scene', () => ({
   Library: class {
+    renderer: unknown
+    constructor(_: unknown, renderer: unknown) {
+      this.renderer = renderer
+    }
     dress() {}
     dressAlbum() {}
   },
@@ -21,21 +26,26 @@ vi.mock('./scene', () => ({
 vi.mock('./image')
 vi.mock('./room/materials')
 
-vi.stubGlobal('document', { hidden: true, fonts: { load: async () => [] } })
+const page = Object.assign(new EventTarget(), {
+  hidden: true,
+  fonts: { load: async () => [] },
+})
+vi.stubGlobal('document', page)
 vi.stubGlobal('matchMedia', () => ({ matches: false }))
 afterAll(() => void vi.unstubAllGlobals())
+const aMoment = () => new Promise((done) => setTimeout(done, 20))
 
-let prepareLibrary: typeof import('./library').prepareLibrary
+let library: typeof import('./library')
 beforeEach(async () => {
   starts.mockReset()
   vi.resetModules()
-  prepareLibrary = (await import('./library')).prepareLibrary
+  library = await import('./library')
 })
 
 it('starts the renderer once there was time for what there is to see', async () => {
   let seen = () => {}
-  const made = prepareLibrary(new Promise((done) => (seen = done)))
-  await new Promise((done) => setTimeout(done, 20))
+  const made = library.prepareLibrary(new Promise((done) => (seen = done)))
+  await aMoment()
   expect(starts).not.toHaveBeenCalled()
   seen()
   expect(await made).not.toBeNull()
@@ -43,7 +53,21 @@ it('starts the renderer once there was time for what there is to see', async () 
 })
 
 it('lets nobody wait who has nothing of that', async () => {
-  void prepareLibrary(new Promise(() => {}))
-  expect(await prepareLibrary()).not.toBeNull()
+  void library.prepareLibrary(new Promise(() => {}))
+  expect(await library.prepareLibrary()).not.toBeNull()
   expect(starts).toHaveBeenCalledOnce()
+})
+
+it('draws in the end what could not be drawn when it was asked for', async () => {
+  const { image } = await import('./image')
+  vi.mocked(image).mockRejectedValueOnce(new DOMException('A bad line'))
+  vi.spyOn(console, 'warn').mockReturnValueOnce()
+  const show = vi.fn(() => () => {})
+  const end = library.showOnCanvas(show)
+  await aMoment()
+  expect(show).not.toHaveBeenCalled()
+  await library.prepareLibrary()
+  await aMoment()
+  expect(show).toHaveBeenCalledOnce()
+  end()
 })
