@@ -1,12 +1,11 @@
 import { clamp, mix } from './easing'
+import type { Way } from './gaze'
 import type { Point } from './geometry'
+import { viewFrom, type Shelves } from './view'
 
 /** The bookcase, as far as it matters to the board beside it. */
-type Bookcase = {
+type Bookcase = Shelves & {
   k: number
-  /** How far down the reader can look at each shelf, and steps back for it. */
-  rows: { look: number }[]
-  back: number
   /** Where its right end is, and the floor that both of them stand on. */
   end: number
   floor: number
@@ -51,6 +50,10 @@ const swinging = (t: number) => (1 - Math.cos(Math.PI * clamp(t))) / 2
  * board stays in sight for longer. */
 const evened = (t: number) =>
   t < 0.5 ? (2 * t) ** EVEN / 2 : 1 - (2 - 2 * t) ** EVEN / 2
+
+/** How much of the way past the bookcase is done. The reader looks nowhere else in
+ * it any more once they are in front of the board, so that all of it is in sight. */
+export const along = (turned: number) => swinging(evened(clamp(turned)) / THERE)
 
 /** Where the board stands beside the bookcase, and from where it is looked at. */
 export function standing(
@@ -99,9 +102,9 @@ export function walk(
 ): Point {
   const at = evened(clamp(turned))
   const closer = gathering((at - CLOSER) / (1 - CLOSER))
-  const along = swinging(at / THERE)
+  const past = along(turned)
   const away = slowing(at / BACK) * (1 - closer)
-  const [x, y] = whole.map((n, i) => mix(n * along, page[i], closer))
+  const [x, y] = whole.map((n, i) => mix(n * past, page[i], closer))
   // As much smaller in each moment, or it would rush off at first.
   return [-x, -y, eye * (1 - near ** -away)]
 }
@@ -113,6 +116,34 @@ const STEPS = 60
  * begins and how deep it is. */
 export type Piece = { from: number; to: number; begins: number; deep: number }
 
+/** The floor that is seen on the way by whoever looks there in the bookcase at
+ * first: how deep it is, and how far it goes to either side. */
+function seenFrom(
+  [aside, down]: Way,
+  board: Standing,
+  room: Bookcase,
+  [width, height, eye]: number[],
+) {
+  let [deep, left, right] = [0, room.end, room.end]
+  for (let i = 0; i <= STEPS; i++) {
+    const rest = 1 - along(i / STEPS)
+    const [gazed, turned] = [
+      viewFrom(room, [aside * rest, down * rest]),
+      walk(board, eye, i / STEPS),
+    ]
+    const [x, y, z] = gazed.map((n, axis) => n + turned[axis])
+    const under = board.floor + y
+    // Where the lower edge of the screen meets it.
+    const seen = eye - z + (under * 2 * eye) / height - room.rear
+    if (under >= 0 || seen <= 0) continue
+    const half = ((width / 2) * (eye - z - room.rear)) / eye
+    deep = Math.max(deep, seen + SPARE)
+    left = Math.min(left, -half - x - SPARE)
+    right = Math.max(right, half - x + SPARE)
+  }
+  return { deep, left, right }
+}
+
 /**
  * The floor, as far as anyone sees of it on the way, and in pieces, as a large one
  * that goes on behind the reader is slow to draw. The first two are for whoever
@@ -121,30 +152,16 @@ export type Piece = { from: number; to: number; begins: number; deep: number }
  */
 export function floorSeen(
   board: Standing,
-  { rows, back, rear, end }: Bookcase,
-  [width, height, eye]: number[],
+  room: Bookcase,
+  size: number[],
 ): Piece[] {
-  const [books, lowest] = [0, rows.length - 1].map((row) => {
-    let [deep, left, right] = [0, end, end]
-    for (let i = 0; i <= STEPS; i++) {
-      const before = row ? 1 - i / STEPS : 0
-      const [x, up, further] = walk(board, eye, i / STEPS)
-      const under = board.floor + up + rows[row].look * before
-      const far = eye - further + back * before
-      // Where the lower edge of the screen meets it.
-      const seen = far + (under * 2 * eye) / height - rear
-      if (under >= 0 || seen <= 0) continue
-      const half = ((width / 2) * (far - rear)) / eye
-      deep = Math.max(deep, seen + SPARE)
-      left = Math.min(left, -half - x - SPARE)
-      right = Math.max(right, half - x + SPARE)
-    }
-    return { deep, left, right }
-  })
-  const { deep, left } = books
-  const aside = Math.min(left, lowest.left)
-  const right = Math.max(books.right, lowest.right)
-  const further = Math.max(0, lowest.deep - deep)
+  const { deep, left } = seenFrom([0, 0], board, room, size)
+  const all = [-1, 0, 1].flatMap((aside) =>
+    room.rows.map((_, down) => seenFrom([aside, down], board, room, size)),
+  )
+  const aside = Math.min(...all.map((seen) => seen.left))
+  const right = Math.max(...all.map((seen) => seen.right))
+  const further = Math.max(...all.map((seen) => seen.deep)) - deep
   return [
     { from: left, to: right, begins: 0, deep: deep / 2 },
     { from: left, to: right, begins: deep / 2, deep: deep / 2 },

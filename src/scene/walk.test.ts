@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { buildBookcase } from './bookcase'
+import { buildBookcase, type Room } from './bookcase'
 import type { Renderer } from './renderer'
 import { Turn } from './turn'
-import { floorSeen, isInSight, standing, walk } from './walk'
+import type { Way } from './gaze'
+import { viewFrom } from './view'
+import {
+  along,
+  floorSeen,
+  isInSight,
+  standing,
+  walk,
+  type Standing,
+} from './walk'
 
 /** Phones, upright and on their side, a tablet and wide screens. */
 const screens = [
@@ -32,6 +41,24 @@ const setUp = ([width, height]: number[]) => {
   const project = (n: number, z: number, moved: number, back: number) =>
     ((n + moved) * eye) / (eye - z - back)
   return { eye, room, project }
+}
+
+/** Each place in the bookcase that the reader can look at. */
+const ways = ({ rows }: Room): Way[] =>
+  [-1, 0, 1].flatMap((aside) => rows.map((_, down): Way => [aside, down]))
+/** How everything is moved on the way for whoever looked there. */
+function seenAt(
+  room: Room,
+  [aside, down]: Way,
+  board: Standing,
+  eye: number,
+  t: number,
+) {
+  const rest = 1 - along(t)
+  const turned = walk(board, eye, t)
+  return viewFrom(room, [aside * rest, down * rest]).map(
+    (n, axis) => n + turned[axis],
+  )
 }
 
 describe('the way from the books to the board', () => {
@@ -100,23 +127,40 @@ describe('the way from the books to the board', () => {
     },
   )
 
+  it.each(cases)(
+    'is the same in the end from anywhere, %j, %j',
+    (size, spot) => {
+      const { eye, room, project } = setUp(size)
+      const board = standing(room, [...size, eye], spot)
+      for (const way of ways(room)) {
+        let before = viewFrom(room, way)[0]
+        for (let t = 0; t <= 0.42; t += 0.02) {
+          // To the right from the first moment, whichever column that was.
+          const [x] = seenAt(room, way, board, eye, t)
+          expect(x).toBeLessThanOrEqual(before + 0.01)
+          before = x
+        }
+        // By then all of the board is in sight, and in the middle.
+        const [x, , z] = seenAt(room, way, board, eye, 0.5)
+        const { left, width } = board
+        const [from, to] = [left, left + width].map((n) => project(n, 0, x, z))
+        expect(Math.abs(from + to)).toBeLessThan(size[0] * 0.06)
+      }
+    },
+  )
+
   it.each(cases)('has a floor wherever one looks, %j, %j', (size, spot) => {
     const { eye, room } = setUp(size)
     const board = standing(room, [...size, eye], spot)
     const pieces = floorSeen(board, room, [...size, eye])
-    const lowest = room.rows.length - 1
-    // From the books, and from the shelf with the album.
-    for (const row of [0, lowest])
+    for (const way of ways(room))
       for (let t = 0; t <= 1; t += 0.013) {
-        const before = row ? 1 - t : 0
-        const [x, up, further] = walk(board, eye, t)
-        const y = up + room.rows[row].look * before
-        const z = further - room.back * before
+        const [x, y, z] = seenAt(room, way, board, eye, t)
         const seen = pieces.filter((piece) =>
           isInSight(piece, [x, y, z], room, [...size, eye]),
         )
         // Those that are slow to draw are only there for who needs them.
-        if (!row) expect(seen.length).toBeLessThan(3)
+        if (!way.some(Boolean)) expect(seen.length).toBeLessThan(3)
         for (const across of [-0.5, -0.2, 0.1, 0.5])
           for (const down of [0.1, 0.2, 0.3, 0.4, 0.5]) {
             // What of the floor is in that place on the screen, if it is there.
@@ -132,7 +176,7 @@ describe('the way from the books to the board', () => {
                 deep <= begins + far + 0.01,
             )
             if (!isLaid)
-              throw Error(`No floor at ${across}, ${down} from ${row}, ${t}`)
+              throw Error(`No floor at ${across}, ${down} from ${way}, ${t}`)
           }
       }
   })

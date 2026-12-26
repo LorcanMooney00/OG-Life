@@ -5,8 +5,10 @@ import { ALBUM } from './album/artwork'
 import { EDGE, spineDepth, type Volume } from './book'
 import { buildBookcase, shelved, type Room } from './bookcase'
 import { Gallery } from './bricks/gallery'
-import { clamp, mix, smooth } from './easing'
+import { mix } from './easing'
 import { Gaze, type Way } from './gaze'
+import { lookingDown, viewFrom } from './view'
+import { along } from './walk'
 import { Things } from './things/things'
 import { place, type Matrix, type Point } from './geometry'
 import { EVENING, type Evening } from './light/lamp'
@@ -89,32 +91,19 @@ export class Shelf {
 
   /** Where in the bookcase the reader looks, or did before turning from it. */
   private gazed() {
-    return this.gaze.at.map((n) => n * (1 - this.wall.at))
+    const left = 1 - along(this.wall.at)
+    return this.gaze.at.map((n) => n * left) as [number, number]
   }
 
-  /** How far the reader looks down, and how high the shelf there is. */
   private looking() {
-    const { rows } = this.room!
-    const [, at] = this.gazed()
-    const down = clamp(at / (rows.length - 1)) * (rows.length - 1)
-    const i = Math.min(rows.length - 2, Math.floor(down))
-    // Past either end there is no more shelf, but it still gives a little.
-    const on = at - i
-    return {
-      look: mix(rows[i].look, rows[i + 1].look, on),
-      shelf: mix(rows[i].y, rows[i + 1].y, on),
-      below: Math.min(1, down),
-    }
+    return lookingDown(this.room!.rows, this.gazed()[1])
   }
 
   /** How all of it is moved by where the reader looks: across, up, and back. */
   view(): Point {
-    const { across, back } = this.room!
-    const { look, below } = this.looking()
-    const [aside] = this.gazed()
-    const away = smooth(1 - (1 - Math.min(1, Math.abs(aside))) * (1 - below))
-    const [turned, up, further] = this.wall.shift()
-    return [-across * aside + turned, look + up, -back * away + further]
+    const turned = this.wall.shift()
+    const gazed = viewFrom(this.room!, this.gazed())
+    return gazed.map((n, axis) => n + turned[axis]) as Point
   }
 
   /** The column and the shelf that a spot on the screen belongs to, if any. */
