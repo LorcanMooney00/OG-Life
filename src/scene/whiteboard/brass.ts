@@ -42,7 +42,7 @@ void main(){
   // A dot on the thin line shows some of the wood beside that, and some of the enamel.
   if (in_ > LINE + .05) {
     // Hardly any light gets in between it and the wood.
-    c *= mix(.5, 1., smoothstep(0., 1.4, in_ - LINE));
+    c *= mix(mix(.5, 1., smoothstep(0., 1.4, in_ - LINE)), .91, one);
     vec3 white = beside_[2] * framed(at.xy) * calm(lit(at, vec3(0, 0, 1), seen, 1.));
     if (place.y > SLEEVE) c = mix(beside_[4], c, across(in_ - LINE, dot_));
     c = mix(c, white, across(in_ - IN, dot_));

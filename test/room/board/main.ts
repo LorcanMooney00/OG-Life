@@ -1,9 +1,8 @@
 // The whiteboard next to the bookcase, seen from anywhere, without the page and without
 // a login: ?look=dark, then `see('900:-300:0.6')` or `see('corner-tl')`.
 import { lookOf } from '../../../src/lib/notebooks'
-import { place, type Point } from '../../../src/scene/geometry'
+import type { Point } from '../../../src/scene/geometry'
 import { dressLibrary, prepareLibrary } from '../../../src/scene/library'
-import type { Pictures } from '../../../src/scene/pictures'
 import { planOf } from '../../../src/scene/room/plan'
 import type { Shelf } from '../../../src/scene/shelf'
 import { movedFor, standing } from '../../../src/scene/walk'
@@ -21,10 +20,7 @@ dressLibrary(lookOf(noOne, { name: 'One' }, [{ name: 'Other' }]))
 const library = await prepareLibrary()
 if (!library) throw new Error('Nothing to draw with')
 const { renderer } = library
-const { shelf, pictures } = library as unknown as {
-  shelf: Shelf
-  pictures: Pictures
-}
+const { shelf } = library as unknown as { shelf: Shelf }
 document.body.append(renderer.canvas)
 renderer.resize(innerWidth, innerHeight)
 shelf.build()
@@ -81,19 +77,16 @@ function placeOf(tag: string): number[] {
 }
 
 let shift: Point = [0, 0, 0]
-shelf.wall.shift = () => shift
-function draw() {
-  renderer.draw(
-    shelf.items(place(shift)),
-    pictures.grain,
-    shelf.light(1),
-    shift,
-  )
-}
+const { wall } = shelf
+wall.plan = plan
+wall.at = 0.5
+wall.place = 'between'
+Object.assign(wall, { view: () => shift, follow: () => true })
+Object.defineProperty(wall, 'isHung', { value: true })
 function see(where: string) {
   const [x, y, size] = placeOf(where)
   shift = movedFor({ x, y, far: 1 / size }, board.plane, eye)
-  draw()
+  shelf.paint(1)
 }
 
 /** How long one part takes for a picture, in milliseconds, without wiping the last one.

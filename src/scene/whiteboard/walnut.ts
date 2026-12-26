@@ -73,8 +73,8 @@ void main(){
     there = down > 5. ? mix(beside_[3], beside_[0], smoothstep(40., 130., hit)) : mix(wood, beside_[2], smoothstep(10., 40., out_));
   }
   vec3 room = mix(there, behind(r, blur), smoothstep(-.1, .3, r.z));
-  float gloss = min(thrown(n, v, VARNISH * mix(.3, 1., shut)), .3) * mix(.6, 1., free) * (1. + low);
-  c = wood + room * gloss;
+  float sheen = min(thrown(n, v, VARNISH * mix(.3, 1., shut)), .3) * mix(.6, 1., free) * (1. + low);
+  c = wood + room * sheen;
   if (onTheFrame) c = mix(c, beside_[1], across(place.x - LINE, dot_));
   result = shown(c);
 }`
