@@ -70,7 +70,7 @@ float across(float in_, float dot_){ return clamp(in_ / dot_ + .5, 0., 1.); }
 vec3 onTheWhole(vec2 p){
   vec2 c = min(p - edge.xy, edge.zw - p), side = sign(p - .5 * (edge.xy + edge.zw));
   float in_ = min(c.x, c.y);
-  float lean = .8 * smoothstep(5., 0., in_) - .35 * smoothstep(8., 14., in_) * step(in_, LINE);
+  float lean = .8 - .8 * smoothstep(0., 5., in_) - .35 * smoothstep(8., 14., in_) * step(in_, LINE);
   return normalize(vec3(side * (c.x < c.y ? vec2(lean, 0) : vec2(0, lean)), 1));
 }
 // And the ledge: up at the top of its nose, and more and more down under that.

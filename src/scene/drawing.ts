@@ -17,6 +17,8 @@ export const nothing = () => {}
 export class Drawing {
   /** What it is drawn in, if it is in sight. */
   host?: HTMLElement
+  /** The same from when that is opened, also as long as it has no size yet. */
+  private opened?: HTMLElement
   readonly arrival = new Arrival()
   /** The book that is lifted out of the row. */
   target = -1
@@ -159,12 +161,17 @@ export class Drawing {
     return true
   }
 
-  /** Draws the room in there from now on. */
+  /** Draws the room in there from now on, or once that has a size. Says whether it has. */
   open(host: HTMLElement) {
     this.close()
-    if (!this.mount(host)) return false
-    this.host = host
+    this.opened = host
     this.watch.observe(host)
+    return this.begin()
+  }
+  private begin() {
+    const { opened } = this
+    if (!opened || !this.mount(opened)) return false
+    this.host = opened
     return true
   }
   /** What has a size that matters as well. */
@@ -175,25 +182,25 @@ export class Drawing {
     const { canvas } = this.renderer
     this.stop()
     this.watch.disconnect()
-    if (canvas.parentElement === this.host) canvas.remove()
-    this.host = undefined
+    if (canvas.parentElement === this.opened) canvas.remove()
+    this.host = this.opened = undefined
   }
 
-  /** The screen or the board may have another size. */
+  /** The screen or the board may have another size, or one at last. */
   private fit() {
-    const { host, renderer, shelf } = this
-    if (!host) return
-    const { width, height } = host.getBoundingClientRect()
+    const { host, opened, renderer, shelf } = this
+    if (!opened) return
+    const { width, height } = opened.getBoundingClientRect()
     // A keyboard takes up a part of the screen for a while. The room goes on behind it.
     const isBehind = shelf.wall.place === 'board' && height < renderer.height
     const isSize = isBehind || height === renderer.height
-    if (width !== renderer.width || !isSize) this.arrange()
+    if (!host || width !== renderer.width || !isSize) this.arrange()
     else if (!shelf.wall.refresh()) return
     this.paint()
     this.wake()
   }
   /** Puts everything in its place again, if the screen or the season has changed. */
   arrange() {
-    if (this.host && this.mount(this.host)) this.placed()
+    if (this.begin()) this.placed()
   }
 }

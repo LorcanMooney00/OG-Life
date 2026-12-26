@@ -32,7 +32,7 @@ void main(){
   vec3 c = behind(room, mix(1.5 + 4.5 * dull + 28. * turns, 24., one)) * (1. + .2 * one);
   vec3 near = mix(mix(beside_[0], beside_[1] * 1.7, smoothstep(2., 5., in_)), beside_[2], smoothstep(16., 20., in_));
   if (at.y < edge.y) near = r.y < 0. ? mix(beside_[3], beside_[0], .4) * vec3(1.1, .95, .75) : beside_[1];
-  c = mix(c, near, smoothstep(.15, -.15, r.z));
+  c = mix(near, c, smoothstep(-.15, .15, r.z));
   float free = mix(min(open, 1.), .92, one);
   c *= mix(vec3(.42, .3, .17), vec3(1), smoothstep(.1, .95, free));
   float seen = past(at, way, boxFrom[0], boxTo[0]) * overFrame(at, way) * underNose(at, way);

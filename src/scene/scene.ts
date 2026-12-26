@@ -284,14 +284,14 @@ export class Library {
     return stop
   }
 
-  /** Hangs the board in the room. Says whether that can be drawn. */
+  /** Hangs the board in the room. Says whether that can be drawn already. */
   private hang(page: BoardPage) {
     const { drawing, shelf } = this
     if (shelf.wall.isHung) return true
-    if (!drawing.open(page.stage)) return false
+    const hasSize = drawing.open(page.stage)
     shelf.wall.hang(page)
     drawing.mind(page.writing)
-    return true
+    return hasSize
   }
 
   /** Draws the room around the board, for a reader who stands in front of that and has
@@ -359,6 +359,7 @@ export class Library {
       wall.rest(0)
     }
     if (!this.hang(page)) {
+      wall.rest(1)
       done()
       return nothing
     }
