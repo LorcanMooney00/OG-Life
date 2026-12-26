@@ -17,16 +17,21 @@ float covers(vec2 a, vec2 b, vec3 from, vec3 to, vec2 blur){
   vec4 in_ = eased(vec4(max(a.x, b.x) - from.x, to.x - min(a.x, b.x), max(a.y, b.y) - from.y, to.y - min(a.y, b.y)) / blur.xxyy);
   return in_.x * in_.y * in_.z * in_.w;
 }
-// The light of the window on the wall, drawn out into one long streak towards the reader.
-// It is always right under the window, so it slides over the boards as one walks past.
-vec3 streak(vec2 wall, float tall, float blur){
-  const float wide = ${n(2 * PANE[0] + BAR)};
-  float x = (wall.x - sunAt.x) * sunAt.z, soft_ = 140. + blur * sunAt.z;
+// The light of the window on the wall, drawn out into two long streaks to the reader, one
+// for each half of it. They are always right under the window, so they slide over the
+// boards as one walks past.
+vec3 streaks(vec2 wall, float tall, float blur){
+  const float pane = ${n(PANE[0])}, next = ${n(PANE[0] + BAR)};
+  float x = (wall.x - sunAt.x) * sunAt.z, s = 60. + blur * sunAt.z;
   float below = max(sunAt.y - ${n(FALLS)} * (wall.x - sunAt.x) - wall.y, 0.) / tall;
-  return sunTone * ((smoothstep(-soft_, soft_, x) - smoothstep(wide - soft_, wide + soft_, x)) / (1. + below * below));
+  float part = smoothstep(-s, s, x) - smoothstep(pane - s, pane + s, x)
+    + smoothstep(next - s, next + s, x) - smoothstep(next + pane - s, next + pane + s, x);
+  return sunTone * (part / (1. + below * below));
 }
 
-vec3 mirrored(vec3 p, vec3 r, float rough){
+// All of it along a ray, and the light of the window by itself. \`bent\` is how a board
+// slopes to the right: each of them shows that light a little further to one side.
+vec3 mirrored(vec3 p, vec3 r, float rough, float bent, out vec3 window){
   float slow = max(-r.z, .05), far = max(p.z - corner.y, 0.) / slow;
   vec2 wall = p.xy + r.xy * far;
   // From so low, a dull mirror smears everything far more upright than across.
@@ -39,7 +44,8 @@ vec3 mirrored(vec3 p, vec3 r, float rough){
   c = mix(c, woodTone, covers(at_, wall, boxFrom[0], boxTo[0], blur));
   // Most of what it smears comes down from above.
   vec3 spot = vec3(wall.x, wall.y + .5 * blur.y, corner.y), out_ = vec3(0, 0, 1);
-  return c * (lamplit(spot, out_) + soft(spot, out_) + glowing(spot, out_) + 3.5 * streak(wall, 1.2 * wide + 1., blur.x));
+  window = 5. * wallTone * streaks(wall + vec2(5. * bent * far, 0), 1.5 * wide + 1., blur.x);
+  return c * (lamplit(spot, out_) + soft(spot, out_) + glowing(spot, out_));
 }
 
 // How much a varnished surface mirrors that is seen at this angle: \`up\` is 1 from right
