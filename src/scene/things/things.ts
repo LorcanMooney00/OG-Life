@@ -138,7 +138,7 @@ export class Things {
     this.ball = null
     this.hasMade = false
     return this.things.flatMap(({ name, thing, places }) =>
-      places.flatMap(({ at: spot, turn, larger = 1 }) => {
+      places.flatMap(({ at: spot, turn, larger = 1, mirrored }) => {
         const at = spot.map((n, i) => n + model[12 + i]) as Point
         const scale = thing.size * larger * room!.k
         const near = eye / (eye - at[2] - 100 * scale)
@@ -153,6 +153,8 @@ export class Things {
         if (!parts) return []
         const moved = (by: Point) =>
           at.map((n, axis) => n + by[axis] * scale) as Point
+        const placed = place(at, scale, turn)
+        if (mirrored) for (const i of [0, 1, 2]) placed[i] *= -1
         return parts.flatMap(
           ({ kind, colour, grainScale, hand, snowsAt, ...part }, i): Item[] => {
             const solid = renderer.saved(name + i)
@@ -173,7 +175,7 @@ export class Things {
                       0,
                       -360 * ((past * hand.turnsADay) % 1),
                     )
-                  : place(at, scale, turn),
+                  : placed,
               },
             ]
           },
