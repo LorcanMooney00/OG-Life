@@ -12,13 +12,21 @@ const NARROW = 691
 export function lampIn(plan: Plan) {
   const { bookcase, floor, wall, k } = plan
   const { aim, reach, longer, lamp } = lookIn(plan)
+  const more = Math.max(0, bookcase.right - NARROW * k)
   const from = [bookcase.right, floor, wall]
   const at = from.map((n, i) => n + PLACE[i] * k)
   const spot = from.map((n, i) => n + (aim[i] ?? 0) * k)
+  spot[0] -= longer.aim * more
   const far = Math.hypot(...at.map((n, i) => n - spot[i]))
   const way = at.map((n, i) => (n - spot[i]) / far)
-  const more = Math.max(0, bookcase.right - NARROW * k) * longer
-  return { at, spot, way, far, reach: reach * k + more, tone: lamp }
+  return {
+    at,
+    spot,
+    way,
+    far,
+    reach: reach * k + longer.reach * more,
+    tone: lamp,
+  }
 }
 
 export function bindLamp(

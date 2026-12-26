@@ -39,14 +39,14 @@ export function bindShade(
 
 /**
  * What keeps the light off a spot: the bookcase and the board, which stand out from the
- * wall as plain boxes. Each has its shadow from the lamp, and all around it a soft shade
- * where less of the room is in sight. Both are worked out in one go, so there are no
- * steps in them.
+ * wall as plain boxes. Each has its shadow from the lamp, and beside and under it a soft
+ * shade where less of the room is in sight. Both are worked out in one go, so there are
+ * no steps in them.
  */
 export const shade = `
 uniform vec3 boxFrom[3], boxTo[3]; // The bookcase, the board, and the ledge under that.
 // Where floor and wall are, how far the shade in between reaches, and how strong that is
-// which the boxes have around them.
+// which the boxes have under them.
 uniform vec4 corner;
 uniform float fine;  // The size of a dot, for each unit that it is away.
 const float LARGE = .21; // The lamp, for its distance: how soft shadows get.
@@ -89,18 +89,22 @@ float under(float down, float deep, vec3 p, vec3 way){
   return 1. - eased((deep * way.y / way.z - down) / (LARGE * deep + least)) * step(0., down);
 }
 
-// How much of the room a box hides from there, up to a half right beside it.
-float beside(vec3 p, vec3 from, vec3 to){
-  float deep = max(to.z - p.z, 0.) * .92;
-  vec4 far = vec4(to.xy - p.xy, p.xy - from.xy);
+// How much of what comes from above a box keeps off a spot: all of it right under the box,
+// half of it right beside that, and nothing over it.
+float hides(vec3 p, vec3 from, vec3 to){
+  float deep = max(to.z - p.z, 0.) * .8;
+  vec4 far = vec4(to.xy - p.xy, p.x - from.x, from.y - p.y);
+  far.yw = max(far.yw, 0.);
   vec4 part = far * inversesqrt(far * far + deep * deep + .25);
-  return .25 * (part.x + part.z) * (part.y + part.w) * step(.5, deep);
+  return .5 * (part.x + part.z) * (part.y - part.w) * step(.5, deep);
 }
-// How open a spot on the wall or the floor is to the soft light of the room.
-float roomy(vec3 p){
+// How open a spot on the wall or the floor is to the soft light of the room, and to what the
+// floor throws back. That comes from below, so it is all that is left under the bookcase.
+vec2 roomy(vec3 p){
   float far = max(max(p.y - corner.x, p.z - corner.y), 0.);
-  float open = .5 + .5 * far * inversesqrt(far * far + corner.z * corner.z);
-  open *= (1. - corner.w * beside(p, boxFrom[0], boxTo[0])) * (1. - corner.w * beside(p, boxFrom[1], boxTo[1]));
-  return open * (1. - corner.w * beside(p, boxFrom[2], boxTo[2]));
+  vec3 hidden = vec3(hides(p, boxFrom[0], boxTo[0]), hides(p, boxFrom[1], boxTo[1]), hides(p, boxFrom[2], boxTo[2]));
+  // A little always finds its way in from the walls and the wood.
+  vec3 open = max(1. - corner.w * hidden, .1);
+  return (.5 + .5 * far * inversesqrt(far * far + corner.z * corner.z)) * vec2(open.x * open.y * open.z, 1);
 }
 `
