@@ -154,9 +154,10 @@ export class Shelf {
     const { deck, k, stout, top } = this.room!
     const get = (name: string) => this.renderer.saved(name)
     const shift: Point = [model[12], model[13], model[14]]
+    const [boards, planks] = this.parts.boards(model)
     const items: Item[] = [
       {
-        solid: get('frame'),
+        solid: boards,
         model,
         kind: WOOD,
         art: this.pictures.wood,
@@ -166,7 +167,7 @@ export class Shelf {
         ],
       },
       {
-        solid: get('wall'),
+        solid: planks,
         model,
         kind: WOOD,
         art: this.pictures.wood,

@@ -1,12 +1,15 @@
 import { bindings } from '../lib/bindings'
 import { backMesh, coverMesh, pagesMesh, spineMesh, type Volume } from './book'
 import { aroundOf, type Around } from './around'
+import { blocksOf } from './bookcase/blocks'
+import { boardsOf, LID, planksOf } from './bookcase/boards'
 import { DOWN } from './bookcase/brackets'
 import { crownOf } from './bookcase/crown'
-import type { Case } from './bookcase/joinery'
+import { POST, type Case } from './bookcase/joinery'
 import { Mesh, type Point } from './geometry'
+import type { Block } from './light/crowd'
+import { nestle, shadePot, type Making } from './light/nestle'
 import { deskMesh } from './light/noise'
-import { nestle } from './light/occlusion'
 import type { Renderer } from './renderer'
 import { footprints } from './things/things'
 
@@ -61,6 +64,9 @@ export type Room = Scale & {
   under: number
   /** What the parts are made for that belong to that. */
   body: Case
+  /** Makes the boards and what is behind them once more, with the shade in all of the
+   * corners that one sees from further away. */
+  whole: Record<'boards' | 'planks', () => Making>
   /** The middle of each spine, and how far forward it stands. */
   books: { x: number; z: number }[]
   /** Where the vase stands, if there is room for one. */
@@ -69,13 +75,6 @@ export type Room = Scale & {
 
 /** Where the cornice is, in screens over the middle of the books. */
 const CAP = 0.7
-/** An upright, and how far the cornice stands out over the last one. */
-const POST = 38
-const LIP = 20
-/** The boards at the back go on behind what is over and under them, or the wall
- * of the room shines through. */
-const BEHIND = 8
-
 /** The shape of a shut book standing on the shelf. */
 export function shelved(
   thick: number,
@@ -173,13 +172,14 @@ export function buildBookcase(renderer: Renderer): Room {
   const cap = Math.max(height * CAP, top + 90 * k)
   // Shelves go into the last upright, and what lies on it ends flush with it.
   const last = end - (POST / 2) * k
-  // What is seen of the board over the books from the shelves, at the most, and a little
-  // more, for a reader who pulls.
+  // What is seen of the board over the books from the shelves, at the most, also by a
+  // reader who pulls.
   const seenUp =
-    ((height / 2) * (renderer.eye + further - 24 * k)) / renderer.eye
+    ((height / 2) * (renderer.eye + further - 24 * k)) / renderer.eye +
+    rows[1].look * 0.09
   const body: Case = {
     ...{ end: end / k, rear: back / k, top: top / k },
-    brow: seenUp / k + 22,
+    brow: seenUp / k + 4,
     ...{ under: rows[2].y / k - 36, low: low / k, foot: foot / k },
     posts: last - bay > 1 ? [-bay / k, bay / k] : [],
     shelves: rows.map(({ y }) => y / k),
@@ -195,62 +195,14 @@ export function buildBookcase(renderer: Renderer): Room {
     crown: crown * k,
     under: foot - DOWN * k,
   }
-  const room = {
-    ...{ k, stout, gap, deck, top, books, vase, body },
-    ...{ ...edges, ...around },
+  const places = { k, stout, gap, deck, top, books, vase, ...edges, ...around }
+  const lid = (crown - 46) * k
+  const sizes = {
+    ...{ k, end, last, bay, back, front, rows },
+    ...{ deck, top, cap, low, foot, lid },
   }
-  const grain = 760 * k
-  const frame = new Mesh()
-    .box([-last, deck - 36 * k, back], [last, deck, front], 3 * k, grain, 0.13)
-    .box([-end, top, back], [end, top + 40 * k, front], 3 * k, grain, 0.57)
-    .box(
-      [-end, top + 40 * k, back],
-      [end, cap, front - 16 * k],
-      3 * k,
-      grain,
-      0.31,
-    )
-    // The lid, behind the crown.
-    .box(
-      [-end - LIP * k, (crown - 46) * k, back],
-      [end + LIP * k, (crown - 12) * k, front + (LIP - 16) * k],
-      3 * k,
-      grain,
-      0.83,
-    )
-    .box([-end, foot, back], [end, low, front], 3 * k, grain, 0.71)
-  rows
-    .slice(1)
-    .forEach(({ y }, i) =>
-      frame.box(
-        [-last, y - 36 * k, back],
-        [last, y, front],
-        3 * k,
-        grain,
-        0.44 - i * 0.25,
-      ),
-    )
-  for (const at of last - bay > 1 ? [-last, -bay, bay, last] : [-bay, bay])
-    frame.box(
-      [at - (POST / 2) * k, low, back],
-      [at + (POST / 2) * k, top, front - 6 * k],
-      3 * k,
-      grain,
-      Math.sign(at) * 0.23,
-    )
-
-  const wall = new Mesh()
-  const plank = 118 * k
-  const count = Math.ceil(half / plank)
-  for (let i = -count; i * plank < last; i++)
-    if ((i + 1) * plank > -last)
-      wall.box(
-        [Math.max(i * plank + 0.8 * k, -end), low - BEHIND * k, back - 12 * k],
-        [Math.min((i + 1) * plank - 0.8 * k, end), top + BEHIND * k, back],
-        2.4 * k,
-        grain * 0.8,
-        i * 0.538,
-      )
+  const frame = boardsOf(sizes)
+  const wall = planksOf(sizes, half)
 
   // A bookend on each side, with a foot where the screen has room for one.
   const brass = new Mesh()
@@ -260,7 +212,7 @@ export function buildBookcase(renderer: Renderer): Room {
       [at - 3.5 * k, deck, -150 * k],
       [at + 3.5 * k, deck + 178 * k, -8 * k],
       2 * k,
-      grain,
+      760 * k,
     )
     const foot = [at, at + side * 62 * k].sort((a, b) => a - b)
     if (width > 700)
@@ -268,7 +220,7 @@ export function buildBookcase(renderer: Renderer): Room {
         [foot[0], deck, -150 * k],
         [foot[1], deck + 6 * k, -8 * k],
         2 * k,
-        grain,
+        760 * k,
       )
   }
 
@@ -280,15 +232,16 @@ export function buildBookcase(renderer: Renderer): Room {
     height * 0.64 * wider + lowest.look,
   ]
   // The shade is that of a plain cornice, which is as good as this one from the shelves.
-  const boards = frame.boxes.map(({ from, to }, i) =>
-    i === 3
-      ? {
-          from: [from[0], cap, back] as Point,
-          to: [to[0], cap + 34 * k, to[2]] as Point,
-        }
-      : { from, to },
-  )
-  nestle({ frame, wall, brass, pot }, room, view, footprints(room), boards)
+  const boards = frame.boxes.map((box, i): Block => {
+    const { from, to } = box
+    if (i !== LID) return { from, to }
+    const [low, high] = [cap, cap + 34 * k]
+    return { from: [from[0], low, back], to: [to[0], high, to[2]] }
+  })
+  const shelves = { frame, wall, brass, things: footprints(places) }
+  const shade = nestle(places, { ...shelves, boards, view })
+  for (const step of [...shade.wall, ...shade.frame, ...shade.brass]) step()
+  if (vase) shadePot(pot, vase, k)
   for (const [name, mesh] of Object.entries({ frame, wall, brass, pot }))
     renderer.solid(name, mesh)
 
@@ -302,5 +255,21 @@ export function buildBookcase(renderer: Renderer): Room {
   })
   const far = Math.max(width, height) * 3
   renderer.solid('desk', deskMesh(far, Math.max(720, height)))
-  return room
+  // From further away none of it is out of sight but what is behind the frieze and the
+  // drawers, and all of the parts take their share of the light.
+  const all = [...frame.boxes.filter((_, i) => i !== LID), ...blocksOf(k, body)]
+  const { brow, under } = body
+  const whole: Room['whole'] = {
+    boards: () => {
+      const mesh = boardsOf({ ...sizes, cap: (brow + 40) * k })
+      const around = { ...shelves, frame: mesh, boards: all }
+      return { mesh, steps: nestle(places, around).frame }
+    },
+    planks: () => {
+      const mesh = planksOf({ ...sizes, low: (under + 20) * k }, half)
+      const around = { ...shelves, wall: mesh, boards: all }
+      return { mesh, steps: nestle(places, around).wall }
+    },
+  }
+  return { ...places, body, whole }
 }
