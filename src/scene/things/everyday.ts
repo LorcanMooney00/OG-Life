@@ -4,6 +4,7 @@ import { camera } from './camera'
 import { wateringCan } from './can'
 import { clock } from './clock'
 import { plant } from './plant'
+import { teapot } from './teapot'
 import { beyond, on, type Thing } from './thing'
 
 /** What is on the shelves, wherever there is no picture. */
@@ -27,6 +28,10 @@ export const everyday: Record<string, Thing> = {
   clock: {
     ...{ make: clock, places: on(1, 2, [0, -120]), size: 1.55 },
     ...{ room: [90, 160, 0], foot: [78, 110, 32] },
+  },
+  teapot: {
+    ...{ make: teapot, places: beyond(1, 2, [0, -110]), size: 1.06 },
+    ...{ room: [105, 160, 0], foot: [90, 60, 44] },
   },
   ...atop,
 }
