@@ -1,10 +1,10 @@
 /* How the whiteboard moves, and how large everything on it is. */
 .board {
-  /* The whiteboard: its frame, the frame and the pen tray at its foot, and the
-     wall that is in sight beside it. */
-  --frame: 12px;
-  --foot: 36px;
-  --beside: 20px;
+  /* The whiteboard: its frame, what is in sight from the frame at its foot down,
+     and the wall and the stand beside it. */
+  --frame: 14px;
+  --foot: calc(36px + var(--below));
+  --beside: 40px;
   /* How wide a column is, and how far from the next one across. */
   --note: calc(100vw - 72px);
   --between: 40px;
