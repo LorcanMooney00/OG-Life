@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { buildBookcase } from './bookcase'
 import { place, type Point } from './geometry'
-import { hang } from './light/lamp'
+import { hang, lampWay } from './light/lamp'
 import { eyeAt, type Renderer } from './renderer'
 import { SOME_ROOM } from './room/plan'
 import { onBookcase } from './room/shelfLight'
+import { SHELF } from './shelf'
 import { matters } from './sight'
 import { standing } from './walk'
 
@@ -22,10 +23,15 @@ describe.each([
   const renderer = { width, height, eye, solid: () => {} } as never as Renderer
   const room = buildBookcase(renderer)
   /** Whether something small does that is so far from the middle of the room. */
-  const isTaken = (x: number, y: number, moved: Point = [0, 0, 0]) =>
-    matters(renderer, place(moved), room, {
-      ...{ left: x - 1, right: x + 1, low: y - 1, high: y + 1 },
-    })
+  const isTaken = (
+    x: number,
+    y: number,
+    moved: Point = [0, 0, 0],
+    back?: number,
+  ) => {
+    const extent = { left: x - 1, right: x + 1, low: y - 1, high: y + 1 }
+    return matters(renderer, place(moved), room, extent, back)
+  }
   /** So much of the wall is in sight to either side, and up and down. */
   const [w, h] = [width / 2, height / 2].map(
     (n) => (n * (eye - room.rear)) / eye,
@@ -41,6 +47,23 @@ describe.each([
   it('is more for a reader who has stepped back', () => {
     expect(isTaken(1.5 * w, -1.5 * h)).toBe(false)
     expect(isTaken(1.5 * w, -1.5 * h, [0, 0, -eye])).toBe(true)
+  })
+
+  it('is nothing out of sight to the right or below, from in front of the shelves', () => {
+    // Their lamp throws a shadow further that way than one looks past the edge.
+    const lamp = lampWay(SHELF)
+    expect(-lamp[0] / lamp[2]).toBeGreaterThan(width / 2 / eye)
+    expect(lamp[1] / lamp[2]).toBeGreaterThan(height / 2 / eye)
+    const shelf: Point = [0, 0, 0]
+    for (const [x, y] of [
+      [width / 2 + 2, 0],
+      [0, -height / 2 - 2],
+    ]) {
+      expect(isTaken(x, y, shelf)).toBe(true)
+      expect(isTaken(x, y, shelf, 0)).toBe(false)
+      // On the other side its shadow falls into the picture.
+      expect(isTaken(-x, -y, shelf, 0)).toBe(true)
+    }
   })
 
   it('is whatever throws its shadow into it as well, but nothing further away', () => {
