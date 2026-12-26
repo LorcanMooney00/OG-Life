@@ -358,7 +358,8 @@ export class Library {
     }
     drawing.arrived = this.giveWay = end
     const begin = () => {
-      wall.go(1, launch ? START : undefined)
+      // Somebody may have tapped by then, to have it over with.
+      if (!isOver) wall.go(1, launch ? START : undefined)
       drawing.paint()
       drawing.wake()
     }

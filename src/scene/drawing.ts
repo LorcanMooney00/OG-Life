@@ -33,9 +33,11 @@ export class Drawing {
   private shelf: Shelf
   private snowfall: Snowfall
   private watch = new ResizeObserver(() => this.fit())
-  /** The next picture, and when the last one was. */
+  /** The next picture, and when the last one was, while they follow each other. */
   private frame = 0
   private last = 0
+  /** When the reader last moved the board, which has a loop of its own. */
+  private followed = 0
   private calm = 0
 
   constructor(renderer: Renderer, shelf: Shelf, snowfall: Snowfall) {
@@ -45,7 +47,7 @@ export class Drawing {
   }
 
   get isBusy() {
-    return !!this.frame || performance.now() - this.last < CALM
+    return !!this.frame || performance.now() - this.followed < CALM
   }
 
   /** Draws the next picture, and more of them until nothing moves any more. */
@@ -122,8 +124,8 @@ export class Drawing {
     if (!this.host || shelf.wall.place !== 'board' || !shelf.wall.refresh())
       return
     const now = performance.now()
-    if (now - this.last < CALM) renderer.pace(now - this.last)
-    this.last = now
+    if (now - this.followed < CALM) renderer.pace(now - this.followed)
+    this.followed = now
     this.paint()
     this.settle()
   }
