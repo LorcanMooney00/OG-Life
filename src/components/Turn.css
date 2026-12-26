@@ -71,6 +71,7 @@
   .app-frame
   > :is(.running-head, .hold-notch, .corner, .page-stock) {
   opacity: 0;
+  pointer-events: none;
 }
 [data-between] > .leaving-notch {
   visibility: visible;

@@ -139,7 +139,15 @@ export function BookStage({ children }: { children: ReactNode }) {
       >
         {isBoard && <WallBeside />}
         <div className="bound-volume">{children}</div>
-        <div className="hold-notch leaving-notch" aria-hidden="true">
+        <div
+          className="hold-notch leaving-notch"
+          aria-hidden="true"
+          // On the way to the board it is there instead of the page's own.
+          onPointerDown={() => {
+            const own = '.app-frame > .hold-notch'
+            if (isBoard) stage.current!.querySelector<HTMLElement>(own)!.click()
+          }}
+        >
           <i />
           <span>{cover.name}</span>
           <small>{isBoard ? 'All books' : 'Close'}</small>

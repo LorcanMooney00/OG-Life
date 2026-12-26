@@ -110,15 +110,20 @@ export class Library {
     board?: HTMLElement | null,
   ) {
     cancelAnimationFrame(this.frame)
+    const { gaze, gallery, wall } = this.shelf
+    /** Whoever turns back halfway to the board does so from there. */
+    const isBack = !!board && wall.isHung
     this.giveWay()
     this.leaveTurn()
     this.still = !animate
-    this.shelf.raised.fill(0)
     this.target = -1
-    const { gaze, gallery, wall } = this.shelf
-    gaze.rest()
-    wall.leave()
-    wall.rest(board ? 1 : 0)
+    if (isBack) gaze.to([0, 0])
+    else {
+      this.shelf.raised.fill(0)
+      gaze.rest()
+      wall.leave()
+      wall.rest(board ? 1 : 0)
+    }
     if (board) wall.go(0)
     let landed = () => {}
     gallery.show(pictures)
