@@ -41,12 +41,10 @@
   );
   --on-paint: linear-gradient(
     90deg,
-    rgb(95 64 0 / 0.011) calc((240px + 0 * var(--m)) * var(--wall-is)),
-    rgb(0 0 0 / 0) calc((240px + 250 * var(--m)) * var(--wall-is)),
-    rgb(6 0 20 / 0.01) calc((240px + 750 * var(--m)) * var(--wall-is)),
-    rgb(11 0 6 / 0.053) calc((240px + 2000 * var(--m)) * var(--wall-is)),
-    rgb(13 0 3 / 0.134) calc((240px + 4000 * var(--m)) * var(--wall-is)),
-    rgb(14 0 3 / 0.195) calc((240px + 5500 * var(--m)) * var(--wall-is))
+    rgb(0 0 0 / 0) calc((240px + 0 * var(--m)) * var(--wall-is)),
+    rgb(7 0 24 / 0.01) calc((240px + 500 * var(--m)) * var(--wall-is)),
+    rgb(12 0 3 / 0.081) calc((240px + 2500 * var(--m)) * var(--wall-is)),
+    rgb(14 0 2 / 0.203) calc((240px + 5500 * var(--m)) * var(--wall-is))
   );
 }
 :root[data-appearance='dark'] .still-room {
@@ -108,15 +106,16 @@
   );
   --on-paint: linear-gradient(
     90deg,
-    rgb(71 60 0 / 0.003) calc((240px + 0 * var(--m)) * var(--wall-is)),
-    rgb(0 28 51 / 0.008) calc((240px + 250 * var(--m)) * var(--wall-is)),
-    rgb(0 7 18 / 0.041) calc((240px + 500 * var(--m)) * var(--wall-is)),
-    rgb(0 5 12 / 0.084) calc((240px + 750 * var(--m)) * var(--wall-is)),
-    rgb(0 3 9 / 0.14) calc((240px + 1000 * var(--m)) * var(--wall-is)),
-    rgb(0 3 8 / 0.328) calc((240px + 1750 * var(--m)) * var(--wall-is)),
-    rgb(0 3 8 / 0.38) calc((240px + 2000 * var(--m)) * var(--wall-is)),
-    rgb(0 3 8 / 0.402) calc((240px + 2500 * var(--m)) * var(--wall-is)),
-    rgb(0 3 8 / 0.402) calc((240px + 5500 * var(--m)) * var(--wall-is))
+    rgb(0 0 0 / 0) calc((240px + 0 * var(--m)) * var(--wall-is)),
+    rgb(0 2 10 / 0.023) calc((240px + 250 * var(--m)) * var(--wall-is)),
+    rgb(0 2 8 / 0.058) calc((240px + 500 * var(--m)) * var(--wall-is)),
+    rgb(0 2 7 / 0.103) calc((240px + 750 * var(--m)) * var(--wall-is)),
+    rgb(0 2 6 / 0.157) calc((240px + 1000 * var(--m)) * var(--wall-is)),
+    rgb(0 2 7 / 0.282) calc((240px + 1500 * var(--m)) * var(--wall-is)),
+    rgb(0 2 7 / 0.342) calc((240px + 1750 * var(--m)) * var(--wall-is)),
+    rgb(0 2 7 / 0.393) calc((240px + 2000 * var(--m)) * var(--wall-is)),
+    rgb(0 2 7 / 0.415) calc((240px + 2500 * var(--m)) * var(--wall-is)),
+    rgb(0 2 7 / 0.415) calc((240px + 5500 * var(--m)) * var(--wall-is))
   );
 }
 @media (min-aspect-ratio: 1) {
@@ -162,10 +161,11 @@
     );
     --on-paint: linear-gradient(
       90deg,
-      rgb(95 60 0 / 0.011) calc((240px + 0 * var(--m)) * var(--wall-is)),
-      rgb(0 0 0 / 0) calc((240px + 250 * var(--m)) * var(--wall-is)),
-      rgb(5 0 21 / 0.01) calc((240px + 750 * var(--m)) * var(--wall-is)),
-      rgb(14 0 2 / 0.172) calc((240px + 5500 * var(--m)) * var(--wall-is))
+      rgb(0 0 0 / 0) calc((240px + 0 * var(--m)) * var(--wall-is)),
+      rgb(0 0 48 / 0.003) calc((240px + 250 * var(--m)) * var(--wall-is)),
+      rgb(11 0 6 / 0.042) calc((240px + 1500 * var(--m)) * var(--wall-is)),
+      rgb(14 0 3 / 0.13) calc((240px + 4000 * var(--m)) * var(--wall-is)),
+      rgb(14 0 2 / 0.18) calc((240px + 5500 * var(--m)) * var(--wall-is))
     );
   }
   :root[data-appearance='dark'] .still-room {
@@ -222,16 +222,17 @@
     );
     --on-paint: linear-gradient(
       90deg,
-      rgb(68 54 0 / 0.008) calc((240px + 0 * var(--m)) * var(--wall-is)),
-      rgb(0 58 50 / 0.003) calc((240px + 250 * var(--m)) * var(--wall-is)),
-      rgb(0 9 15 / 0.027) calc((240px + 500 * var(--m)) * var(--wall-is)),
-      rgb(0 5 11 / 0.057) calc((240px + 750 * var(--m)) * var(--wall-is)),
-      rgb(0 3 8 / 0.136) calc((240px + 1250 * var(--m)) * var(--wall-is)),
-      rgb(0 3 8 / 0.266) calc((240px + 2000 * var(--m)) * var(--wall-is)),
-      rgb(0 3 8 / 0.342) calc((240px + 2500 * var(--m)) * var(--wall-is)),
-      rgb(0 3 8 / 0.38) calc((240px + 3000 * var(--m)) * var(--wall-is)),
-      rgb(0 3 8 / 0.384) calc((240px + 4000 * var(--m)) * var(--wall-is)),
-      rgb(0 3 8 / 0.384) calc((240px + 5500 * var(--m)) * var(--wall-is))
+      rgb(0 0 0 / 0) calc((240px + 0 * var(--m)) * var(--wall-is)),
+      rgb(0 5 14 / 0.019) calc((240px + 250 * var(--m)) * var(--wall-is)),
+      rgb(0 4 10 / 0.046) calc((240px + 500 * var(--m)) * var(--wall-is)),
+      rgb(0 3 8 / 0.078) calc((240px + 750 * var(--m)) * var(--wall-is)),
+      rgb(0 2 7 / 0.115) calc((240px + 1000 * var(--m)) * var(--wall-is)),
+      rgb(0 2 7 / 0.198) calc((240px + 1500 * var(--m)) * var(--wall-is)),
+      rgb(0 2 7 / 0.283) calc((240px + 2000 * var(--m)) * var(--wall-is)),
+      rgb(0 2 7 / 0.357) calc((240px + 2500 * var(--m)) * var(--wall-is)),
+      rgb(0 2 7 / 0.394) calc((240px + 3000 * var(--m)) * var(--wall-is)),
+      rgb(0 2 7 / 0.399) calc((240px + 4000 * var(--m)) * var(--wall-is)),
+      rgb(0 2 7 / 0.399) calc((240px + 5500 * var(--m)) * var(--wall-is))
     );
   }
 }
