@@ -83,7 +83,7 @@ export function bindLying(
 
 /**
  * The shade of what lies on the ledge, for a shader that begins with the light of the
- * room. For a spot on the ledge or on the frame behind it that faces `n`, `beside` says
+ * room. For a spot on the ledge or on the frame behind it that faces `n`, `among` says
  * how open it still is to the room (x), and how much of the lamp it sees (y).
  */
 export const lying = `
@@ -94,8 +94,9 @@ uniform float ledge;     // How high up they lie.
 // The same as seen from something that is turned that way: along it, up, and across it.
 vec3 along(vec3 v, vec2 turn){ return vec3(v.x * turn.x - v.z * turn.y, v.y, v.x * turn.y + v.z * turn.x); }
 
-vec2 beside(vec3 p, vec3 n, vec3 way){
+vec2 among(vec3 p, vec3 n, vec3 way){
   vec2 left = vec2(1);
+  float least = max(.5, fine * (viewer.z - p.z));
   for (int i = 0; i < ${MOST}; i++) {
     vec4 bar = bars[i], bend = bends[i];
     vec3 d = along(p - vec3(bar.x, ledge, bar.y), bend.xy);
@@ -109,7 +110,7 @@ vec2 beside(vec3 p, vec3 n, vec3 way){
     left.x *= 1. - min(.5 * (ends.x - ends.y) * r * max(dot(face.yz, to), 0.) / away, 1.);
     // How close the way to the lamp goes past it, and how large the lamp is from there.
     to.y = clamp(d.z + ray.z * up / max(ray.y, .05), -bend.w, bend.w) - d.z;
-    float t = max(dot(to, ray.yz), 0.) / dot(ray.yz, ray.yz), soft = .5 + LARGE * t;
+    float t = max(dot(to, ray.yz), 0.) / dot(ray.yz, ray.yz), soft = least + .7 * LARGE * t;
     vec2 off = vec2(length(to - ray.yz * t) - r, abs(d.x + ray.x * t) - bar.z);
     off = 1. - smoothstep(vec2(-soft), vec2(soft), off);
     left.y *= 1. - off.x * off.y;
