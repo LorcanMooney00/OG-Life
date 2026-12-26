@@ -1,7 +1,7 @@
 import { bindings } from '../../lib/bindings'
-import { STRIDE, type Mesh, type Point } from '../geometry'
+import { Mesh, STRIDE, type Point } from '../geometry'
 import { openness, type Block, type Print } from './crowd'
-import { tile } from './tile'
+import { tile, type Corner } from './tile'
 
 /** How much light the books throw back at the wall, right above them. */
 const THROWN = 4
@@ -96,14 +96,9 @@ function study({ from, to }: Block, { blocks, k, view, seam }: Crowd) {
           add(m, y1 + step * k, step)
         }
     const known = new Map<number, number>()
-    const open = (
-      data: number[],
-      at: number,
-      low: number[],
-      high: number[],
-    ) => {
-      const u = Math.max(low[n], Math.min(high[n], data[at + n]))
-      const v = Math.max(low[m], Math.min(high[m], data[at + m]))
+    const open = (corner: Corner, low: number[], high: number[]) => {
+      const u = Math.max(low[n], Math.min(high[n], corner[n]))
+      const v = Math.max(low[m], Math.min(high[m], corner[m]))
       const spot = Math.round(u * 8) * 1e6 + Math.round(v * 8)
       let value = known.get(spot)
       if (value === undefined)
@@ -114,14 +109,13 @@ function study({ from, to }: Block, { blocks, k, view, seam }: Crowd) {
   }
   const sides = [0, 1, 2].map((axis) => [side(axis, false), side(axis, true)])
   /** A softened edge takes after the flat parts, `low` to `high`, it joins. */
-  const light = (data: number[], at: number, low: number[], high: number[]) => {
+  const light = (corner: Corner, low: number[], high: number[]) => {
     let sum = 0
     let total = 0
     for (let axis = 0; axis < 3; axis++) {
-      const lean = data[at + 3 + axis]
+      const lean = corner[3 + axis]
       if (Math.abs(lean) < 0.1) continue
-      sum +=
-        lean * lean * sides[axis][lean > 0 ? 1 : 0].open(data, at, low, high)
+      sum += lean * lean * sides[axis][lean > 0 ? 1 : 0].open(corner, low, high)
       total += lean * lean
     }
     return sum / total
@@ -135,11 +129,9 @@ function study({ from, to }: Block, { blocks, k, view, seam }: Crowd) {
  */
 function darken(mesh: Mesh, crowd: Crowd): Step[] {
   const { data, boxes } = mesh
-  const done = { data: [] as number[], corners: [] as number[] }
+  const done = new Mesh()
   const keep = (from: number, to: number) => {
-    let corner = done.data.length / STRIDE
-    for (let i = from; i < to; i++) done.data.push(data[i])
-    for (let i = from; i < to; i += STRIDE) done.corners.push(corner++)
+    for (let i = from; i < to; i += STRIDE) done.corner(done.copy(data, i))
   }
   // Boards laid side by side are one face, as far as light goes.
   let whole: ReturnType<typeof study> | undefined
@@ -156,13 +148,11 @@ function darken(mesh: Mesh, crowd: Crowd): Step[] {
     )
     const soft = data[start + STRIDE] - from[0]
     const [low, high] = [from.map((n) => n + soft), to.map((n) => n - soft)]
-    const lit = (data: number[], at: number) => light(data, at, low, high)
+    const lit = (corner: Corner) => light(corner, low, high)
     // The order `slab` lays them in: a piece of the front and of the back,
     // then the side, its softened front edge, and its back edge.
     const pick = (...corners: number[]) =>
-      corners.map((i) =>
-        data.slice(start + i * STRIDE, start + (i + 1) * STRIDE),
-      )
+      corners.map((i) => data.subarray(start + i * STRIDE))
     tile(done, pick(1, 25, 49, 73), lines[0], lines[1], lit)
     for (let edge = 0; edge < 4; edge++) {
       const i = edge * 24
@@ -176,7 +166,7 @@ function darken(mesh: Mesh, crowd: Crowd): Step[] {
       keep(start + (i + 18) * STRIDE, start + (i + 24) * STRIDE)
     }
   })
-  return [...steps, () => void Object.assign(mesh, done)]
+  return [...steps, () => mesh.become(done)]
 }
 
 type Room = {

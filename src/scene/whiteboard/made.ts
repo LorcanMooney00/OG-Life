@@ -29,8 +29,8 @@ export function made() {
 export function drawnApart(mesh: Mesh, { board, wall }: Plan) {
   const { left, right, top, foot, front } = board
   const wide = new Mesh()
-  wide.corners = mesh.corners
-  const data = (wide.data = mesh.data.slice())
+  wide.join(mesh)
+  const { data } = wide
   for (let i = 0; i < data.length; i += STRIDE) {
     data[i] += data[i] < SIDE / 2 ? left : right - SIDE
     data[i + 1] += data[i + 1] < SIDE / 2 ? foot : top - SIDE

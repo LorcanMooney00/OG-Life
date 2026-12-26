@@ -16,14 +16,17 @@ const TONES = {
 export type Tone = keyof typeof TONES
 const names = Object.keys(TONES) as Tone[]
 
+const looks = [false, true].map(
+  (isDark) =>
+    new Float32Array(
+      names.flatMap((name) => {
+        const [colour, rough] = TONES[name]
+        return [...colour(isDark), rough]
+      }),
+    ),
+)
 /** All of them as the shader takes them, in one of the two looks. */
-export const tonesFor = (isDark: boolean) =>
-  new Float32Array(
-    names.flatMap((name) => {
-      const [colour, rough] = TONES[name]
-      return [...colour(isDark), rough]
-    }),
-  )
+export const tonesFor = (isDark: boolean) => looks[+isDark]
 
 /** How the shader is told what a spot is, in place of where it is on a picture. Each
  * tone has a column, whose sides are left free, as a dot at an edge may be a little

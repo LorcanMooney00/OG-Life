@@ -66,18 +66,15 @@ export class Pens implements Painter {
     for (const { name, x, z, turn, thick, wider } of lyingOn(plan)) {
       const all = name === 'eraser' ? block : pens
       const { long, rolled = 0 } = things[name]
-      const { data, corners } = made[name]
       const start = all.data.length
-      const first = start / STRIDE
-      for (const n of data) all.data.push(n)
-      for (const n of corners) all.corners.push(n + first)
+      all.join(made[name])
+      const { data } = all
       if (long) {
-        for (let i = start; i < all.data.length; i += STRIDE)
-          all.data[i] -= long / 2
+        for (let i = start; i < data.length; i += STRIDE) data[i] -= long / 2
         const lean = (Math.atan(wider) * 180) / Math.PI
-        move(all.data, start, place([0, thick, 0], 1, 0, -rolled, lean))
+        move(data, start, place([0, thick, 0], 1, 0, -rolled, lean))
       }
-      move(all.data, start, place([x, foot + LEDGE.top, front + z], 1, turn))
+      move(data, start, place([x, foot + LEDGE.top, front + z], 1, turn))
     }
     this.renderer.solid('pens', pens)
     this.renderer.solid('eraser', block)

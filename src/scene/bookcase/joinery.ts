@@ -75,18 +75,16 @@ export function toEnd(mesh: Mesh, start: number, at: Point) {
 /** Adds all that came since `start`, counted in `data` and in `corners`, once more on
  * the other side, as in a mirror. */
 export function mirrored(mesh: Mesh, [start, first]: Pair) {
-  const { data, corners } = mesh
-  const by = (data.length - start) / STRIDE
-  const end = data.length
-  for (let i = start; i < end; i += STRIDE)
-    data.push(
-      ...[-data[i], data[i + 1], data[i + 2]],
-      ...[-data[i + 3], data[i + 4], data[i + 5]],
-      ...[data[i + 6], data[i + 7], data[i + 8]],
-    )
-  const last = corners.length
-  for (let i = first; i < last; i += 3)
-    corners.push(corners[i] + by, corners[i + 2] + by, corners[i + 1] + by)
+  const { data, corners, size } = mesh
+  const on = size - start / STRIDE
+  for (let i = start; i < data.length; i += STRIDE) mesh.copy(data, i)
+  const { data: all } = mesh
+  for (let i = data.length; i < all.length; i += STRIDE) {
+    all[i] *= -1
+    all[i + 3] *= -1
+  }
+  for (let i = first; i < corners.length; i += 3)
+    mesh.triangle(corners[i] + on, corners[i + 2] + on, corners[i + 1] + on)
 }
 /** Where a mesh ends by now, for `mirrored` and `again`. */
 export const mark = ({ data, corners }: Mesh): Pair => [
@@ -95,16 +93,17 @@ export const mark = ({ data, corners }: Mesh): Pair => [
 ]
 /** Adds what is between these two marks once more, so far to the right of it. */
 export function again(
-  { data, corners }: Mesh,
+  mesh: Mesh,
   [start, first]: Pair,
   [end, last]: Pair,
   by: number,
 ) {
-  const on = (data.length - start) / STRIDE
-  for (let i = start; i < end; i++) data.push(data[i])
-  for (let i = data.length - end + start; i < data.length; i += STRIDE)
-    data[i] += by
-  for (let i = first; i < last; i++) corners.push(corners[i] + on)
+  const { data, corners, size } = mesh
+  const on = size - start / STRIDE
+  for (let i = start; i < end; i += STRIDE) mesh.copy(data, i)
+  const { data: all } = mesh
+  for (let i = data.length; i < all.length; i += STRIDE) all[i] += by
+  for (let i = first; i < last; i++) mesh.corner(corners[i] + on)
 }
 
 /** What is left of the light so far away from something that stands out so much. */

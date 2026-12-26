@@ -40,6 +40,9 @@ ${light}`
 export const paintFor = ({ stage }: Renderer, main: string) =>
   stage.program(vertex, head(stage.phone) + main)
 
+/** What the light in each shader was worked out for, which keeps that until it changes. */
+const litFor = new WeakMap<Program, Plan>()
+
 /** Gets it ready for a picture, and says how to draw with it. */
 export function paintWith(
   { stage, saved, materials }: Renderer,
@@ -53,7 +56,10 @@ export function paintWith(
   gl.uniform3f(program.at('viewer'), -x, -y, frame.eye - z)
   const dots = stage.canvas.height / frame.height
   gl.uniform1f(program.at('fine'), 1 / (dots * frame.eye))
-  bindLight(gl, program, plan)
+  if (litFor.get(program) !== plan) {
+    bindLight(gl, program, plan)
+    litFor.set(program, plan)
+  }
   const behind = materials[plan.isDark ? 'evening' : 'day']
   stage.texture(program, SEEN, 'surroundings', behind.texture)
   const model = place(shift)
@@ -75,8 +81,12 @@ export function paintWith(
 }
 
 /** Two looks of one colour, in the light that a shader reckons with. */
-export const tone = (light: string, dark: string) => (isDark: boolean) =>
-  [1, 3, 5].map((i) => {
-    const c = parseInt((isDark ? dark : light).slice(i, i + 2), 16) / 255
-    return c > 0.04045 ? ((c + 0.055) / 1.055) ** 2.4 : c / 12.92
-  })
+export function tone(light: string, dark: string) {
+  const looks = [light, dark].map((look) =>
+    [1, 3, 5].map((i) => {
+      const c = parseInt(look.slice(i, i + 2), 16) / 255
+      return c > 0.04045 ? ((c + 0.055) / 1.055) ** 2.4 : c / 12.92
+    }),
+  )
+  return (isDark: boolean) => looks[+isDark]
+}

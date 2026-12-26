@@ -1,3 +1,4 @@
+import { mix } from '../easing'
 import type { Stage } from '../renderer'
 import { placesOf, type Place, type Spot } from './outline'
 
@@ -8,28 +9,30 @@ const DOTS = 512
 /** So many spots are looked at for each dot. */
 const PARTS = 4
 
-/** What one sees of an outline from in front, at so far across: which way it faces and
- * how open it is. */
-function seenAt(places: Place[], across: number) {
-  let seen = [0, 1, 1]
+/** Adds a part of what one sees of an outline from in front, at so far across: which way
+ * it faces and how open it is. It is asked for thousands of times, so it makes no lists. */
+function addSeen(sum: number[], places: Place[], across: number, part: number) {
+  let x = 0
+  let y = 1
+  let open = 1
   let out = -Infinity
   for (let i = 1; i < places.length; i++) {
-    const [p, q] = [places[i - 1], places[i]]
+    const p = places[i - 1]
+    const q = places[i]
     const wide = q.at[0] - p.at[0]
     if (!wide) continue
     const t = (across - p.at[0]) / wide
     if (t < 0 || t > 1) continue
-    const z = p.at[1] + (q.at[1] - p.at[1]) * t
+    const z = mix(p.at[1], q.at[1], t)
     if (z < out) continue
     out = z
-    const mix = (a: number, b: number) => a + (b - a) * t
-    seen = [
-      mix(p.way[0], q.way[0]),
-      mix(p.way[1], q.way[1]),
-      mix(p.open, q.open),
-    ]
+    x = mix(p.way[0], q.way[0], t)
+    y = mix(p.way[1], q.way[1], t)
+    open = mix(p.open, q.open, t)
   }
-  return seen
+  sum[0] += x * part
+  sum[1] += y * part
+  sum[2] += open * part
 }
 
 /**
@@ -55,9 +58,7 @@ export function sectionsOf(
       const sum = [0, 0, 0]
       for (let part = 0; part < PARTS; part++) {
         const at = (i + (part + 0.5) / PARTS) / DOTS
-        seenAt(places, from + SPAN * at).forEach(
-          (n, j) => (sum[j] += n / PARTS),
-        )
+        addSeen(sum, places, from + SPAN * at, 1 / PARTS)
       }
       return sum
     })

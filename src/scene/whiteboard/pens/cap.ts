@@ -102,11 +102,10 @@ export function cap(
   tone: Tone,
   { at, turn, isHollow }: { at: number; turn: number; isHollow?: boolean },
 ) {
-  const { data } = mesh
-  const start = data.length
+  const start = mesh.data.length
   clipped(mesh, turn * 2 * Math.PI)
-  for (let i = start; i < data.length; i += STRIDE)
-    [data[i + 6], data[i + 7]] = plastic(tone)
+  for (let i = start; i < mesh.data.length; i += STRIDE)
+    [mesh.data[i + 6], mesh.data[i + 7]] = plastic(tone)
   turned(
     mesh,
     outside,
@@ -125,5 +124,5 @@ export function cap(
   )
   if (isHollow)
     turned(mesh, inside, (x) => [...plastic(tone), 0.6 * Math.exp(-x / 2.4)])
-  for (let i = start; i < data.length; i += STRIDE) data[i] += at
+  for (let i = start; i < mesh.data.length; i += STRIDE) mesh.data[i] += at
 }

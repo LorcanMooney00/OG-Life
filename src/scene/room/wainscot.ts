@@ -107,11 +107,11 @@ const scaled = (spots: Spot[], k: number) =>
   spots.map(([a, b, bend]): Spot => [a * k, b * k, bend])
 
 /** The same again, moved across. */
-function again(all: Mesh, { data, corners }: Mesh, across: number) {
-  const first = all.data.length / STRIDE
-  for (let i = 0; i < data.length; i++)
-    all.data.push(i % STRIDE ? data[i] : data[i] + across)
-  for (const corner of corners) all.corners.push(first + corner)
+function again(all: Mesh, one: Mesh, across: number) {
+  const start = all.data.length
+  all.join(one)
+  const { data } = all
+  for (let i = start; i < data.length; i += STRIDE) data[i] += across
 }
 
 /** All of it, with the fields from one number to another, where 0 is the one that begins
