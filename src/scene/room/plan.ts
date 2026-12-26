@@ -61,14 +61,14 @@ export const SOME_ROOM: Plan = {
 const FRONT = 40
 
 export function planOf(
-  { k, end, cap, foot }: Room,
+  { k, end, crown, foot }: Room,
   { left, top, width, height, floor, rail, plane }: Standing,
   rear: number,
   pens: Pens,
 ): Plan {
   return {
     ...{ k, wall: rear, floor, rail },
-    bookcase: { left: -end, right: end, top: cap, foot, front: FRONT * k },
+    bookcase: { left: -end, right: end, top: crown, foot, front: FRONT * k },
     board: {
       ...{ left, right: left + width },
       ...{ top, foot: top - height, front: plane },
