@@ -34,6 +34,8 @@ export type BoardPage = {
   stage: HTMLElement
   /** What is written on the board, which is moved as a whole. */
   writing: HTMLElement
+  /** Waits until one can see the pictures that there are of it until it is drawn. */
+  shown: () => Promise<void>
   /** Where the board is right now, for as long as it is there. */
   stand: () => Stand | undefined
   /** Has it stand still, as large as ever. */
