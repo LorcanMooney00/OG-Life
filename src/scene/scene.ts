@@ -1,5 +1,6 @@
 import type { Subject } from '../lib/bricks/album'
 import type { Pictures, Place } from '../lib/bricks/pictures'
+import { heavy } from '../lib/heavy'
 import type { Look } from '../lib/notebooks'
 import { ALBUM } from './album/artwork'
 import type { Stock } from './art'
@@ -111,6 +112,7 @@ export class Library {
     const { drawing, shelf } = this
     const { gallery, gaze, things, wall } = shelf
     this.begin(!animate)
+    if (animate && !isAgain) heavy(page ? 'toShelf' : 'closes', () => this.busy)
     this.picked = false
     if (page && !wall.isHung) {
       wall.rest(1)
@@ -227,6 +229,7 @@ export class Library {
   ) {
     const { drawing, pictures, picked, renderer, shelf } = this
     this.begin()
+    heavy(launch ? 'launch' : 'opens', () => this.busy)
     this.leaveBoard()
     drawing.close()
     const fromShelf = picked || launch
@@ -349,6 +352,7 @@ export class Library {
     const { drawing, picked, shelf } = this
     const { gaze, raised, wall } = shelf
     this.begin()
+    heavy('toBoard', () => this.busy)
     this.picked = false
     if (!picked && !again) {
       raised.fill(0)

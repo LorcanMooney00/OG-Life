@@ -5,6 +5,7 @@ import { Library } from './scene'
 import type { BoardPage } from './wall'
 
 // Nothing is drawn here. What does so has only got what a turn to the board needs.
+vi.mock('../lib/heavy', () => ({ heavy: () => {} }))
 vi.mock('./pictures', () => ({ Pictures: class {} }))
 vi.mock('./snow/pane', () => ({ Pane: class {} }))
 vi.mock('./snow/snowfall', () => ({ Snowfall: class {} }))
