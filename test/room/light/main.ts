@@ -1,10 +1,15 @@
 import { lookOf } from '../../../src/lib/notebooks'
-import type { Point } from '../../../src/scene/geometry'
 import { dressLibrary, prepareLibrary } from '../../../src/scene/library'
 import { planOf } from '../../../src/scene/room/plan'
 import { fragment, vertex } from '../../../src/scene/shaders'
 import type { Shelf } from '../../../src/scene/shelf'
-import { standing, type Standing } from '../../../src/scene/walk'
+import {
+  movedFor,
+  standing,
+  type Standing,
+  type View,
+} from '../../../src/scene/walk'
+import { changed, price } from './price'
 
 // The room with nothing written on the board, from any place and in both looks, to work
 // on its light. It knows nobody and asks for no login. `view` draws one picture.
@@ -30,9 +35,9 @@ const boardAt = (wide: number, high: number) =>
 
 let board: Standing
 let known = ''
-function arrange(width: number, height: number, dark: boolean) {
+function arrange(width: number, height: number, dark: boolean, long?: number) {
   document.documentElement.dataset.appearance = dark ? 'dark' : 'light'
-  const key = [width, height, dark].join()
+  const key = [width, height, dark, long].join()
   if (key === known) return
   known = key
   renderer.resize(width, height)
@@ -41,6 +46,7 @@ function arrange(width: number, height: number, dark: boolean) {
   while (shelf.prepare());
   const room = shelf.room!
   const { above, ...spot } = boardAt(width, height)
+  if (long) spot.width = long
   board = standing(room, [width, height, renderer.eye], spot, above)
   const x = (part: number) => board.left + part * spot.width
   const pens = { blue: x(0.2), green: x(0.55), black: x(0.75) }
@@ -49,44 +55,45 @@ function arrange(width: number, height: number, dark: boolean) {
   for (const painter of renderer.painters) painter.arrange(plan)
 }
 
-/** The places of kit-room/look.mjs, or a spot on the wall and how large it is. */
-function placeOf(tag: string): Point {
-  const { page, whole, near, shelf: all, left, top, width, height } = board
-  const { end, cap, foot, middle, small } = all
-  const mix = (a: number, b: number, t: number) => a + (b - a) * t
-  const [right, low] = [left + width, top - height]
-  const [px, py] = page
-  const places: Record<string, Point> = {
-    shelf: [0, middle, small],
-    half: [0, middle * 0.6, mix(1, small, 0.7)],
-    between: [
-      mix(0, whole[0], 0.5),
-      mix(middle, whole[1], 0.5),
-      Math.sqrt(small * near),
+/** From where one looks at it: what is in the middle, and how large a unit is. */
+function placeOf(tag: string): number[] {
+  const { page, whole, room, left, top, width, height, floor } = board
+  const { end, cap, foot } = shelf.room!
+  const of = ({ x, y, far }: View) => [x, y, 1 / far]
+  const [right, low, middle] = [left + width, top - height, (cap + foot) / 2]
+  const [from, to] = [of(room), of(whole)]
+  const px = page.x
+  const places: Record<string, number[]> = {
+    // As the app begins, half of the way to the board, and before all of that.
+    shelf: from,
+    between: from.map((n, i) => (n + to[i]) / 2),
+    board: to,
+    rest: of(page),
+    all: [
+      (right - end) / 2,
+      middle - 100,
+      renderer.width / (right + end + 600),
     ],
-    board: [whole[0], whole[1], near],
-    all: [(right - end) / 2, middle - 100, small * 0.62],
-    // As in room-look/room-day.png, for 390 x 844.
-    room: [1051, -818, 1500 / 4260],
-    top: [0, cap, 0.5],
-    foot: [0, foot, 0.5],
-    left: [-end, middle, 0.5],
-    right: [end, middle, 0.5],
-    rest: [px, py, 1],
-    'corner-tl': [left + 60, top - 60, 1],
-    'corner-tr': [right - 60, top - 60, 1],
-    'corner-bl': [left + 60, low + 60, 1],
-    'corner-br': [right - 60, low + 60, 1],
-    ledge: [px, low + 40, 1],
+    // As in room-look: room-day.png for 390 x 844, room-wide-day.png for 1280 x 800, and
+    // phone-between-day.png.
+    room: [1051, floor + 1390, 1500 / 4260],
+    wide: [1045, floor + 1330, 1600 / 5500],
+    way: [850, floor + 1628, 390 / 1710],
     gap: [(end + left) / 2, (top + low) / 2, 0.8],
+    ledge: [px, low + 40, 1],
+    corner: [right - 60, low + 60, 1],
     rail: [px, low - 260, 0.7],
     floor: [px, low - 620, 0.6],
+    // Each surface all over the screen of a phone.
     wall: [px, top + 500, 1],
+    enamel: [left + 700, (top + low) / 2, 1.3],
+    panels: [px, floor + 270, 1.55],
   }
-  return places[tag] ?? (tag.split(':').map(Number) as Point)
+  return places[tag] ?? tag.split(':').map(Number)
 }
 
-/** `as` is another size for the picture itself, of a room for that screen. */
+/** `as` is another size for the picture itself, of a room for that screen, and `long` is
+ * how long the board is in there. */
 function view(
   tag: string,
   {
@@ -94,19 +101,26 @@ function view(
     height = innerHeight,
     dark = false,
     as,
-  }: { width?: number; height?: number; dark?: boolean; as?: number[] } = {},
+    long,
+  }: {
+    width?: number
+    height?: number
+    dark?: boolean
+    as?: number[]
+    long?: number
+  } = {},
 ) {
-  arrange(width, height, dark)
+  arrange(width, height, dark, long)
   if (as) {
     renderer.resize(as[0], as[1])
     known = ''
   }
   const [x, y, size] = placeOf(tag)
-  const { eye } = renderer
-  const shift: Point = [-x, -y, eye - board.plane - eye / size]
+  const shift = movedFor({ x, y, far: 1 / size }, board.plane, renderer.eye)
   const { wall } = shelf
   wall.at = 0.5
-  Object.assign(wall, { shift: () => shift, follow: () => true })
+  wall.place = 'between'
+  Object.assign(wall, { view: () => shift, follow: () => true })
   Object.defineProperty(wall, 'isHung', { value: true, configurable: true })
   shelf.paint(1)
 }
@@ -150,6 +164,12 @@ async function cost(tag: string, options = {}, times = 40) {
 }
 
 const asked = new URLSearchParams(location.search)
-Object.assign(globalThis, { view, only, cost, shelf, renderer })
+const prices = (tag: string, options = {}) =>
+  price(renderer, () => view(tag, options))
+const change = (name: string, words: [string, string][]) =>
+  changed(renderer, shelf.wall.plan!, name, words)
+Object.assign(globalThis, {
+  ...{ view, only, cost, prices, change, shelf, renderer },
+})
 view(asked.get('place') ?? 'shelf', { dark: asked.has('dark') })
 document.body.dataset.ready = ''
