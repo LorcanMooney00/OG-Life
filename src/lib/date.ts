@@ -73,6 +73,9 @@ export const formatLongDate = dateFormat({
   month: 'long',
 })
 
+/** Whether this device writes its times with AM and PM. */
+export const hasHalfDays = clock.resolvedOptions().hour12 === true
+
 /** “2:30 PM” from a `HH:MM[:SS]` string; passthrough if parsing fails. */
 export function formatClockTime(time: string | null): string | null {
   if (!time) return null

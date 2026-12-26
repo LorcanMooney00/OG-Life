@@ -142,26 +142,36 @@
   padding: 0;
   border: 0;
 }
-/* Every name starts at the same edge, clear of "Tomorrow". Today's times stand
-   14px further in, beside the bracket. */
+/* Every name in a list starts at the same edge, clear of "Tomorrow", or of a time
+   like "12:30". It is measured in letters, as those grow with the text size of an
+   Android phone and an em doesn't. */
 .app-frame .overview {
-  --when: 4.125em;
+  --when: 8.1ch;
 }
 :root[data-hand='typed'] .app-frame .overview {
-  --when: 4.75em;
+  --when: 8.8ch;
+}
+.app-frame .overview .daily-lines {
+  --when: 6ch;
+}
+.app-frame .overview .daily-lines[data-half-days] {
+  --when: 8ch;
 }
 .app-frame .overview .event-line .plan-line > small:first-child {
-  flex: 0 0 var(--when);
+  flex: none;
+  width: var(--when);
+  min-width: max-content;
 }
-.app-frame .overview .daily-lines .event-line .plan-line > small:first-child {
-  flex-basis: calc(var(--when) - 14px);
-  min-width: 0;
+/* With very large text there is no room for a name beside it, only underneath. */
+.app-frame .overview .event-line .plan-line {
+  flex-wrap: wrap;
+  row-gap: 0;
 }
 
 /* However long its name, a plan stays small enough to keep its box in view.
    The note sits beside a short name and moves underneath a long one. */
 .app-frame .overview .plan-text {
-  flex: 1;
+  flex: 1 1 8ch;
   min-width: 0;
   display: flex;
   flex-wrap: wrap;
