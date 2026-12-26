@@ -177,9 +177,11 @@
   width: 42px;
   height: calc((var(--y) - var(--floor) - 34) * 1px);
   /* What it is like below the knob goes on down to the foot. */
+  padding-top: 100px;
   background:
     var(--post) 0 0 / 64px 120px no-repeat,
     var(--post) 0 100% / 64px 320% no-repeat;
+  background-clip: border-box, content-box;
 }
 .board-leg[data-end='right'] .leg-post {
   --x: calc(var(--middle) - 10);
