@@ -16,17 +16,17 @@ async function load(address: string) {
 /** What the room looks like in the light that is chosen. */
 export function colours() {
   const style = getComputedStyle(document.documentElement)
-  const [wall, skirting, lamp, dusk, night, left, right] = [
+  const [wall, skirting, lamp, dusk, night, enamel, left, right] = [
     ...['--wall', '--skirting', '--lamp', '--dusk', '--night'],
-    ...['--post-left', '--post-right'],
+    ...['--enamel', '--post-left', '--post-right'],
   ].map((name) => style.getPropertyValue(name).trim())
-  return { wall, skirting, lamp, dusk, night, posts: [left, right] }
+  return { wall, skirting, lamp, dusk, night, enamel, posts: [left, right] }
 }
 
 /** Fetches whatever isn't here yet. Without a picture there is only its colour. */
 export function loadRoom() {
-  const { wall, skirting, posts } = colours()
-  const styled = [wall, skirting, ...posts].map(addressIn)
+  const { wall, skirting, enamel, posts } = colours()
+  const styled = [wall, skirting, enamel, ...posts].map(addressIn)
   const missing = [FLOOR, CASTOR, ...styled].filter(
     (address) => address && !loaded.has(address),
   )

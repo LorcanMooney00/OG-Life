@@ -6,12 +6,14 @@
 :root {
   --dusk: 29 15 6;
   --night: transparent;
+  --enamel: url('/board/surface.webp');
   --post-left: url('/board/left.webp');
   --post-right: url('/board/right.webp');
 }
 :root[data-appearance='dark'] {
   --dusk: 0 0 0;
   --night: #0a0705a6;
+  --enamel: url('/board/surface-dark.webp');
   --post-left: url('/board/left-dark.webp');
   --post-right: url('/board/right-dark.webp');
 }
