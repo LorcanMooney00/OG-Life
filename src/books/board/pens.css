@@ -30,17 +30,6 @@
   --warm: var(--red);
   --rule-ink: transparent;
   --text-heading: var(--heading);
-  /* A marker is thicker than the pen that these hands were drawn with. */
-  -webkit-text-stroke: var(--thick, 0.45px);
-}
-:root[data-hand='flowing'] .board {
-  --thick: 0.5px;
-}
-:root[data-hand='printed'] .board {
-  --thick: 0.6px;
-}
-:root[data-hand='typed'] .board {
-  --thick: 0.35px;
 }
 
 /* Headings, with a little less ink here and there. */
