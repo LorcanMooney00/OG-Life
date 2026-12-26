@@ -51,15 +51,30 @@ void main(){
     seen *= smoothstep(-soft, soft, stands ? ends.y : ends.x) * overFrame(at, way);
   }
 
+  // The nose of the ledge has been touched most of all. Far under it no lamp shines, and
+  // hardly anything comes from the room, only from the floor.
+  float down = edge.y - at.y, out_ = at.z - front;
+  float nose = onTheFrame ? 0. : smoothstep(44., 49., out_), low = onTheFrame ? 0. : smoothstep(13., 17., down);
+  c *= 1. + .3 * nose - .2 * low;
+  seen *= 1. - .6 * low;
+  vec2 light = mix(.4, 1., free) * vec2(onTheFrame ? 1. : 1. - .5 * smoothstep(8., 14., down), 1);
+  // The curves of the frame and of the nose are small and light each other, as if they
+  // were less steep.
+  n = normalize(n + vec3(0, 0, onTheFrame ? .6 : nose));
+  vec3 wood = c * lit(at, n, seen, light);
+
   // Varnish sinks into the open grain, which stays dull.
   float shut = smoothstep(.1, .24, print.g), blur = mix(16., 7., shut) + 28. * turns;
-  // The curves of the frame are small and light each other, as if they were less steep.
-  vec3 wood = c * lit(at, normalize(n + vec3(0, 0, onTheFrame ? .6 : 0.)), seen, mix(.3, 1., free));
-  vec3 r = reflect(-v, n);
-  // What doesn't face the room mirrors wood, like the frame in the ledge, or the wall.
-  vec3 there = r.y < 0. && at.y < edge.y ? beside_[3] : wood;
+  vec3 r = reflect(-v, n), there = wood;
+  // What doesn't face the room mirrors wood. Out on the ledge that is the enamel over it,
+  // and under it the wall, which is in the light again further down.
+  if (!onTheFrame) {
+    float hit = down - r.y * (out_ + 30.) / max(-r.z, .1);
+    there = down > 5. ? mix(beside_[3], beside_[0], smoothstep(40., 130., hit)) : mix(wood, beside_[2], smoothstep(10., 40., out_));
+  }
   vec3 room = mix(there, behind(r, blur), smoothstep(-.1, .3, r.z));
-  c = wood + room * thrown(n, v, VARNISH * mix(.3, 1., shut)) * free;
+  float sheen = min(thrown(n, v, VARNISH * mix(.3, 1., shut)), .3) * mix(.6, 1., free) * (1. + low);
+  c = wood + room * sheen;
   if (onTheFrame) c = mix(c, beside_[1], across(place.x - LINE, dot_));
   result = shown(c);
 }`

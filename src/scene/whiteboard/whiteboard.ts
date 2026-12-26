@@ -12,7 +12,7 @@ import { drawnApart, made } from './made'
 import { IN } from './shapes'
 import { walnut } from './walnut'
 
-const ENAMEL = tone('#f1efe8', '#111315')
+const ENAMEL = tone('#eeede8', '#121417')
 /** How many parts the net of the enamel has, across and up. */
 const PARTS = [20, 10]
 /** How the wall, the thin line of brass, the enamel, the wall in the shadow under the

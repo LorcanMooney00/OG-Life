@@ -8,9 +8,6 @@ export type Light = (corner: Corner) => number
 /** Between two that are not further from flat than this, one line will do. */
 const FLAT = 0.03
 
-/** A line so close to a corner goes through it, as a mesh is no more exact than that. */
-const HAIR = 1e-5
-
 /** How far along from one corner to the other each of these lines is. */
 function along(p: Corner, q: Corner, lines: number[]) {
   const axis = q[0] !== p[0] ? 0 : q[1] !== p[1] ? 1 : q[2] !== p[2] ? 2 : 0
@@ -18,7 +15,7 @@ function along(p: Corner, q: Corner, lines: number[]) {
   for (const at of lines) {
     const t = (at - p[axis]) / (q[axis] - p[axis])
     // A softened edge is shorter on its inner side, so ends can overrun.
-    parts.push(t > HAIR ? (t < 1 - HAIR ? t : 1) : 0)
+    parts.push(t > 0 ? (t < 1 ? t : 1) : 0)
   }
   parts.push(1)
   return parts.sort((s, t) => s - t)
