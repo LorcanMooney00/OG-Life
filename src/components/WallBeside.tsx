@@ -9,11 +9,11 @@ export const WallBeside = () => (
   <div className="beside" aria-hidden="true">
     <div className="beside-room">
       <div className="beside-far">
-        <canvas className="far-wall" data-fades="" />
-        <canvas className="far-panel" data-fades="" />
+        <canvas className="far-wall" />
+        <canvas className="far-panel" />
         <canvas className="far-cast" />
       </div>
-      <canvas className="beside-shade" data-fades="" />
+      <canvas className="beside-shade" />
       <canvas className="beside-floor" />
       <canvas className="beside-floor" />
       <canvas className="beside-floor" />

@@ -1,14 +1,8 @@
-import { layEnamel } from './roomPictures'
 import type { Spot } from './walk'
 
 /** What it may show around the board, should that grow in the meantime. */
 const SPARE = 600
-/** How far the surface of the board goes on behind the tray. */
-const TUCKED = 20
-/** The picture of the tray is empty for so much at its foot, and the frame at the
- * sides goes on behind it. */
-const EMPTY = 3
-/** For so many pictures the board stays cut off at its tray after the turn. */
+/** For so many pictures the tab of the turn stays after it. */
 const LANDS = 4
 
 /** Ends that at once. */
@@ -30,36 +24,28 @@ function land(pictures: number, last: () => void) {
 }
 
 /**
- * The page is a window onto the board, which can be much wider than a screen. While
- * the reader steps back it is open to all of that. What a long board has further up
- * or down stays behind the frame and the tray, as at rest: all of it would be more
- * than a phone has the memory to draw. The scroller only gets larger on all sides, so
- * it stays where it is scrolled to, and from frame to frame nothing changes that has
- * to be laid out again.
+ * The page is a window onto the board on its wall, which is larger than the screen.
+ * While the reader steps back it is open to all of that. The scroller only gets larger
+ * on all sides, so it stays where it is scrolled to, and from frame to frame nothing
+ * changes that has to be laid out again.
  */
 export class PageWindow {
-  /** Where on the page the board is, as far up and down as one sees of it at rest. */
+  /** Where on the page the board is, wherever the reader has moved it. */
   readonly spot: Spot
-  /** What there is of the page below the tray. */
-  readonly under: number = 0
-  /** How far down the board its stand holds it. */
-  readonly hung: number = 0
-  /** The shadow that the board has on the wall. */
+  /** The shadows that it has on the wall. */
   readonly shadow: string = ''
+  /** How far below it the rail on the wall is. */
+  readonly rail: number = 0
   /** Where on the page the middle of its writing begins. */
   readonly middle: number = 0
   /** What has another size when something comes, goes or grows on the board. */
-  readonly parts: HTMLElement[] = []
+  readonly parts: HTMLElement[]
   private sizes: number[]
   private scrolled: number[]
   private page: HTMLElement
   private board: HTMLElement | null
-  private top: HTMLElement | null
-  private tray: HTMLElement | null
-  private shine: HTMLElement | null
-  private surface: HTMLElement | null
-  private light: Spot
-  private columns: HTMLElement[]
+  /** The wall that the page has around the board. */
+  private plaster: HTMLElement | null
 
   /** How much larger the scroller is on each side while the window is open. */
   readonly beyond: number = 0
@@ -70,85 +56,55 @@ export class PageWindow {
     this.page = page
     const find = (name: string) => page.querySelector<HTMLElement>(name)
     const board = (this.board = find('.board'))
-    this.top = find('.whiteboard-top')
-    this.tray = find('.whiteboard-tray')
-    this.shine = find('.whiteboard-shine')
-    this.surface = find('.board-surface')
-    // One that still glides would come out of its stand. It stops between two
-    // columns if need be, and is only straightened once it is out of sight.
+    this.plaster = find('.board-plaster')
+    // One that still glides would come away from its wall.
     if (board) {
       const { scrollLeft: left, scrollTop: top } = board
-      board.style.scrollSnapType = 'none'
       board.style.overflow = 'hidden'
       board.scrollTo({ left, top, behavior: 'instant' })
     }
-    this.scrolled = [board?.scrollLeft ?? 0, board?.scrollTop ?? 0]
+    this.scrolled = this.scroll()
     const { x, y } = page.getBoundingClientRect()
     const spotOf = (el: HTMLElement | null) => {
       const { left, top, width, height } = (el ?? page).getBoundingClientRect()
       return { left: left - x, top: top - y, width, height }
     }
-    const whole = spotOf(find('.whiteboard'))
-    const view = spotOf(board)
-    const surface = spotOf(this.surface)
-    this.light = spotOf(this.shine)
-    this.columns = [...page.querySelectorAll<HTMLElement>('.board-column')]
-    this.parts = [find('.whiteboard'), ...this.columns].filter((el) => !!el)
+    const whole = find('.whiteboard')
+    this.spot = spotOf(whole)
+    if (whole) {
+      const style = getComputedStyle(whole)
+      this.shadow = style.boxShadow
+      this.rail = parseFloat(style.getPropertyValue('--rail'))
+    }
+    this.parts = [
+      whole,
+      ...page.querySelectorAll<HTMLElement>('.board-column'),
+    ].filter((el) => !!el)
     this.sizes = this.measured()
     this.middle = spotOf(find('[data-side="middle"]')).left
-    const held = this.columns.map((column) => {
-      const { top } = column.parentElement!.getBoundingClientRect()
-      const { paddingTop } = getComputedStyle(column.parentElement!)
-      return column.getBoundingClientRect().top - top - parseFloat(paddingTop)
-    })
-    const side = find('.whiteboard-side')
-    let hung = 0
-    if (board && this.tray && side) {
-      const tray = spotOf(this.tray)
-      const wall = find('.whiteboard-wall')!
-      this.shadow = getComputedStyle(wall, '::before').boxShadow
-      this.under = view.top + view.height - tray.top - tray.height
-      hung = parseFloat(getComputedStyle(side, '::before').height)
-    }
-    const top = Math.max(whole.top, view.top)
-    const end = Math.min(
-      whole.top + whole.height - this.under,
-      view.top + view.height - this.under,
-    )
-    this.spot = { ...whole, top, height: end - top }
-    this.hung = view.top + hung - top
-    this.columns.forEach(({ style }, i) =>
-      style.setProperty('--held', held[i] + 'px'),
-    )
     page.parentElement!.setAttribute('data-between', '')
     if (!board) return
-    const across = board.scrollWidth - board.clientWidth
+    const { scrollWidth, clientWidth, scrollHeight, clientHeight } = board
+    const across = scrollWidth - clientWidth
+    const down = scrollHeight - clientHeight
     // It stays as large if it can, or the browser would have to lay it out twice.
     const beyond = (this.beyond =
-      before >= Math.max(board.scrollLeft, across - board.scrollLeft)
+      before >= Math.max(across, down)
         ? before
-        : SPARE + Math.max(across, board.scrollHeight - board.clientHeight))
+        : SPARE + Math.max(across, down))
     board.dataset.beyond = String(beyond)
     board.style.setProperty('--beyond', beyond + 'px')
-    board.style.setProperty('--under', this.under + 'px')
-    board.style.setProperty('--tucked', this.under + TUCKED + 'px')
-    // The frame and the tray are where they are at rest, and so is what goes on
-    // behind them.
-    const above = top - whole.top
-    const below = whole.top + whole.height - this.under - end
-    if (this.top) this.top.style.transform = `translateY(${above}px)`
-    if (this.tray) this.tray.style.transform = `translateY(${-below}px)`
-    const past = surface.top + surface.height + TUCKED - end
-    if (this.surface && past > 0)
-      this.surface.style.clipPath = `inset(0 -60px ${past}px)`
-    if (above || below)
-      board.style.clipPath = `inset(${beyond}px 0 ${beyond + this.under + EMPTY}px)`
-    this.light.top = above
-    if (this.shine && !this.shine.childElementCount) layEnamel(this.shine)
+    board.style.setProperty('--shadow', this.shadow)
   }
 
+  // These two are asked for in the middle of the turn. So they only read what stays
+  // the same while the page is moved, or it would be measured anew in each picture.
   private measured() {
     return this.parts.flatMap((el) => [el.offsetWidth, el.offsetHeight])
+  }
+  private scroll() {
+    const { scrollLeft = 0, scrollTop = 0 } = this.board ?? {}
+    return [scrollLeft, scrollTop]
   }
 
   /** Whether something came, went or grew on the board since it was measured. */
@@ -158,58 +114,35 @@ export class PageWindow {
 
   /** Whether it was moved since. Chrome still adds the last of a glide. */
   hasSlid() {
-    const { board, scrolled } = this
-    if (!board) return false
-    const now = [board.scrollLeft, board.scrollTop]
-    return now.some((n, i) => Math.abs(n - scrolled[i]) >= 1)
+    return this.scroll().some((n, i) => Math.abs(n - this.scrolled[i]) >= 1)
   }
 
   /**
    * The page is an ordinary one again, unless it is only measured `anew`. When the
-   * reader gets to it, a phone may not have drawn yet what covers a long board below
-   * the tray at rest, nor the tab at the foot. What did so on the way stays until then.
+   * reader gets to it, a phone may not have drawn the tab at the foot yet, so that of
+   * the turn stays until then.
    */
   close(anew = false, isThere = false) {
-    const { page, board, top, tray, shine, surface } = this
+    const { page, board, plaster } = this
     const stage = page.parentElement!
     stage.removeAttribute('data-between')
     page.style.transform = ''
-    for (const el of [top, tray, shine]) if (el) el.style.transform = ''
     stage.toggleAttribute('data-landed', isThere)
-    land(isThere ? LANDS : 0, () => {
-      stage.removeAttribute('data-landed')
-      board?.style.removeProperty('--tucked')
-      if (surface) surface.style.clipPath = ''
-      if (!anew) shine?.replaceChildren()
-    })
-    for (const { style } of this.columns) style.removeProperty('--held')
+    land(isThere ? LANDS : 0, () => stage.removeAttribute('data-landed'))
+    plaster?.style.removeProperty('opacity')
     if (!board) return
     delete board.dataset.beyond
-    for (const name of [
-      '--beyond',
-      '--under',
-      'clip-path',
-      ...(anew ? [] : ['overflow', 'scroll-snap-type']),
-    ])
+    for (const name of ['--beyond', '--shadow', ...(anew ? [] : ['overflow'])])
       board.style.removeProperty(name)
-    if (anew) return
-    // Chrome straightens it by itself, and Safari only once it is moved at all.
-    board.scrollTo({ left: board.scrollLeft + 1, behavior: 'instant' })
   }
 
   /** Moves the page across and down, as large as `near`. */
-  move([across, down]: number[], near: number, width: number) {
-    const { page, shine, spot, light } = this
-    page.style.transform = `scale(${near}) translate(${across}px, ${down}px)`
-    if (!shine) return
-    // The light is on all of the board that is in sight, and never on less.
-    const seenFrom = width / 2 - width / 2 / near - across
-    const left = Math.min(light.left, Math.max(spot.left, seenFrom))
-    const right = Math.max(
-      light.left + light.width,
-      Math.min(spot.left + spot.width, seenFrom + width / near),
-    )
-    const wide = (right - left) / light.width
-    shine.style.transform = `translate(${left - spot.left}px, ${light.top}px) scale(${wide}, 1)`
+  move([across, down]: number[], near: number) {
+    this.page.style.transform = `scale(${near}) translate(${across}px, ${down}px)`
+  }
+
+  /** Lets the wall of the page be seen as much as that, over the one of the room. */
+  cover(some: number) {
+    if (this.plaster) this.plaster.style.opacity = String(some)
   }
 }

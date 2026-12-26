@@ -42,7 +42,7 @@ describe('the garland', () => {
     // Whoever turns from the far left never gets to see where it begins.
     const begins = Math.min(...hung.map(({ at }) => at[0]))
     const spot = { left: 20, top: 77, width: 1050, height: 868 }
-    const board = standing(room, [width, height, eye], spot)
+    const board = standing(room, [width, height, eye], spot, 140)
     for (let t = 0; t <= 1; t += 0.02) {
       const gazed = viewFrom(room, [along(t) - 1, 0])
       const [x, , z] = walk(board, eye, t).map((n, i) => n + gazed[i])

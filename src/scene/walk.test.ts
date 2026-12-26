@@ -13,6 +13,8 @@ import {
   type Standing,
 } from './walk'
 
+/** How far over the rail the board hangs. */
+const RAIL = 140
 /** Phones, upright and on their side, a tablet and wide screens. */
 const screens = [
   [390, 844],
@@ -64,7 +66,7 @@ function seenAt(
 describe('the way from the books to the board', () => {
   it.each(screens)('begins at the books on %i by %i', (...screen) => {
     const { eye, room, project } = setUp(screen)
-    const board = standing(room, [...screen, eye], boards[0])
+    const board = standing(room, [...screen, eye], boards[0], RAIL)
     for (const n of walk(board, eye, 0)) expect(n).toBeCloseTo(0)
     // Not even pulled all the way to one side does the bookcase show its end.
     const inner = room.end - 38 * room.k
@@ -79,7 +81,7 @@ describe('the way from the books to the board', () => {
     'ends right where the page is, on %j with %j',
     (size, spot) => {
       const { eye, room, project } = setUp(size)
-      const board = standing(room, [...size, eye], spot)
+      const board = standing(room, [...size, eye], spot, RAIL)
       const [x, y, z] = walk(board, eye, 1)
       expect(x).toBeCloseTo(-board.page[0])
       expect(y).toBeCloseTo(-board.page[1])
@@ -93,7 +95,7 @@ describe('the way from the books to the board', () => {
 
   it.each(cases)('shows all of the board on %j with %j', (size, spot) => {
     const { eye, room, project } = setUp(size)
-    const board = standing(room, [...size, eye], spot)
+    const board = standing(room, [...size, eye], spot, RAIL)
     const [x, y, z] = walk(board, eye, 0.5)
     const { left, top, width, height, plane, rail } = board
     expect(project(left - 40, plane, x, z)).toBeGreaterThan(-size[0] / 2)
@@ -112,7 +114,7 @@ describe('the way from the books to the board', () => {
     'is unhurried from picture to picture, %j, %j',
     (size, spot) => {
       const { eye, room } = setUp(size)
-      const board = standing(room, [...size, eye], spot)
+      const board = standing(room, [...size, eye], spot, RAIL)
       const turn = new Turn()
       turn.go(1)
       let before = walk(board, eye, 0)
@@ -135,7 +137,7 @@ describe('the way from the books to the board', () => {
     'is the same in the end from anywhere, %j, %j',
     (size, spot) => {
       const { eye, room, project } = setUp(size)
-      const board = standing(room, [...size, eye], spot)
+      const board = standing(room, [...size, eye], spot, RAIL)
       for (const way of ways(room)) {
         let before = viewFrom(room, way)[0]
         for (let t = 0; t <= 0.42; t += 0.02) {
@@ -159,7 +161,7 @@ describe('the way from the books to the board', () => {
     'has a floor and a wall wherever one looks, %j, %j',
     (size, spot) => {
       const { eye, room } = setUp(size)
-      const board = standing(room, [...size, eye], spot)
+      const board = standing(room, [...size, eye], spot, RAIL)
       const { floors: pieces, wall } = roomSeen(board, room, [...size, eye])
       for (const way of ways(room))
         for (let t = 0; t <= 1; t += 0.013) {

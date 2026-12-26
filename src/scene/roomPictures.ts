@@ -22,6 +22,9 @@ const MOST = 1e6
 /** How wide the pictures of the plaster and of the floor are laid. */
 const PLASTER = 480
 const PLANKS = 1800
+/** Where the light on the wall is from the corner of the board, and how large, as in
+ * `whiteboard.css`. */
+const LAMP = [320, -60, 1100, 800]
 /** How far the pieces of the floor lie over each other. */
 export const OVER = 6
 /** How far around the board there may be any of its shadow. */
@@ -31,8 +34,7 @@ export const AROUND = 60
  * where it goes, from where to where its lower part is panelled, and where the corner
  * of the board is. */
 export type WallSize = Record<
-  | ('wide' | 'high' | 'from' | 'to' | 'up')
-  | ('panel' | 'ground' | 'cornerLeft' | 'cornerTop'),
+  'from' | 'to' | 'up' | 'panel' | 'ground' | 'cornerLeft' | 'cornerTop',
   number
 >
 
@@ -68,7 +70,7 @@ function laid(
 /** The plaster, which begins at the corner of the board, in the light of the lamp. */
 function drawWall(
   canvas: HTMLCanvasElement,
-  { wide, high, from, to, up, ground, cornerLeft, cornerTop }: WallSize,
+  { from, to, up, ground, cornerLeft, cornerTop }: WallSize,
   { wall, lamp }: Colours,
 ) {
   const size = [to - from, ground - up]
@@ -77,13 +79,16 @@ function drawWall(
   const plaster = loaded.get(addressIn(wall) ?? '')
   pen.fillStyle = laid(pen, plaster, PLASTER, wall.split(' ').at(-1)!)
   pen.fillRect(from - cornerLeft, up - cornerTop, size[0], size[1])
-  pen.translate(wide * -0.2 - cornerLeft, high / -2 - cornerTop)
-  pen.scale(wide * 1.2, high * 0.9)
+  const [x, y, across, down] = LAMP
+  pen.translate(x, y)
+  pen.scale(across, down)
   const light = pen.createRadialGradient(0, 0, 0, 0, 0, 1)
-  for (const [, colour, at] of lamp.matchAll(/(#\w+)(?:\s+(\d+)%)?/g))
-    light.addColorStop(Number(at ?? 0) / 100, colour)
+  for (const [i, stop] of lamp.split(',').entries()) {
+    const [colour, at = i ? '100%' : '0%'] = stop.trim().split(/\s+/)
+    light.addColorStop(parseFloat(at) / 100, colour)
+  }
   pen.fillStyle = light
-  pen.fillRect(-9, -9, 18, 18)
+  pen.fillRect(-1, -1, 2, 2)
 }
 
 /** The panelled part, down from the rail behind the tray, with the skirting at its
@@ -103,7 +108,7 @@ function drawPanel(
   }
 }
 
-/** What the board keeps the light off, with the shadow that it has at rest. It is cast
+/** What the board keeps the light off, with the shadows that it has at rest. They are cast
  * by something beside the canvas, or it would be hollow. */
 function drawCast(
   canvas: HTMLCanvasElement,
@@ -111,21 +116,23 @@ function drawCast(
 ) {
   const size = [width + 2 * AROUND, height + 2 * AROUND]
   const pen = penOn(canvas, size, dots(SOFT, size))
-  const [colour] = /^\w+\([^)]*\)/.exec(shadow) ?? ['transparent']
-  const [x, y, blur, spread] = [...shadow.matchAll(/(-?[\d.]+)px/g)].map(
-    ([, n]) => Number(n),
-  )
   const { a, d } = pen.getTransform()
-  pen.shadowColor = colour
-  pen.shadowBlur = blur * a
-  pen.shadowOffsetX = (size[0] + x) * a
-  pen.shadowOffsetY = y * d
-  pen.fillRect(
-    AROUND - size[0] - spread,
-    AROUND - spread,
-    width + 2 * spread,
-    height + 2 * spread,
-  )
+  for (const one of shadow.split(/,(?![^(]*\))/)) {
+    const [colour] = /\w+\([^)]*\)/.exec(one) ?? ['transparent']
+    const [x, y, blur, spread] = [...one.matchAll(/(-?[\d.]+)px/g)].map(
+      ([, n]) => Number(n),
+    )
+    pen.shadowColor = colour
+    pen.shadowBlur = blur * a
+    pen.shadowOffsetX = (size[0] + x) * a
+    pen.shadowOffsetY = y * d
+    pen.fillRect(
+      AROUND - size[0] - spread,
+      AROUND - spread,
+      width + 2 * spread,
+      height + 2 * spread,
+    )
+  }
 }
 
 /** The bookcase keeps the light off the wall beside it. */
@@ -204,14 +211,4 @@ export function drawRoom(
   draw('far-cast', drawCast, board)
   draw('beside-shade', drawShade, null)
   draw('beside-floor', drawFloor, ...floor)
-}
-
-/** The light in the enamel of the board, laid over the element that has it as a style.
- * Chrome would draw that anew in every picture. */
-export function layEnamel(on: HTMLElement) {
-  const image = loaded.get(addressIn(colours().enamel) ?? '')
-  if (!image) return
-  const canvas = document.createElement('canvas')
-  penOn(canvas, [image.width, image.height], [1, 1]).drawImage(image, 0, 0)
-  on.replaceChildren(canvas)
 }

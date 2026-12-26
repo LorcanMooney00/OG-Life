@@ -14,7 +14,7 @@ type Bookcase = Shelves & {
   rear: number
 }
 /** Where the board is on the page while that stands still, and how large. */
-export type Spot = { left: number; top: number; width: number; height: number }
+export type Spot = Record<'left' | 'top' | 'width' | 'height', number>
 
 /** From the bookcase to the frame of the board. */
 const APART = 128
@@ -22,10 +22,9 @@ const APART = 128
 const CLEAR = 24
 /** How far the front of the board is from the wall. */
 const HUNG = 30
-/** How high the rail on the wall is, which brings the board to the height of the eyes,
- * and how far over it the board ends, in pixels. A longer board goes further up. */
-const RAIL = 640
-export const OVER_RAIL = 60
+/** How high the rail on the wall is. The board is over that, at the height of the eyes,
+ * and a longer one goes further up. */
+const RAIL = 560
 /** What is left around the whole board while the reader sees all of it, and the
  * tab at the foot of the screen, which stays. */
 const AROUND = 84
@@ -65,13 +64,15 @@ export function standing(
   { k, end, floor, rear }: Pick<Bookcase, 'k' | 'end' | 'floor' | 'rear'>,
   [width, height, eye]: number[],
   spot: Spot,
+  /** How far over the rail the board ends. */
+  over: number,
 ) {
   const plane = rear + HUNG * k
   // From in front of the board the far edge of its end is the last one sees of it.
   const past = (width / 2) * ((plane - rear) / eye)
   const left = end + Math.max(APART * k, past + spot.left + CLEAR)
   const rail = floor + RAIL * k
-  const top = rail + OVER_RAIL + spot.height
+  const top = rail + over + spot.height
   const near = Math.max(
     SMALLEST,
     Math.min(

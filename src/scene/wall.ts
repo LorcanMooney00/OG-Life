@@ -4,7 +4,6 @@ import type { Point } from './geometry'
 import { Turn } from './turn'
 import {
   isInSight,
-  OVER_RAIL,
   roomSeen,
   standing,
   walk,
@@ -17,8 +16,8 @@ import { AROUND, drawRoom } from './roomPictures'
 
 /** A few pixels are no other line. */
 const CLOSE = 4
-/** From here on the wall of the room gives way to the one behind the page, which it
- * lies over by then. */
+/** From here on the wall that is part of the page comes up over the one of the room,
+ * which is the same by then but not as sharp. */
 const FADES = 0.96
 /** How long the reader takes to turn to a board that has grown on the way. */
 const EASES = 450
@@ -36,8 +35,6 @@ export class Wall extends Turn {
     /** What is around the board, and the part of that which moves. */
     around: HTMLElement
     room: HTMLElement
-    /** What gives way to the wall behind the page. */
-    walls: HTMLElement[]
     /** The floor, from the wall to the reader. */
     floors: { style: CSSStyleDeclaration; piece: Piece }[]
     watch: ResizeObserver
@@ -84,13 +81,12 @@ export class Wall extends Turn {
     }
     const board = new PageWindow(page, isAnew ? this.hung!.page.beyond : 0)
     this.size = size
-    this.board = standing(room, size, board.spot)
+    this.board = standing(room, size, board.spot, board.rail)
     const around = page.parentElement!.querySelector<HTMLElement>('.beside')!
     const all = (name: string) => [
       ...around.querySelectorAll<HTMLElement>(name),
     ]
     const [moved] = all('.beside-room')
-    const walls = all('[data-fades]')
     const { floors: pieces, wall: seen } = roomSeen(
       this.board,
       room,
@@ -109,7 +105,6 @@ export class Wall extends Turn {
       canvas,
       around,
       room: moved,
-      walls,
       floors,
       watch: watch!,
       again: () => this.hang(page, canvas, room, size, show),
@@ -123,19 +118,19 @@ export class Wall extends Turn {
     const { page: middle, plane } = this.board
     const { left, top, floor, width, height } = this.board
     const { k, end, cap, rear } = room
-    const [wide, high, eye] = size
+    const [, , eye] = size
     // From where the reader is at the end, in pixels of the page.
     const larger = (eye + plane - rear) / eye
     const across = (x: number) => (x - middle[0]) / larger
     const down = (y: number) => (middle[1] - y) / larger
     const [cornerLeft, cornerTop] = [left - middle[0], middle[1] - top]
     const wall = {
-      ...{ wide, high, cornerLeft, cornerTop },
+      ...{ cornerLeft, cornerTop },
       // The board may be moved away from the bookcase for a while.
       from: across(seen.from) - Math.max(0, this.slip),
       to: across(seen.to) - Math.min(0, this.slip),
       up: down(seen.up),
-      panel: cornerTop + height + OVER_RAIL,
+      panel: cornerTop + height + board.rail,
       ground: down(floor),
     }
     const numbers = {
@@ -165,12 +160,12 @@ export class Wall extends Turn {
   /** The page is an ordinary one again. */
   leave() {
     if (!this.hung) return
-    const { page, canvas, around, room, walls, floors, watch } = this.hung
+    const { page, canvas, around, room, floors, watch } = this.hung
     watch.disconnect()
     if (this.at < 1) this.keep()
     page.close(false, this.at === 1)
     canvas.style.visibility = ''
-    for (const el of [around, room, ...walls]) el.removeAttribute('style')
+    for (const el of [around, room]) el.removeAttribute('style')
     for (const { style } of floors) style.cssText = ''
     this.hung = undefined
     this.before = undefined
@@ -241,7 +236,7 @@ export class Wall extends Turn {
    */
   follow([x, y, z]: Point, bookcase: Room) {
     if (!this.hung || !this.board) return true
-    const { page, canvas, around, room, walls, floors } = this.hung
+    const { page, canvas, around, room, floors } = this.hung
     const { end, rear } = bookcase
     const { plane } = this.board
     const [width, height, eye] = this.size
@@ -250,13 +245,12 @@ export class Wall extends Turn {
     const slip = this.slip * this.old
     const across = middle + slip
     if (this.slip) around.style.setProperty('--moved', String(slip))
-    page.move([across + x, -up - y], near, width)
+    page.move([across + x, -up - y], near)
+    page.cover(smooth(clamp((this.at - FADES) / (1 - FADES))))
     this.off =
       Math.abs(across + x) +
       Math.abs(up + y) +
       ((1 - near) * Math.max(width, height)) / 2
-    const fades = 1 - smooth(clamp((this.at - FADES) / (1 - FADES)))
-    for (const { style } of walls) style.opacity = String(fades)
     room.style.transform = `perspective(${eye}px) translate3d(${x}px, ${-y}px, ${z}px)`
     for (const { style, piece } of floors)
       style.visibility = isInSight(piece, [x, y, z], bookcase, this.size)
