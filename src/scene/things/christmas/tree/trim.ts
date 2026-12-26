@@ -5,6 +5,8 @@ import { chance } from '../fir'
 import { lights } from '../lights'
 import { HIGH, reach } from './branches'
 
+/** How far the lights are in front of their twigs, or needles would cross them. */
+const BEFORE = 8
 /** Where the star is. */
 export const STAR: Point = [0, 279, 7]
 
@@ -84,7 +86,8 @@ export function glimmer(): Part {
   const all = Array.from({ length: count }, (_, i): Point => {
     const y = HIGH - 14 - 172 * Math.sqrt((i + 0.5) / count)
     const turn = (((i * 0.618) % 1) - 0.5) * 1.95
-    return among(turn, y + 8 * (chance(i, 9) - 0.5), 0.95)
+    const [x, high, z] = among(turn, y + 8 * (chance(i, 9) - 0.5), 0.95)
+    return [x, high, z + BEFORE]
   })
   // One right in front of a bauble would look like a flaw in its glass.
   const free = all.filter(([x, y]) =>

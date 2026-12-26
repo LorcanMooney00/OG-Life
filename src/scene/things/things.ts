@@ -6,7 +6,7 @@ import { christmas } from './christmas'
 import { dialArt } from './clock'
 import { everyday } from './everyday'
 import type { Part } from './shapes'
-import type { Room, Thing } from './thing'
+import type { Place, Room, Thing } from './thing'
 
 const { thick, tall, wide } = albumBinding
 
@@ -44,7 +44,9 @@ function albumFoot({ k, album: [x, y, z] }: Room) {
 export class Things {
   private renderer: Renderer
   private room: Room | null = null
-  private things: Record<string, Thing> = {}
+  private season?: Record<string, Thing>
+  /** What has a place in this room. */
+  private things: { name: string; thing: Thing; places: Place[] }[] = []
   private made = new Map<string, Part[]>()
   private art: Partial<Record<NonNullable<Part['art']>, Picture>>
 
@@ -55,17 +57,20 @@ export class Things {
 
   arrange(room: Room) {
     this.room = room
-    this.things = thingsNow()
+    this.season = thingsNow()
+    this.things = Object.entries(this.season)
+      .map(([name, thing]) => ({ name, thing, places: thing.places(room) }))
+      .filter(({ places }) => places.length)
   }
 
   /** Whether others belong on the shelves by now. */
   get isOld() {
-    return this.things !== thingsNow()
+    return this.season !== thingsNow()
   }
 
-  private make(name: string) {
+  private make(name: string, thing: Thing) {
     const { renderer, art } = this
-    const parts = this.things[name].make()
+    const parts = thing.make()
     if (parts.some((part) => part.art === 'dial'))
       art.dial ??= renderer.picture(dialArt())
     parts.forEach(({ mesh }, i) => renderer.solid(name + i, mesh))
@@ -75,8 +80,8 @@ export class Things {
 
   /** Makes the next one, and says whether there was one to make. */
   prepare() {
-    const next = Object.keys(this.things).find((name) => !this.made.has(name))
-    if (next) this.make(next)
+    const next = this.things.find(({ name }) => !this.made.has(name))
+    if (next) this.make(next.name, next.thing)
     return !!next
   }
 
@@ -86,8 +91,8 @@ export class Things {
     const day = new Date()
     const past = day.getHours() / 24 + day.getMinutes() / 1440
     const [across, up] = [model[12] / room!.k, model[13] / room!.k]
-    return Object.entries(this.things).flatMap(([name, thing]) =>
-      thing.places(room!).flatMap(({ at: spot, turn, larger = 1 }) => {
+    return this.things.flatMap(({ name, thing, places }) =>
+      places.flatMap(({ at: spot, turn, larger = 1 }) => {
         const at = spot.map((n, i) => n + model[12 + i]) as Point
         const scale = thing.size * larger * room!.k
         const near = eye / (eye - at[2] - 100 * scale)
@@ -98,7 +103,7 @@ export class Things {
           (at[1] + high) * near < -height / 2
         )
           return []
-        const parts = this.made.get(name) ?? this.make(name)
+        const parts = this.made.get(name) ?? this.make(name, thing)
         const moved = (by: Point) =>
           at.map((n, axis) => n + by[axis] * scale) as Point
         return parts.map(

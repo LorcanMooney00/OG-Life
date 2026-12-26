@@ -9,14 +9,6 @@ export function pane(mesh: Mesh, corners: Point[]) {
   })
 }
 
-/** The soft shine around one, facing the reader. */
-export function glow(mesh: Mesh, [x, y, z]: Point, size: number) {
-  mesh.grid(1, 1, (u, v) => {
-    const [across, up] = [u * 2 - 1, v * 2 - 1]
-    return [[x + across * size, y + up * size, z], [0, 0, 1], across, up]
-  })
-}
-
 /** Light that falls on the snow, as far as it reaches. `up` is how high that lies. */
 export function pool(
   mesh: Mesh,

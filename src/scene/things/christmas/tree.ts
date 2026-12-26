@@ -18,13 +18,13 @@ export function tree(): Part[] {
   inside(fir)
   branches(fir)
   ribbon(fir)
-  const [gold, ...glass] = hangings()
-  star(gold.mesh, STAR, 18)
-  beads(gold.mesh)
+  const gold = hangings()
+  add(gold.mesh, (m) => star(m, STAR, 18), { tone: 'ballGold' })
+  add(gold.mesh, beads, { tone: 'ballGold' })
   return [
     { mesh: fir, kind: BRICK, art: 'tones' },
     wrap(),
-    ...[gold, ...glass],
+    gold,
     glimmer(),
     starlight(),
   ]

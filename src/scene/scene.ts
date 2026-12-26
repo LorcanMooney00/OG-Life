@@ -166,8 +166,11 @@ export class Library {
     this.frame = 0
     arrange()
     const watch = new ResizeObserver(arrange)
-    // The clock goes on while nobody touches the shelf.
-    const minute = setInterval(() => this.wake(), 20_000)
+    // The clock goes on while nobody touches the shelf, and so does the year.
+    const minute = setInterval(
+      () => (this.shelf.things.isOld ? arrange() : this.wake()),
+      20_000,
+    )
     watch.observe(host)
     return {
       /** Shows how far the pictures are now. */

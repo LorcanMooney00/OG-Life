@@ -2,7 +2,8 @@ import type { Tone } from '../../../bricks/palette'
 import { apply, type Matrix, type Mesh, type Point } from '../../../geometry'
 import { add } from '../../shapes'
 import { block, skin } from './forms'
-import { glow, pane } from './shine'
+import { glow } from '../lights'
+import { pane } from './shine'
 
 /** Half as wide and as long as it is, and how high its walls and its ridge are. */
 const [WIDE, LONG, WALL, RIDGE] = [19, 23, 21, 41]

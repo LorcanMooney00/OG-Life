@@ -76,6 +76,11 @@ const others = {
   fir2: '#2d5a37',
   fir3: '#4c7a4c',
   fir4: '#6d9860',
+  // Mirrored glass, which is tinted gold already, and the cap of a bauble.
+  ballGold: '#fff2cf',
+  ballGreen: '#2fd08a',
+  ballRed: '#ff3a5e',
+  ballCap: '#c9b396',
   // Its presents and its lantern: satin, twine, berries, wax from the flame
   // down, so that one runs into the next, and a cone.
   satin0: '#e0aa45',

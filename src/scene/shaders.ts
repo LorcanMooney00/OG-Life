@@ -130,7 +130,11 @@ Surface material(){
     s.height = s.print.g;
     s.base *= linear(s.print.rgb) * 1.25;
   } else if (kind == BRICK) s.base *= linear(texture(art, st).rgb);
-  else if (kind == BRASS) s.gold = 1.;
+  else if (kind == BRASS) {
+    s.gold = 1.;
+    s.print = texture(art, st);
+    s.base *= linear(s.print.rgb);
+  }
   return s;
 }
 
@@ -187,7 +191,7 @@ void main(){
 #endif
 
   if (s.gold > 0.) {
-    vec3 leaf = vec3(1., .69, .32) * (kind == BRASS ? colour : vec3(1));
+    vec3 leaf = vec3(1., .69, .32) * (kind == BRASS ? colour * linear(s.print.rgb) : vec3(1));
     vec3 g = leaf * (seen * .85 + vec3(.2) + bulb * direct * .5) * falloff * (.38 + .62 * lit) * mix(.6, 1., ao);
     c = mix(c, g + leaf * sweep * SWEEP_FOIL, s.gold);
   }

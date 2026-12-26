@@ -26,7 +26,7 @@ export function gifts(): Part[] {
   return [
     { mesh: tones, kind: BRICK, art: 'tones' },
     { mesh: kraft, kind: PLAIN, colour: '#9c7a56', grainScale: 0.35 },
-    ...baubles({ gold: [{ at: [96, 15, 44], radius: 15 }] }),
+    baubles({ gold: [{ at: [96, 15, 44], radius: 15 }] }),
   ]
 }
 

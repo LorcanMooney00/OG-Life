@@ -13,7 +13,9 @@ const DROP = 28
 const BOARD = 36
 /** How far forward it hangs, before the case and behind the card. */
 const BEFORE = 46
-const BEHIND = 22
+const BEHIND = 18
+/** How far out needles reach. The lights are in front, or some would cross them. */
+const NEEDLES = 22
 const STRANDS = 4
 const LIGHTS = 9
 
@@ -43,7 +45,7 @@ export function swag(seed: number): Part[] {
     return [
       (t - 0.5) * APART,
       -DROP * (1 - (2 * t - 1) ** 2) + (chance(i, seed + 5) - 0.5) * 17,
-      13,
+      NEEDLES,
     ]
   })
   return [
@@ -76,7 +78,7 @@ export function bunch(which: number): Part[] {
     const one = { at: [x, -down, 7 + 3 * (i % 2)] as Point, radius }
     ;(all[colour] ??= []).push({ ...one, hangs: [x * 0.35, 0, 6] })
   })
-  return baubles(all)
+  return [baubles(all, { round: 18, high: 10 })]
 }
 
 /** How far it goes on to the right, and as far to the left. */
@@ -110,7 +112,7 @@ const every =
         .filter(({ i }) => (i + row) % of === which)
         .map(({ x, y, apart }) => {
           const middle = x + between * apart
-          const behind = !row && Math.abs(middle) < apart / 4
+          const behind = !row && Math.abs(middle) < apart * 1.1
           return {
             at: [middle, y, (behind ? BEHIND : BEFORE) * room.k] as Point,
             larger: apart / (APART * room.k),
