@@ -35,6 +35,12 @@
   background: none;
   will-change: transform;
 }
+/* Only a picture, which Chrome never draws larger than that is. As a part of the board
+   it was as large as all of the writing once more. */
+[data-between] .whiteboard-shine {
+  border-radius: 0;
+  will-change: transform;
+}
 /* A long board ends where nobody sees it at rest, and its frame and tray are there. */
 [data-between] :is(.whiteboard-shine, .board-surface) {
   clip-path: inset(var(--above) 0 var(--below));

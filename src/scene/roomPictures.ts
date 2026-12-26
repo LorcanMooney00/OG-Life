@@ -19,6 +19,8 @@ const FINE = 0.5
 const SOFT = 0.5
 const ROUGH = 0.45
 const MOST = 1e6
+/** So wide and high it is laid out at the least, for its edges not to be blurred. */
+const LEAST = 64
 /** How wide the pictures of the plaster and of the floor are laid. */
 const PLASTER = 480
 const PLANKS = 1800
@@ -220,6 +222,18 @@ function drawFloor(
   }
 }
 
+/** Lays it out no larger than its dots are, and the styles make it as large as it is to
+ * be. Android draws a canvas as large as it is laid out, however few dots it has: it had
+ * no memory left for the board, and nothing past 8192 dots. */
+function layOut({ width, height, style }: HTMLCanvasElement) {
+  const size = { wide: width, high: height }
+  for (const [name, dots] of Object.entries(size))
+    style.setProperty(
+      '--' + name,
+      String(Math.max(LEAST, dots / devicePixelRatio)),
+    )
+}
+
 /** What is on each canvas. They leave with the board when a book is opened. */
 const drawn = new WeakMap<HTMLCanvasElement, string>()
 
@@ -246,11 +260,13 @@ export function drawRoom(
       .querySelectorAll<HTMLCanvasElement>('canvas.' + name)
       .forEach((canvas, i) => {
         const next = JSON.stringify([sizes[i], colour, ...loaded.keys()])
-        if (next === drawn.get(canvas)) return
-        drawn.set(canvas, next)
-        // The browser may empty it while the app is out of sight.
-        canvas.oncontextrestored = () => drawn.delete(canvas)
-        paint(canvas, sizes[i], colour)
+        if (next !== drawn.get(canvas)) {
+          drawn.set(canvas, next)
+          // The browser may empty it while the app is out of sight.
+          canvas.oncontextrestored = () => drawn.delete(canvas)
+          paint(canvas, sizes[i], colour)
+        }
+        layOut(canvas)
       })
   const { panelTop, ground } = wall
   draw('far-wall', drawWall, wall)

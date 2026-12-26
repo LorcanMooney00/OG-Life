@@ -26,21 +26,23 @@
   transform-style: preserve-3d;
   will-change: transform;
 }
+/* These are small pictures. `--across` and `--down` are how large one sees them, and
+   `--wide` and `--high` how large they are laid out, which `roomPictures` says. */
 .beside canvas {
+  --larger-by:
+    calc(var(--across) / var(--wide)), calc(var(--down) / var(--high));
   position: absolute;
   left: 50%;
   top: 50%;
+  width: calc(var(--wide) * 1px);
+  height: calc(var(--high) * 1px);
   transform-origin: 0 0;
   transform: translate3d(
       calc(var(--x) * 1px),
       calc(var(--y) * -1px),
       calc(var(--z, 0) * 1px)
     )
-    rotateX(var(--lies, 0deg)) rotateZ(var(--leans, 0deg))
-    scale(var(--sx, 1), var(--sy, 1));
-}
-/* These are small pictures that only get larger, see `roomPictures`. */
-.beside canvas {
+    rotateX(var(--lies, 0deg)) scale(var(--larger-by));
   will-change: transform;
 }
 
@@ -58,39 +60,36 @@
     )
     scale(var(--larger));
 }
-/* All of this is laid out smaller than it is seen. Many phones have no picture that is
-   larger than 8192 dots either way, and the rest of it would be missing. */
 .beside .beside-far canvas {
+  --across: calc(var(--to) - var(--from));
   left: calc(var(--from) * 1px);
-  width: calc((var(--to) - var(--from)) * 0.5px);
-  transform: scaleX(2);
+  transform: scale(var(--larger-by));
 }
 .beside .beside-far > .far-wall {
+  --down: calc(var(--ground) - var(--up));
   top: calc(var(--up) * 1px);
-  height: calc((var(--ground) - var(--up)) * 0.5px);
-  transform: scale(2);
 }
 .beside .beside-far > .far-panel {
+  --down: calc(var(--ground) - var(--panelTop));
   top: calc(var(--panelTop) * 1px);
-  height: calc((var(--ground) - var(--panelTop)) * 1px);
 }
 /* What the board keeps the light off, which is as large as the board itself, and
    goes along while that is not quite in its place yet. */
 .beside .beside-far > .far-cast {
-  transform: translateY(calc(var(--raised) / var(--larger) * -1px)) scale(2);
+  --across: calc(var(--width) + 2 * var(--around));
+  --down: calc(var(--height) + 2 * var(--around));
   left: calc((var(--cornerLeft) - var(--around)) * 1px);
   top: calc((var(--boardTop) - var(--around)) * 1px);
-  width: calc((var(--width) + 2 * var(--around)) * 0.5px);
-  height: calc((var(--height) + 2 * var(--around)) * 0.5px);
+  transform: translateY(calc(var(--raised) / var(--larger) * -1px))
+    scale(var(--larger-by));
 }
 
 /* What one sees of the wall at rest. It comes up over the others right before the end. */
 .beside .beside-far > .far-end {
+  --across: calc(var(--endLeft) * -2);
+  --down: calc(var(--endTop) * -2);
   left: calc(var(--endLeft) * 1px);
   top: calc(var(--endTop) * 1px);
-  width: calc(var(--endLeft) * -2px);
-  height: calc(var(--endTop) * -2px);
-  transform: none;
   visibility: hidden;
 }
 
@@ -102,23 +101,14 @@
   --y: var(--floor);
   --z: calc(var(--rear) + var(--begins));
   --lies: 90deg;
-  --small: 2;
-  --sx: var(--small);
-  --sy: var(--small);
-  width: calc((var(--to) - var(--from) + 6) * 1px / var(--small));
-  height: calc((var(--deep) + 6) * 1px / var(--small));
-}
-/* The one at the far left is as long as two of the others. */
-.beside-floor:nth-of-type(4) {
-  --small: 4;
+  --across: calc(var(--to) - var(--from) + 6);
+  --down: calc(var(--deep) + 6);
 }
 /* The bookcase keeps the light off the wall beside it. */
 .beside-shade {
   --x: var(--end);
   --y: var(--cap);
   --z: calc(var(--rear) + 2);
-  --sx: calc(4.4 * var(--k));
-  --sy: calc((var(--cap) - var(--floor)) / 100);
-  width: 100px;
-  height: 100px;
+  --across: calc(440 * var(--k));
+  --down: calc(var(--cap) - var(--floor));
 }
