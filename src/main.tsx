@@ -26,12 +26,13 @@ import './motion.css'
 initAppearance()
 showNewVersion()
 
-// Settled before anything is drawn, so that no other book opens first. Going back
-// may lead to an address from before an update, and this hears of it first.
+// Settled before anything is drawn, so that no other book opens first, and no empty page
+// from which the router goes on by itself. Going back may lead to an address from before
+// an update, and this hears of it first.
 function settleAddress() {
   const { pathname, search } = location
   const address = addressNow(search)
-  if (['/', '/app'].includes(pathname) && address !== '/app' + search)
+  if (['/', '/app'].includes(pathname) && address !== pathname + search)
     history.replaceState(history.state, '', address)
 }
 settleAddress()

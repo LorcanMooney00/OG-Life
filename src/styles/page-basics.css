@@ -33,7 +33,7 @@ body {
 }
 /* The start screen of the installed app seems to last until there is something to see. It
    has the same colour in android/app/src/main/res/values/styles.xml. */
-[data-installed]:has(#root:empty) {
+[data-installed]:not(:has(#root > *)) {
   background: #101514;
 }
 #root {
