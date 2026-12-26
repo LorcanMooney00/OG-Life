@@ -13,7 +13,7 @@ import { buffers, build, type Program } from './program'
 import { Floor } from './room/floor'
 import { Panelling } from './room/panelling'
 import type { Materials } from './room/materials'
-import { SOME_ROOM, type Painter } from './room/plan'
+import { SOME_ROOM, type Painter, type Plan } from './room/plan'
 import { Walls } from './room/walls'
 import * as flurry from './snow/flurry'
 import { Weather } from './snow/weather'
@@ -119,10 +119,15 @@ const clear = Array<number>(40).fill(0)
 
 const pause = () => new Promise((done) => setTimeout(done, 4))
 
+const colours = new Map<string, number[]>()
 function linear(hex: string) {
-  return [1, 3, 5].map((i) =>
+  const known = colours.get(hex)
+  if (known) return known
+  const made = [1, 3, 5].map((i) =>
     Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2),
   )
+  colours.set(hex, made)
+  return made
 }
 
 /** How far away the reader is from a scene of this size. */
@@ -142,12 +147,13 @@ export class Renderer {
   private mirror?: Mirror
   private bloom: Bloom
   private flurry?: Program
-  private noises: WebGLTexture
+  readonly noises: WebGLTexture
   private relief: Relief
   private white: Picture
   private solids = new Map<string, Solid>()
   private ratio = 1
   private slow = 0
+  private isStill = false
 
   private light: boolean
   readonly stage: Stage
@@ -257,7 +263,7 @@ export class Renderer {
     shadows.draw(frame)
     mirror?.draw(frame)
     bloom.gather(frame)
-    for (const painter of this.painters) painter.arrange(SOME_ROOM)
+    this.arrange(SOME_ROOM)
     this.room(frame, [0, 0, 0])
     // With these still on their way, asking after the main one would make the
     // whole page wait for them.
@@ -387,13 +393,18 @@ export class Renderer {
 
   saved = (name: string) => this.solids.get(name)!
 
+  /** Puts the room and the board in their places. */
+  arrange(plan: Plan) {
+    for (const painter of this.painters) painter.arrange(plan)
+  }
+
   resize(width: number, height: number) {
     this.width = width
     this.height = height
     this.eye = eyeAt(width, height)
     const budget = this.light ? 1.9e6 : 3.6e6
     const ratio =
-      this.ratio *
+      (this.isStill ? 1 : this.ratio) *
       Math.min(devicePixelRatio, 2, Math.sqrt(budget / (width * height)))
     const w = Math.round(width * ratio)
     const h = Math.round(height * ratio)
@@ -430,6 +441,17 @@ export class Renderer {
     this.slow = 0
     this.ratio *= 0.8
     this.resize(this.width, this.height)
+  }
+
+  /** Whether the pictures were made coarser, for a device that is slow to draw them. */
+  get isCoarse() {
+    return this.ratio < 1
+  }
+  /** That is only for as long as anything moves. */
+  hold(isStill: boolean) {
+    if (isStill === this.isStill) return
+    this.isStill = isStill
+    if (this.isCoarse) this.resize(this.width, this.height)
   }
 
   /** Where a point in the scene lands on screen, in CSS pixels. */
@@ -520,9 +542,11 @@ export class Renderer {
   draw(items: Item[], grain: Picture, view: Light, shift?: Point) {
     if (this.lost) return
     const frame = this.frame(items, view)
-    this.shadows.draw(frame)
-    this.mirror?.draw(frame)
-    this.bloom.gather(frame)
+    if (items.length) {
+      this.shadows.draw(frame)
+      this.mirror?.draw(frame)
+      this.bloom.gather(frame)
+    }
     this.paint(frame, grain, shift)
   }
 

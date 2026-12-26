@@ -18,7 +18,7 @@
   z-index: 30;
 }
 /* Before the artwork is ready there is only the desk. */
-.opening-book:not(:has(> .book-canvas)) > .bound-volume {
+.opening-book:not([data-board], :has(> .book-canvas)) > .bound-volume {
   opacity: 0;
 }
 .running-head {

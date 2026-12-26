@@ -5,9 +5,25 @@ import type { Point } from './rest'
  * straight. There is only one board. */
 let mover: Mover | undefined
 let straight = (x: number) => x
+let follows = () => {}
 export function setMover(now?: Mover, straighten = straight) {
   mover = now
   straight = straighten
+  if (mover) mover.onShow = () => follows()
+}
+
+/** Tells of each picture in which the board was moved, until that is called. */
+export function followMover(moved: () => void) {
+  follows = moved
+  return () => {
+    follows = () => {}
+  }
+}
+/** How far the board is moved in this picture, and how large it is. */
+export function placeOf({ scrollLeft, scrollTop }: HTMLElement) {
+  const at: Point = [scrollLeft, scrollTop]
+  if (!mover?.isMoving && mover?.scale === 1) return { at, scale: 1 }
+  return { at: mover?.seen ?? at, scale: mover?.scale ?? 1 }
 }
 
 /** Moves the board gently to where `go` would bring it at once. */
