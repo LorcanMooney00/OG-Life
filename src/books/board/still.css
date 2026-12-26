@@ -113,6 +113,10 @@
   --blue-one: url('/board/blue.webp');
   --green-one: url('/board/green.webp');
   --black-one: url('/board/black.webp');
+  /* All of them, for whoever needs them before there is anything to see. */
+  --pictures:
+    var(--corners), var(--rails), var(--on-wall), var(--plaster),
+    var(--panelling), var(--blue-one), var(--green-one), var(--black-one);
 }
 :root[data-appearance='dark'] .still-room {
   --corners: url('/board/frame-dark.webp');
