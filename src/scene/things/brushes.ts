@@ -1,6 +1,6 @@
 import type { Tone } from '../bricks/palette'
 import { Mesh, place, type Point } from '../geometry'
-import { BRASS, BRICK } from '../shaders'
+import { BRASS, BRICK } from '../kinds'
 import { add, type Part } from './shapes'
 
 type Outline = [number, number][]

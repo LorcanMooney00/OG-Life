@@ -2,6 +2,7 @@ import { pause } from '../lib/pause'
 import { isChristmas } from '../lib/season'
 import { Mesh, place, type Matrix, type Point } from './geometry'
 import { plain } from './image'
+import { GLASS, GLOW, LEATHER, PLAIN, SNOW, WINDOW, WOOD } from './kinds'
 import { Bloom } from './light/bloom'
 import { FULL } from './light/clear'
 import type { Apart } from './light/apart'
@@ -23,17 +24,7 @@ import * as flurry from './snow/flurry'
 import { Weather } from './snow/weather'
 import { Pens } from './whiteboard/pens'
 import { Whiteboard } from './whiteboard/whiteboard'
-import {
-  fragment,
-  GLASS,
-  GLOW,
-  LEATHER,
-  PLAIN,
-  SNOW,
-  vertex,
-  WINDOW,
-  WOOD,
-} from './shaders'
+import { fragment, vertex } from './shaders'
 
 export type Picture = { texture: WebGLTexture; width: number; height: number }
 type Solid = {

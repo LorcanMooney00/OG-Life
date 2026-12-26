@@ -1,5 +1,5 @@
 import { Mesh, type Point } from '../../geometry'
-import { BRICK } from '../../shaders'
+import { BRICK } from '../../kinds'
 import type { Part } from '../shapes'
 import type { Place, Room } from '../thing'
 import { baubles, type Bauble, type Colour } from './bauble'

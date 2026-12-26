@@ -1,7 +1,7 @@
 import { chance } from '../bricks/mosaic'
 import type { Tone } from '../bricks/palette'
 import { Mesh, place, type Point } from '../geometry'
-import { BRICK, PLAIN } from '../shaders'
+import { BRICK, PLAIN } from '../kinds'
 import { add, curve, leaf, tube, type Part } from './shapes'
 
 const greens: [Tone, Tone][] = [

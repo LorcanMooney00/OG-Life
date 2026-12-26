@@ -1,5 +1,5 @@
 import { Mesh, type Point } from '../../geometry'
-import { BRICK } from '../../shaders'
+import { BRICK } from '../../kinds'
 import { add, type Part } from '../shapes'
 import { grow, type Stem } from './grow'
 

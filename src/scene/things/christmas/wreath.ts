@@ -1,6 +1,6 @@
 import { AHEAD } from '../../bookcase/crown'
 import { Mesh, place, type Point } from '../../geometry'
-import { BRICK } from '../../shaders'
+import { BRICK } from '../../kinds'
 import { add, type Part } from '../shapes'
 import type { Place, Room } from '../thing'
 import { berry } from './berry'

@@ -1,5 +1,5 @@
 import { Mesh, type Point } from '../../../geometry'
-import { BRASS } from '../../../shaders'
+import { BRASS } from '../../../kinds'
 import type { Part } from '../../shapes'
 
 const [WIDE, HIGH] = [512, 88]

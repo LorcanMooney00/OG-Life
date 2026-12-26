@@ -19,8 +19,6 @@ import { sheet } from './light/sheet'
 import { along, surface } from './light/surface'
 import { tone } from './light/tone'
 
-export * from './kinds'
-
 export const vertex = `#version 300 es
 ${along}
 layout(location=0) in vec3 position;

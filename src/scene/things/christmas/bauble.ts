@@ -1,5 +1,5 @@
 import { Mesh, STRIDE, type Point } from '../../geometry'
-import { BRASS } from '../../shaders'
+import { BRASS } from '../../kinds'
 import { add, tube, type Part } from '../shapes'
 
 /** `at` is its middle, and `hangs` where the thread that holds it is tied. */
