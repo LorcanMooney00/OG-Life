@@ -1,5 +1,6 @@
 import type { Mesh, Point } from '../../geometry'
 import { add, curve, tube } from '../shapes'
+import { berry } from './berry'
 import { chance, twig } from './fir'
 
 type Sprig = {
@@ -48,30 +49,4 @@ export function sprig(
     berry(mesh, at, size * (0.9 + 0.2 * chance(i, seed + 7)))
   })
   return mesh
-}
-
-/** A glossy berry with the dark little star it has at its end. */
-function berry(mesh: Mesh, [x, y, z]: Point, radius: number) {
-  const ball = Array.from({ length: 7 }, (_, i): [number, number] => {
-    const a = (i / 6) * Math.PI
-    return [radius * Math.sin(a), -radius * Math.cos(a)]
-  })
-  add(mesh, (m) => m.lathe(ball, x, y, z, 10), { tone: 'berry' })
-  const end: Point = [x + radius * 0.3, y - radius * 0.35, z + radius * 0.86]
-  add(
-    mesh,
-    (m) =>
-      m.grid(6, 1, (u, v) => {
-        const a = u * Math.PI * 2
-        const r = v * radius * 0.2
-        return [
-          [end[0] + r * Math.cos(a), end[1] + r * Math.sin(a), end[2] + 0.2],
-          [0, 0, 1],
-          0,
-          0,
-          0.6,
-        ]
-      }),
-    { tone: 'bark0' },
-  )
 }

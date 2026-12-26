@@ -1,4 +1,5 @@
 import { spotOf } from '../../../bricks/palette'
+import { mix } from '../../../easing'
 import { STRIDE, type Mesh, type Point } from '../../../geometry'
 import { add, curve, tube } from '../../shapes'
 
@@ -6,8 +7,6 @@ import { add, curve, tube } from '../../shapes'
 const RADIUS = 15
 const FOOT = 21
 export const TOP = 82
-
-const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
 /** Wax with a hollow top that is about to run over, and its wick. */
 export function candle(mesh: Mesh) {
@@ -42,19 +41,17 @@ export function candle(mesh: Mesh) {
       at(TOP - long * 0.6, 0.2),
       at(TOP - long, 0.3),
     ])
-    add(mesh, (m) => tube(m, line, 1.8, 6))
-    add(mesh, (m) =>
-      m.lathe(
-        [
-          [0, -3.2],
-          [2, -2.4],
-          [2.8, 0],
-          [1.7, 3],
-          [0, 4],
-        ],
-        ...at(TOP - long, 0),
-        10,
-      ),
+    tube(mesh, line, 1.8, 6)
+    mesh.lathe(
+      [
+        [0, -3.2],
+        [2, -2.4],
+        [2.8, 0],
+        [1.7, 3],
+        [0, 4],
+      ],
+      ...at(TOP - long, 0),
+      10,
     )
   }
   // The flame shines into the wax, less and less further down.

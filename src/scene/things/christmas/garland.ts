@@ -15,9 +15,9 @@ const DROP_SHORT = 13
 /** How thick a board is, and how wide an upright. */
 const BOARD = 36
 const POST = 38
-/** How far forward it hangs, before the case and behind the card. */
+/** How far forward it hangs, before the case, and how far the card does. */
 const BEFORE = 46
-const BEHIND = 18
+const CARD = 40
 /** How far out needles reach. The lights are in front, or some would cross them. */
 export const NEEDLES = 22
 const STRANDS = 4
@@ -125,8 +125,8 @@ function nails(room: Room) {
 
 /** It goes along in front of the case. Only at the top the middle of it hangs further
  * back, behind the card with the index. */
-const forward = (row: number, at: number) =>
-  !row && Math.abs(at) < 1.1 ? BEHIND : BEFORE
+const forward = (row: number, at: number, larger: number) =>
+  !row && Math.abs(at) < 1.1 ? CARD - NEEDLES * larger : BEFORE
 
 /** From each nail to the next. */
 const spans =
@@ -136,8 +136,8 @@ const spans =
       line.slice(1).flatMap(({ at, y, apart }, n) => {
         const { at: from, i } = line[n]
         const middle = (from + at) / 2
-        const z = forward(row, middle) * room.k
         const larger = ((at - from) * apart) / (size * room.k)
+        const z = forward(row, middle, larger) * room.k
         return fits(at - from, i + row)
           ? [{ at: [middle * apart, y, z] as Point, larger }]
           : []
@@ -153,7 +153,7 @@ const hung = (room: Room, some: (i: number, isLast: boolean) => boolean) =>
       .filter(({ i }) => some(i + row, i === line.at(-1)!.i))
       .map(({ at, y, apart }): Place => {
         const larger = apart / (APART * room.k)
-        return { at: [at * apart, y, forward(row, at) * room.k], larger }
+        return { at: [at * apart, y, forward(row, at, larger) * room.k], larger }
       }),
   )
 const { length } = bunches

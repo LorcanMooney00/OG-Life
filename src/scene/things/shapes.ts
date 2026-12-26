@@ -67,10 +67,11 @@ export function tube(mesh: Mesh, line: Point[], radius: number, sides = 6) {
     const long = Math.hypot(...way) || 1
     const [x, y, z] = way.map((n) => n / long)
     // Two ways across it, whichever way it goes.
-    const flat = Math.hypot(x, y) || 1
+    const flat = Math.hypot(x, y)
+    const [over, up] = flat ? [x / flat, y / flat] : [1, 0]
     const [p, q] = [
-      [y / flat, -x / flat, 0],
-      [(x * z) / flat, (y * z) / flat, -flat],
+      [up, -over, 0],
+      [over * z, up * z, -flat],
     ]
     const [c, s] = [Math.cos(u * Math.PI * 2), Math.sin(u * Math.PI * 2)]
     const n = p.map((m, axis) => m * c + q[axis] * s) as Point

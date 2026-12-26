@@ -1,4 +1,17 @@
 export type Point = [number, number, number]
+
+/** The same way, but one long. */
+export function unit([x, y, z]: Point): Point {
+  const long = Math.hypot(x, y, z) || 1
+  return [x / long, y / long, z / long]
+}
+
+/** The way that is square to both. */
+export const cross = ([a, b, c]: Point, [x, y, z]: Point): Point => [
+  b * z - c * y,
+  c * x - a * z,
+  a * y - b * x,
+]
 type Corner = [x: number, y: number]
 
 /** Position, normal, texture position and how open the spot is to light. */

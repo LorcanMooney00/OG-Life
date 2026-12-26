@@ -1,5 +1,6 @@
-import type { Mesh, Point } from '../../../geometry'
+import { cross, unit, type Mesh, type Point } from '../../../geometry'
 import { add, curve, tube } from '../../shapes'
+import { berry } from '../berry'
 import { around, chance, needle, spots } from '../fir'
 
 /** From deep inside the bunch to the tips. */
@@ -13,12 +14,6 @@ const APART = 27
 
 const mix = (a: Point, b: Point, t: number) =>
   a.map((n, axis) => n + (b[axis] - n) * t) as Point
-const unit = (p: number[]) => {
-  const long = Math.hypot(...p) || 1
-  return p.map((n) => n / long) as Point
-}
-const cross = ([a, b, c]: Point, [x, y, z]: Point): Point =>
-  unit([b * z - c * y, c * x - a * z, a * y - b * x])
 const length = (line: Point[]) =>
   line
     .slice(1)
@@ -34,7 +29,10 @@ const stem = (points: Point[]) => curve(points, 3).slice(2)
 function spot(line: Point[], t: number) {
   const on = Math.min(0.9999, t) * (line.length - 1)
   const [a, b] = [line[Math.floor(on)], line[Math.floor(on) + 1]]
-  return { at: mix(a, b, on % 1), way: unit(b.map((n, axis) => n - a[axis])) }
+  return {
+    at: mix(a, b, on % 1),
+    way: unit(b.map((n, axis) => n - a[axis]) as Point),
+  }
 }
 
 /** Less light gets to what is low in the bunch, or at the back of it. */
@@ -71,7 +69,7 @@ export function bough(mesh: Mesh, points: Point[], faces: Point, seed: number) {
       const luck = chance(i * 2 + side, seed)
       const t = (i + 0.55 + 0.3 * luck) / pairs
       const { at, way } = spot(green, t)
-      const aside = cross(way, unit(faces))
+      const aside = unit(cross(way, faces))
       const own =
         (9 + long * 0.3 * (1 - t)) * (0.8 + 0.45 * chance(side, seed + i))
       // Away from the stem at first, then more and more along with it.
@@ -118,35 +116,8 @@ function cluster(mesh: Mesh, line: Point[], along: number[], seed: number) {
       const radius = 3.1 + 1.4 * chance(n + i * 3, seed + 2)
       const up = (n - (count - 1) / 2) * 4.4
       const off = [Math.cos(turn) * 1.15, 0.3, 0.3 + Math.abs(Math.sin(turn))]
-      berry(
-        mesh,
-        at.map((m, a) => m + way[a] * up + off[a] * radius) as Point,
-        radius,
-      )
+      const to = at.map((m, a) => m + way[a] * up + off[a] * radius) as Point
+      berry(mesh, to, radius, light(to))
     }
   })
-}
-
-/** A berry with the dark little star at its end. Its back is never seen, so there
- * is none. */
-function berry(mesh: Mesh, at: Point, radius: number) {
-  const lit = light(at)
-  const dome = (m: Mesh) =>
-    m.grid(7, 3, (u, v) => {
-      const [a, b] = [u * Math.PI * 2, v * 1.85]
-      const out = Math.sin(b)
-      const n: Point = [out * Math.cos(a), out * Math.sin(a), Math.cos(b)]
-      // Hardly any light comes from below, which makes it round.
-      const open = lit * (0.4 + 0.6 * Math.max(0, 0.45 + 0.55 * n[1]))
-      return [at.map((c, axis) => c + n[axis] * radius) as Point, n, 0, 0, open]
-    })
-  add(mesh, dome, { tone: 'berry' })
-  const [x, y, z] = [0.3, -0.35, 0.95].map((n, a) => at[a] + n * radius)
-  const dot = 0.24 * radius
-  const star = (m: Mesh) =>
-    m.grid(1, 1, (u, v) => {
-      const spot: Point = [x + (u + v - 1) * dot, y + (v - u) * dot, z]
-      return [spot, [0, 0, 1], 0, 0, 0.5]
-    })
-  add(mesh, star, { tone: 'bark0' })
 }
