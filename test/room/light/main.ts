@@ -19,7 +19,13 @@ document.body.append(renderer.canvas)
 const boardAt = (wide: number, high: number) =>
   wide < 700
     ? { width: 1810, height: 754, above: 131.5, left: -155, top: 36 }
-    : { width: wide * 1.77, height: high * 0.75, above: 132, left: -665, top: 84 }
+    : {
+        width: wide * 1.77,
+        height: high * 0.75,
+        above: 132,
+        left: -665,
+        top: 84,
+      }
 
 let board: Standing
 let known = ''
@@ -38,6 +44,7 @@ function arrange(width: number, height: number, dark: boolean) {
   const x = (part: number) => board.left + part * spot.width
   const pens = { blue: x(0.2), green: x(0.55), black: x(0.75) }
   const plan = planOf(room, board, room.rear, pens)
+  shelf.wall.plan = plan
   for (const painter of renderer.painters) painter.arrange(plan)
 }
 

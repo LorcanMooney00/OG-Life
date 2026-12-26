@@ -5,7 +5,7 @@ import type { Painter, Plan } from './plan'
 
 /** How far everything goes on beyond what one sees. */
 const FAR = 9000
-const PAINT = tone('#e4d6bd', '#54463a')
+const PAINT = tone('#e6d6c0', '#77604a')
 
 const main = `
 uniform vec3 colour;
