@@ -179,7 +179,14 @@ export class Library {
     }
     this.frame = 0
     arrange()
-    const watch = new ResizeObserver(arrange)
+    // It also tells the size that is known already, and all of the page would be
+    // measured again for that.
+    let known = this.renderer.width + ',' + this.renderer.height
+    const watch = new ResizeObserver(([{ contentRect }]) => {
+      const size = contentRect.width + ',' + contentRect.height
+      if (size !== known) arrange()
+      known = size
+    })
     // The clock goes on while nobody touches the shelf.
     const minute = setInterval(() => this.wake(), 20_000)
     watch.observe(host)
