@@ -20,10 +20,11 @@ void main(){
   bool onTheFrame = at.z < front + HIGH + .1;
   vec2 place = onFrame(at.xy);
   even = normalize(mix(even, onTheFrame ? onTheWhole(at.xy) : ledgeOnTheWhole(at.xy), one));
-  // Odd pieces stand, and even ones lie. The grain is not quite straight, so nothing
+  // Odd pieces stand, and even ones lie. The grain begins at the foot and at the left end,
+  // which stay where they are when the board grows. It is not quite straight, so nothing
   // comes again at the same height.
   bool stands = mod(floor(st.x + .5), 2.) > .5;
-  vec2 uv = vec2((stands ? at.y : at.x) / ${GRAIN}., st.y);
+  vec2 uv = vec2((stands ? at.y - edge.y : at.x - edge.x) / ${GRAIN}., st.y);
   uv.y += .03 * uv.x;
   vec4 print = texture(walnut, uv);
   vec4 cloud = texture(noises, uv * vec2(.19, .43)) - .5;

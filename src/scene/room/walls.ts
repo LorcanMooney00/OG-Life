@@ -26,11 +26,14 @@ void spread(){
 const main = `
 uniform vec3 colour;
 uniform float metre;
+uniform vec2 hung;  // The lower left corner of the board.
 uniform sampler2D plaster;
 in vec4 lamp_, soft_;
 
 void main(){
-  vec2 st = at.xy * vec2(1, -1) * metre;
+  // It goes by that corner, which stays where it is when the board grows. So it is the same
+  // around the board on every screen, and in the pictures that StillRoom has of it.
+  vec2 st = (at.xy - hung) * vec2(1, -1) * metre;
   // The traces of the trowel, which are only seen up close, tilt the wall a little.
   vec2 slope = (texture(plaster, st / .75).rg * 255. - 128.) / 127. * vec2(-.25, .25);
   // From further away there are soft clouds in it, which one hardly sees: the same
@@ -128,6 +131,7 @@ export class Walls implements Painter {
     const { draw, made } = paintWith(renderer, program, picture, (gl, at) => {
       gl.uniform3fv(at('colour'), PAINT(plan.isDark))
       gl.uniform1f(at('metre'), 1 / (METRE * plan.k))
+      gl.uniform2f(at('hung'), plan.board.left, plan.board.foot)
     })
     made('plaster')
     draw('plaster')
