@@ -1,13 +1,13 @@
 /* How the whiteboard moves, and how large everything on it is. */
 .board {
-  /* The whiteboard: its frame, the frame and the pen tray at its foot, and the
-     wall that is in sight beside it. */
-  --frame: 12px;
-  --foot: 36px;
-  --beside: 20px;
+  /* The whiteboard: its frame, what is in sight from the frame at its foot down,
+     and the wall and the stand beside it. */
+  --frame: 14px;
+  --foot: calc(36px + var(--below));
+  --beside: 40px;
   /* How wide a column is, and how far from the next one across. */
   --note: calc(100vw - 72px);
-  --between: 32px;
+  --between: 40px;
   position: relative;
   flex: 1;
   min-height: 0;
@@ -51,7 +51,7 @@
 @media (max-width: 360px) {
   .board {
     --note: calc(100vw - 64px);
-    --between: 30px;
+    --between: 36px;
   }
 }
 @media (min-width: 681px) {
@@ -63,7 +63,8 @@
 /* Room for all three next to each other. */
 @media (min-width: 1080px) {
   .board {
-    --note: clamp(300px, (100vw - 160px) / 3, 400px);
+    --note: clamp(286px, (100vw - 220px) / 3, 400px);
+    --between: 56px;
   }
 }
 @media (pointer: fine) {

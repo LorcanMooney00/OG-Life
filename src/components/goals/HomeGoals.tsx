@@ -114,7 +114,7 @@ export function HomeGoals({
     0,
   )
   return (
-    <section>
+    <section data-pen="green">
       <Flag to="right">{left ? `Goals · ${left} to go` : 'Goals'}</Flag>
       <div className="week-heading">
         <h2>
