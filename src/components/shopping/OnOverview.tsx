@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { noted } from '../../lib/shopping/amount'
 import { byAisle, canMove } from '../../lib/shopping/byAisle'
 import { boughtToday, crossOut, takeOff, toGet } from '../../lib/shopping/list'
@@ -27,10 +27,6 @@ export function OnOverview({ items, ready, onChange, open }: Props) {
   const [unfolded, setUnfolded] = useState(false)
   const [changing, setChanging] = useState<string | null>(null)
   const section = useRef<HTMLElement>(null)
-  useLayoutEffect(() => {
-    const rows = section.current?.querySelectorAll('[data-shop-row]')
-    if (unfolded && rows?.length) showUnfolded(section.current!, rows)
-  }, [unfolded])
   const thing = items.find((item) => item.id === changing)
   const left = toGet(items)
   const bought = boughtToday(items).length
@@ -51,7 +47,9 @@ export function OnOverview({ items, ready, onChange, open }: Props) {
               className="show-items"
               aria-expanded={unfolded}
               aria-label={unfolded ? 'Fold the list up' : 'Unfold the list'}
-              onClick={() => setUnfolded(!unfolded)}
+              onClick={() =>
+                showUnfolded(section.current!, () => setUnfolded(!unfolded))
+              }
             >
               <Icon name="down" size={18} />
             </button>
