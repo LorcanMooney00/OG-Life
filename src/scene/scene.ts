@@ -127,8 +127,8 @@ export class Library {
     if (!page) drawing.open(host)
     // The window may have become lower since the board was opened.
     drawing.arrange()
-    if (page && isAgain) wall.rest(0)
-    else if (page) wall.go(0)
+    if (page && animate && !isAgain) wall.go(0)
+    else if (page) wall.rest(0)
     drawing.paint()
     drawing.wake()
     // The clock goes on while nobody touches the shelf, and so does the year.
@@ -299,6 +299,17 @@ export class Library {
     drawing.arrival.rest(1)
     shelf.wall.rest(1)
     if (!this.hang(page)) return
+    drawing.paint()
+    drawing.wake()
+  }
+
+  /** Looks at the board again all at once, for a reader who wants nothing to move. */
+  faceBoard() {
+    const { drawing, shelf } = this
+    if (!shelf.wall.isHung) return
+    this.begin(true)
+    this.picked = false
+    shelf.wall.rest(1)
     drawing.paint()
     drawing.wake()
   }
