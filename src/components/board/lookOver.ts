@@ -18,7 +18,8 @@ const MOMENTS = 40
 /** Less than one picture says little about it. */
 const PICTURE = 16
 /** What a mouse writes in or chooses from, rather than takes hold of. */
-const FIELDS = 'input, textarea, select, [contenteditable]'
+const FIELDS =
+  'input:not([type="checkbox"]), textarea, select, [contenteditable]'
 
 /** Which way a push doesn't go at all: 0 across, 1 up and down. */
 const stillOf = (gone: Point) =>
