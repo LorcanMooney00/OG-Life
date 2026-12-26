@@ -7,7 +7,7 @@ import { polished } from './polished'
 export const COLOURS = {
   pores: tone('#a26d3d', '#93622f'),
   beech: tone('#dcb480', '#d3a869'),
-  shade: tone('#38342f', '#2a2724'),
+  depths: tone('#38342f', '#2a2724'),
   threads: tone('#b8afa2', '#a09890'),
   blue: tone('#1a49a6', '#7fa9da'),
   black: tone('#24282b', '#cfd0ca'),
@@ -15,7 +15,7 @@ export const COLOURS = {
 
 export const beech = `
 uniform sampler2D walnut, felt;
-uniform vec3 pores, beech, shade, threads, blue, black;
+uniform vec3 pores, beech, depths, threads, blue, black;
 ${polished}
 void main(){
   vec3 n = normalize(facing);
@@ -28,7 +28,7 @@ void main(){
   // Felt swallows the light, but for the ends of its threads along the edge. Ink stays
   // on those rather than between them.
   vec4 thread = texture(felt, st);
-  vec3 c = mix(shade, threads, thread.r);
+  vec3 c = mix(depths, threads, thread.r);
   vec2 ink = clamp(thread.gb * (.5 + .9 * thread.r), 0., .8);
   c = mix(mix(c, blue, ink.x), black, ink.y);
   // The lines between its layers, for as long as one can tell them apart.
