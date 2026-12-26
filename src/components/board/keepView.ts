@@ -78,6 +78,8 @@ export function keepView(view: HTMLElement) {
   return {
     settle,
     stopOf: (side: Side) => stopOf(find(side)),
+    /** The same for each column there is, from the left. */
+    stops: () => inUse().map(stopOf),
     /** How far it is moved with the nearest column in front of the reader. */
     nearest: () => view.scrollLeft - beside,
     stop() {
