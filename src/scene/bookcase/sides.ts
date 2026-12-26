@@ -1,11 +1,13 @@
 import type { Mesh } from '../geometry'
-import type { Spot } from '../room/outline'
+import type { Pair, Spot } from '../room/outline'
 import { mould } from '../room/profile'
 import {
+  dim,
   face,
   GRAIN,
   mark,
   mirrored,
+  openBy,
   panel,
   POST,
   toEnd,
@@ -21,6 +23,8 @@ const INTO = 9
 /** How wide the parts of that frame are. */
 const STILE = 52
 const RAIL = 46
+/** So far from the wall that takes no light from it any more. */
+const WALL = 90
 
 /** Over the last upright, from the outer edge in: flat, with a long hollow in it. */
 const post: Spot[] = [
@@ -33,30 +37,35 @@ const post: Spot[] = [
   [WIDE, 0],
   [WIDE, -10],
 ]
+/** The middle of it, which is where the upright under the frieze is, and a bracket. */
+export const middleOf = ({ end }: Pick<Case, 'end'>) => end + OUT - WIDE / 2
 
-/** The last upright of each end, and the frame with its panels on the outside. */
-export function sides(mesh: Mesh, { end, rear, brow, low, shelves }: Case) {
+/** The last uprights, one like the other. */
+export function posts(mesh: Mesh, { end, brow, low }: Case) {
   const start = mark(mesh)
-  const high = brow + INTO
-  const shift: [number, number] = [0.23, 0.4]
   mould(
     mesh,
     post,
     [
       [end + OUT, low],
-      [end + OUT, high],
+      [end + OUT, brow + INTO],
     ],
-    { z: FRONT, grain: GRAIN, shift, soft: 1.2 },
+    { z: FRONT, grain: GRAIN, shift: [0.23, 0.4], soft: 1.2 },
   )
-  // The outside, as one sees it from there.
-  const from = mark(mesh)
+  mirrored(mesh, start)
+}
+
+/** The outside of the right end: a frame, with a panel from each shelf to the next. The
+ * reader never gets to see the outside of the left end. */
+export function outside(mesh: Mesh, { end, rear, brow, low, shelves }: Case) {
+  const start = mesh.data.length
+  const high = brow + INTO
   const [left, right] = [-FRONT, -rear]
   const [l, r] = [left + STILE, right - STILE]
-  face(mesh, [left, low, l, high], { z: 0, upright: true, shift })
-  face(mesh, [r, low, right, high], {
-    ...{ z: 0, upright: true, shift: [0.61, 0.1] },
-  })
-  // A rail behind each shelf, and a panel from each to the next.
+  const stile = (x: number, to: number, shift: Pair) =>
+    face(mesh, [x, low, to, high], { z: 0, upright: true, shift })
+  stile(left, l, [0.23, 0.4])
+  stile(r, right, [0.61, 0.1])
   const rails = [
     [brow - 60, high],
     ...shelves.map((y) => [y - 18 - RAIL / 2, y - 18 + RAIL / 2]),
@@ -70,6 +79,6 @@ export function sides(mesh: Mesh, { end, rear, brow, low, shelves }: Case) {
         ...{ z: 0, upright: true, shift: [0.3 * i, 0.5 + 0.27 * i] },
       })
   })
-  toEnd(mesh, from[0], [end + OUT, 0, 0])
-  mirrored(mesh, start)
+  dim(mesh, start, (x) => openBy(right - x, WALL))
+  toEnd(mesh, start, [end + OUT, 0, 0])
 }
