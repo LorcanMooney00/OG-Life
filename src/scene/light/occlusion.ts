@@ -296,6 +296,7 @@ export function nestle(
   { k, stout, deck, top, books }: Room,
   view: number[],
   things: Block[] = [],
+  boards: Block[] = [...frame.boxes],
 ) {
   const shelved = bindings.map(({ thick, tall }, i): Block => {
     const { x, z } = books[i]
@@ -311,7 +312,6 @@ export function nestle(
     from: [-82 * k, top - 22 * k, 40 * k],
     to: [82 * k, top + 42 * k, 46 * k],
   }
-  const boards: Block[] = [...frame.boxes]
   const rear: Block = { from: wall.boxes[0].from, to: wall.boxes.at(-1)!.to }
   const near = [...boards, rear, row, ...brass.boxes, card, ...things]
   if (pot.data.length) {

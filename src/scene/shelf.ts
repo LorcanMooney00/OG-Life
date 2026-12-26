@@ -4,6 +4,7 @@ import { Album } from './album/album'
 import { ALBUM } from './album/artwork'
 import { EDGE, spineDepth, type Volume } from './book'
 import { buildBookcase, shelved, type Room } from './bookcase'
+import { Parts } from './bookcase/parts'
 import { Gallery } from './bricks/gallery'
 import { mix } from './easing'
 import { Gaze, type Way } from './gaze'
@@ -11,9 +12,10 @@ import { lookingDown, viewFrom } from './view'
 import { along } from './walk'
 import { Things } from './things/things'
 import { place, type Matrix, type Point } from './geometry'
-import { EVENING, type Evening } from './light/lamp'
+import { between, EVENING, type Evening } from './light/lamp'
 import { beside } from './light/occlusion'
 import type { Pictures } from './pictures'
+import { onBookcase } from './room/shelfLight'
 import { isClear, type Item, type Light, type Renderer } from './renderer'
 import { BRASS, EDGES, LEATHER, PAPER, PLAIN, WOOD } from './shaders'
 import { Wall } from './wall'
@@ -45,6 +47,8 @@ const REACH = 0.2
 /** How much wider it gets for a reader who is twice as far away, on the way to the
  * board. From there one sees the bookcase as a whole, in the light of the room. */
 const WIDER = 1
+/** The light of the room is there by the time that all of the bookcase is in sight. */
+const SOONER = 1.5
 /** How bright it is, at first and in the end. */
 const LIGHT_FIRST = 0.4
 const SHELF_LIGHT = 1.38
@@ -63,6 +67,7 @@ export class Shelf {
   readonly things: Things
   readonly album: Album
   readonly wall: Wall
+  private parts: Parts
   private renderer: Renderer
   private pictures: Pictures
 
@@ -71,12 +76,14 @@ export class Shelf {
     this.album = new Album(renderer, pictures)
     this.things = new Things(renderer, pictures.tones)
     this.wall = new Wall(renderer)
+    this.parts = new Parts(renderer)
     this.renderer = renderer
     this.pictures = pictures
   }
 
   build() {
     this.room = buildBookcase(this.renderer)
+    this.parts.arrange(this.room)
     this.gallery.arrange(this.room)
     this.things.arrange(this.room)
     this.album.arrange(this.room)
@@ -87,7 +94,10 @@ export class Shelf {
   /** Makes one more of the things that were not in sight so far, if any. */
   prepare() {
     return (
-      this.gallery.prepare() || this.things.prepare() || this.album.prepare()
+      this.gallery.prepare() ||
+      this.things.prepare() ||
+      this.album.prepare() ||
+      this.parts.prepare()
     )
   }
 
@@ -229,6 +239,7 @@ export class Shelf {
         { solid: get('pages' + i), model: at, kind: EDGES, colour: EDGE },
       )
     })
+    items.push(...this.parts.items(model, this.pictures.wood))
     items.push(...this.things.items(model, this.pictures.wood))
     items.push(...this.gallery.items(model))
     if (skip !== ALBUM)
@@ -236,8 +247,17 @@ export class Shelf {
     return items.sort((a, b) => Number(isClear(a)) - Number(isClear(b)))
   }
 
-  /** The lamp over the books, which comes up as the shelf arrives. */
+  /** The light it is in: that of the lamp over the books, and of the one in the room
+   * for a reader who has stepped back. */
   light(entrance = 1): Light {
+    const { at, plan } = this.wall
+    const own = this.ownLight(entrance)
+    const far = Math.min(1, along(at) * SOONER)
+    return at && plan ? between(own, onBookcase(plan, this.view()), far) : own
+  }
+
+  /** The lamp over the books, which comes up as the shelf arrives. */
+  private ownLight(entrance: number): Light {
     const { k } = this.room!
     const { look, shelf, below } = this.looking()
     // A little behind the shelf itself, as a lamp takes a moment to warm.

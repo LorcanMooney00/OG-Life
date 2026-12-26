@@ -2,7 +2,7 @@ import type { Room } from './bookcase'
 import { mix, smooth } from './easing'
 import type { Point } from './geometry'
 import type { Renderer } from './renderer'
-import { planOf, type Pens } from './room/plan'
+import { planOf, type Pens, type Plan } from './room/plan'
 import { trialView } from './trial'
 import { Turn } from './turn'
 import {
@@ -59,6 +59,8 @@ export class Wall extends Turn {
   private page?: BoardPage
   private stand?: Stand
   private board?: Standing
+  /** Where everything in the room is, while the board is there. */
+  plan?: Plan
   /** The way that the reader was on when something came on the board, and how much of
    * that is left, from 1 to 0. */
   private before?: Path
@@ -99,6 +101,7 @@ export class Wall extends Turn {
     writing.style.transform = ''
     delete stage.dataset.drawn
     this.page = this.stand = this.board = this.before = undefined
+    this.plan = undefined
     this.arranged = ''
     this.rest(0)
   }
@@ -161,11 +164,11 @@ export class Wall extends Turn {
     this.stand = stand
     this.board = board
     const lie = Object.entries(pens).map(([pen, at]) => [pen, board.left + at])
-    const plan = planOf(room, board, room.rear, Object.fromEntries(lie))
-    const says = JSON.stringify(plan)
+    this.plan = planOf(room, board, room.rear, Object.fromEntries(lie))
+    const says = JSON.stringify(this.plan)
     if (says !== this.arranged) {
       this.arranged = says
-      renderer.arrange(plan)
+      renderer.arrange(this.plan)
     }
 
     this.fresh = 0
