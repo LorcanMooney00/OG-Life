@@ -42,18 +42,19 @@ beforeEach(async () => {
   library = await import('./library')
 })
 
-it('starts the renderer once there was time for what there is to see', async () => {
+it('has time for what there is to see before anything starts', async () => {
   let seen = () => {}
-  const made = library.prepareLibrary(new Promise((done) => (seen = done)))
+  const show = vi.fn(() => () => {})
+  library.showOnCanvas(show, () => new Promise((done) => (seen = done)))
   await aMoment()
   expect(starts).not.toHaveBeenCalled()
   seen()
-  expect(await made).not.toBeNull()
-  expect(starts).toHaveBeenCalledOnce()
+  await aMoment()
+  expect(show).toHaveBeenCalledOnce()
 })
 
 it('lets nobody wait who has nothing of that', async () => {
-  void library.prepareLibrary(new Promise(() => {}))
+  library.showOnCanvas(vi.fn(), () => new Promise(() => {}))
   expect(await library.prepareLibrary()).not.toBeNull()
   expect(starts).toHaveBeenCalledOnce()
 })

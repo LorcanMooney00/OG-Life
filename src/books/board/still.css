@@ -98,10 +98,12 @@
   height: 40px;
   background: var(--pens);
 }
+/* The shade on them is the pens in black. With the pens as the mask of the shade, Safari
+   asks for their pictures again and again, and shows none of them in the meantime. */
 .still-pens::after {
-  background: var(--on-wood) 46px;
-  -webkit-mask: var(--pens);
-  mask: var(--pens);
+  filter: brightness(0);
+  -webkit-mask: var(--on-wood) 46px 0 no-repeat;
+  mask: var(--on-wood) 46px 0 no-repeat;
 }
 
 .still-room {
