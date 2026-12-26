@@ -36,6 +36,10 @@
   /* `lookOver` moves it, in any direction, and steps back with this. Two fingers make
      the page larger, as anywhere. */
   touch-action: pinch-zoom;
+  /* A finger that rests on the words before it moves would pick them up, and the
+     browser would keep it. */
+  user-select: none;
+  -webkit-user-select: none;
   will-change: transform;
   /* What is brought into view is clear of the edges of the screen, and at its foot
      there is room for the choices that open under a line that is written on. */
