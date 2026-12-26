@@ -2,19 +2,15 @@ import { ivy } from './atop/ivy'
 import { luggage } from './atop/luggage'
 import type { Place, Room, Thing } from './thing'
 
-/** Nothing else needs to know where the crown of the bookcase ends. */
-type Whole = Room & { crown?: number }
-
 /** How far the lid that they stand on is below that. */
 const LID = 12
 
 /** So far from the left (-1) or the right end of the bookcase, and from its front. */
 const atopOf =
   (way: -1 | 1, [x, z]: [x: number, z: number], turn?: number) =>
-  ({ k, end, crown }: Whole): Place[] =>
-    crown === undefined
-      ? []
-      : [{ at: [way * (end - x * k), crown - LID * k, z * k], turn }]
+  ({ k, end, crown }: Room): Place[] => [
+    { at: [way * (end - x * k), crown - LID * k, z * k], turn },
+  ]
 
 /**
  * What is kept on top of the bookcase, all year round. It comes into sight on the way to
