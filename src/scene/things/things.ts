@@ -62,6 +62,10 @@ export class Things {
   /** What has a place in this room. */
   private things: { name: string; thing: Thing; places: Place[] }[] = []
   private made = new Map<string, Omit<Part, 'mesh'>[]>()
+  /** Those that were in sight already, as they are drawn, and where they are. */
+  private stood = new Map<Place, { item: Item; home: Float32Array }[]>()
+  /** What time it is on the clock, in minutes. */
+  private minute = 0
   /** Whether a part of a set was made for this picture already. */
   private hasMade = false
   private art: Partial<Record<NonNullable<Part['art']>, Picture>>
@@ -73,6 +77,7 @@ export class Things {
 
   arrange(room: Room) {
     this.room = room
+    this.stood.clear()
     this.season = thingsNow()
     this.things = Object.entries(this.season)
       .map(([name, thing]) => ({ name, thing, places: thing.places(room) }))
@@ -127,58 +132,78 @@ export class Things {
   private snow(model: Matrix) {
     const { weather } = this
     weather.step(performance.now(), [model[12], model[13], model[14]])
-    return (this.ball = { model, weather })
+    this.ball = { model, weather }
+  }
+
+  /** Puts one of them in its place on the shelf. From picture to picture all of it is
+   * only moved along, as there are very many things to work out for it. */
+  private stand(
+    name: string,
+    parts: Omit<Part, 'mesh'>[],
+    { at, turn, larger = 1 }: Place,
+    wood: Picture,
+  ) {
+    const { art, minute, renderer, room, things, weather } = this
+    const { size } = things.find((one) => one.name === name)!.thing
+    const scale = size * larger * room!.k
+    const beside = (by: Point) => at.map((n, i) => n + by[i] * scale) as Point
+    const modelOf = ({ hand, snowsAt }: Omit<Part, 'mesh'>) => {
+      if (snowsAt) return place(beside(snowsAt), scale)
+      if (!hand) return place(at, scale, turn)
+      const round = ((minute / 1440) * hand.turnsADay) % 1
+      return place(beside(hand.at), scale, 0, 0, -360 * round)
+    }
+    return parts.map((part, i) => {
+      const { kind, colour, grainScale, snowsAt } = part
+      const model = modelOf(part)
+      const item: Item = {
+        ...{ model, kind, solid: renderer.saved(name + i) },
+        ...(snowsAt
+          ? { weather }
+          : {
+              ...{ colour, grainScale },
+              art: part.art === 'wood' ? wood : part.art && art[part.art],
+              back: part.art === 'dial' ? art.dial : undefined,
+            }),
+      }
+      return { item, home: model.slice(12, 15) }
+    })
   }
 
   items(model: Matrix, wood: Picture): Item[] {
-    const { renderer, room, art } = this
-    const { eye, width, height } = renderer
+    const { room, stood } = this
+    const { eye, width, height } = this.renderer
     const day = new Date()
-    const past = day.getHours() / 24 + day.getMinutes() / 1440
+    const minute = day.getHours() * 60 + day.getMinutes()
+    // The clock goes on.
+    if (minute !== this.minute) stood.clear()
+    this.minute = minute
     this.ball = null
     this.hasMade = false
-    return this.things.flatMap(({ name, thing, places }) =>
-      places.flatMap(({ at: spot, turn, larger = 1 }) => {
-        const at = spot.map((n, i) => n + model[12 + i]) as Point
-        const scale = thing.size * larger * room!.k
-        const near = eye / (eye - at[2] - 100 * scale)
-        const [wide, high, hangs] = thing.room.map((n) => n * scale)
+    const items: Item[] = []
+    for (const { name, thing, places } of this.things)
+      for (const spot of places) {
+        const scale = thing.size * (spot.larger ?? 1) * room!.k
+        const [x, y, z] = spot.at.map((n, i) => n + model[12 + i])
+        const near = eye / (eye - z - 100 * scale)
+        const [wide, high, hangs] = thing.room
         if (
-          (Math.abs(at[0]) - wide) * near > width / 2 ||
-          (at[1] - hangs) * near > height / 2 ||
-          (at[1] + high) * near < -height / 2
+          (Math.abs(x) - wide * scale) * near > width / 2 ||
+          (y - hangs * scale) * near > height / 2 ||
+          (y + high * scale) * near < -height / 2
         )
-          return []
+          continue
         const parts = this.partsOf(name, thing)
-        if (!parts) return []
-        const moved = (by: Point) =>
-          at.map((n, axis) => n + by[axis] * scale) as Point
-        return parts.flatMap(
-          ({ kind, colour, grainScale, hand, snowsAt, ...part }, i): Item[] => {
-            const solid = renderer.saved(name + i)
-            if (snowsAt) {
-              const ball = this.snow(place(moved(snowsAt), scale))
-              return this.isApart ? [] : [{ solid, kind, ...ball }]
-            }
-            return [
-              {
-                ...{ solid, kind, colour, grainScale },
-                art: part.art === 'wood' ? wood : part.art && art[part.art],
-                back: part.art === 'dial' ? art.dial : undefined,
-                model: hand
-                  ? place(
-                      moved(hand.at),
-                      scale,
-                      0,
-                      0,
-                      -360 * ((past * hand.turnsADay) % 1),
-                    )
-                  : place(at, scale, turn),
-              },
-            ]
-          },
-        )
-      }),
-    )
+        if (!parts) continue
+        const all = stood.get(spot) ?? this.stand(name, parts, spot, wood)
+        stood.set(spot, all)
+        for (const { item, home } of all) {
+          for (let i = 0; i < 3; i++)
+            item.model[12 + i] = home[i] + model[12 + i]
+          if (item.weather) this.snow(item.model)
+          if (!item.weather || !this.isApart) items.push(item)
+        }
+      }
+    return items
   }
 }

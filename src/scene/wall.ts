@@ -235,7 +235,8 @@ export class Wall extends Turn {
       Math.abs(across) +
       Math.abs(down) +
       (1 - 1 / far) * Math.max(width, height)
-    page.stage.dataset.drawn = this.place
+    const { dataset } = page.stage
+    if (dataset.drawn !== this.place) dataset.drawn = this.place
     page.writing.style.transform =
       this.place === 'between'
         ? `translate(${across}px, ${down}px) scale(${1 / far})`
