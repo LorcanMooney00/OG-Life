@@ -4,11 +4,18 @@ import type { Mesh } from '../../geometry'
  * along, how thick to there from its middle, and how much that corner is rounded off. */
 export type Outline = [along: number, thick: number, round?: number][]
 
+/** Whether the side goes on in the same direction there. */
+function isStraight(...[a, b, c]: Outline) {
+  const [x, y, u, v] = [b[0] - a[0], b[1] - a[1], c[0] - b[0], c[1] - b[1]]
+  return Math.abs(x * v - y * u) < 0.02 * Math.hypot(x, y) * Math.hypot(u, v)
+}
+
 /** Rounds the corners off. A sharp one is there twice, as light changes at once there. */
 export function smooth(outline: Outline): [number, number][] {
   return outline.flatMap(([x, y, round = 0], i) => {
     const [before, after] = [outline[i - 1], outline[i + 1]]
-    if (!before || !after) return [[x, y]] as [number, number][]
+    if (!before || !after || (!round && isStraight(before, [x, y], after)))
+      return [[x, y]] as [number, number][]
     if (!round)
       return [
         [x, y],
@@ -21,7 +28,7 @@ export function smooth(outline: Outline): [number, number][] {
     }
     const [from, to] = [towards(before), towards(after)]
     // Nobody sees more of a small one.
-    const steps = round > 0.6 ? 4 : 2
+    const steps = round > 1 ? 3 : round > 0.4 ? 2 : 1
     return Array.from({ length: steps + 1 }, (_, n) => {
       const t = n / steps
       const bend = (axis: 0 | 1) =>
@@ -42,7 +49,7 @@ export function turned(
   mesh: Mesh,
   outline: Outline,
   finish: Finish,
-  steps = 24,
+  steps = 20,
 ) {
   const line = smooth(outline)
   const last = line.length - 1

@@ -1,5 +1,5 @@
 import type { Frame, Item, Program, Stage } from '../renderer'
-import { BRASS, head, LEATHER, PLAIN, WOOD } from '../shaders'
+import { BRASS, head, LEATHER, PLAIN, WOOD } from '../kinds'
 import { bindLamp, lamp } from './lamp'
 import type { Shadows } from './shadow'
 import { along, surface } from './surface'

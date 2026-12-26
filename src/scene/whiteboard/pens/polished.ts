@@ -17,7 +17,10 @@ vec3 gleam(vec3 r, vec3 way, float rough, float turns){
 // Its colour in all of the light, for a surface that is this rough, and that shines so
 // much when seen straight on. How open it is says what of the thing itself is in the way.
 vec3 polished(vec3 base, vec3 n, float turns, float rough, float shine, float open){
-  vec3 v = normalize(viewer - at), way = toLamp(at), r = reflect(-v, n);
+  vec3 v = normalize(viewer - at), way = toLamp(at);
+  // At a rim a dot may be just past what one can see, and would mirror what is behind that.
+  n = normalize(n - v * min(dot(n, v), 0.));
+  vec3 r = reflect(-v, n);
   open = clamp(open, 0., 1.);
   float seen = past(at, way, boxFrom[0], boxTo[0]) * smoothstep(.2, .8, open);
   // The closer to the ledge, the less light there is on that to be thrown back.

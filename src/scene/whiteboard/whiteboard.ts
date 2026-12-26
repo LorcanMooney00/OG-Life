@@ -12,11 +12,12 @@ import { IN } from './shapes'
 import { walnut } from './walnut'
 
 const ENAMEL = tone('#f1efe8', '#111315')
-/** How the wall, the thin line of brass, the enamel, and the wall in the shadow under the
- * ledge look on the whole, for what is right beside them. */
+/** How the wall, the thin line of brass, the enamel, the wall in the shadow under the
+ * ledge, and the wood of the frame look on the whole, for what is right beside them. */
 const WALL = tone('#cdb99e', '#42382f')
 const LINE = tone('#ae8549', '#6a4d25')
 const UNDER = tone('#7f6548', '#130d09')
+const WOOD = tone('#855c42', '#613b21')
 /** How much the gloss of the enamel shows, and the most it adds: by day, and in the
  * evening. */
 const GLOSS = [
@@ -73,7 +74,7 @@ export class Whiteboard implements Painter {
       const { isDark } = plan
       gl.uniform3fv(
         at('beside_'),
-        [WALL, LINE, ENAMEL, UNDER].flatMap((one) => one(isDark)),
+        [WALL, LINE, ENAMEL, UNDER, WOOD].flatMap((one) => one(isDark)),
       )
       if (name !== 'enamel') bindBehind(gl, program, plan)
       if (name === 'walnut') bindLying(gl, program, plan)

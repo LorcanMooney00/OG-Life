@@ -46,6 +46,33 @@ function sizeOf({ data }: Mesh) {
   })
 }
 
+/** Whether something of these meshes is right behind each spot of a grid with so many to
+ * either side, for a reader far away. */
+function covered(meshes: Mesh[], [x0, y0, x1, y1]: number[], count: number) {
+  const seen = new Uint8Array(count * count)
+  const [w, h] = [(x1 - x0) / count, (y1 - y0) / count]
+  for (const { data, corners } of meshes)
+    for (let i = 0; i < corners.length; i += 3) {
+      const [a, b, c] = [0, 1, 2].map((n) => {
+        const at = corners[i + n] * STRIDE
+        return [(data[at] - x0) / w - 0.5, (data[at + 1] - y0) / h - 0.5]
+      })
+      const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+      if (Math.abs(area) < 1e-9) continue
+      const from = [0, 1].map((n) => Math.max(0, Math.min(a[n], b[n], c[n])))
+      const to = [0, 1].map((n) => Math.max(a[n], b[n], c[n], 0))
+      for (let y = Math.ceil(from[1]); y <= Math.min(count - 1, to[1]); y++)
+        for (let x = Math.ceil(from[0]); x <= Math.min(count - 1, to[0]); x++) {
+          const [p, q] = [x - a[0], y - a[1]]
+          const s = (p * (c[1] - a[1]) - q * (c[0] - a[0])) / area
+          const t = (q * (b[0] - a[0]) - p * (b[1] - a[1])) / area
+          if (s >= -1e-6 && t >= -1e-6 && s + t <= 1 + 1e-6)
+            seen[y * count + x] = 1
+        }
+    }
+  return seen
+}
+
 describe.each([
   [390, 844],
   [320, 568],
@@ -93,6 +120,20 @@ describe.each([
     // The carving of the brackets goes a hair further.
     expect(Math.abs(low * k - under)).toBeLessThan(k)
     expect(Math.abs(behind * k - rear)).toBeLessThan(k)
+  })
+
+  it('has no holes that the wall of the room shows through', () => {
+    const { made, parts, room } = setUp(width, height)
+    while (parts.prepare());
+    const { crown, end, foot, k } = room
+    const scaled = ({ data, corners }: Mesh) =>
+      ({ data: data.map((n) => n * k), corners }) as Mesh
+    const all = [
+      ...['boards', 'planks'].map((name) => made.get(name)!),
+      ...['crown', 'case', 'drawers'].map((name) => scaled(made.get(name)!)),
+    ]
+    const seen = covered(all, [-end, foot, end, crown], 700)
+    expect(seen.indexOf(0)).toBe(-1)
   })
 
   it('has both ends alike, with a bracket under each and under every post', () => {

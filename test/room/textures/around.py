@@ -1,8 +1,8 @@
 """The room behind the reader, as things see it that shine: around.py <day|evening> <out.webp>
 
 A few large soft lights on a plain ground, which is all that a surface needs to look
-polished. They are those of src/scene/whiteboard/behind.ts, which works them out by itself
-for the brass, so that everything in the room mirrors one and the same.
+polished. The brass has nearly the same ones in src/scene/whiteboard/behind.ts, fitted to
+how it has to gleam. On paint, pens and enamel they are so soft that they need not agree.
 
 One picture holds it four times, one under the other: as a surface of roughness 0, 1/3,
 2/3 and 1 sees it. Across is the way round, with the reader in the middle and the right of

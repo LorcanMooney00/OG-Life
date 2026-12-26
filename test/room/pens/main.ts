@@ -6,17 +6,15 @@ import {
   fetchMaterials,
   makeMaterials,
 } from '../../../src/scene/room/materials'
-import type { Painter, Plan } from '../../../src/scene/room/plan'
+import type { Plan } from '../../../src/scene/room/plan'
 import { lyingOn, type Name } from '../../../src/scene/whiteboard/lying'
-import { Pens } from '../../../src/scene/whiteboard/pens'
 import { sheets, type Shot } from './shots'
-import { StandIn } from './standIn'
 import { steady } from './steady'
 
-// The pens on their own, on a stand-in for the ledge, as the reader sees them: from
-// close, enlarged to look at their form, and from afar. In the address: `dark`, `phone`,
-// `steady` for where it flickers while it glides by, `joined` for all of the room in
-// place of the stand-in, and `sheet`, which is one of those in `shots`.
+// What lies on the ledge of the board, as the reader sees it: from close, enlarged to
+// look at its form, and from afar. In the address: `dark`, `phone`, `steady` for where
+// anything flickers while the room glides by, and `sheet`, which is one of those in
+// `shots`.
 
 const params = new URLSearchParams(location.search)
 const isDark = params.has('dark')
@@ -45,10 +43,7 @@ const walnut = renderer.picture(await image('/walnut.webp'), 'wood')
 renderer.materials = makeMaterials(await fetchMaterials(), walnut, (one) =>
   renderer.picture(one),
 )
-const pens = renderer.painters.find((one) => one instanceof Pens)!
-const painters: Painter[] = params.has('joined')
-  ? renderer.painters
-  : [pens, new StandIn(renderer)]
+const { painters } = renderer
 for (const { programs } of painters)
   for (const { program } of programs)
     if (!gl.getProgramParameter(program, gl.LINK_STATUS))
