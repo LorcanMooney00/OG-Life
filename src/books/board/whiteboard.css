@@ -48,16 +48,17 @@
   inset: 0;
   --x: calc(var(--more) + var(--aside));
   --y: calc(var(--more) + var(--over));
+  /* From the rail down: the wood, and then the panel for as far as anyone sees. */
+  --rest: calc(var(--more) + var(--under) - var(--rail));
   background:
-    var(--skirting) 0
-      calc(100% + 120px - var(--more) - var(--under) + var(--rail)) / 100% 120px
-      no-repeat,
+    var(--skirting) 0 calc(100% + 120px - var(--rest)) / 100% 120px no-repeat,
+    linear-gradient(var(--panel) 0 0) 0 100% /
+      100% max(0px, calc(var(--rest) - 118px)) no-repeat,
     radial-gradient(
       1100px 800px at calc(var(--x) + 320px) calc(var(--y) - 60px),
       var(--lamp)
     ),
-    var(--plaster) var(--x) var(--y) / 480px #d6ccbc;
-  background-color: var(--paint);
+    var(--plaster) var(--x) var(--y) / 480px var(--paint);
 }
 .whiteboard {
   position: relative;

@@ -63,6 +63,9 @@ export class Mover {
     const { glides, at } = this
     return !!glides && at.some((n, i) => Math.abs(n - glides.to[i]) > STILL)
   }
+  get isMoving() {
+    return !!(this.frame || this.isHeld || this.glides)
+  }
   /** How far the board can be moved. */
   end(): Point {
     const { scrollWidth, scrollHeight, clientWidth, clientHeight } = this.view

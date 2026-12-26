@@ -4,6 +4,7 @@
   --wall: var(--plaster) 0 0 / 480px #d6ccbc;
   --skirting: url('/board/skirting.webp');
   --paint: #d6ccbc;
+  --panel: #d9d3c7;
   --lamp: #fff8ec8c, #fff8ec4d 60%, #fff8ec00;
 }
 :root[data-appearance='dark'] {
@@ -11,6 +12,7 @@
   --wall: var(--plaster) 0 0 / 480px #2d2a27;
   --skirting: url('/board/skirting-dark.webp');
   --paint: #2d2a27;
+  --panel: #353330;
   --lamp: #ffe4c21a, #ffe4c200 60%;
 }
 /* Behind Safari's toolbar the wall goes on. */
@@ -99,13 +101,21 @@
     display: flex;
     margin: 0;
     border: 0;
-    padding: 16px max(18px, env(safe-area-inset-right)) 22px
+    padding: 14px max(18px, env(safe-area-inset-right)) 8px
       max(18px, env(safe-area-inset-left));
+    background: var(--paint);
+  }
+  .app-frame:has(.board) > .running-head::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 20px;
     background: linear-gradient(
-      var(--paint) 55%,
-      color-mix(in srgb, var(--paint) 70%, transparent) 78%,
+      var(--paint),
+      color-mix(in srgb, var(--paint) 45%, transparent) 50%,
       transparent
     );
+    pointer-events: none;
   }
 }
 

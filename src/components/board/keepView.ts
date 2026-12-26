@@ -5,11 +5,14 @@ export type Side = 'left' | 'middle' | 'right'
 
 type Column = HTMLElement & { dataset: { side: Side } }
 
+/** A line begins further in than its column. */
+const BESIDE = 24
+
 /**
  * Keeps the board where the reader looks, whatever comes, goes or grows on it. It
  * starts in the middle.
  */
-export function keepView(view: HTMLElement) {
+export function keepView(view: HTMLElement, settled: () => void) {
   const columns = [...view.querySelectorAll<Column>('[data-side]')]
   const inUse = () => columns.filter((column) => column.offsetWidth)
   const middle = columns.find(({ dataset }) => dataset.side === 'middle')!
@@ -73,6 +76,7 @@ export function keepView(view: HTMLElement) {
       view.scrollLeft = stood + beside
       say(column.dataset.side)
     }
+    if (!('beyond' in view.dataset)) settled()
   }
   /** What of the board one can come to rest at. */
   const wall = (): Wall => {
@@ -108,6 +112,11 @@ export function keepView(view: HTMLElement) {
   return {
     settle,
     stopOf: (side: Side) => stopOf(find(side)),
+    /** Right in front of a column, if it is only a little beside that. */
+    straight: (x: number) =>
+      inUse()
+        .map(stopOf)
+        .find((stop) => Math.abs(stop - x) < BESIDE) ?? x,
     wall,
     stop() {
       watch.disconnect()

@@ -22,7 +22,12 @@ describe('where the board comes to rest', () => {
   })
   it('is straight if a column is nearly in front of the reader', () => {
     expect(rest({ from: [middle, 0], at: [430, 0] })).toEqual([middle, 0])
-    expect(rest({ from: [middle, 0], at: [460, 0] })).toEqual([460, 0])
+    expect(rest({ from: [middle, 0], at: [560, 0] })).toEqual([560, 0])
+  })
+  it('lets one read the headings of a column', () => {
+    // Those on the right would only begin in sight, and those here are cut off.
+    expect(rest({ from: [middle, 0], at: [500, 0] })).toEqual([middle, 0])
+    expect(rest({ from: [middle, 0], at: [532, 0] })).toEqual([532, 0])
   })
   it('is straight from further off after a flick', () => {
     const at: Point = [500, 0]
@@ -32,6 +37,10 @@ describe('where the board comes to rest', () => {
     const flick = { from: [left, 0] as Point, at: [120, 0] as Point }
     expect(rest({ ...flick, speed: [3, 0] })).toEqual([middle, 0])
     expect(rest({ ...flick, speed: [0.3, 0] })).toEqual([231, 0])
+    // Slantwise as well, and there it is straightened from as far off.
+    const at: Point = [600, 20]
+    const slant = rest({ from: [middle, 0], at, speed: [0.15, 0.15] })
+    expect(slant).toEqual([right, 78])
   })
   it('goes no further sideways than the hand after a flick up or down', () => {
     for (const from of [middle, 520])
@@ -40,7 +49,7 @@ describe('where the board comes to rest', () => {
         const speed: Point = [aside / 150, 1.5]
         const [x, y] = rest({ from: [from, 0], at, speed })
         expect(Math.abs(x - at[0])).toBeLessThanOrEqual(Math.abs(aside) + 1)
-        expect(y).toBe(755)
+        expect(y).toBe(Math.round(200 + 1.5 * (370 + 1.5 * 130)))
       }
   })
   it('is on the wall, however hard it was pushed', () => {
@@ -55,12 +64,19 @@ describe('where the board comes to rest', () => {
     const across = { from: [middle, 1200] as Point, at: [560, 1200] as Point }
     const [x, y] = rest({ ...across, speed: [2, 0] })
     expect(x).toBe(right)
-    // Half of what is in sight is written on, or all there is.
-    expect(y).toBe(490 - 380 - 10)
+    // As far up as there is all of it, or most of a screen.
+    expect(y).toBe(490 - 400 - 10)
+    // The same without a flick, and when a column got shorter.
+    expect(rest({ at: [right, 400] })).toEqual([right, 80])
   })
   it('is left to the reader who moves it with the keys', () => {
     expect(rest({ at: [424, 40], nearly: 0 })).toEqual([424, 40])
   })
+})
+
+it('goes most of the way through a long list for a hard flick', () => {
+  const [, y] = rest({ from: [middle, 0], at: [middle, 150], speed: [0, 2.2] })
+  expect(y).toBeGreaterThan(1200)
 })
 
 it('glides on as fast as the hand was, only gets slower, and never flies past', () => {
@@ -71,10 +87,10 @@ it('glides on as fast as the hand was, only gets slower, and never flies past', 
   ]) {
     const time = timeOf(to, speed)
     const at = glideAt(0, to, speed, time)
-    if (time > 180 && time < 1500) expect(at(1) / speed).toBeCloseTo(1, 1)
+    if (time > 180 && time < 2400) expect(at(1) / speed).toBeCloseTo(1, 1)
     const all = Array.from({ length: 101 }, (_, i) => at((time * i) / 100))
     expect(all.at(-1)).toBe(to)
-    if (time < 1500)
+    if (time < 2400)
       for (const [i, n] of all.slice(1).entries())
         expect(n).toBeGreaterThanOrEqual(all[i])
   }
