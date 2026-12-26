@@ -25,19 +25,21 @@ look = NIGHT if dark else DAY
 light(look['lamps'] + (LAMP if dark else WINDOW), look['sky'])
 
 
+CLIP = 68  # how far the clips are from the ends of the board
+
+
 def whole(w, h, floor, depth):
     B.frame(M, w, h)
     for sx in (-1, 1):
         for sz in (-1, 1):
             B.corner(M, sx * w / 2, sz * h / 2, -sx, -sz)
-        B.post(M, sx, sx * (w / 2 + 10), 78, floor + 34, 48)
+        B.clip(M, sx * (w / 2 - CLIP), h / 2)
     z = -h / 2 - 1
     B.tray(M, w - 8, z)
     # As they lie on a phone, where the columns are 358 from each other.
     lay(z, 'today')
     lay(z, 'black', -358)
     lay(z, 'green', 358)
-    B.feet(M, w / 2 + 10, floor)
     B.room(M, floor, depth)
 
 
@@ -72,10 +74,10 @@ W, H, TILT = 300, 400, 24
 FOOT = -H / 2 * math.cos(math.radians(TILT))  # the lower edge of the frame, as seen from above
 # For each part: from where to where across, and from where to where up.
 PARTS = {
-    'top': ((-W / 2 - 4, W / 2 + 4), (H / 2 - 36, H / 2 + 4), 0),
+    'top': ((-W / 2 - 4, W / 2 + 4), (H / 2 - 36, H / 2 + 16), 0),
     'foot': ((-W / 2 - 4, W / 2 + 4), (FOOT - 26, FOOT + 30), TILT),
-    'left': ((-W / 2 - 42, -W / 2 + 22), (-64, 56), 0),
-    'right': ((W / 2 - 22, W / 2 + 42), (-64, 56), 0),
+    'left': ((-W / 2 - 4, -W / 2 + 22), (-5, 5), 0),
+    'right': ((W / 2 - 22, W / 2 + 4), (-5, 5), 0),
 }
 
 
@@ -83,32 +85,45 @@ def part(name):
     s.view_settings.exposure = 0.6 if dark else 0
     B.frame(M, W, H)
     catches('surface')
-    if name in ('left', 'right'):
-        side = -1 if name == 'left' else 1
-        B.post(M, side, side * (W / 2 + 10), 34, -600, 0)
-    else:
+    if name in ('top', 'foot'):
         for sx in (-1, 1):
             for sz in (-1, 1):
                 B.corner(M, sx * W / 2, sz * H / 2, -sx, -sz)
         B.tray(M, W, -H / 2 - 1)
+    if name == 'top':
+        for sx in (-1, 1):
+            B.clip(M, sx * (W / 2 - CLIP), H / 2)
+        mesh('plaster', [(-900, B.BACK, -900), (900, B.BACK, -900), (900, B.BACK, 900), (-900, B.BACK, 900)], [(0, 1, 2, 3)], M['wall'], smooth=False)
+        catches('plaster')
     x, up, tilt = PARTS[name]
     path = f'{OUT}/{name}-{mode}.png'
     shoot(path, *flat(x, up, tilt, scale))
     # The shadow on the surface goes on a little further than the picture.
     fade(path, 8 * scale, {'top': 'bottom', 'foot': 'top', 'left': 'right', 'right': 'left'}[name])
     if name in ('left', 'right'):
-        # Their ends are repeated all the way up and down, so nothing in those may differ.
+        # It is repeated all the way down, so no two rows of it may differ.
         a = pixels(path)
-        for end in (slice(-round(11 * scale), None), slice(0, round(8 * scale))):
-            a[end, :, :3] *= a[end, :, 3:]
-            a[end] = a[end].mean(0)
-            a[end, :, :3] /= np.maximum(a[end, :, 3:], 1e-6)
+        a[..., :3] *= a[..., 3:]
+        a[:] = a.mean(0)
+        a[..., :3] /= np.maximum(a[..., 3:], 1e-6)
+        save(path, a)
+    if name == 'top':
+        # Of the shadow on the wall only what the clips cast. The board's own is not in here,
+        # as it goes on around the whole board.
+        a = pixels(path)
+        y = np.arange(a.shape[0])[:, None] / scale + up[0]
+        x_ = (np.arange(a.shape[1])[None] + 0.5) / scale + x[0]
+        near = np.clip((30 - abs(abs(x_ + 2) - (W / 2 - CLIP))) / 14, 0, 1)
+        beyond = (abs(x_) > W / 2 + 1.4) | (y > H / 2 + 1.4)
+        a[..., 3] *= np.where(beyond, 1.5 * near * np.clip((H / 2 + 16 - y) / 2, 0, 1), 1)
+        a[..., 3] = np.minimum(a[..., 3], 1)
         save(path, a)
     if name == 'top' and dark:
         # Where the lamp shines on it. This part stretches, so that is always as far along the board.
         a = pixels(path)
-        x = np.linspace(0, 1, a.shape[1])
-        a[..., :3] *= (1 + 0.75 * np.exp(-(((x - 0.4) / 0.13) ** 2)))[None, :, None]
+        end = round(100 * scale)
+        x = (np.arange(a.shape[1]) - end) / (a.shape[1] - 2 * end)
+        a[..., :3] *= (1 + 0.75 * np.exp(-(((x - 0.38) / 0.14) ** 2)))[None, :, None]
         save(path, a)
 
 
@@ -236,8 +251,11 @@ def wall(size=480, over=120):
 
 def skirting():
     B.room(M, 0, 0, 4000, 3000)
-    s.view_settings.exposure = -1.95 if dark else 0
-    shoot(f'{OUT}/skirting-{mode}.png', *flat((0, 120), (0, 120), 8, scale), False)
+    s.view_settings.exposure = -1.95 if dark else -0.22
+    path = f'{OUT}/skirting-{mode}.png'
+    shoot(path, *flat((0, 120), (0, 120), 8, scale), False)
+    # Its shadow on the plaster over it goes to nothing, as that is another picture.
+    fade(path, 8 * scale, 'top')
 
 
 def floor(w=1800, plank=62, rows=8, over=160):
