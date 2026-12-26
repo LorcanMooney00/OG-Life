@@ -8,12 +8,16 @@ import {
   swags,
 } from './christmas/garland'
 import { gifts } from './christmas/gifts'
-import { globe } from './christmas/globe'
+import { around, globe, winter } from './christmas/globe'
 import { lantern } from './christmas/lantern'
 import { tail } from './christmas/tail'
 import { tree } from './christmas/tree'
 import { inVase, vase } from './christmas/vase'
 import { on, type Thing } from './thing'
+
+const inGlobe: Omit<Thing, 'make'> = {
+  ...{ places: on(1, 1, [0, -145]), size: 1.36, room: [99, 196, 10] },
+}
 
 /** What is on the shelves instead, over Christmas. */
 export const christmas: Record<string, Thing> = {
@@ -21,10 +25,9 @@ export const christmas: Record<string, Thing> = {
     ...{ make: tree, places: on(-1, 1, [0, -120]), size: 1 },
     ...{ room: [105, 305, 10], foot: [36, 40, 36] },
   },
-  globe: {
-    ...{ make: globe, places: on(1, 1, [0, -110]), size: 1.06 },
-    ...{ room: [120, 240, 10], foot: [82, 50, 82] },
-  },
+  shine: { make: around, ...inGlobe, room: [140, 196, 40] },
+  globe: { make: globe, ...inGlobe, set: 'globe', foot: [95, 45, 95] },
+  winter: { make: winter, ...inGlobe, set: 'globe' },
   gifts: {
     ...{ make: gifts, places: on(-1, 2, [0, -110]), size: 1.14 },
     ...{ room: [120, 180, 10], foot: [92, 90, 50] },

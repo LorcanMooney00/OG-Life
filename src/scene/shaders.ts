@@ -30,6 +30,8 @@ export const BRICK = 7
 export const GLASS = 8
 /** A small light. `st` is how far from its middle a spot is, from -1 to 1. */
 export const GLOW = 9
+/** What moves in the snow globe, which has a small shader of its own. */
+export const SNOW = 10
 
 /** Goes first in every fragment shader. `PHONE` picks the lighter version. */
 export const head = (phone: boolean) => `#version 300 es
@@ -185,6 +187,8 @@ void main(){
     shine = (shine + sweep * SWEEP_LEATHER) * wax;
     sheen *= wax;
   }
+  // Dark oil under a polish colours whatever shines on it.
+  if (kind == WOOD && grainScale > 1.) sheen *= vec3(1., .7, .44);
   c += shine + sheen;
 #ifndef PHONE
   if (kind == WOOD) c += mirrored(s, v, dusk, sheen);

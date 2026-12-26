@@ -15,6 +15,8 @@ export type Thing = {
   size: number
   /** Half its width, its height, and how far it hangs down. */
   room: [wide: number, high: number, hangs: number]
+  /** Those with the same name here are one thing that takes long to make. */
+  set?: string
   /** What of it stands on the shelf, for the shade around its foot. */
   foot?: [wide: number, high: number, deep: number]
 }

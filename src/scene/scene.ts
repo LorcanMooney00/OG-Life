@@ -10,6 +10,8 @@ import { planShot } from './opening/shot'
 import { PACE } from './opening/timeline'
 import { Pictures as Artwork } from './pictures'
 import type { Renderer } from './renderer'
+import { Pane } from './snow/pane'
+import { Snowfall } from './snow/snowfall'
 import { Shelf, type ShelfSpots } from './shelf'
 import { HURRY } from './turn'
 
@@ -26,6 +28,7 @@ export class Library {
   readonly renderer: Renderer
   private pictures: Artwork
   private shelf: Shelf
+  private snowfall: Snowfall
   private target = -1
   /** How far the shelf has arrived, from 0 to 1, and how fast it is moving. */
   private shown = 0
@@ -53,6 +56,11 @@ export class Library {
     this.renderer = renderer
     this.pictures = new Artwork(look, renderer, wood, grain)
     this.shelf = new Shelf(renderer, this.pictures)
+    const { things } = this.shelf
+    this.snowfall = new Snowfall(
+      this.shelf,
+      (lost) => new Pane(renderer, things.flakes!, lost),
+    )
   }
 
   dress(look: Look) {
@@ -79,6 +87,7 @@ export class Library {
 
   private mount(host: HTMLElement) {
     const { canvas } = this.renderer
+    this.snowfall.stop()
     this.vanish?.cancel()
     if (canvas.parentElement !== host) host.prepend(canvas)
     canvas.style.opacity = ''
@@ -132,9 +141,11 @@ export class Library {
     this.picked = false
     this.shown = animate && !board ? 0 : 1
     this.speed = 0
+    this.shelf.things.weather.isStill = !animate
     let leaving = false
     let last = 0
     const paint = () => {
+      this.snowfall.stop()
       this.shelf.paint(this.shown)
       // What there is to press goes along.
       host.style.setProperty('--view', this.shelf.viewOnPage())
@@ -167,7 +178,10 @@ export class Library {
       paint()
       if (isThere) landed()
       if (moving) this.frame = requestAnimationFrame(tick)
-      else last = this.frame = 0
+      else {
+        last = this.frame = 0
+        if (!leaving) this.snowfall.start()
+      }
     }
     this.wake = () => {
       if (!this.frame) this.frame = requestAnimationFrame(tick)
@@ -242,6 +256,7 @@ export class Library {
         landed = done
       },
       stop: () => {
+        this.snowfall.close()
         wall.leave()
         watch.disconnect()
         clearInterval(minute)

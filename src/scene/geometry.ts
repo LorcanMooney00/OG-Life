@@ -39,7 +39,8 @@ export class Mesh {
     for (let row = 0; row <= rows; row++)
       for (let col = 0; col <= columns; col++) {
         const [p, n, u, v, open = 1] = at(col / columns, row / rows)
-        this.data.push(...p, ...n, u, v, open)
+        // One by one, as there are tens of thousands of these.
+        this.data.push(p[0], p[1], p[2], n[0], n[1], n[2], u, v, open)
       }
     for (let row = 0; row < rows; row++)
       for (let col = 0; col < columns; col++) {
