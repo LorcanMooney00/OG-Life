@@ -1,26 +1,51 @@
 import type { Mover } from './mover'
+import type { Drawn, Place } from './place'
 import type { Point } from './rest'
 
-/** What moves the board, and what makes a place that is a few pixels beside a column
- * straight. There is only one board. */
+/** What knows how the board is laid out, and makes a place that is a few pixels beside
+ * a column straight. */
+type Laid = { straight: (x: number) => number; drawn: () => Drawn }
+
+/** There is only one board, and only one that draws it. */
 let mover: Mover | undefined
-let straight = (x: number) => x
-export function setMover(now?: Mover, straighten = straight) {
+let laid: Laid | undefined
+let follows = () => {}
+export function setMover(now?: Mover, view?: Laid) {
   mover = now
-  straight = straighten
+  laid = view
+  if (mover) mover.onShow = () => follows()
+}
+
+/** Tells of each picture in which the board was moved, or laid out anew, before that is
+ * painted, until what it returns is called. */
+export function followMover(moved: () => void) {
+  follows = moved
+  return () => {
+    if (follows === moved) follows = () => {}
+  }
+}
+/** Where the board is on the screen in this picture, if there is one. */
+export function placeOf(): Place | undefined {
+  if (!mover || !laid) return
+  mover.find()
+  const [x, y] = mover.seen
+  const { spot, ...drawn } = laid.drawn()
+  const { left, top } = spot
+  const { scale } = mover
+  return { ...drawn, spot: { ...spot, left: left - x, top: top - y }, scale }
 }
 
 /** Moves the board gently to where `go` would bring it at once. */
 export function glide(board: HTMLElement, go: () => void) {
-  const placeOf = (): Point => [board.scrollLeft, board.scrollTop]
-  if (!mover) return go()
-  const [left, top] = placeOf()
+  const spotOf = (): Point => [board.scrollLeft, board.scrollTop]
+  if (!mover || !laid) return go()
+  const [left, top] = spotOf()
   // What is looked for is measured as large as it is.
   board.style.transform = ''
   go()
-  const to = placeOf()
+  const to = spotOf()
   board.scrollTo({ left, top, behavior: 'instant' })
-  mover.glide([straight(to[0]), to[1]])
+  mover.glide([laid.straight(to[0]), to[1]])
 }
 
 /** Has the board stand still at once, as large as ever, and says how large it was. */

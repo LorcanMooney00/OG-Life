@@ -1,5 +1,5 @@
 import { animateBooks } from '../../lib/bookAnimation'
-import { between, glideAt, timeOf, type Point } from './rest'
+import { between, both, glideAt, timeOf, type Point } from './rest'
 import { StepBack } from './stepBack'
 
 /** Past its end the wall gives so much at the most, and less and less on the way. */
@@ -10,20 +10,23 @@ const STILL = 4
 /** Without any movement for so long, a wheel or a key has done its work. */
 const QUIET = 140
 
-/** These keys move a scroller. */
-const KEYS = /^(Arrow|Page|Home|End| )/
-
-const both = (at: (axis: 0 | 1) => number): Point => [at(0), at(1)]
+/** Whether the reader is on the way to the shelf or back, which moves it as well. */
+export const isAway = (view: HTMLElement) => 'beyond' in view.dataset
 
 /**
- * Moves the board on its wall, and steps back from it on the way. It is an ordinary
- * scroller, which a wheel, the keys and whatever looks for a line move as well. Only
- * what a scroller can't do is done by one transform: less than a pixel, past the end,
- * and further back. So nothing is laid out anew.
+ * Moves the board on its wall, and steps back from it on the way. Hands, wheels and
+ * keys all come through here, for what is drawn under the writing to go along in the
+ * same picture. It is an ordinary scroller for whatever looks for a line.
+ * Only what a scroller can't do is done by one transform: less than a pixel, past the
+ * end, and further back. So nothing is laid out anew.
  */
 export class Mover {
   /** Where it is, to less than a pixel, and past the end if it is held there. */
   at: Point = [0, 0]
+  /** Where that is on the screen, as the wall gives less and less past its end. */
+  seen: Point = [0, 0]
+  /** Told of each picture in which it was moved. */
+  onShow = () => {}
   private view: HTMLElement
   /** Told when a wheel or a key has done its work, and which of the two. */
   private onQuiet: (by: string) => void
@@ -33,7 +36,7 @@ export class Mover {
   /** Where the scroller was put, or found, and where it was in the last picture. */
   private put: Point = [0, 0]
   private shown: Point = [0, 0]
-  /** What the reader moves it with, if the browser does it for them. */
+  /** Whether a wheel or a key moves it, and which of the two. */
   private by = ''
   private over = new AbortController()
   private frame = 0
@@ -43,16 +46,8 @@ export class Mover {
   constructor(view: HTMLElement, onQuiet: (by: string) => void) {
     this.view = view
     this.onQuiet = onQuiet
-    const on = { passive: true, signal: this.over.signal }
-    view.addEventListener('scroll', this.wake, on)
-    view.addEventListener('wheel', (e) => this.leaveTo(e), on)
-    view.addEventListener(
-      'keydown',
-      (e) => {
-        if (KEYS.test(e.key)) this.leaveTo(e)
-      },
-      on,
-    )
+    const { signal } = this.over
+    view.addEventListener('scroll', this.wake, { passive: true, signal })
   }
 
   get scale() {
@@ -99,6 +94,24 @@ export class Mover {
     this.by = ''
     this.wake()
   }
+  /** Moves it on by so much, as far as there is any more of it, `by` a wheel or a key.
+   * It is almost there after three times as long as `slowly`, in milliseconds. */
+  push(way: Point, by: string, slowly: number) {
+    if (this.isHeld || isAway(this.view) || !way.some(Boolean)) return
+    this.find()
+    const { at } = this
+    // More of the same goes on from where that would have ended.
+    const from = (this.by && this.glides?.to) || at
+    const end = this.end()
+    const to = both((i) => between(from[i] + way[i], 0, end[i]))
+    const is = both((i) => at[i] - to[i]).map(
+      (left, i) => (ms: number) => to[i] + left * Math.exp(-ms / slowly),
+    )
+    if (animateBooks()) this.glides = { to, began: 0, is }
+    else this.at = to
+    this.by = by
+    this.wake()
+  }
   /** It stands still where it is, and is as large as ever. Returns how large it was. */
   halt() {
     this.find()
@@ -118,23 +131,23 @@ export class Mover {
     cancelAnimationFrame(this.frame)
     this.over.abort()
   }
-  /** The browser moves it now. */
-  private leaveTo({ type, target }: Event) {
-    if ((target as Element).matches('input, textarea, dialog *')) return
-    this.glides = undefined
-    this.by = type
+  /** Tells where it is by now, as when it has been laid out anew. */
+  tell() {
+    this.find()
+    this.onShow()
   }
 
   /** Someone else may have moved it, as when something comes or grows on it. */
-  private find() {
+  find() {
     const { scrollLeft, scrollTop } = this.view
     const slip = [scrollLeft - this.put[0], scrollTop - this.put[1]]
     this.put = [scrollLeft, scrollTop]
+    const along = (at: Point) => both((i) => at[i] + slip[i])
+    this.seen = along(this.seen)
     if (slip.every((n) => Math.abs(n) < 1)) return
     const { glides } = this
-    const along = (at: Point) => both((i) => at[i] + slip[i])
     // Nobody steps back from a line that is looked for.
-    if (glides || this.isHeld || !this.by) this.shown = along(this.shown)
+    this.shown = along(this.shown)
     if (!glides && !this.isHeld) {
       this.at = [...this.put]
       return
@@ -152,13 +165,14 @@ export class Mover {
     if (view.scrollLeft !== this.put[0]) view.scrollLeft = this.put[0]
     if (view.scrollTop !== this.put[1]) view.scrollTop = this.put[1]
     this.put = [view.scrollLeft, view.scrollTop]
-    const [x, y] = both((i) => {
+    this.seen = both((i) => {
       const past = this.at[i] - inside[i]
-      const gives = past / (STIFF + Math.abs(past) / GIVES)
-      return (this.put[i] - inside[i] - gives) * scale
+      return inside[i] + past / (STIFF + Math.abs(past) / GIVES)
     })
+    const [x, y] = both((i) => (this.put[i] - this.seen[i]) * scale)
     view.style.transform =
       x || y || scale < 1 ? `translate(${x}px, ${y}px) scale(${scale})` : ''
+    this.onShow()
   }
   private wake = () => {
     if (!this.frame) this.frame = requestAnimationFrame(this.step)
@@ -166,7 +180,7 @@ export class Mover {
   private step = (now: number) => {
     this.frame = 0
     // The turn to the shelf has it now.
-    if ('beyond' in this.view.dataset) return void this.halt()
+    if (isAway(this.view)) return void this.halt()
     const ms = this.last ? between(now - this.last, 1, 50) : 16
     this.last = now
     this.find()
