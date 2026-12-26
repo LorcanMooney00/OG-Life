@@ -3,7 +3,11 @@
    to the size of the board. It hangs on the wall, and all of it moves with that. */
 .board {
   --surface: #f0efea;
-  --shade: #3a2a147a;
+  /* What it keeps the light off, some 5 cm behind it: a thin line right beside it, then
+     the frame, and further down the tray. */
+  --cast:
+    0 0 2px #2a1c0c99, 2px 3px 4px #2a1c0c73, 8px 12px 16px -1px #2a1c0c6b,
+    13px 42px 18px -10px #2a1c0c80;
   --art-shine: url('/board/surface.webp');
   --art-traces: url('/board/traces.webp');
   --art-top: url('/board/top.webp');
@@ -12,11 +16,13 @@
   --art-right: url('/board/right.webp');
   --art-pens: url('/board/pens.webp');
   --art-black: url('/board/black.webp');
-  --art-green: url('/board/green.webp');
+  --art-blue: url('/board/blue.webp');
 }
 :root[data-appearance='dark'] .board {
   --surface: #111214;
-  --shade: #000000b3;
+  --cast:
+    0 0 2px #000c, 2px 3px 4px #000000b3, 8px 12px 16px -1px #0000009e,
+    13px 42px 18px -10px #000000b3;
   --art-shine: url('/board/surface-dark.webp');
   --art-traces: url('/board/traces-dark.webp');
   --art-top: url('/board/top-dark.webp');
@@ -25,7 +31,7 @@
   --art-right: url('/board/right-dark.webp');
   --art-pens: url('/board/pens-dark.webp');
   --art-black: url('/board/black-dark.webp');
-  --art-green: url('/board/green-dark.webp');
+  --art-blue: url('/board/blue-dark.webp');
 }
 .board-room {
   position: relative;
@@ -54,7 +60,6 @@
   background-color: var(--paint);
 }
 .whiteboard {
-  --cast: 9px 13px 24px -5px var(--shade);
   position: relative;
   flex: 1;
   display: flex;
@@ -77,17 +82,18 @@
   flex: none;
   pointer-events: none;
 }
-/* The frame with its corners, down to the end of its shadow. */
+/* The frame with its corners, from the clips that it hangs by to the end of its shadow. */
 .whiteboard-top {
-  height: 40px;
-  margin: -4px -4px calc(var(--frame) - 36px);
+  height: 52px;
+  margin: -16px -4px calc(var(--frame) - 36px);
   border: 0 solid;
-  border-image: var(--art-top) 0 132 fill / 0 44px;
+  border-image: var(--art-top) 0 300 fill / 0 100px;
 }
-/* The frame at the foot and the tray under it, and what lies on that. */
+/* The frame at the foot, which is where the board ends, and the tray that hangs under
+   it, with what lies on that. */
 .whiteboard-tray {
   height: 56px;
-  margin: -18px -4px -2px;
+  margin: -18px -4px -26px;
   border: 0 solid;
   border-image: var(--art-tray) 0 132 fill / 0 44px;
 }
@@ -98,41 +104,40 @@
   inset: 0;
   background:
     var(--art-pens) calc(50% + var(--today, 0px)) 0 / 284px 56px,
-    var(--art-black) calc(50% + var(--today, 0px) - var(--next)) 0 / 110px 56px,
-    var(--art-green) calc(50% + var(--today, 0px) + var(--next)) 0 / 110px 56px;
+    var(--art-blue) calc(50% + var(--today, 0px) - var(--next)) 0 / 110px 56px,
+    var(--art-black) calc(50% + var(--today, 0px) + var(--next)) 0 / 110px 56px;
   background-repeat: no-repeat;
 }
-/* The pens are at Today, also when there is something on one side of it only. Where
+/* The eraser is in the middle, also when there is something on one side only. Where
    there is nothing, there is no pen either: half of it would be past the tray. */
 .whiteboard:not(:has([data-side='left'] > section)) {
   --today: calc((var(--note) + var(--between)) / -2);
-  --art-black: none;
+  --art-blue: none;
 }
 .whiteboard:not(:has([data-side='right'] > section)) {
   --today: calc((var(--note) + var(--between)) / 2);
-  --art-green: none;
+  --art-black: none;
 }
 .whiteboard:not(
   :has([data-side='left'] > section, [data-side='right'] > section)
 ) {
   --today: 0px;
 }
-/* The frame at the sides. Of a strip that is stretched that far, Chrome makes a flat
-   grey band, and on Android a blur, so it is repeated. */
+/* The frame at the sides. A strip stretched that far is a flat grey band in Chrome, and
+   a blur on Android, so it is repeated. */
 .whiteboard::before,
 .whiteboard::after {
   content: '';
   position: absolute;
   z-index: 2;
-  inset: 8px auto 12px 0;
-  width: 22px;
-  border: 0 solid;
-  border-image: var(--art-left) 0 0 330 126 fill / 0 / 0 stretch round;
+  inset: 12px auto 12px -4px;
+  width: 26px;
+  background: var(--art-left) 0 0 / 26px 10px repeat-y;
   pointer-events: none;
 }
 .whiteboard::after {
-  inset: 8px 0 12px auto;
-  border-image: var(--art-right) 0 126 330 0 fill / 0 / 0 stretch round;
+  inset: 12px -4px 12px auto;
+  background-image: var(--art-right);
 }
 .board-surface {
   position: relative;

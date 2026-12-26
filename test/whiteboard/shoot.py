@@ -37,22 +37,22 @@ def whole(w, h, floor, depth):
     z = -h / 2 - 1
     B.tray(M, w - 8, z)
     # As they lie on a phone, where the columns are 358 from each other.
-    lay(z, 'today')
-    lay(z, 'black', -358)
-    lay(z, 'green', 358)
+    lay(z, 'middle')
+    lay(z, 'blue', -358)
+    lay(z, 'black', 358)
     B.room(M, floor, depth)
 
 
 def lay(z, which, x=0):
     """Puts something down on a tray at `z`, as somebody does who has just used it."""
-    if which == 'today':
-        P.pen(M, 'blue', (x - 88, -20.5, z - 3.4), 6.5, 'right', up=20, clip=66)
+    if which == 'middle':
+        P.pen(M, 'green', (x - 88, -20.5, z - 3.4), 6.5, 'right', up=20, clip=66)
         P.pen(M, 'red', (x - 8, -16.5, z - 3.3), -4.5, 'left', up=27, clip=38)
         P.eraser(M, (x + 84, -18.8, z - 3.4), 2)
     elif which == 'black':
         P.pen(M, 'ink', (x, -18.5, z - 3.3), -5.5, 'right', up=16, clip=84)
     else:
-        P.pen(M, 'green', (x, -17.5, z - 3.3), 7.5, 'left', up=30, clip=55)
+        P.pen(M, 'blue', (x, -17.5, z - 3.3), 7.5, 'left', up=30, clip=55)
 
 
 def flat(x, up, tilt, scale):
@@ -136,7 +136,7 @@ def things(name):
     B.tray(M, 900, z)
     catches('surface')
     lay(z, name)
-    x = (-142, 142) if name == 'today' else (-55, 55)
+    x = (-142, 142) if name == 'middle' else (-55, 55)
     path = f'{OUT}/{name}-{mode}.png'
     shoot(path, *flat(x, PARTS['foot'][1], TILT, scale))
     a = pixels(path)
@@ -207,6 +207,9 @@ def enamel():
     y, x = np.mgrid[0:1:a.shape[0] * 1j, 0:1:a.shape[1] * 1j]
     far = np.clip(np.hypot(x - 0.32, 0.72 - y) / 0.95, 0, 1) ** 2
     a[..., :3] *= (1 - (0.3 if dark else 0.075) * far)[..., None]
+    if dark:  # The smallest words are to be read on the lightest spot as well.
+        least = a[..., :3].min((0, 1))
+        a[..., :3] = least + 0.8 * (a[..., :3] - least)
     save(path, grain(a))
 
 
@@ -256,6 +259,11 @@ def skirting():
     shoot(path, *flat((0, 120), (0, 120), 8, scale), False)
     # Its shadow on the plaster over it goes to nothing, as that is another picture.
     fade(path, 8 * scale, 'top')
+    if not dark:  # It is not to be lighter than the board over it.
+        a = pixels(path)
+        paint = a[round(40 * scale), 0, :3]
+        a[..., :3] = np.where(a[..., :3] > paint, paint + 0.45 * (a[..., :3] - paint), a[..., :3])
+        save(path, a)
 
 
 def floor(w=1800, plank=62, rows=8, over=160):
@@ -286,7 +294,7 @@ def castor():
 
 if what in PARTS:
     part(what)
-elif what in ('today', 'black', 'green'):
+elif what in ('middle', 'blue', 'black'):
     things(what)
 elif what in ('enamel', 'traces', 'wall', 'skirting', 'floor', 'castor'):
     globals()[what]()

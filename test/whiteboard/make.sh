@@ -7,11 +7,11 @@ set -e
 here=${0:a:h} to=$here/../../public/board out=$(mktemp -d)
 typeset -A samples scale quality alpha more name
 samples=(wall 96 skirting 96 enamel 200 floor 64) scale=(enamel 1 floor 0.75 castor 6)
-quality=(left 94 right 94 today 90 black 90 green 90 wall 76 enamel 97 traces 5) alpha=(traces 100)
+quality=(left 94 right 94 middle 90 blue 90 black 90 wall 76 enamel 97 traces 5) alpha=(traces 100)
 # Or the packer would take the grain of the plaster for noise.
 more=(wall '-sns 0 -f 0')
-name=(foot tray today pens wall plaster enamel surface)
-for part in ${@:-top foot left right today black green wall skirting enamel traces floor castor}; do
+name=(foot tray middle pens wall plaster enamel surface)
+for part in ${@:-top foot left right middle blue black wall skirting enamel traces floor castor}; do
   for mode in light dark; do
     # The turn to the board darkens these two itself.
     [[ $part = (floor|castor) && $mode = dark ]] && continue
