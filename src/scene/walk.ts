@@ -4,6 +4,9 @@ import type { Point } from './geometry'
 /** The bookcase, as far as it matters to the board beside it. */
 type Bookcase = {
   k: number
+  /** How far down the reader can look at each shelf, and steps back for it. */
+  rows: { look: number }[]
+  back: number
   /** Where its right end is, and the floor that both of them stand on. */
   end: number
   floor: number
@@ -51,7 +54,7 @@ const evened = (t: number) =>
 
 /** Where the board stands beside the bookcase, and from where it is looked at. */
 export function standing(
-  { k, end, floor, rear }: Bookcase,
+  { k, end, floor, rear }: Pick<Bookcase, 'k' | 'end' | 'floor' | 'rear'>,
   [width, height, eye]: number[],
   spot: Spot,
 ) {
@@ -72,8 +75,6 @@ export function standing(
     (top + floor - TAB / near) / 2,
     top + AROUND - height / 2 / near,
   )
-  // From the wall to where the lower edge of the screen meets the floor by then.
-  const seen = eye / near - ((middle - floor) * 2 * eye) / height - rear
   return {
     ...{ left, top, floor, width: spot.width, height: spot.height },
     /** The middle of the page, once the reader stands in front of it. */
@@ -82,8 +83,6 @@ export function standing(
      * always in sight. */
     whole: [left + spot.width / 2, middle],
     near,
-    /** How deep each of the two pieces of the floor is. */
-    deep: Math.max(0, seen + SPARE) / 2,
   }
 }
 export type Standing = ReturnType<typeof standing>
@@ -105,4 +104,38 @@ export function walk(
   const [x, y] = whole.map((n, i) => mix(n * along, page[i], closer))
   // As much smaller in each moment, or it would rush off at first.
   return [-x, -y, eye * (1 - near ** -away)]
+}
+
+/** In so many places on the way it is worked out what one sees of the floor. */
+const STEPS = 60
+
+/**
+ * How much of the floor there has to be: how far it goes from the wall for whoever
+ * turns from the books, how far for whoever turns from the lowest shelf and so has
+ * it closer to their feet, and how far to either side.
+ */
+export function floorSeen(
+  board: Standing,
+  { rows, back, rear, end }: Bookcase,
+  [width, height, eye]: number[],
+) {
+  let [left, right] = [end, end]
+  const [books, lowest] = [0, rows.length - 1].map((row) => {
+    let deep = 0
+    for (let i = 0; i <= STEPS; i++) {
+      const before = row ? 1 - i / STEPS : 0
+      const [x, up, further] = walk(board, eye, i / STEPS)
+      const under = board.floor + up + rows[row].look * before
+      const far = eye - further + back * before
+      // Where the lower edge of the screen meets it.
+      const seen = far + (under * 2 * eye) / height - rear
+      if (under >= 0 || seen <= 0) continue
+      deep = Math.max(deep, seen + SPARE)
+      const half = ((width / 2) * (far - rear)) / eye
+      left = Math.min(left, -half - x - SPARE)
+      right = Math.max(right, half - x + SPARE)
+    }
+    return deep
+  })
+  return { books, lowest: Math.max(books, lowest), left, right }
 }

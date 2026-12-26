@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildBookcase } from './bookcase'
 import type { Renderer } from './renderer'
 import { Turn } from './turn'
-import { standing, walk } from './walk'
+import { floorSeen, standing, walk } from './walk'
 
 /** Phones, upright and on their side, a tablet and wide screens. */
 const screens = [
@@ -97,6 +97,39 @@ describe('the way from the books to the board', () => {
           )
         before = now
       }
+    },
+  )
+
+  it.each(cases)(
+    'has a floor wherever one looks, on %j with %j',
+    (size, spot) => {
+      const { eye, room, project } = setUp(size)
+      const board = standing(room, [...size, eye], spot)
+      const { books, lowest, left, right } = floorSeen(board, room, [
+        ...size,
+        eye,
+      ])
+      // From the books, and from the shelf with the album.
+      for (const [row, deep] of [
+        [0, books],
+        [room.rows.length - 1, lowest],
+      ])
+        for (let t = 0; t <= 1; t += 0.013) {
+          const before = row ? 1 - t : 0
+          const [x, up, further] = walk(board, eye, t)
+          const y = up + room.rows[row].look * before
+          const z = further - room.back * before
+          // Not in sight at all, or it goes on to below the screen.
+          if (project(board.floor, room.rear, y, z) < -size[1] / 2) continue
+          if (board.floor + y >= 0) continue
+          const near = room.rear + deep
+          if (near < eye - z)
+            expect(project(board.floor, near, y, z)).toBeLessThan(-size[1] / 2)
+          expect(project(left, room.rear, x, z)).toBeLessThan(1 - size[0] / 2)
+          expect(project(right, room.rear, x, z)).toBeGreaterThan(
+            size[0] / 2 - 1,
+          )
+        }
     },
   )
 })

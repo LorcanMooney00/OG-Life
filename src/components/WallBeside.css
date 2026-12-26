@@ -123,13 +123,9 @@
    deal of work for a browser. It is in two pieces, so that the near one can go before
    the reader is over it. */
 .beside-floor {
-  --from: calc(var(--end) - var(--wide) * 0.5 / var(--near));
-  --to: calc(
-    var(--left) + (var(--width) + var(--wide) * 1.15 / var(--near)) / 2
-  );
   --x: var(--from);
   --y: var(--floor);
-  --z: calc(var(--rear) + var(--piece, 0) * var(--deep));
+  --z: calc(var(--rear) + var(--begins));
   --lies: 90deg;
   --sx: 3;
   --sy: 3;
@@ -141,10 +137,9 @@
     url('/board/floor.webp') 0 0 / 600px;
 }
 .beside-floor + .beside-floor {
-  --piece: 1;
   background:
     linear-gradient(var(--night), var(--night)),
-    url('/board/floor.webp') 0 calc(var(--deep) / -3 * 1px) / 600px;
+    url('/board/floor.webp') 0 calc(var(--begins) / -3 * 1px) / 600px;
 }
 /* The bookcase keeps the light off the wall beside it. */
 .beside-shade {
