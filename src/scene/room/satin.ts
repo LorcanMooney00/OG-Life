@@ -93,7 +93,7 @@ void main(){
   vec3 way = toLamp(at);
   float seen = shaded(at, way);
   vec2 bead = half_ + ${n(-BEAD[0])};
-  vec2 beside = smoothstep(bead + dot_, bead - dot_, abs(q));
+  vec2 beside = 1. - smoothstep(bead - dot_, bead + dot_, abs(q));
   float rise = way.z / max(way.y, .01), run = way.z / max(abs(way.x), .01);
   // From above: the nose of the rail, the bead over the field and that under it.
   float high = ${n(BEAD[1])} - out_, x = q.x * -sign(way.x);
