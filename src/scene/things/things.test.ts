@@ -16,6 +16,10 @@ vi.mock('./christmas/globe/plaque', async (real) => ({
   ...(await real<object>()),
   plaqueArt: () => null,
 }))
+vi.mock('./christmas/nutcracker/painted', async (real) => ({
+  ...(await real<object>()),
+  faceArt: () => null,
+}))
 
 beforeEach(() => void vi.useFakeTimers({ now: new Date(2026, 11, 20) }))
 afterEach(() => void vi.useRealTimers())

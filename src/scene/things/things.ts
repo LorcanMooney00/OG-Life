@@ -9,6 +9,7 @@ import { Weather } from '../snow/weather'
 import { christmas } from './christmas'
 import { globeArt } from './christmas/globe/colours'
 import { plaqueArt } from './christmas/globe/plaque'
+import { faceArt } from './christmas/nutcracker/painted'
 import { dialArt } from './clock'
 import { everyday } from './everyday'
 import type { Part } from './shapes'
@@ -18,7 +19,7 @@ const { thick, tall, wide } = albumBinding
 /** Pictures that only one thing needs, so they are drawn along with it. */
 const drawn: Partial<
   Record<NonNullable<Part['art']>, () => HTMLCanvasElement>
-> = { dial: dialArt, globe: globeArt, plaque: plaqueArt }
+> = { dial: dialArt, globe: globeArt, plaque: plaqueArt, face: faceArt }
 
 /** The everyday things are in storage over Christmas. */
 const thingsNow = () => (isChristmas(new Date()) ? christmas : everyday)
