@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 
 /**
  * What is said of a section while the section itself is out of sight. Each side
- * of the board has one, on its first section, or it would get crowded.
+ * of the board has one, on its first section, or it would get crowded. Another one
+ * is for what may be a long way down that side.
  */
 export function Flag({
   to,
@@ -24,13 +25,14 @@ export function Flag({
     const { nextElementSibling, firstElementChild } = flag.current!
     const foot = parseFloat(getComputedStyle(firstElementChild!).bottom)
     const seen = new IntersectionObserver(
-      (entries) => setThere(entries.at(-1)!.isIntersecting),
+      (entries) => setThere(entries.at(-1)!.intersectionRatio > 0.8),
       {
+        threshold: 0.81,
         root: flag.current!.closest('.board'),
         rootMargin: `99999px 9999px ${-foot}px`,
       },
     )
-    seen.observe(nextElementSibling!.firstElementChild!)
+    seen.observe(nextElementSibling!.querySelector('h2')!)
     return () => seen.disconnect()
   }, [to])
   return (
