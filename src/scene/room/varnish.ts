@@ -1,0 +1,38 @@
+/**
+ * What the varnish of the floor mirrors: the wall with all that is on it. There is no
+ * second picture of the room for that. It is worked out where the mirrored ray meets the
+ * wall, and as the varnish is dull, everything is the softer the further it is from there.
+ */
+export const varnish = `
+uniform vec3 wallTone, woodTone, boardTone, panelTone; // The colours of what is there.
+uniform float railAt;
+
+// How much of a box one sees along a ray that is at \`a\` where its front is, and at \`b\`
+// at the wall.
+float covers(vec2 a, vec2 b, vec3 from, vec3 to, vec2 soft){
+  vec4 in_ = eased(vec4(max(a.x, b.x) - from.x, to.x - min(a.x, b.x), max(a.y, b.y) - from.y, to.y - min(a.y, b.y)) / soft.xxyy);
+  return in_.x * in_.y * in_.z * in_.w;
+}
+
+vec3 mirrored(vec3 p, vec3 r, float rough){
+  float slow = max(-r.z, .05), far = max(p.z - corner.y, 0.) / slow;
+  vec2 wall = p.xy + r.xy * far;
+  // From so low, a dull mirror smears everything far more upright than across.
+  float wide = far * rough;
+  vec2 soft = vec2(wide * (.12 + r.y), wide * .75) + 6. + fine * viewer.z;
+  vec3 c = mix(panelTone, wallTone, eased((wall.y - railAt) / soft.y));
+  vec2 at_ = p.xy + r.xy * max(p.z - boxTo[1].z, 0.) / slow;
+  c = mix(c, boardTone, covers(at_, wall, boxFrom[1], boxTo[1], soft));
+  at_ = p.xy + r.xy * max(p.z - boxTo[0].z, 0.) / slow;
+  c = mix(c, woodTone, covers(at_, wall, boxFrom[0], boxTo[0], soft));
+  return c * lit(vec3(wall, corner.y), vec3(0, 0, 1), 1., 1.);
+}
+
+// How much a varnished surface mirrors that is seen at this angle: \`up\` is 1 from right
+// above it, and 0 from as low as can be. It is less for one that is dull.
+float mirrors(float up, float rough){
+  vec4 a = rough * vec4(-1, -.0275, -.572, .022) + vec4(1, .0425, 1.04, -.04);
+  float b = min(a.x * a.x, exp2(-9.28 * up)) * a.x + a.y;
+  return .04 * (a.z - 1.04 * b) + 1.04 * b + a.w;
+}
+`

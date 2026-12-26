@@ -1,18 +1,34 @@
 import { Mesh, type Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
+import { OAK, boards } from './boards'
 import { paintFor, paintWith, tone } from './paint'
 import type { Painter, Plan } from './plan'
+import { varnish } from './varnish'
 
+/** How far it goes on to either side, and from the wall into the room. */
 const FAR = 9000
-const WOOD = tone('#9a6d47', '#4a3324')
+const DEEP = 16000
+
+/** The rest of the room, as its varnish mirrors it. */
+const WALL = tone('#d6c7ac', '#443f3c')
+const PANELS = tone('#e3dac9', '#47423f')
+const WALNUT = tone('#7a5a42', '#4a3020')
+const ENAMEL = tone('#f0efea', '#17191c')
 
 const main = `
 uniform vec3 colour;
+${boards}
+${varnish}
 void main(){
-  vec3 n = normalize(facing), v = normalize(viewer - at);
-  vec3 c = colour * lit(at, n, 1., roomy(at));
-  float glance = pow(1. - max(dot(n, v), 0.), 5.);
-  c += around(reflect(-v, n), at, .4) * (.03 + .4 * glance);
+  Boards oak_ = boardsAt(at);
+  vec3 n = normalize(vec3(-oak_.bent, 1, 0)), v = normalize(viewer - at);
+  float rough = clamp(.33 + .12 * oak_.dull, .2, .6);
+  // Right at the skirting hardly any light gets in. Far from there the varnish is worn.
+  float off = max(at.z - corner.y - 20. * laid.y, 0.) / laid.y;
+  float glance = min(.29, 1.15 * mirrors(max(dot(n, v), 0.), rough)) * oak_.whole / (1. + off / 3600.);
+  float open_ = roomy(at) * (1. - .5 * exp(-off / 3.));
+  vec3 c = colour * oak_.tone * lit(at, vec3(0, 1, 0), 1., open_) * (1. - glance);
+  c += mirrored(at, reflect(-v, n), rough) * glance * open_;
   result = shown(c);
 }`
 
@@ -27,20 +43,16 @@ export class Floor implements Painter {
     this.programs = [paintFor(renderer, main)]
   }
 
-  load() {
-    return Promise.resolve()
-  }
-
   arrange(plan: Plan) {
     this.plan = plan
     const { wall, floor } = plan
     this.renderer.solid(
       'floor',
-      new Mesh().grid(1, 1, (u, v) => [
-        [FAR * (2 * u - 1), floor, wall + FAR * (1 - v)],
+      new Mesh().grid(12, 12, (u, v) => [
+        [FAR * (2 * u - 1), floor, wall + DEEP * (1 - v)],
         [0, 1, 0],
-        FAR * (2 * u - 1),
-        FAR * (1 - v),
+        u,
+        v,
       ]),
     )
   }
@@ -49,12 +61,21 @@ export class Floor implements Painter {
     const { plan, renderer, programs } = this
     if (!plan) return
     const [program] = programs
-    const { gl, at, draw } = paintWith(renderer, program, {
+    const { gl, at, made, draw } = paintWith(renderer, program, {
       frame,
       shift,
       plan,
     })
-    gl.uniform3fv(at('colour'), WOOD(plan.isDark))
+    const { bookcase, board, k, rail, isDark } = plan
+    made('oak', 'wear')
+    gl.uniform3fv(at('colour'), OAK(isDark))
+    // A gap between two boards is right in the middle between the bookcase and the board.
+    gl.uniform2f(at('laid'), (bookcase.right + board.left) / 2, k)
+    gl.uniform3fv(at('wallTone'), WALL(isDark))
+    gl.uniform3fv(at('panelTone'), PANELS(isDark))
+    gl.uniform3fv(at('woodTone'), WALNUT(isDark))
+    gl.uniform3fv(at('boardTone'), ENAMEL(isDark))
+    gl.uniform1f(at('railAt'), rail)
     draw('floor')
   }
 }
