@@ -3,6 +3,7 @@ import { gifts } from './christmas/gifts'
 import { globe } from './christmas/globe'
 import { lantern } from './christmas/lantern'
 import { tree } from './christmas/tree'
+import { inVase, vase } from './christmas/vase'
 import { on, type Thing } from './thing'
 
 /** What is on the shelves instead, over Christmas. */
@@ -23,6 +24,7 @@ export const christmas: Record<string, Thing> = {
     ...{ make: lantern, places: on(1, 2, [0, -110]), size: 1 },
     ...{ room: [120, 260, 10], foot: [60, 80, 60] },
   },
+  vase: { make: vase, places: inVase, size: 1, room: [110, 190, 45] },
   ...Object.fromEntries(
     [0, 1].map((n) => [
       'swag' + n,

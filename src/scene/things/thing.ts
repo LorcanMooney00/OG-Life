@@ -2,7 +2,7 @@ import type { Around } from '../around'
 import type { Point } from '../geometry'
 import type { Part } from './shapes'
 
-export type Room = { k: number; top: number } & Pick<
+export type Room = { k: number; top: number; vase?: Point } & Pick<
   Around,
   'side' | 'rows' | 'album'
 >
