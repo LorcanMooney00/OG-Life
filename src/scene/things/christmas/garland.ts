@@ -9,42 +9,52 @@ import { lights } from './lights'
 /** From one nail to the next, and how far it hangs down in between. */
 const APART = 186
 const DROP = 28
-/** How thick a board is. */
+/** The same for a short one at the end, where there is no room for a whole one. */
+const SHORT = 92
+const DROP_SHORT = 13
+/** How thick a board is, and how wide an upright. */
 const BOARD = 36
+const POST = 38
 /** How far forward it hangs, before the case and behind the card. */
 const BEFORE = 46
 const BEHIND = 18
 /** How far out needles reach. The lights are in front, or some would cross them. */
-const NEEDLES = 22
+export const NEEDLES = 22
 const STRANDS = 4
 const LIGHTS = 9
 
+type Size = [wide: number, drop: number]
+const whole: Size = [APART, DROP]
+
 /** One strand of it, from one nail to the next. They wind round each other. */
-function strand(n: number, seed: number) {
+function strand(n: number, seed: number, [wide, drop]: Size) {
   const steps = 20
   return Array.from({ length: steps + 1 }, (_, i): Point => {
     const t = i / steps
     // Thinner at the nails, where the next one goes on.
     const loose = 5 * (0.5 + Math.sin(Math.PI * t) / 2)
-    const turn = t * 15 + seed + (n / STRANDS) * Math.PI * 2
+    const turn = (t * 15 * wide) / APART + seed + (n / STRANDS) * Math.PI * 2
     return [
-      (t - 0.5) * APART,
-      -DROP * (1 - (2 * t - 1) ** 2) + loose * Math.sin(turn),
+      (t - 0.5) * wide,
+      -drop * (1 - (2 * t - 1) ** 2) + loose * Math.sin(turn),
       loose * Math.cos(turn),
     ]
   })
 }
 
 /** Fir from one nail to the next, with small lights in it. */
-export function swag(seed: number): Part[] {
+export function swag(seed: number, size = whole): Part[] {
+  const [wide, drop] = size
   const fir = new Mesh()
+  const count = Math.round((240 * wide) / APART)
   for (let n = 0; n < STRANDS; n++)
-    twig(fir, strand(n, seed), { long: 15, count: 240, seed: seed + n })
-  const spots = Array.from({ length: LIGHTS }, (_, i): Point => {
-    const t = (i + 0.3 + 0.4 * chance(i, seed)) / LIGHTS
+    twig(fir, strand(n, seed, size), { long: 15, count, seed: seed + n })
+  const length = Math.round((LIGHTS * wide) / APART)
+  const spots = Array.from({ length }, (_, i): Point => {
+    const t = (i + 0.3 + 0.4 * chance(i, seed)) / length
     return [
-      (t - 0.5) * APART,
-      -DROP * (1 - (2 * t - 1) ** 2) + (chance(i, seed + 5) - 0.5) * 17,
+      (t - 0.5) * wide,
+      -drop * (1 - (2 * t - 1) ** 2) + (chance(i, seed + 5) - 0.5) * 17,
       NEEDLES,
     ]
   })
@@ -53,6 +63,7 @@ export function swag(seed: number): Part[] {
     lights(spots, { size: 19, heart: 0.1 }),
   ]
 }
+export const shortSwag = () => swag(1.1, [SHORT, DROP_SHORT])
 
 type Hung = [Colour, x: number, down: number, radius: number]
 /** Baubles that hang from one nail, each on a thread of its own. */
@@ -81,43 +92,72 @@ export function bunch(which: number): Part[] {
   return [baubles(all, { round: 18, high: 10 })]
 }
 
-/** How far it goes on to the right, and as far to the left. */
-const end = ({ side }: Room) => 2 * side
+/** How far it goes to the right: up to the middle of the last upright. */
+const end = ({ k, end }: Room) => end - (POST / 2) * k
+/** To the left it goes on for so many columns, which is further than anyone sees. */
+const COLUMNS = 2.5
+/** What is left at the end, as a part of a whole swag, gets none of its own if it
+ * is less than this, and a short one if it is less than that. */
+const NONE = 0.3
+const WHOLE = 0.7
 
 /**
  * The nails along each board that something can hang from. Either there is one in
- * the middle of every column, or that is right between two of them. It goes along
- * in front of the case. Only at the top the part in the middle hangs further back,
- * behind the card with the index.
+ * the middle of every column, or that is right between two of them. The last one is
+ * at the end, wherever that is.
  */
 function nails(room: Room) {
   const { k, top, side, rows } = room
   const count = Math.max(1, Math.round(side / (APART * k)))
   const apart = side / count
-  const last = Math.floor(end(room) / apart)
-  const line = (y: number, between: boolean) =>
-    Array.from({ length: 2 * last + 1 }, (_, i) => ({
-      ...{ i, y, apart },
-      x: (i - last + (between ? 0.5 : 0)) * apart,
-    }))
+  const last = end(room) / apart
+  const first = -Math.ceil(COLUMNS * count)
+  const line = (y: number, by: number) => {
+    const on = Math.floor(last - by - NONE) - first + 1
+    const all = Array.from({ length: on }, (_, n) => first + n + by)
+    // Counted from further to the left, so that none of them is below nothing.
+    const i = 8 * count + first
+    return [...all, last].map((at, n) => ({ i: i + n, y, at, apart }))
+  }
   const under = (row: number) => rows[row].y + (6 - BOARD) * k
-  return [line(top - 9 * k, true), line(under(0), false), line(under(1), true)]
+  return [line(top - 9 * k, 0.5), line(under(0), 0), line(under(1), 0.5)]
 }
 
-const every =
-  (of: number, which: number, between: number) =>
+/** It goes along in front of the case. Only at the top the middle of it hangs further
+ * back, behind the card with the index. */
+const forward = (row: number, at: number) =>
+  !row && Math.abs(at) < 1.1 ? BEHIND : BEFORE
+
+/** From each nail to the next. */
+const spans =
+  (fits: (wide: number, i: number) => boolean, size = APART) =>
   (room: Room): Place[] =>
     nails(room).flatMap((line, row) =>
-      line
-        .filter(({ i }) => (i + row) % of === which)
-        .map(({ x, y, apart }) => {
-          const middle = x + between * apart
-          const behind = !row && Math.abs(middle) < apart * 1.1
-          return {
-            at: [middle, y, (behind ? BEHIND : BEFORE) * room.k] as Point,
-            larger: apart / (APART * room.k),
-          }
-        }),
+      line.slice(1).flatMap(({ at, y, apart }, n) => {
+        const { at: from, i } = line[n]
+        const middle = (from + at) / 2
+        const z = forward(row, middle) * room.k
+        const larger = ((at - from) * apart) / (size * room.k)
+        return fits(at - from, i + row)
+          ? [{ at: [middle * apart, y, z] as Point, larger }]
+          : []
+      }),
     )
-export const swags = (which: number) => every(2, which, 0.5)
-export const hooks = (which: number) => every(bunches.length, which, 0)
+export const swags = (which: number) =>
+  spans((wide, i) => wide >= WHOLE && i % 2 === which)
+export const shortSwags = spans((wide) => wide < WHOLE, SHORT)
+
+const hung = (room: Room, some: (i: number, isLast: boolean) => boolean) =>
+  nails(room).flatMap((line, row) =>
+    line
+      .filter(({ i }) => some(i + row, i === line.at(-1)!.i))
+      .map(({ at, y, apart }): Place => {
+        const larger = apart / (APART * room.k)
+        return { at: [at * apart, y, forward(row, at) * room.k], larger }
+      }),
+  )
+const { length } = bunches
+export const hooks = (which: number) => (room: Room) =>
+  hung(room, (i) => i % length === which)
+/** Where the end of it hangs down. */
+export const ends = (room: Room) => hung(room, (_, isLast) => isLast)

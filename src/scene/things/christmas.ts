@@ -1,7 +1,16 @@
-import { bunch, hooks, swag, swags } from './christmas/garland'
+import {
+  bunch,
+  ends,
+  hooks,
+  shortSwag,
+  shortSwags,
+  swag,
+  swags,
+} from './christmas/garland'
 import { gifts } from './christmas/gifts'
 import { globe } from './christmas/globe'
 import { lantern } from './christmas/lantern'
+import { tail } from './christmas/tail'
 import { tree } from './christmas/tree'
 import { inVase, vase } from './christmas/vase'
 import { on, type Thing } from './thing'
@@ -34,6 +43,11 @@ export const christmas: Record<string, Thing> = {
       },
     ]),
   ),
+  short: {
+    ...{ make: shortSwag, places: shortSwags, size: 1 },
+    room: [60, 30, 45],
+  },
+  tail: { make: tail, places: ends, size: 1, room: [30, 20, 100] },
   ...Object.fromEntries(
     [0, 1, 2].map((n) => [
       'bunch' + n,
