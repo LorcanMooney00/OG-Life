@@ -1,26 +1,17 @@
 /** The light on what lies on the ledge, which is of walnut, as is what is behind it. */
 export const polished = `
 uniform float ledge; // How high up it lies.
-uniform sampler2D surroundings;
 const vec3 WALNUT = vec3(.17, .066, .026);
 
-// The room behind the reader, from 0, almost a mirror, to 1.
-vec3 roomSeen(vec3 r, float rough){
-  vec2 p = vec2(atan(r.x, r.z) * .1591549 + .5, clamp(acos(clamp(r.y, -1., 1.)) * .3183099, .004, .996));
-  float at_ = clamp(rough, 0., 1.) * 3., low = min(floor(at_), 2.);
-  vec3 c = mix(textureLod(surroundings, vec2(p.x, (p.y + low) * .25), 0.).rgb,
-    textureLod(surroundings, vec2(p.x, (p.y + low + 1.) * .25), 0.).rgb, at_ - low);
-  return 12. * c * c * c;
-}
-// The lamp in it, which is a large one, so it is long and thin on what is round. It is
-// never thinner than a dot, or it would flicker. For that one says how far the surface
-// turns from one dot to the next.
+// The lamp in something polished. It is a large one, so it is long and thin on what is
+// round, but never thinner than a dot, or it would flicker. For that one says how far the
+// surface turns from one dot to the next.
 vec3 gleam(vec3 r, vec3 way, float rough, float turns){
   vec2 a = r.yz * inversesqrt(max(dot(r.yz, r.yz), 1e-4)), b = way.yz * inversesqrt(max(dot(way.yz, way.yz), 1e-4));
   float over = a.x * b.y - a.y * b.x, high = .1, soft = .03 + rough * rough + turns;
   float line = 1. - smoothstep(max(high - soft, 0.), high + soft, abs(over));
   float wide = 1. - smoothstep(.2, .9, abs(r.x - way.x * .4));
-  return lampTone * (line * wide * smoothstep(0., .4, dot(a, b)) * high / (high + soft) * 14.);
+  return lampTone * (min(pooled(at), 1.) * line * wide * smoothstep(0., .4, dot(a, b)) * high / (high + soft) * 14.);
 }
 
 // Its colour in all of the light, for a surface that is this rough, and that shines so
@@ -38,7 +29,7 @@ vec3 polished(vec3 base, vec3 n, float turns, float rough, float shine, float op
   float edge = pow(1. - clamp(dot(n, v), 0., 1.), 5.), part = shine * (1. + 12. * edge * (1. - rough));
   rough = sqrt(sqrt(min(rough * rough * rough * rough + .5 * turns * turns, 1.)));
   float room = smoothstep(-.05, .3, r.y) * smoothstep(-.6, .1, r.z);
-  vec3 mirrored = mix(wood, roomSeen(r, rough), room) + lamp;
+  vec3 mirrored = mix(wood, around(r, at, rough), room) + lamp;
   return base * light * (1. - part) + mirrored * part * (.3 + .7 * open);
 }
 `
