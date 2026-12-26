@@ -2,6 +2,13 @@
 .board {
   --apart: 30px;
   --heading: 25px;
+  /* How many letters wide the longest date is, and the longer half of one. */
+  --date: 12;
+  --half-date: 6.4;
+}
+:root[data-hand='typed'] .board {
+  --date: 13.2;
+  --half-date: 7;
 }
 /* A little closer together on a phone, for a whole day to be in sight, and for the
    same reason on a wide screen that is not tall. */
@@ -22,7 +29,7 @@
 .app-frame .board .overview:not([data-side='middle']) > section:first-child {
   margin-top: 0;
 }
-/* Thicker letters lean a little further out. */
+/* Room for slanted letters, which lean past their own edges. */
 .app-frame .board .overview .plan-clamp {
   max-width: calc(100% + 12px);
   margin-inline: -6px;
@@ -72,24 +79,25 @@
   padding: 2px 0 calc(var(--apart) * 0.6);
 }
 .app-frame .board .overview .date-entry h1 {
+  max-width: calc(100% + 16px);
   margin: 0 -12px 0 -4px;
   padding: 0 12px 28px 4px;
   /* As large as leaves the longest date on one line. */
-  font-size: clamp(22px, var(--note) / 11.8, 33px);
+  font-size: min(var(--note) / var(--date), 33px);
 }
 .app-frame .board .overview .date-flourish {
   left: 0;
   top: auto;
   bottom: 2px;
-  width: calc(100% - 4px);
+  /* Never into the sign beside the column. */
+  width: min(100% - 4px, var(--note));
 }
-/* Beside the photo there is less room for it. */
+/* Beside the photo, which takes two fifths, there is room for half of it. */
 .app-frame .board .overview .date-entry[data-wallpaper] {
   padding: 8px 6px 18px 0;
 }
 .app-frame .board .overview .date-entry[data-wallpaper] h1 {
-  margin-bottom: 0;
-  font-size: clamp(21px, 6.6vw, 32px);
+  font-size: min((var(--note) * 0.6 - 22px) / var(--half-date), 32px);
 }
 .app-frame .board .overview .date-entry[data-wallpaper] .date-flourish {
   width: calc(100% - 14px);

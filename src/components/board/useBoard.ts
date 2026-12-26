@@ -40,9 +40,9 @@ export function useBoard() {
     board,
     /** Brings that side of the board in front of the reader. */
     lookAt: (side: Side) => move({ left: kept.current!.stopOf(side) }),
-    /** Moves it until all of a paper is in sight, or else its first lines. */
-    show: (paper: Element) =>
-      paper.scrollIntoView({
+    /** Moves it until a section is in sight, or as much of it as there is room for. */
+    show: (section: Element) =>
+      section.scrollIntoView({
         block: 'nearest',
         inline: 'center',
         behavior: gently(),
