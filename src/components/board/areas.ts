@@ -1,4 +1,5 @@
 import { divide, keepColumns, tallnessOf, tallOf } from './divide'
+import { cornerOf } from './place'
 import type { Box } from './rest'
 import { rowsOf, type Written } from './rowsOf'
 
@@ -20,11 +21,6 @@ const LOW = 380
 const FURTHER = 0.5
 const PHONE = 681
 
-const from = (view: HTMLElement, el: HTMLElement): [number, number] => {
-  const parent = el.offsetParent as HTMLElement | null
-  const [left, top] = parent && parent !== view ? from(view, parent) : [0, 0]
-  return [left + el.offsetLeft, top + el.offsetTop]
-}
 const pixels = (words: string) => parseFloat(words) || 0
 /** Without the room that is left over it at the top of a column. */
 const heightOf = (el: HTMLElement) => el.offsetHeight - el.clientTop
@@ -157,7 +153,7 @@ export class Areas {
     return this.areas.flatMap((area, i) => {
       if (!area.offsetWidth) return []
       const gap = pixels(getComputedStyle(area.firstElementChild!).columnGap)
-      const [x, top] = from(this.view, area)
+      const [x, top] = cornerOf(this.view, area)
       const count = Number(area.dataset.columns ?? 1)
       const step = (area.offsetWidth + gap) / count
       const [rows, starts] = [this.written[i], this.starts[i]]

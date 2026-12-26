@@ -44,6 +44,8 @@ export type Push = { from: Point; at: Point; speed: Point; nearly?: number }
 
 export const between = (n: number, least: number, most: number) =>
   Math.max(least, Math.min(most, n))
+/** The same for across and for down. */
+export const both = (at: (axis: 0 | 1) => number): Point => [at(0), at(1)]
 
 /** From one column to the next across. */
 const step = (stops: number[]) => {
