@@ -1,4 +1,4 @@
-import { CORNER, lightAt } from './along'
+import { between, CORNER } from './along'
 import * as dots from './dots'
 import type { Dots, Size } from './dots'
 import type { Look, Piece, Screen } from './scene'
@@ -28,8 +28,8 @@ const EDGE = 18
 const LINE = 4
 const LIP = 25
 
-/** How light each kind of thing on the rails is from the left corner to the right one: the
- * wood, the fine line of brass, and the underside of the ledge. */
+/** How light each kind of thing on the rails is along them, see `lightAlong`: the wood, the
+ * fine line of brass, and the underside of the ledge. */
 type Along = Record<'wood' | 'line' | 'lip', number[]>
 
 /**
@@ -40,6 +40,7 @@ type Along = Record<'wood' | 'line' | 'lip', number[]>
  */
 export function frameOf(
   look: Look,
+  k: number,
   { board: [w, h], tilts: { side, up, down } }: Screen,
   { wood, line, lip }: Along,
   shade: (x: number, y: number) => dots.Dot,
@@ -90,8 +91,8 @@ export function frameOf(
     const from: Size = [HERE - JOINT, y]
     const strip = seen(from, [LONG + JOINT, high], [0, tilt], {
       even: (x, y) => {
-        const light = lightOf(y)
-        return light ? 1 / lightAt(light, (x - CORNER) / (w - 2 * CORNER)) : 1
+        const light = lightOf(y)?.map((n) => [n])
+        return light ? 1 / between(light, (x - CORNER) / k)[0] : 1
       },
     })
     return dots.across(strip, JOINT * FINE)

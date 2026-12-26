@@ -41,10 +41,11 @@
   border-image: var(--on-wall) 75 90 / calc(300px * var(--wall-is))
     calc(360px * var(--wall-is));
   background:
+    var(--on-paint),
     var(--panelling) 0 100% / calc(8px * var(--wall-is))
       calc(108px * var(--wall-is)) repeat-x,
     var(--plaster) left var(--around) bottom var(--around) /
-      calc(525px * var(--k) * var(--wall-is));
+      calc(525 * var(--m) * var(--wall-is));
 }
 
 .still-room > .still-board {
@@ -52,7 +53,7 @@
   background: var(--enamel);
 }
 /* The two rails of its frame are one under the other in one picture. Their grain begins at
-   the left, as in the room, and over it lies how the light gets less along them. */
+   the left, as in the room, and over it lies how the light gets less from there on. */
 .still-board::before,
 .still-board::after {
   content: '';
