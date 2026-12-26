@@ -19,6 +19,7 @@ export type ShelfScene = ReturnType<Library['showShelf']>
 
 let library: Library | null = null
 let renderer: Renderer | null = null
+let started: Promise<Renderer> | null = null
 let loading: Promise<Library | null> | null = null
 /** Has the renderer start without waiting any longer. */
 let hurry = () => {}
@@ -43,9 +44,12 @@ export function dressAlbum(subject?: Subject) {
 async function startRenderer(first?: Promise<void>) {
   await Promise.race([first, new Promise<void>((go) => (hurry = go))])
   await painted()
-  return (renderer ??= new Renderer(
+  const made = new Renderer(
     matchMedia('(pointer: coarse), (max-width: 680px)').matches,
-  ))
+  )
+  renderer = made
+  await made.furnish()
+  return made
 }
 
 /** Null when this device cannot draw the books. The app works without them. What there is
@@ -54,9 +58,7 @@ export function prepareLibrary(first?: Promise<void>) {
   // Everything on it is gone, so start again, even if it had yet to finish.
   if (renderer?.lost) {
     renderer.canvas.remove()
-    renderer = null
-    library = null
-    loading = null
+    renderer = library = started = loading = null
   }
   const fonts = [
     '500 20px Literata',
@@ -67,7 +69,7 @@ export function prepareLibrary(first?: Promise<void>) {
   ]
   if (!first) hurry()
   loading ??= Promise.all([
-    startRenderer(first),
+    (started ??= startRenderer(first)),
     image('/walnut.webp'),
     image('/leather.webp'),
     fetchMaterials(),
@@ -79,7 +81,7 @@ export function prepareLibrary(first?: Promise<void>) {
       await renderer.canCarve()
       const walnut = renderer.picture(wood, 'wood')
       const hide = renderer.picture(grain, 'grain')
-      renderer.materials = makeMaterials(images, walnut, (image) =>
+      renderer.materials = await makeMaterials(images, walnut, (image) =>
         renderer.picture(image),
       )
       const made = new Library(look!, renderer, walnut, hide)

@@ -24,6 +24,7 @@ await document.fonts.load('700 20px "Source Sans 3"')
 /** The screen that the reader has. */
 const [WIDE, HIGH] = params.has('phone') ? [390, 844] : [1280, 800]
 const renderer = new Renderer(params.has('phone'))
+await renderer.furnish()
 const { gl } = renderer.stage
 renderer.resize(WIDE, HIGH)
 const { eye } = renderer
@@ -40,8 +41,10 @@ export const plan: Plan = {
 }
 
 const walnut = renderer.picture(await image('/walnut.webp'), 'wood')
-renderer.materials = makeMaterials(await fetchMaterials(), walnut, (one) =>
-  renderer.picture(one),
+renderer.materials = await makeMaterials(
+  await fetchMaterials(),
+  walnut,
+  (one) => renderer.picture(one),
 )
 const { painters } = renderer
 for (const { programs } of painters)

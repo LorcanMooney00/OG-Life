@@ -1,3 +1,4 @@
+import { pause } from '../../lib/pause'
 import { image, plain } from '../image'
 import type { Picture } from '../renderer'
 
@@ -31,12 +32,16 @@ export const fetchMaterials = () =>
     ),
   )
 
-/** Hands them to the graphics chip. */
-export function makeMaterials(
+/** Hands them to the graphics chip, one at a time, as each holds up the page for a moment. */
+export async function makeMaterials(
   images: Source[],
   walnut: Picture,
   picture: (source: Source) => Picture,
 ) {
-  const made = names.map((name, i) => [name, picture(images[i])] as const)
-  return { ...Object.fromEntries(made), walnut } as Materials
+  const made: Partial<Materials> = { walnut }
+  for (const [i, name] of names.entries()) {
+    await pause()
+    made[name] = picture(images[i])
+  }
+  return made as Materials
 }
