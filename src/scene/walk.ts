@@ -25,7 +25,7 @@ const EDGE = 0.05
 const TAKES = 0.85
 /** They go further back than that for the board beside it, until all of both is in the
  * picture, or up to this many times as far. */
-const FURTHER = 1.35
+const FURTHER = 1.5
 /** Under it is some of the floor. On a tall screen that begins so far down, and there is
  * more of the wall over the bookcase instead. */
 const GROUND = 160
@@ -40,8 +40,8 @@ const NEARER = 0.7
 /** The parts of the way, by how far the reader has turned. They step back until they
  * see the room, which is where the app starts, stay for a moment, go along the wall,
  * and step up to the board. The first is the longest, as they come from so close. */
-export const BACK = 0.53
-const OVER = [0.55, 0.94]
+export const BACK = 0.56
+const OVER = [0.57, 0.94]
 const UP = 0.79
 
 /** Sets off as fast as the turn does, goes on evenly and comes to rest slowly. The turn

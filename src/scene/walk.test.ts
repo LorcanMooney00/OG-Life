@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildBookcase, type Room } from './bookcase'
 import type { Way } from './gaze'
-import type { Renderer } from './renderer'
+import { Renderer, SEES } from './renderer'
 import { hungIn, roomMoved, shelfMoved, SIZE } from './size'
 import { Turn } from './turn'
 import { viewFrom } from './view'
@@ -151,10 +151,11 @@ describe('the way from the books to the board', () => {
     [390, 844],
     [320, 568],
     [412, 915],
-  ])('shows a phone of %i by %i mostly the bookcase', (...size) => {
+  ])('gives the bookcase about half of a phone of %i by %i', (...size) => {
     const { at, board, bookcase, height, hung, width } = setUp(size)
     const { left, right } = bookcase(board.room)
-    expect((right - left) / width).toBeGreaterThan(0.5)
+    expect((right - left) / width).toBeGreaterThan(0.4)
+    expect((right - left) / width).toBeLessThan(0.55)
     // The reader goes along the wall without a look down at the floor.
     const [, floor] = at(board.whole, [0, board.floor], hung.rear)
     expect(floor).toBeLessThan((0.5 - 0.82) * height)
@@ -172,6 +173,17 @@ describe('the way from the books to the board', () => {
     // With as much of the wall on either side.
     expect(left).toBeGreaterThan(-width / 2)
     expect(ends + left).toBeCloseTo(0)
+  })
+
+  it.each(cases)('draws all of the bookcase, on %j with %j', (size, spot) => {
+    const { board, eye, height, room, width } = setUp(size, spot)
+    const moved = shelfMoved(movedFor(board.room, board.plane, eye), eye)
+    const { camera } = Renderer.prototype
+    const sees = camera.call({ eye, width, height } as Renderer, SEES.room)
+    // How deep the wall behind it is, where 1 is as far as anything is drawn.
+    const z = room.rear + moved[2]
+    const deep = (sees[10] * z + sees[14]) / (sees[11] * z + sees[15])
+    expect(deep).toBeLessThan(1)
   })
 
   it.each(screens)('stays there for a moment on %i by %i', (...size) => {

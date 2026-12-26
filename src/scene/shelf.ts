@@ -49,7 +49,7 @@ const REACH = 0.2
  * board. From there one sees the bookcase as a whole, in the light of the room. */
 const WIDER = 1
 /** The light of the room is there by the time that all of the bookcase is in sight. */
-const SOONER = 2
+const SOONER = 2.5
 /** How bright it is, at first and in the end. */
 const LIGHT_FIRST = 0.4
 const SHELF_LIGHT = 1.38
