@@ -3,6 +3,7 @@ import { buildBookcase } from './bookcase'
 import type { Point } from './geometry'
 import type { Renderer } from './renderer'
 import type { Plan } from './room/plan'
+import { HIGHER } from './size'
 import { viewFrom } from './view'
 import { Wall, type BoardPage, type Stand } from './wall'
 
@@ -50,7 +51,7 @@ function setUp() {
     while (wall.step(FRAME)) [before, last] = [last, look()]
     const { left: x, top: y } = stand.spot
     const end = goes(last, { x, y, size: 1 })
-    expect(end).toBeLessThan(3)
+    expect(end).toBeLessThan(3.5)
     expect(end).toBeLessThan(goes(before, last))
   }
   return { comesToRest, gazed, look, page, plans, stand, stage, wall, writing }
@@ -167,6 +168,66 @@ describe('the wall with the board on it', () => {
     const same = { ...now, y: now.y + grew * now.size }
     expect(goes(last, same)).toBeLessThan(goes(before, last) * 1.5 + 6)
     comesToRest()
+  })
+
+  it('does not jump if the lists come while the bookcase fills the screen', () => {
+    const { gazed, look, page, stand, wall } = setUp()
+    const eye = 2.3 * HEIGHT
+    /** Where the corners of a book are on the screen. */
+    const seen = () => {
+      const [x, y, z] = wall.view(gazed)
+      const near = eye / (eye - z)
+      return [-60, 60].flatMap((across) =>
+        [0, 300].map((up) => [(across + x) * near, (up + y) * near]),
+      )
+    }
+    const step = () => {
+      const before = seen()
+      wall.step(FRAME)
+      look()
+      const far = seen().map(([x, y], i) =>
+        Math.hypot(x - before[i][0], y - before[i][1]),
+      )
+      return Math.max(...far)
+    }
+    wall.rest(0)
+    wall.hang(page)
+    wall.go(1)
+    let last = 0
+    while (wall.at < 0.08) last = step()
+    stand.spot.height += 500
+    expect(step()).toBeLessThan(last + 8)
+  })
+
+  it('has a bookcase that keeps its height beside a board that grows', () => {
+    const { look, page, plans, stand, wall } = setUp()
+    const grow = () => {
+      stand.spot.height += 200
+      wall.step(FRAME)
+      look()
+    }
+    const higher = () => {
+      const { bookcase, board } = plans.at(-1)!
+      return (bookcase.top - bookcase.foot) / (board.top - board.foot)
+    }
+    wall.rest(0)
+    wall.hang(page)
+    wall.go(1)
+    // From between the shelves nobody can tell how large all of it is.
+    grow()
+    grow()
+    expect(higher()).toBeCloseTo(HIGHER)
+    while (wall.at < 0.5) {
+      wall.step(FRAME)
+      look()
+    }
+    // It must not jump, now that the reader has both in sight.
+    const { bookcase } = plans.at(-1)!
+    grow()
+    expect(plans.at(-1)!.bookcase).toEqual(bookcase)
+    // That is made up for in front of the board, before they go back.
+    while (wall.step(FRAME)) look()
+    expect(higher()).toBeCloseTo(HIGHER)
   })
 
   it('puts the board in its place once, and again when it changes', () => {

@@ -1,6 +1,5 @@
 import { isChristmas } from '../../lib/season'
 import type { Program } from '../program'
-import { SIZE } from '../size'
 import { lookIn } from './looks'
 import type { Plan } from './plan'
 
@@ -18,7 +17,7 @@ export function bindGlow(
 ) {
   const { bookcase, wall } = plan
   const { glow } = lookIn(plan)
-  const k = plan.k * SIZE
+  const k = plan.k * plan.size
   const [low, high] = [FROM, TO].map((n) => bookcase.foot + n * k)
   const across = bookcase.right + BEYOND * k
   gl.uniform3fv(at('glowTone'), isChristmas(new Date()) ? glow : [0, 0, 0])

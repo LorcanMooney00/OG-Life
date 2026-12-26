@@ -6,7 +6,7 @@ import type { Frame } from '../../../src/scene/renderer'
 import { FILES, type Materials } from '../../../src/scene/room/materials'
 import { planOf, type Pens, type Plan } from '../../../src/scene/room/plan'
 import type { Shelf } from '../../../src/scene/shelf'
-import { hungIn } from '../../../src/scene/size'
+import { hungIn, sizeBeside } from '../../../src/scene/size'
 import { standing } from '../../../src/scene/walk'
 import { PENS } from '../../../src/components/board/still'
 import { made, type Dots } from './dots'
@@ -76,8 +76,9 @@ export function hang({ size, board, top, pens, isDark }: Screen) {
   document.documentElement.dataset.appearance = isDark ? 'dark' : 'light'
   renderer.resize(...size)
   shelf.build()
-  const bookcase = hungIn(shelf.room!)
   const [width, height] = board
+  const larger = sizeBeside(shelf.room!, height)
+  const bookcase = hungIn(shelf.room!, larger)
   const spot = { left: 0, top, width, height }
   const stands = standing(bookcase, [...size, renderer.eye], spot, 132)
   const lie = Object.entries(pens).map(([pen, at]) => [pen, stands.left + at])

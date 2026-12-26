@@ -5,7 +5,7 @@ import type { Plan } from './plan'
 const BEYOND = 3000
 /** At least so many times half of the bookcase. In a low window `k` is small, but one sees
  * as far to the sides as in a high one, and the bookcase goes as far as there. */
-const LOW = 2
+const LOW = 2.5
 
 /** Where the room ends to the left and to the right, out of everyone's sight. */
 export function endsOf({

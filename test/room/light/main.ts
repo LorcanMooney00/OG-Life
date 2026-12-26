@@ -3,7 +3,7 @@ import { dressLibrary, prepareLibrary } from '../../../src/scene/library'
 import { planOf } from '../../../src/scene/room/plan'
 import { fragment, vertex } from '../../../src/scene/shaders'
 import type { Shelf } from '../../../src/scene/shelf'
-import { hungIn, shelfMoved } from '../../../src/scene/size'
+import { hungIn, shelfMoved, sizeBeside } from '../../../src/scene/size'
 import {
   movedFor,
   standing,
@@ -35,6 +35,8 @@ const boardAt = (wide: number, high: number) =>
       }
 
 let board: Standing
+/** How large the bookcase is beside it. */
+let larger = 1
 let known = ''
 function arrange(width: number, height: number, dark: boolean, long?: number) {
   document.documentElement.dataset.appearance = dark ? 'dark' : 'light'
@@ -45,9 +47,10 @@ function arrange(width: number, height: number, dark: boolean, long?: number) {
   renderer.canvas.style.width = width + 'px'
   shelf.build()
   while (shelf.prepare());
-  const bookcase = hungIn(shelf.room!)
   const { above, ...spot } = boardAt(width, height)
   if (long) spot.width = long
+  larger = sizeBeside(shelf.room!, spot.height)
+  const bookcase = hungIn(shelf.room!, larger)
   board = standing(bookcase, [width, height, renderer.eye], spot, above)
   const x = (part: number) => board.left + part * spot.width
   const pens = { blue: x(0.2), green: x(0.55), black: x(0.75) }
@@ -59,7 +62,7 @@ function arrange(width: number, height: number, dark: boolean, long?: number) {
 /** From where one looks at it: what is in the middle, and how large a unit is. */
 function placeOf(tag: string): number[] {
   const { page, whole, room, left, top, width, height, floor } = board
-  const { end, crown, foot } = hungIn(shelf.room!)
+  const { end, crown, foot } = hungIn(shelf.room!, larger)
   const of = ({ x, y, far }: View) => [x, y, 1 / far]
   const [right, low, middle] = [left + width, top - height, (crown + foot) / 2]
   const [from, to] = [of(room), of(whole)]
@@ -114,10 +117,10 @@ function view(
   const [x, y, size] = placeOf(tag)
   const shift = movedFor({ x, y, far: 1 / size }, board.plane, renderer.eye)
   const { wall } = shelf
-  const moved = shelfMoved(shift, renderer.eye)
+  const moved = shelfMoved(shift, renderer.eye, larger)
   wall.at = 0.5
   wall.place = 'between'
-  Object.assign(wall, { view: () => moved, follow: () => true })
+  Object.assign(wall, { view: () => moved, size: larger, follow: () => true })
   Object.defineProperty(wall, 'isHung', { value: true, configurable: true })
   shelf.paint(1)
 }
