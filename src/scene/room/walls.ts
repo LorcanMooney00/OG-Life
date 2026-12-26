@@ -1,6 +1,5 @@
 import { Mesh, type Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
-import { SIZE } from '../size'
 import { endsOf } from './ends'
 import { lines, net } from './net'
 import { paintFor, paintWith, tone } from './paint'
@@ -58,10 +57,10 @@ const EDGE = 0.1
  * The lines are close together where the light changes fast, which is as far from the
  * bookcase as that is large. */
 export function wallNet(plan: Plan) {
-  const { k, wall, rail, bookcase } = plan
+  const { k, size, wall, rail, bookcase } = plan
   const { left, right, top, foot } = bookcase
   const [from, to] = endsOf(plan)
-  const own = k * SIZE
+  const own = k * size
   type Lines = Parameters<typeof lines>
   // The shadow falls to the right and down, and has its soft edges there. On a wide screen
   // the lamp is over the left end of the bookcase, and some of it falls to the left.

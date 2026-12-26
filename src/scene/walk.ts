@@ -25,7 +25,7 @@ const EDGE = 0.05
 const TAKES = 0.85
 /** They go further back than that for the board beside it, until all of both is in the
  * picture, or up to this many times as far. */
-const FURTHER = 1.5
+const FURTHER = 1.7
 /** Under it is some of the floor. On a tall screen that begins so far down, and there is
  * more of the wall over the bookcase instead. */
 const GROUND = 160

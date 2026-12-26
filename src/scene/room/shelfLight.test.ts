@@ -1,8 +1,7 @@
 import { expect, test } from 'vitest'
 import { between, EVENING } from '../light/lamp'
 import type { Light } from '../renderer'
-import { SIZE } from '../size'
-import { SOME_ROOM } from './plan'
+import { SOME_ROOM, type Plan } from './plan'
 import { onBookcase } from './shelfLight'
 
 const own: Light = {
@@ -29,9 +28,23 @@ test('from further away the bookcase is in the light of the room', () => {
   expect(pool).toEqual(there.pool)
   expect(dim).toBeCloseTo(there.dim)
   // Its front and the wall go along with the reader, in the units of the bookcase.
-  const [front, wall] = [SOME_ROOM.bookcase.front / SIZE, SOME_ROOM.wall / SIZE]
+  const { bookcase, size } = SOME_ROOM
+  const [front, wall] = [bookcase.front / size, SOME_ROOM.wall / size]
   expect(apart!.front).toBeCloseTo(front - 900)
   expect(apart!.deep).toBeCloseTo(front - wall)
+})
+
+test('that light is the same however large the bookcase is in the room', () => {
+  const { bookcase, size, wall, ...room } = SOME_ROOM
+  const [there, larger] = [1, 2].map((more) => {
+    const sides = Object.entries(bookcase).map(([side, n]) => [side, n * more])
+    const plan: Plan = {
+      ...{ ...room, isDark: true, bookcase: Object.fromEntries(sides) },
+      ...{ size: size * more, wall: wall * more },
+    }
+    return onBookcase(plan, [100, 50, -900])
+  })
+  expect(larger).toEqual(there)
 })
 
 test('that light is the same however high the bookcase hangs', () => {

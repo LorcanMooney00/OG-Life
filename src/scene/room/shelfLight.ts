@@ -2,7 +2,6 @@ import { isChristmas } from '../../lib/season'
 import type { Point } from '../geometry'
 import { EVENING, lampWay } from '../light/lamp'
 import type { Light } from '../renderer'
-import { SIZE } from '../size'
 import { lampIn } from './lamp'
 import type { Block, Plan } from './plan'
 
@@ -49,17 +48,18 @@ const HANGS = 700
  * The one that lights the wall points past it now, and would leave it darker, but has to
  * stay where it is right for the board.
  */
-function around(plan: Plan) {
-  const all = Object.entries(plan.bookcase).map(([side, n]) => [side, n / SIZE])
+function around(plan: Plan): Plan {
+  const { k, size, wall } = plan
+  const all = Object.entries(plan.bookcase).map(([side, n]) => [side, n / size])
   const bookcase: Block = Object.fromEntries(all)
-  const floor = bookcase.foot - HANGS * plan.k
-  return { ...plan, bookcase, floor, wall: plan.wall / SIZE }
+  const floor = bookcase.foot - HANGS * k
+  return { ...plan, bookcase, floor, wall: wall / size, size: 1 }
 }
 
 /** That light for a reader who has the bookcase moved like that. */
 export function onBookcase(plan: Plan, [x, y, z]: Point): Light {
   const room = around(plan)
-  const { at, spot, far, reach } = lampIn(room, 1)
+  const { at, spot, far, reach } = lampIn(room)
   const { bookcase, wall, isDark } = room
   const { dim, soft, shut, gleam, cosy } = LOOKS[isDark ? 'dark' : 'light']
   // By day it reaches everywhere, so there it can point at the bookcase as well.

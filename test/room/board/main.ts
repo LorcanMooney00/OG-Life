@@ -5,7 +5,7 @@ import type { Point } from '../../../src/scene/geometry'
 import { dressLibrary, prepareLibrary } from '../../../src/scene/library'
 import { planOf } from '../../../src/scene/room/plan'
 import type { Shelf } from '../../../src/scene/shelf'
-import { hungIn, shelfMoved } from '../../../src/scene/size'
+import { hungIn, shelfMoved, sizeBeside } from '../../../src/scene/size'
 import { movedFor, standing } from '../../../src/scene/walk'
 
 const asked = new URLSearchParams(location.search)
@@ -27,7 +27,8 @@ renderer.resize(innerWidth, innerHeight)
 shelf.build()
 while (shelf.prepare());
 const { eye, width, height } = renderer
-const bookcase = hungIn(shelf.room!)
+const larger = sizeBeside(shelf.room!, spot.height)
+const bookcase = hungIn(shelf.room!, larger)
 const board = standing(bookcase, [width, height, eye], spot, 132)
 const pens = { blue: 0.12, green: 0.5, black: 0.7 }
 const plan = planOf(
@@ -82,8 +83,8 @@ const { wall } = shelf
 wall.plan = plan
 wall.at = 0.5
 wall.place = 'between'
-const view = () => shelfMoved(shift, eye)
-Object.assign(wall, { view, follow: () => true })
+const view = () => shelfMoved(shift, eye, larger)
+Object.assign(wall, { view, size: larger, follow: () => true })
 Object.defineProperty(wall, 'isHung', { value: true })
 function see(where: string) {
   const [x, y, size] = placeOf(where)

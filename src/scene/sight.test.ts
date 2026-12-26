@@ -7,7 +7,7 @@ import { SOME_ROOM } from './room/plan'
 import { onBookcase } from './room/shelfLight'
 import { SHELF } from './shelf'
 import { matters } from './sight'
-import { hungIn, SIZE } from './size'
+import { hungIn } from './size'
 
 describe.each([
   [390, 844],
@@ -65,11 +65,12 @@ describe.each([
   })
 
   it('is whatever throws its shadow into it as well, but nothing further away', () => {
-    const { k, end, crown, foot, front, rear } = hungIn(room)
+    const size = 0.35
+    const { k, end, crown, foot, front, rear } = hungIn(room, size)
     const bookcase = { left: -end, right: end, top: crown, foot, front }
     const floor = foot - 700 * k
-    const plan = { ...SOME_ROOM, bookcase, k, floor, wall: rear }
-    const deep = (front - rear) / SIZE
+    const plan = { ...SOME_ROOM, size, bookcase, k, floor, wall: rear }
+    const deep = (front - rear) / size
     for (const isDark of [false, true]) {
       const { lamp } = hang(onBookcase({ ...plan, isDark }, [0, 0, 0]))
       // From the front of the bookcase to the wall, with its soft edge.
