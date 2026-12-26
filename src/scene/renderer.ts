@@ -119,10 +119,15 @@ const clear = Array<number>(40).fill(0)
 
 const pause = () => new Promise((done) => setTimeout(done, 4))
 
+const colours = new Map<string, number[]>()
 function linear(hex: string) {
-  return [1, 3, 5].map((i) =>
+  const known = colours.get(hex)
+  if (known) return known
+  const made = [1, 3, 5].map((i) =>
     Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2),
   )
+  colours.set(hex, made)
+  return made
 }
 
 /** How far away the reader is from a scene of this size. */

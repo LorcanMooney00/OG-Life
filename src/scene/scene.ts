@@ -20,12 +20,9 @@ import type { BoardPage } from './wall'
  * the room in sight, and then goes up to it a little faster. */
 const START = { before: 150, pace: 1200 }
 /** How quickly the room takes the place of a page that was open, or of a bare wall. */
-const COMES = 170
+const COMES = { duration: 170, easing: 'ease-out' }
 /** The clock on the shelf goes on. */
 const MINUTE = 20_000
-
-const comeIn = (el: HTMLElement) =>
-  el.animate({ opacity: [0, 1] }, { duration: COMES, easing: 'ease-out' })
 
 /**
  * The room with the bookcase, the whiteboard, and the book that opens, which share one
@@ -366,7 +363,10 @@ export class Library {
     if (launch)
       drawing.complete(() => {
         begin()
-        this.fade = comeIn(page.stage)
+        this.fade = page.stage.animate(
+          { opacity: [1, 0] },
+          { ...COMES, pseudoElement: '::after' },
+        )
       })
     else begin()
     if (!launch && !picked && !again) this.putBack(page.stage)
@@ -385,7 +385,7 @@ export class Library {
    * over that. */
   private putBack(stage: HTMLElement) {
     stage.dataset.putBack = ''
-    this.fade = comeIn(this.renderer.canvas)
+    this.fade = this.renderer.canvas.animate({ opacity: [0, 1] }, COMES)
     const over = () => delete stage.dataset.putBack
     this.fade.finished.then(over, over)
   }

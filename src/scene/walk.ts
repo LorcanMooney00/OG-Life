@@ -1,9 +1,14 @@
+import { AHEAD } from './bookcase/crown'
 import { clamp, smooth } from './easing'
 import type { Point } from './geometry'
 
 /** The bookcase, as far as it matters to the board beside it: how large things are,
- * where its right end is, its top, the floor under it, and the wall behind it. */
-type Bookcase = Record<'k' | 'end' | 'cap' | 'floor' | 'rear', number>
+ * where its right end is, how far out and up its crown goes, the floor under it, and
+ * the wall behind it. */
+type Bookcase = Record<
+  'k' | 'end' | 'wide' | 'crown' | 'floor' | 'rear',
+  number
+>
 /** Where the board is on the screen for a reader who stands right in front of it, and
  * how large. */
 export type Spot = Record<'left' | 'top' | 'width' | 'height', number>
@@ -15,10 +20,8 @@ export type View = { x: number; y: number; far: number }
 /** From the bookcase to the frame of the board. The shadow of the first ends before the
  * second, so that all the writing is in clear light. */
 const APART = 240
-/** How far the front of the board is from the wall, and that of the bookcase from the
- * middle of the room. */
+/** How far the front of the board is from the wall. */
 const HUNG = 30
-const FRONT = 40
 /** How high the rail on the wall is. The board is over that, at the height of the eyes,
  * and a longer one goes further up. */
 const RAIL = 560
@@ -29,8 +32,6 @@ const RAIL = 560
 const EDGE = 0.05
 const BEGINS = 0.15
 const GROUND = 160
-/** What sticks out at either end of the bookcase. */
-const SIDES = 20
 /** What is left around the board from there, as it has something at its ends. */
 const AROUND = 84
 /** The tab at the foot of the screen, which stays. */
@@ -54,7 +55,7 @@ export const along = (turned: number) => slowing(turned / BACK)
 
 /** Where the board hangs beside the bookcase, and from where both are looked at. */
 export function standing(
-  { k, end, cap, floor, rear }: Bookcase,
+  { k, end, wide, crown, floor, rear }: Bookcase,
   [width, height, eye]: number[],
   spot: Spot,
   /** How far over the rail the board ends. */
@@ -71,21 +72,25 @@ export function standing(
   }
 
   const edge = EDGE * Math.min(width, height)
-  const [begins, ends] = [-end - SIDES * k, left + spot.width]
+  const [across, high] = [width / 2 - edge, height / 2 - edge]
   const ground = floor - GROUND * k
+  // The crown is so much closer to the reader than the board, and looks larger for it.
+  const closer = (AHEAD * k - plane) / eye
   const away = Math.max(
-    (left - begins) / (width * (1 - BEGINS) - edge),
-    (cap - ground) / (height - edge),
+    (left + wide + across * closer) / (width * (1 - BEGINS) - edge),
+    (crown - ground + high * closer) / (height - edge),
   )
   const room = {
     // All of it in the middle, or as much as there is room for beside the bookcase.
-    x: Math.min(begins + (width / 2 - edge) * away, (begins + ends) / 2),
-    y: Math.max(
-      cap - (height / 2 - edge) * away,
-      (cap + ground - TAB * away) / 2,
+    x: Math.min(
+      across * (away - closer) - wide,
+      (left + spot.width - wide) / 2,
     ),
-    // The front of the bookcase is closer to the reader than the board.
-    far: away + (FRONT * k - plane) / eye,
+    y: Math.max(
+      crown - high * (away - closer),
+      (crown + ground - TAB * away) / 2,
+    ),
+    far: away,
   }
 
   const far = Math.min(

@@ -54,9 +54,23 @@
   background: none;
 }
 
-/* When the app starts there is only the wall at first, and then all of the room. */
-.opening-book[data-board]:not([data-drawn]) > .bound-volume {
+/* When the app starts there is only the colour of the wall at first, which then gives way
+   to the room. Nothing of the page is painted for that, as the writing takes a lot of
+   memory. */
+.book-stage[data-board]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--paint);
   opacity: 0;
+  pointer-events: none;
+}
+.opening-book[data-board]:not([data-drawn])::after {
+  opacity: 1;
+}
+.opening-book[data-board]:not([data-drawn]) > .bound-volume {
+  visibility: hidden;
 }
 /* Put back on the shelf, a page is gone at once but not its paper. */
 .book-stage[data-board][data-put-back] {
@@ -64,6 +78,18 @@
     linear-gradient(var(--leaf), var(--leaf)) center / min(100%, 980px) 100%
       no-repeat,
     url('/walnut.webp') center / max(720px, 100vh) #4a2d1e;
+}
+/* What moves or fades on the board is a small layer of its own, or all of the writing
+   would be painted again for each picture of it. The date is underlined once the reader
+   is there to see it. */
+[data-drawn] .board .running-head {
+  will-change: opacity;
+}
+[data-drawn] .date-flourish {
+  will-change: transform;
+}
+.opening-book .app-frame .overview .date-flourish path {
+  animation-play-state: paused;
 }
 @media (prefers-reduced-motion: no-preference) {
   .app-frame:has(.board) > .corner,
