@@ -5,11 +5,6 @@
   --rule-ink: transparent;
   --text-heading: 25px;
 }
-@media (max-width: 360px) {
-  .board {
-    --text-heading: 22px;
-  }
-}
 :root .app-frame .board .overview.board-column > section {
   margin-top: var(--apart);
   padding: 0;
@@ -32,6 +27,16 @@
 :root .app-frame .board .overview .plan-text {
   align-items: baseline;
 }
+/* A note has its first words underneath, never beside it. */
+:root .app-frame .board .overview a.writing-line .plan-text {
+  align-items: start;
+}
+/* Thicker letters lean a little further out. */
+.app-frame .board .overview .plan-clamp {
+  max-width: calc(100% + 12px);
+  margin-inline: -6px;
+  padding-inline: 6px;
+}
 :root .app-frame .board .overview .plan-text small {
   position: static;
   line-height: 24px;
@@ -53,9 +58,25 @@
 :root .app-frame .board .overview .writing-line[data-shop-row] {
   padding-block: 0;
 }
+/* Beside a long heading it takes two lines. */
+.app-frame .board .overview .week-heading .ink-link {
+  white-space: normal;
+  text-align: right;
+  line-height: 18px;
+}
 /* The loop round "All done" stays clear of what is written beside the column. */
 .board .week-heading > .count:last-child {
   margin-right: 11px;
+}
+
+/* The first and the last column stay clear of the frame. */
+@media (max-width: 1079px) {
+  .app-frame .board .overview[data-side='left'] {
+    padding-left: 8px;
+  }
+  .app-frame .board .overview[data-side='right'] {
+    padding-right: 8px;
+  }
 }
 
 /* Room for the stroke under a heading, inside what its ink is thinned in. */
@@ -67,13 +88,24 @@
   inset: auto 4px 2px 7px;
   height: 9px;
 }
+:root .app-frame .board .overview .week-heading h3 .underlined::after {
+  bottom: 5px;
+}
+:root
+  .app-frame
+  .board
+  .overview
+  :is(.ink-link, section > .text-action)::after {
+  top: calc(50% + 9px);
+}
 .app-frame .board .overview .date-entry {
   padding: 2px 0 18px;
 }
 .app-frame .board .overview .date-entry h1 {
   margin: 0 -12px 0 -4px;
   padding: 0 12px 28px 4px;
-  font-size: clamp(22px, 7.4vw, 33px);
+  /* As large as leaves the longest date on one line. */
+  font-size: clamp(22px, var(--note) / 11.8, 33px);
 }
 .app-frame .board .overview .date-flourish {
   left: 0;
@@ -93,6 +125,9 @@
   width: calc(100% - 14px);
 }
 
+:root .app-frame .board .goal-draft > * {
+  padding-block: 0;
+}
 /* The line that is written on, thin until the pen is there. */
 :root .app-frame .board .goal-draft > :is(div, label)::after {
   display: block;
@@ -149,4 +184,23 @@
   color: var(--pine);
   font: 600 var(--text-small) / 40px var(--print);
   opacity: 1;
+}
+
+/* The smallest phones have just enough room for a heading and what is beside it. */
+@media (max-width: 360px) {
+  .board {
+    --text-heading: 22px;
+  }
+  .app-frame .board :is(.week-heading, .shop-summary) {
+    gap: 5px;
+  }
+  .app-frame .board .overview .week-heading h3 {
+    font-size: 18px;
+  }
+  :root[data-hand='typed'] .board {
+    --text-heading: 20px;
+  }
+  :root[data-hand='typed'] .app-frame .board .overview .week-heading h3 {
+    font-size: 16px;
+  }
 }

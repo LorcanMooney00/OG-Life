@@ -3,8 +3,8 @@
 .board {
   --black: #24282b;
   --worn: #555c61;
-  --blue: #1b4fb0;
-  --green: #0b6b38;
+  --blue: #1a49a6;
+  --green: #07582f;
   --red: #bf211d;
 }
 :root[data-appearance='dark'] .board {
@@ -13,6 +13,9 @@
   --blue: #93c5ff;
   --green: #8be0a6;
   --red: #ffa095;
+}
+.app-frame .board .overview {
+  color: var(--black);
 }
 /* All that is written on the board. A slip that is opened from it is paper. */
 .app-frame .board-column > :not(section, dialog),

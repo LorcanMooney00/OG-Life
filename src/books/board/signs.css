@@ -9,10 +9,10 @@
   transition: opacity 200ms;
 }
 .board-flag[data-to='right'] {
-  left: calc(100% + 7px);
+  left: calc(100% + (var(--between) - 28px) / 2);
 }
 .board-flag[data-to='left'] {
-  right: calc(100% + 7px);
+  right: calc(100% + (var(--between) - 28px) / 2);
 }
 .board-flag > span {
   position: sticky;
@@ -74,7 +74,7 @@
 
 /* For Shopping, further down, the arrow comes after the words and points there. */
 .board-flag[data-to='up'] {
-  left: calc(100% + 7px);
+  left: calc(100% + (var(--between) - 28px) / 2);
   display: flex;
   align-items: flex-end;
 }
