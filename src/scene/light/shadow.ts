@@ -1,6 +1,6 @@
 import { STRIDE, type Mesh, type Point } from '../geometry'
 import type { Frame, Item, Program, Stage } from '../renderer'
-import { GLASS, GLOW, PAPER, SNOW, WINDOW } from '../shaders'
+import { GLASS, GLOW, PAPER, SNOW, WINDOW } from '../kinds'
 import { Sheets } from './sheet'
 import { along } from './surface'
 
