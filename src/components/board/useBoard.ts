@@ -10,25 +10,33 @@ import { restOf, type Push } from './rest'
 export function useBoard() {
   const board = useRef<HTMLDivElement>(null)
   const kept = useRef<ReturnType<typeof keepView>>(null)
+  const shrunk = useRef(() => {})
   const move = (to: ScrollToOptions) =>
     glide(board.current!, () =>
       board.current!.scrollTo({ behavior: 'instant', ...to }),
     )
 
   useLayoutEffect(() => {
-    const view = keepView(board.current!)
+    const view = keepView(board.current!, () => shrunk.current())
     kept.current = view
     const letGo = (push: Push) =>
       mover.glide(restOf(push, view.wall()), push.speed)
-    const mover = new Mover(board.current!, (by) => {
+    /** Goes to what is written, or to a column that is nearly in front as well. */
+    const comeToRest = (nearly?: number) => {
       const { at } = mover
-      const speed: Push['speed'] = [0, 0]
-      // Keys move it bit by bit, and only the reader knows how far.
-      const nearly = by === 'keydown' ? 0 : undefined
-      const to = restOf({ from: at, at, speed, nearly }, view.wall())
+      const to = restOf({ from: at, at, speed: [0, 0], nearly }, view.wall())
       if (to.some((n, i) => Math.abs(n - at[i]) > 1)) mover.glide(to)
-    })
-    setMover(mover)
+    }
+    const mover = new Mover(board.current!, (by) =>
+      // Keys move it bit by bit, and only the reader knows how far.
+      comeToRest(by === 'keydown' ? 0 : undefined),
+    )
+    // What is ticked off goes, and the reader may be left with an empty board.
+    shrunk.current = () => {
+      const isWriting = document.activeElement?.matches('input, textarea')
+      if (!mover.isMoving && !isWriting) comeToRest(0)
+    }
+    setMover(mover, view.straight)
     const leave = lookOver(board.current!, mover, letGo)
     return () => {
       view.stop()

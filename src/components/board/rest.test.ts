@@ -38,9 +38,9 @@ describe('where the board comes to rest', () => {
     expect(rest({ ...flick, speed: [3, 0] })).toEqual([middle, 0])
     expect(rest({ ...flick, speed: [0.3, 0] })).toEqual([231, 0])
     // Slantwise as well, and there it is straightened from as far off.
-    const at: Point = [600, 170]
-    const slant = rest({ from: [middle, 0], at, speed: [0.15, 0.2] })
-    expect(slant).toEqual([right, 170 + 79])
+    const at: Point = [600, 20]
+    const slant = rest({ from: [middle, 0], at, speed: [0.15, 0.15] })
+    expect(slant).toEqual([right, 78])
   })
   it('goes no further sideways than the hand after a flick up or down', () => {
     for (const from of [middle, 520])
@@ -64,8 +64,10 @@ describe('where the board comes to rest', () => {
     const across = { from: [middle, 1200] as Point, at: [560, 1200] as Point }
     const [x, y] = rest({ ...across, speed: [2, 0] })
     expect(x).toBe(right)
-    // Half of what is in sight is written on, or all there is.
-    expect(y).toBe(490 - 380 - 10)
+    // As far up as there is all of it, or most of a screen.
+    expect(y).toBe(490 - 400 - 10)
+    // The same without a flick, and when a column got shorter.
+    expect(rest({ at: [right, 400] })).toEqual([right, 80])
   })
   it('is left to the reader who moves it with the keys', () => {
     expect(rest({ at: [424, 40], nearly: 0 })).toEqual([424, 40])

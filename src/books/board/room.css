@@ -101,13 +101,21 @@
     display: flex;
     margin: 0;
     border: 0;
-    padding: 16px max(18px, env(safe-area-inset-right)) 22px
+    padding: 14px max(18px, env(safe-area-inset-right)) 8px
       max(18px, env(safe-area-inset-left));
+    background: var(--paint);
+  }
+  .app-frame:has(.board) > .running-head::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 20px;
     background: linear-gradient(
-      var(--paint) 55%,
-      color-mix(in srgb, var(--paint) 70%, transparent) 78%,
+      var(--paint),
+      color-mix(in srgb, var(--paint) 45%, transparent) 50%,
       transparent
     );
+    pointer-events: none;
   }
 }
 

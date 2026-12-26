@@ -18,10 +18,12 @@ const MOSTLY = 1.7
 /** So much of a column there is to be at the edge of the screen for its headings to be
  * read. */
 const HEADED = 144
-/** With less of the writing than this in sight, there is nothing to read. */
-const LEAST: Point = [56, 44]
-/** So much of the height is filled with writing where there was none. */
-const FILLED = 0.5
+/** So much of a column is in sight at the least: this wide, and this part of the height
+ * of the screen, or all that is written there. */
+const WIDE = 56
+const LEAST = 0.35
+/** So much of the height is filled with writing where there was less. */
+const FILLED = 0.6
 
 /** What there is on the wall, by how far the board is moved for it. */
 export type Wall = {
@@ -87,18 +89,16 @@ export function restOf(
   if (nearly && isFree && (away[nearest] < pull || !isHeaded))
     x = stops[nearest]
 
-  const [wide, tall] = LEAST
-  const seen = ({ left, top, right, bottom }: Box) =>
-    Math.min(right - x, sight.right) - Math.max(left - x, sight.left) >= wide &&
+  const high = sight.bottom - sight.top
+  const isSeen = ({ left, top, right, bottom }: Box) =>
+    Math.min(right - x, sight.right) - Math.max(left - x, sight.left) >= WIDE &&
     Math.min(bottom - y, sight.bottom) - Math.max(top - y, sight.top) >=
-      Math.min(tall, bottom - top)
-  if (!writing.length || writing.some(seen)) return [Math.round(x), Math.round(y)]
-  // There is nothing but the board or the wall, so it goes to what is written nearest.
+      Math.min(LEAST * high, bottom - top) - 1
+  if (!writing.length || writing.some(isSeen))
+    return [Math.round(x), Math.round(y)]
+  // There is hardly more than the board or the wall, so it goes to the nearest writing.
   const { top, bottom } = writing[nearest]
-  const filled = Math.min(
-    bottom - top,
-    FILLED * (sight.bottom - sight.top),
-  )
+  const filled = Math.min(bottom - top, FILLED * high)
   y = between(y, top + filled - sight.bottom, bottom - filled - sight.top)
   return [Math.round(stops[nearest]), Math.round(between(y, 0, end[1]))]
 }
