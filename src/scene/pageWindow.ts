@@ -57,6 +57,12 @@ export class PageWindow {
     this.tray = find('.whiteboard-tray')
     this.shine = find('.whiteboard-shine')
     this.surface = find('.board-surface')
+    // One that still glides would come out of its stand.
+    if (board) {
+      const { scrollLeft: left, scrollTop: top } = board
+      board.style.overflow = 'hidden'
+      board.scrollTo({ left, top, behavior: 'instant' })
+    }
     const { x, y } = page.getBoundingClientRect()
     const spotOf = (el: HTMLElement | null) => {
       const { left, top, width, height } = (el ?? page).getBoundingClientRect()
@@ -113,7 +119,13 @@ export class PageWindow {
     for (const { style } of this.columns) style.removeProperty('--held')
     if (!board) return
     delete board.dataset.beyond
-    for (const name of ['--beyond', '--under', '--tucked', 'clip-path'])
+    for (const name of [
+      '--beyond',
+      '--under',
+      '--tucked',
+      'clip-path',
+      'overflow',
+    ])
       board.style.removeProperty(name)
   }
 
