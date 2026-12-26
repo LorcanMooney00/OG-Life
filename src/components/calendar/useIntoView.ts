@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { useLocation } from 'react-router-dom'
+import { glide } from '../board/glide'
 
 /** Where the line of a to-do is on the page. */
 export const todoLine = (id: string) => `.cal-todos [data-plan="${id}"]`
@@ -22,14 +23,18 @@ export function useIntoView(root: RefObject<HTMLElement | null>) {
     const found = wanted.current && root.current!.querySelector(wanted.current)
     if (!found || !found.getClientRects().length) return
     wanted.current = ''
-    found.scrollIntoView({
-      block: 'nearest',
-      // Another side of the board comes right in front of the reader.
-      inline: found.closest('.board') ? 'center' : 'nearest',
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'instant'
-        : 'smooth',
-    })
+    const board = found.closest<HTMLElement>('.board')
+    // Another side of the board comes right in front of the reader.
+    const inline = board ? 'center' : 'nearest'
+    const go = (behavior: ScrollBehavior) =>
+      found.scrollIntoView({ block: 'nearest', inline, behavior })
+    if (board) glide(board, go)
+    else
+      go(
+        matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'instant'
+          : 'smooth',
+      )
   })
   return (place: string) => {
     wanted.current = place
