@@ -7,7 +7,7 @@ import type { Point } from './geometry'
  * books and in front of the board. On one wall that made books of half a metre beside a
  * board of 90 cm, in a bookcase of up to 3 m. So there all of it is this much smaller,
  * towards the middle of the books, and whoever stands in front of those is as much closer
- * to them: the books are 20 to 27 cm high then, and the crown is under any ceiling, at 2.4 m.
+ * to them: the books are 20 to 28 cm high then, and the crown is at 2 to 2.4 m.
  * What is so much smaller from so much closer looks the same, so nothing on the shelves
  * goes by this.
  */

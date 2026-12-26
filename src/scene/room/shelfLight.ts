@@ -40,6 +40,8 @@ const WALNUT: Point = [0.78, 0.79, 0.82]
 const REAR: Point = [0.66, 0.7, 0.6]
 /** The lamp's light falls off a little later at the sides than that of the shelf. */
 const WIDER = 1.3
+/** How high over a floor it hangs for the lamp, whatever is under it in the room. */
+const HANGS = 700
 
 /**
  * The room in the units of the bookcase, as if that were as large there as in those. So its
@@ -50,7 +52,7 @@ const WIDER = 1.3
 function around(plan: Plan) {
   const all = Object.entries(plan.bookcase).map(([side, n]) => [side, n / SIZE])
   const bookcase: Block = Object.fromEntries(all)
-  const floor = bookcase.foot + plan.floor - plan.bookcase.foot
+  const floor = bookcase.foot - HANGS * plan.k
   return { ...plan, bookcase, floor, wall: plan.wall / SIZE }
 }
 

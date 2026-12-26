@@ -33,3 +33,9 @@ test('from further away the bookcase is in the light of the room', () => {
   expect(apart!.front).toBeCloseTo(front - 900)
   expect(apart!.deep).toBeCloseTo(front - wall)
 })
+
+test('that light is the same however high the bookcase hangs', () => {
+  const lower = { ...SOME_ROOM, floor: SOME_ROOM.floor + 200, isDark: true }
+  const there = onBookcase({ ...SOME_ROOM, isDark: true }, [0, 0, 0])
+  expect(onBookcase(lower, [0, 0, 0])).toEqual(there)
+})
