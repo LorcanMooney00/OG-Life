@@ -12,12 +12,13 @@ async function finished(gl: WebGL2RenderingContext, programs: Program[]) {
   while (aside && programs.some(busy)) await pause()
 }
 
-/** Why the device can't build it, or nothing if it can. */
+/** Why the device can't build it, or nothing if it can. Not every device gives a reason. */
 function wrongWith(gl: WebGL2RenderingContext, { program }: Program) {
   if (gl.getProgramParameter(program, gl.LINK_STATUS)) return ''
   const shaders = gl.getAttachedShaders(program) ?? []
   const said = shaders.map((shader) => gl.getShaderInfoLog(shader))
-  return [gl.getProgramInfoLog(program), ...said].filter(Boolean).join(' ')
+  const why = [gl.getProgramInfoLog(program), ...said].filter(Boolean)
+  return why.join(' ') || 'It gave no reason.'
 }
 
 /** Waits for those that there are no books without, and throws if one can't be built. */
