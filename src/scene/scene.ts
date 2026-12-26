@@ -97,11 +97,19 @@ export class Library {
   /** Shows the bookcase and keeps it drawn until the returned function runs. */
   showShelf(
     host: HTMLElement,
-    animate: boolean,
     pictures: Pictures,
     place: (spots: ShelfSpots) => void,
-    /** The board beside it, if that is where the reader turns from. */
-    page?: BoardPage,
+    {
+      animate,
+      isAgain,
+      page,
+    }: {
+      animate: boolean
+      /** It was there already, until the device took the graphics away. */
+      isAgain: boolean
+      /** The board beside it, if that is where the reader turns from. */
+      page: BoardPage | null
+    },
   ) {
     const { drawing, shelf } = this
     const { gallery, gaze, things, wall } = shelf
@@ -114,7 +122,7 @@ export class Library {
       shelf.raised.fill(0)
       gaze.rest()
     }
-    drawing.arrival.rest(animate && !page ? 0 : 1)
+    drawing.arrival.rest(animate && !isAgain && !page ? 0 : 1)
     gallery.show(pictures)
     things.weather.isStill = !animate
     drawing.placed = () => place(shelf.spots())
@@ -122,7 +130,8 @@ export class Library {
     if (!page) drawing.open(host)
     // The window may have become lower since the board was opened.
     drawing.arrange()
-    if (page) wall.go(0)
+    if (page && isAgain) wall.rest(0)
+    else if (page) wall.go(0)
     drawing.paint()
     drawing.wake()
     // The clock goes on while nobody touches the shelf, and so does the year.

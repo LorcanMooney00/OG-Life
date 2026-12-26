@@ -438,13 +438,15 @@ export class Renderer {
     this.resize(this.width, this.height)
   }
 
-  /** As sharp as it gets while nothing moves, as writing lies over it. Says whether that
-   * is any different. */
-  stand(isStill: boolean) {
-    if (isStill === this.isStill || this.ratio === 1) return false
+  /** Whether the pictures were made coarser, for a device that is slow to draw them. */
+  get isCoarse() {
+    return this.ratio < 1
+  }
+  /** That is only for as long as anything moves. */
+  hold(isStill: boolean) {
+    if (isStill === this.isStill) return
     this.isStill = isStill
-    this.resize(this.width, this.height)
-    return true
+    if (this.isCoarse) this.resize(this.width, this.height)
   }
 
   /** Where a point in the scene lands on screen, in CSS pixels. */

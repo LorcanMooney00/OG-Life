@@ -2,6 +2,7 @@ import type { Subject } from '../lib/bricks/album'
 import type { Look } from '../lib/notebooks'
 import { handFont } from './art'
 import { image } from './image'
+import { keepShown } from './keepShown'
 import { Renderer } from './renderer'
 import { fetchMaterials, makeMaterials } from './room/materials'
 import { Library } from './scene'
@@ -93,50 +94,33 @@ export function readyLibrary() {
   return library && !library.renderer.lost ? library : null
 }
 
-/** A device that loses its graphics so often had better not be asked again. */
-const LOST = 3
+/** Draws on the canvas, and again if the device takes the graphics away. */
+export const showOnCanvas = (
+  show: (library: Library, isAgain: boolean) => () => void,
+) => keepShown({ ready: readyLibrary, prepare: prepareLibrary }, show)
 
 /**
  * Draws the room around the board for as long as the page with it is open, which the
- * returned function ends. Until that is there, and wherever it can't be drawn, the
- * page has pictures of its own.
+ * returned function ends. Until that is there, and wherever it can't be drawn, the page
+ * has pictures of its own.
  */
-export function drawBoard(page: BoardPage) {
-  const over = new AbortController()
-  const { signal } = over
-  let lost = 0
-  async function draw() {
-    const made = await prepareLibrary()
-    if (signal.aborted || !made || made !== readyLibrary()) return
-    made.stand(page)
-    made.renderer.canvas.addEventListener(
-      'webglcontextlost',
-      () => {
-        made.leaveBoard()
-        if (++lost < LOST) again()
-      },
-      { once: true, signal },
-    )
-  }
-  /** A phone may lose all of it while nobody is looking. */
-  function again() {
-    if (document.hidden) return
-    const library = readyLibrary()
-    if (library) library.refresh()
-    else if (lost < LOST) void draw()
-  }
-  document.addEventListener('visibilitychange', again, { signal })
-  window.addEventListener('pageshow', again, { signal })
-  const looks = new MutationObserver(again)
-  looks.observe(document.documentElement, {
-    attributeFilter: ['data-appearance'],
+export const drawBoard = (page: BoardPage) =>
+  showOnCanvas((library) => {
+    library.stand(page)
+    const leave = page.follow(() => library.follow())
+    // The picture may be gone after nobody could see it, and in the dark it is another.
+    const again = () => {
+      if (!document.hidden) library.refresh()
+    }
+    document.addEventListener('visibilitychange', again)
+    const looks = new MutationObserver(again)
+    looks.observe(document.documentElement, {
+      attributeFilter: ['data-appearance'],
+    })
+    return () => {
+      leave()
+      looks.disconnect()
+      document.removeEventListener('visibilitychange', again)
+      library.leaveBoard()
+    }
   })
-  const leave = page.follow(() => readyLibrary()?.follow())
-  void draw()
-  return () => {
-    over.abort()
-    looks.disconnect()
-    leave()
-    library?.leaveBoard()
-  }
-}

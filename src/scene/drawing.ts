@@ -104,15 +104,16 @@ export class Drawing {
   paint(isLast = false) {
     clearTimeout(this.calm)
     this.snowfall.stop()
-    this.renderer.stand(isLast)
+    if (!this.host) return
+    this.renderer.hold(isLast)
     this.shelf.paint(this.arrival.at)
     this.moved()
   }
   private settle() {
-    const { place } = this.shelf.wall
-    if (place === 'board')
+    if (this.shelf.wall.place !== 'board') {
+      if (!this.isLeaving) this.snowfall.start()
+    } else if (this.renderer.isCoarse)
       this.calm = window.setTimeout(() => this.paint(true), CALM)
-    else if (!this.isLeaving) this.snowfall.start()
   }
 
   /** The reader has moved the board. It is drawn in the same picture as that. */
