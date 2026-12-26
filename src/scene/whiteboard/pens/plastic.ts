@@ -8,8 +8,8 @@ const TONES = {
   green: [tone('#07582f', '#8be0a6'), 0.16],
   red: [tone('#bf211d', '#ffa095'), 0.16],
   black: [tone('#24282b', '#f1f3ee'), 0.16],
-  body: [tone('#f3efe4', '#e6dfd0'), 0.4],
-  tip: [tone('#0f2d6e', '#5c8fce'), 0.6],
+  body: [tone('#f3efe4', '#2b2927'), 0.4],
+  tip: [tone('#0f2d6e', '#86b8f2'), 0.6],
 } as const
 export type Tone = keyof typeof TONES
 const names = Object.keys(TONES) as Tone[]
@@ -24,10 +24,11 @@ export const tonesFor = (isDark: boolean) =>
   )
 
 /** How the shader is told what a spot is, in place of where it is on a picture. Each
- * tone has a column. `held` is how deep the ridges for a thumb are there, and `ridge`
+ * tone has a column, whose sides are left free, as a dot at an edge may be a little
+ * outside. `held` is how deep the ridges for a thumb are there, and `ridge`
  * counts them. */
 export const plastic = (name: Tone, held = 0, ridge = 0): [number, number] => [
-  names.indexOf(name) + 0.05 + 0.9 * held,
+  names.indexOf(name) + 0.25 + 0.5 * held,
   -1 - ridge,
 ]
 /** The same on the body of a pen: where on its label that is, across and down. */
@@ -35,21 +36,22 @@ export const labelled = (
   name: Tone,
   across: number,
   down: number,
-): [number, number] => [names.indexOf(name) + 0.05 + 0.9 * across, down]
+): [number, number] => [names.indexOf(name) + 0.25 + 0.5 * across, down]
 
 /** A pen, whatever part of it that is. */
 export const pen = `
 uniform vec4 tones[${names.length}];
-uniform sampler2D art;     // The label: what is printed in the ink of the pen (r), and in black (g).
-uniform vec3 paper, print; // What is under that, and the black.
+const int BODY = ${names.indexOf('body')};
+uniform sampler2D label; // Where there is print, in the ink of the pen.
 ${polished}
 void main(){
   vec3 n = normalize(facing);
-  float part = (fract(st.x) - .05) / .9, turn = st.y * 6.2831853, each = fwidth(st.y);
-  vec4 tone = tones[int(st.x)], label = texture(art, vec2(part, st.y));
+  float part = fract(st.x) * 2. - .5, turn = st.y * 6.2831853, each = fwidth(st.y);
+  vec4 tone = tones[int(st.x)];
+  float words = texture(label, vec2(part, st.y)).r;
   float isLabel = step(-.5, st.y);
-  vec3 c = mix(tone.rgb, mix(mix(paper, tone.rgb, label.r), print, label.g), isLabel);
-  float rough = mix(tone.a, .42 - .16 * label.r, isLabel);
+  vec3 c = mix(tone.rgb, tones[BODY].rgb, isLabel * (1. - words));
+  float rough = mix(tone.a, tones[BODY].a - .16 * words, isLabel);
   // The ridges, for as long as one can tell them apart.
   float held = (1. - isLabel) * clamp(part, 0., 1.), seen = held * (1. - smoothstep(.2, .55, each));
   n = normalize(n + cross(n, vec3(1, 0, 0)) * sin(turn) * .5 * seen);

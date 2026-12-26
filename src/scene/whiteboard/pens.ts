@@ -1,6 +1,6 @@
 import { Mesh, place, STRIDE, type Point } from '../geometry'
 import type { Frame, Picture, Program, Renderer } from '../renderer'
-import { paintFor, paintWith, tone } from '../room/paint'
+import { paintFor, paintWith } from '../room/paint'
 import type { Painter, Plan } from '../room/plan'
 import { move } from '../things/shapes'
 import { LEDGE } from './ledge'
@@ -13,9 +13,6 @@ import { labelArt } from './pens/label'
 import { BARE, LONG, marker } from './pens/marker'
 import { pen, tonesFor } from './pens/plastic'
 
-const PAPER = tone('#f3efe4', '#e6dfd0')
-const PRINT = tone('#24282b', '#24282b')
-
 /** Each of them lying along x with its middle at 0, and how far its print has rolled up,
  * in degrees. */
 const things: Record<
@@ -25,7 +22,7 @@ const things: Record<
   blue: { make: () => marker('blue'), long: BARE, rolled: 4 },
   cap: { make: () => alone('blue', 0.2), long: CAP },
   green: { make: () => marker('green', 0.17), long: LONG, rolled: 10 },
-  red: { make: () => marker('red', 0.3), long: LONG, rolled: 160 },
+  red: { make: () => marker('red', 0.03), long: LONG, rolled: 160 },
   eraser: { make: eraser, long: 0 },
   black: { make: () => marker('black', 0.26), long: LONG, rolled: -8 },
 }
@@ -41,7 +38,7 @@ export class Pens implements Painter {
   programs: Program[]
   private renderer: Renderer
   private plan?: Plan
-  private art?: Record<'walnut' | 'felt' | 'label', Picture>
+  private art?: Record<'label' | 'felt', Picture>
   private made?: Record<Name, Mesh>
 
   constructor(renderer: Renderer) {
@@ -49,27 +46,27 @@ export class Pens implements Painter {
     this.programs = [pen, beech].map((main) => paintFor(renderer, main))
   }
 
-  load(walnut: Picture) {
+  /** Once, while the bookcase is still on its way. */
+  private make() {
     const { renderer } = this
     this.art = {
-      walnut,
-      felt: renderer.picture(feltArt()),
       label: renderer.picture(labelArt()),
+      felt: renderer.picture(feltArt()),
     }
-    this.made = Object.fromEntries(
+    return Object.fromEntries(
       Object.entries(things).map(([name, { make }]) => [name, make()]),
     ) as Record<Name, Mesh>
-    return Promise.resolve()
   }
 
   arrange(plan: Plan) {
     this.plan = plan
+    const made = (this.made ??= this.make())
     const { foot, front } = plan.board
     const [pens, block] = [new Mesh(), new Mesh()]
     for (const { name, x, z, turn, thick, wider } of lyingOn(plan)) {
       const all = name === 'eraser' ? block : pens
       const { long, rolled = 0 } = things[name]
-      const { data, corners } = this.made![name]
+      const { data, corners } = made[name]
       const start = all.data.length
       const first = start / STRIDE
       for (const n of data) all.data.push(n)
@@ -97,13 +94,11 @@ export class Pens implements Painter {
     }
     const [forPens, forEraser] = programs
     const { gl, at, draw } = paint(forPens)
-    renderer.stage.texture(forPens, 0, 'art', art.label.texture)
+    renderer.stage.texture(forPens, 0, 'label', art.label.texture)
     gl.uniform4fv(at('tones'), tonesFor(isDark))
-    gl.uniform3fv(at('paper'), PAPER(isDark))
-    gl.uniform3fv(at('print'), PRINT(isDark))
     draw('pens')
     const other = paint(forEraser)
-    renderer.stage.texture(forEraser, 0, 'walnut', art.walnut.texture)
+    other.made('walnut')
     renderer.stage.texture(forEraser, 1, 'felt', art.felt.texture)
     for (const [name, colour] of Object.entries(COLOURS))
       gl.uniform3fv(other.at(name), colour(isDark))

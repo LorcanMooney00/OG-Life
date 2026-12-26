@@ -56,6 +56,25 @@ const within = (n: number, from: number, to: number, soft: number) =>
 const underClip = (x: number, aside: number) =>
   1 - 0.72 * within(x, CLIP_TO - 0.6, 29, 1.4) * Math.exp(-((aside / 2.3) ** 4))
 
+/** The clip `v` of the way along it, bent without a corner. */
+function clipAt(v: number) {
+  const spot = v * (clip.length - 1)
+  const i = Math.min(clip.length - 2, Math.floor(spot))
+  const t = spot - i
+  const [a, b, c, d] = [i - 1, i, i + 1, i + 2].map(
+    (n) => clip[Math.min(clip.length - 1, Math.max(0, n))],
+  )
+  return b.map(
+    (n, axis) =>
+      n +
+      (t / 2) *
+        (c[axis] -
+          a[axis] +
+          t * (2 * a[axis] - 5 * n + 4 * c[axis] - d[axis]) +
+          t * t * (3 * (n - c[axis]) + d[axis] - a[axis])),
+  )
+}
+
 /** The clip, in this direction from the middle. */
 function clipped(mesh: Mesh, turn: number) {
   const [up, out] = [Math.sin(turn), Math.cos(turn)]
@@ -63,13 +82,9 @@ function clipped(mesh: Mesh, turn: number) {
   const squared = (n: number) => Math.sign(n) * Math.abs(n) ** 0.45
   skin(
     mesh,
-    [16, 2 * (clip.length - 1)],
+    [16, 3 * (clip.length - 1)],
     (u, v): Point => {
-      const spot = v * (clip.length - 1)
-      const i = Math.min(clip.length - 2, Math.floor(spot))
-      const [x, high, wide, thick] = clip[i].map(
-        (n, axis) => n + (clip[i + 1][axis] - n) * (spot - i),
-      )
+      const [x, high, wide, thick] = clipAt(v)
       const a = -u * 2 * Math.PI
       const w = wide * squared(Math.cos(a))
       const h = high + thick * squared(Math.sin(a))
@@ -98,7 +113,11 @@ export function cap(
     (x, a) => {
       const aside = (((a - turn + 1.5) % 1) - 0.5) * 2 * Math.PI * 6.4
       return [
-        ...plastic(tone, within(x, HELD_FROM, HELD_TO, 0.9), a * RIDGES),
+        ...plastic(
+          tone,
+          within(x, HELD_FROM, HELD_TO, 0.9),
+          (a + 0.5) * RIDGES,
+        ),
         underClip(x, aside) * (x > 3 && x < 4 ? 0.5 : 1),
       ]
     },

@@ -46,8 +46,8 @@ const neck: Outline = [
 ]
 const tip: Outline = [
   [13, 1.75],
-  [16.2, 1.7, 0.9],
-  [17.9, 0.9, 0.8],
+  [16.6, 1.7, 0.8],
+  [18.3, 1.35, 1],
   [BARE - MOUTH, 0.01],
 ]
 const fromMouth = (outline: Outline): Outline =>

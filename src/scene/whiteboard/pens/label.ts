@@ -1,33 +1,28 @@
-/** Dots of the label along the pen and round it, for each unit of either. */
+/** Dots of the label along the pen and round it. */
 const [WIDE, HIGH] = [512, 256]
+/** The words begin here and end there at the latest, as parts of its length. */
+const [FROM, TO] = [0.1, 0.72]
 
-/** The label of a pen: red is what is printed in the ink of the pen, and green what is
- * printed in black. It goes all the way round, with its middle facing the reader. */
+/** The label of a pen, white where there is print. It goes all the way round, with its
+ * middle facing the reader. */
 export function labelArt() {
   const canvas = document.createElement('canvas')
   canvas.width = WIDE
   canvas.height = HIGH
   const pen = canvas.getContext('2d')!
   pen.fillRect(0, 0, WIDE, HIGH)
-  // Both kinds of print may be in one place.
-  pen.globalCompositeOperation = 'lighter'
-  const [ink, black] = ['#f00', '#0f0']
-  const band = (colour: string, from: number, to: number) => {
-    pen.fillStyle = colour
+  pen.fillStyle = '#fff'
+  // The bands go round it, a broad one and a fine one at the cap, and one at the end.
+  for (const [from, to] of [
+    [0.8, 0.94],
+    [0.765, 0.78],
+    [0.03, 0.045],
+  ])
     pen.fillRect(from * WIDE, 0, (to - from) * WIDE, HIGH)
-  }
-  band(ink, 0.8, 0.94)
-  band(ink, 0.765, 0.78)
-  band(ink, 0.03, 0.045)
-  const write = (words: string, size: number, down: number, colour: string) => {
-    pen.fillStyle = colour
-    pen.font = `700 ${size}px "Source Sans 3", sans-serif`
-    pen.fillText(words, 0.09 * WIDE, down * HIGH, 0.64 * WIDE)
-  }
   pen.textBaseline = 'middle'
-  pen.letterSpacing = '2px'
-  write('BOARD MARKER', 46, 0.46, ink)
-  pen.letterSpacing = '1px'
-  write('DRY WIPE  ·  BULLET TIP  ·  2 MM', 20, 0.58, black)
+  pen.letterSpacing = '3px'
+  pen.font = '700 40px "Source Sans 3", sans-serif'
+  pen.fillText('BOARD MARKER', FROM * WIDE, 0.48 * HIGH, (TO - FROM) * WIDE)
+  pen.fillRect(FROM * WIDE, 0.585 * HIGH, (TO - FROM) * WIDE, 3)
   return canvas
 }

@@ -26,7 +26,7 @@ export type Lying = {
  * how it is turned. Nobody lays them down in a row. */
 const places: Record<Name, [across: number, z: number, turn: number]> = {
   blue: [-21, 24, -4],
-  cap: [37, 25, 26],
+  cap: [37, 23, 19],
   green: [-88, 27, 4],
   red: [3, 23, 175],
   eraser: [94, 25, -3],

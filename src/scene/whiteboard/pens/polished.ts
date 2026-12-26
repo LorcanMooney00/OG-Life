@@ -2,8 +2,17 @@
  * is behind it. */
 export const polished = `
 uniform float ledge; // How high up it lies.
+uniform sampler2D surroundings;
 const vec3 WALNUT = vec3(.17, .066, .026);
 
+// The room behind the reader, from 0, almost a mirror, to 1.
+vec3 roomSeen(vec3 r, float rough){
+  vec2 p = vec2(atan(r.x, r.z) * .1591549 + .5, clamp(acos(clamp(r.y, -1., 1.)) * .3183099, .004, .996));
+  float at_ = clamp(rough, 0., 1.) * 3., low = min(floor(at_), 2.);
+  vec3 c = mix(textureLod(surroundings, vec2(p.x, (p.y + low) * .25), 0.).rgb,
+    textureLod(surroundings, vec2(p.x, (p.y + low + 1.) * .25), 0.).rgb, at_ - low);
+  return 12. * c * c * c;
+}
 // The lamp in it, which is a large one, so it is long and thin on what is round.
 vec3 gleam(vec3 r, vec3 way, float rough){
   float over = (r.y * way.z - r.z * way.y) * inversesqrt(max(dot(r.yz, r.yz) * dot(way.yz, way.yz), 1e-4));
@@ -27,7 +36,7 @@ vec3 polished(vec3 base, vec3 n, float rough, float open){
   vec3 light = lit(at, n, seen, open * (1. - .9 * down)) + wood * down * 1.5;
   float edge = pow(1. - clamp(dot(n, v), 0., 1.), 5.), part = .04 + .5 * edge * (1. - rough);
   float room = smoothstep(-.05, .3, r.y) * smoothstep(-.6, .1, r.z);
-  vec3 mirrored = mix(wood, around(r, at, rough), room) + gleam(r, way, rough) * seen;
+  vec3 mirrored = mix(wood, roomSeen(r, rough), room) + gleam(r, way, rough) * seen;
   return base * light * (1. - part) + mirrored * part * (.3 + .7 * open);
 }
 `

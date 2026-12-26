@@ -1,10 +1,5 @@
 import { Mesh, type Point } from '../../../src/scene/geometry'
-import type {
-  Frame,
-  Picture,
-  Program,
-  Renderer,
-} from '../../../src/scene/renderer'
+import type { Frame, Program, Renderer } from '../../../src/scene/renderer'
 import { paintFor, paintWith, tone } from '../../../src/scene/room/paint'
 import type { Painter, Plan } from '../../../src/scene/room/plan'
 import { bindLying, lying } from '../../../src/scene/whiteboard/lying'
@@ -103,17 +98,11 @@ const WALL = tone('#d6ccbc', '#2d2a27')
 export class StandIn implements Painter {
   programs: Program[]
   private renderer: Renderer
-  private walnut?: Picture
   private plan?: Plan
 
   constructor(renderer: Renderer) {
     this.renderer = renderer
     this.programs = [wood, enamel].map((main) => paintFor(renderer, main))
-  }
-
-  load(walnut: Picture) {
-    this.walnut = walnut
-    return Promise.resolve()
   }
 
   arrange(plan: Plan) {
@@ -154,15 +143,15 @@ export class StandIn implements Painter {
   }
 
   draw(frame: Frame, shift: Point) {
-    const { plan, renderer, programs, walnut } = this
-    if (!plan || !walnut) return
+    const { plan, renderer, programs } = this
+    if (!plan) return
     const with_ = (i: number) => {
       const paint = paintWith(renderer, programs[i], { frame, shift, plan })
       bindLying(paint.gl, programs[i], plan)
       return paint
     }
-    const { gl, at, draw } = with_(0)
-    renderer.stage.texture(programs[0], 0, 'walnut', walnut.texture)
+    const { gl, at, draw, made } = with_(0)
+    made('walnut')
     gl.uniform1f(at('brass'), 0)
     draw('stand-ledge', 'stand-frame')
     gl.uniform1f(at('brass'), 1)
