@@ -41,8 +41,6 @@
   display: flex;
   flex-direction: column;
   background: var(--surface);
-  /* On the wall, far behind it. */
-  box-shadow: 8px 0 26px -4px var(--shade);
 }
 /* The light of the room in the enamel. It stays where it is for the reader. */
 .whiteboard-shine {
@@ -54,10 +52,13 @@
   margin-bottom: calc(-1 * var(--room, 100vh));
   background: var(--art-shine) 0 0 / 100% 100%;
 }
+/* Everything after this lies over the writing: the wall that it goes behind, then
+   the frame at the sides with the stand, and then the top, the corners and the tray. */
 .whiteboard-top,
-.whiteboard-foot {
+.whiteboard-tray,
+.whiteboard-wall {
   position: sticky;
-  z-index: 3;
+  z-index: 5;
   flex: none;
   pointer-events: none;
 }
@@ -70,33 +71,39 @@
   border: 0 solid;
   border-image: var(--art-top) 0 132 fill / 0 44px;
 }
-/* The tray and what lies on it, and the wall that the writing goes behind. */
-.whiteboard-foot {
-  --over: 18px;
-  bottom: 0;
-  height: calc(var(--foot) + var(--over));
-  margin-top: calc(-1 * var(--over));
-  background: var(--skirting) 0 calc(100% + 40px) / 100% 120px no-repeat;
-}
-.whiteboard-foot::before,
-.whiteboard-foot > i {
-  content: '';
-  position: absolute;
-  inset: 0 -4px auto;
+/* The frame at the foot and the tray under it, and what lies on that. */
+.whiteboard-tray {
+  bottom: calc(var(--below) - 2px);
   height: 56px;
-}
-.whiteboard-foot::before {
+  margin: -18px -4px -2px;
   border: 0 solid;
   border-image: var(--art-tray) 0 132 fill / 0 44px;
-  box-shadow: 0 16px 14px -10px var(--shade);
 }
-.whiteboard-foot > i {
+.whiteboard-tray::before {
   --next: calc(var(--note) + var(--between));
+  content: '';
+  position: absolute;
+  inset: 0;
   background:
     var(--art-pens) calc(50% + var(--today, 0px)) 0 / 284px 56px,
     var(--art-black) calc(50% + var(--today, 0px) - var(--next)) 0 / 110px 56px,
     var(--art-green) calc(50% + var(--today, 0px) + var(--next)) 0 / 110px 56px;
   background-repeat: no-repeat;
+}
+.whiteboard-wall {
+  z-index: 3;
+  bottom: 0;
+  height: calc(var(--below) + 6px);
+  margin-top: -6px;
+  background: var(--skirting) 0 calc(100% + 40px) / 100% 120px no-repeat;
+}
+/* The shadow of the whole board, on the wall far behind it. */
+.whiteboard-wall::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 calc(var(--below) + 3px);
+  height: calc(var(--room, 100vh) - var(--below));
+  box-shadow: 9px 13px 24px -5px var(--shade);
 }
 /* The pens are at Today, also when there is something on one side of it only. */
 .whiteboard:not(:has([data-side='left'] > section)) {
@@ -112,7 +119,7 @@
 }
 .whiteboard-side {
   position: absolute;
-  z-index: 2;
+  z-index: 4;
   inset-block: 0;
   width: 64px;
   pointer-events: none;
@@ -142,6 +149,29 @@
   height: calc(var(--room, 100vh) - var(--hung));
   border-image: var(--side) 345 0 0 fill / 0;
 }
+/* Under the tray there is only the post. */
+.whiteboard-side[data-end='left']::after {
+  --down: calc(100% - var(--below));
+  clip-path: polygon(
+    0 0,
+    64px 0,
+    64px var(--down),
+    40px var(--down),
+    40px 100%,
+    0 100%
+  );
+}
+.whiteboard-side[data-end='right']::after {
+  --down: calc(100% - var(--below));
+  clip-path: polygon(
+    0 0,
+    64px 0,
+    64px 100%,
+    24px 100%,
+    24px var(--down),
+    0 var(--down)
+  );
+}
 .board-surface {
   position: relative;
   flex: 1;
@@ -149,7 +179,7 @@
   align-items: flex-start;
   justify-content: center;
   gap: var(--between);
-  padding: 18px calc(var(--frame) + 8px) 40px;
+  padding: 18px calc(var(--frame) + var(--clear)) 40px;
   /* Hardly to be seen: what was wiped off it. */
   background: var(--art-traces) 50% 0 / 720px;
 }
