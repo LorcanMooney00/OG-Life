@@ -79,12 +79,12 @@ void main(){
   vec3 n = normalize(facing), v = normalize(viewer - at), way = toLamp(at);
   vec4 grain = texture(walnut, st);
   n = normalize(n + vec3(0, (grain.a - .5) * .5, 0));
-  vec2 near = beside(at, n, way);
-  float seen = past(at, way, boxFrom[0], boxTo[0]) * near.y;
+  vec2 left = among(at, n, way);
+  float seen = past(at, way, boxFrom[0], boxTo[0]) * left.y;
   vec3 r = reflect(-v, n);
   float glance = .04 + .96 * pow(1. - clamp(dot(n, v), 0., 1.), 5.);
-  vec3 c = linear(grain.rgb) * 1.1 * lit(at, n, seen, open * near.x) + around(r, at, .45) * glance * open * near.x;
-  vec3 gold = vec3(.72, .46, .16) * (.4 * lit(at, n, seen, open * near.x) + around(r, at, .3));
+  vec3 c = linear(grain.rgb) * 1.1 * lit(at, n, seen, open * left.x) + around(r, at, .45) * glance * open * left.x;
+  vec3 gold = vec3(.72, .46, .16) * (.4 * lit(at, n, seen, open * left.x) + around(r, at, .3));
   result = shown(mix(c, gold, brass));
 }`
 const enamel = `
