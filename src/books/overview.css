@@ -255,8 +255,7 @@
   mask: var(--inked) 0 0 / 700px 10px no-repeat;
   clip-path: inset(2px 0 round 3px);
 }
-.app-frame .overview section:has(> .measure) .underlined::after,
-.app-frame .overview .show-items::before {
+.app-frame .overview section:has(> .measure) .underlined::after {
   display: none;
 }
 

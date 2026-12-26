@@ -9,7 +9,6 @@ import {
   pageOf,
   type Goal,
 } from '../../lib/goals'
-import { Flag } from '../board/Flag'
 import { Icon } from '../Design'
 import { Count, Tally } from '../Tally'
 import type { Kept } from '../WritingLine'
@@ -63,7 +62,7 @@ function Score({
 
 /**
  * Today's goals and what there is to aim for, then this week's and this month's.
- * A part with nothing in it is left out, and without any at all everything is.
+ * A part with nothing in it is left out, but the heading is always there to add to.
  */
 export function HomeGoals({
   goals,
@@ -92,7 +91,6 @@ export function HomeGoals({
   )
   // An aim is not counted. It takes months, and "All done" would never come.
   const aims = aimsOn(goals, today).open
-  if (!day.has && !aims.length && !longer.length) return null
 
   const list = {
     today,
@@ -109,13 +107,8 @@ export function HomeGoals({
     open: () => open(today),
   }
 
-  const left = [day, ...longer].reduce(
-    (sum, { list, done }) => sum + list.length - done,
-    0,
-  )
   return (
     <section data-pen="green">
-      <Flag to="right">{left ? `Goals · ${left} to go` : 'Goals'}</Flag>
       <div className="week-heading">
         <h2>
           <button className="chapter" onClick={list.open}>

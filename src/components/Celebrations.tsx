@@ -1,6 +1,5 @@
 import type { findUpcomingAnniversaries } from '../lib/calendarOccurrences'
 import { anniversaryCountdownLabel } from '../lib/date'
-import { Flag } from './board/Flag'
 import { PlanText } from './PlanLine'
 
 /** Birthdays and anniversaries of the days to come, if there are any. */
@@ -14,7 +13,6 @@ export function Celebrations({
   if (!on.length) return null
   return (
     <section data-pen="blue">
-      <Flag to="left">Celebrations</Flag>
       <h2>
         <span className="underlined">Celebrations</span>
       </h2>
