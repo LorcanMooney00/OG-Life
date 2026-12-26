@@ -1,6 +1,6 @@
 import { dropPress, isByHand } from './dropPress'
 import type { Mover } from './mover'
-import { both, type Point } from './rest'
+import { between, both, type Point } from './rest'
 
 /** How far a finger goes before it moves the board, and a mouse in a steadier hand. */
 const FIRM = 10
@@ -13,12 +13,18 @@ const ASIDE = 20
 const FORGETS = 55
 /** Held still for so long, it was put down. */
 const PUT = 80
+/** Its speed is that of so many milliseconds. */
+const MOMENTS = 40
+/** Less than one picture says little about it. */
+const PICTURE = 16
 /** What a mouse writes in or chooses from, rather than takes hold of. */
 const FIELDS = 'input, textarea, select, [contenteditable]'
 
 /** Which way a push doesn't go at all: 0 across, 1 up and down. */
 const stillOf = (gone: Point) =>
   [0, 1].find((i) => Math.abs(gone[i]) < STRAIGHT * Math.abs(gone[1 - i])) ?? -1
+
+const faster = (a: number, b: number) => (Math.abs(a) > Math.abs(b) ? a : b)
 
 /**
  * Lets the reader look over the wall with a finger or a mouse, in any direction, as
@@ -46,7 +52,11 @@ export function lookOver(view: HTMLElement, mover: Mover) {
     let aside = 0
     let isMoved = false
     let speed: Point = [0, 0]
+    /** The same one step before. In an app Android runs ahead of the finger, and the
+     * last step is a standstill, until that has come after. */
+    let before = speed
     let at = down.timeStamp
+    let since = at
     // One that still glides stops under the hand, and nothing is pressed on it.
     const isCaught = mover.isGliding
     if (isCaught) {
@@ -64,7 +74,7 @@ export function lookOver(view: HTMLElement, mover: Mover) {
         isMoved = true
         // From here on, or it would jump that far.
         spot = now
-        at = e.timeStamp
+        at = since = e.timeStamp
         still = stillOf(by)
         mover.hold()
         if (isMouse) view.dataset.held = ''
@@ -82,8 +92,9 @@ export function lookOver(view: HTMLElement, mover: Mover) {
       const goes = both((i) => (i === still ? 0 : -by[i] / scale))
       const ms = Math.max(1, e.timeStamp - at)
       at = e.timeStamp
-      // Over a few moments, as the very last one is often a standstill.
-      const newly = Math.min(1, ms / 40)
+      // A hard swipe is over sooner than that, and isn't any slower for it.
+      const newly = ms / between(at - since, Math.max(ms, PICTURE), MOMENTS)
+      before = speed
       speed = both((i) => speed[i] + (goes[i] / ms - speed[i]) * newly)
       const isOver = isPull && mover.at[1] + goes[1] < 0
       mover.drag(isOver ? [goes[0], -mover.at[1]] : goes)
@@ -94,7 +105,7 @@ export function lookOver(view: HTMLElement, mover: Mover) {
       delete view.dataset.held
       if (!isMoved && !isCaught) return
       const isPut = e.timeStamp - at > PUT || e.type !== 'pointerup'
-      mover.letGo(isPut ? [0, 0] : speed)
+      mover.letGo(isPut ? [0, 0] : both((i) => faster(speed[i], before[i])))
       if (!isMoved) return
       // What it was held by is not pressed.
       const drop = (e: UIEvent) => {

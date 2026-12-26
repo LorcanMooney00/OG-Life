@@ -76,6 +76,24 @@ it('moves the board along with a finger, slantwise too, and presses nothing', ()
   const [speed] = letGo.mock.lastCall!
   expect(speed[0]).toBeGreaterThan(0.6)
 })
+it('is as fast as the hand was, also for a short swipe or a last step that is none', () => {
+  const swipe = (steps: number[]) => {
+    let [x, at] = [300, 0]
+    send('pointerdown', x, 300, at, finger)
+    for (const by of steps) {
+      send('pointermove', (x -= by), 300, (at += 12), finger)
+    }
+    send('pointerup', x, 300, at + 4, finger)
+    return letGo.mock.lastCall![0][0]
+  }
+  // Two pixels in each millisecond. The first step only tells that it is a swipe.
+  expect(swipe([24, 24, 24, 24, 24])).toBeCloseTo(2, 0)
+  expect(swipe([24, 24, 24])).toBeGreaterThan(1.6)
+  // In an app Android runs ahead of the finger, and then waits for it.
+  expect(swipe([24, 24, 24, 24, 24, 1])).toBeGreaterThan(1.7)
+  // Someone who really stops has stopped.
+  expect(swipe([24, 24, 24, 24, 24, 0, 0, 0, 0, 0, 0])).toBeLessThan(0.5)
+})
 it('goes straight up and down, or across, for a hand that is not quite', () => {
   push(12, -160)
   expect(hung.at[0]).toBe(0)
