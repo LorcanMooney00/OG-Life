@@ -58,14 +58,17 @@
     )
     scale(var(--larger));
 }
+/* All of this is laid out smaller than it is seen. Many phones have no picture that is
+   larger than 8192 dots either way, and the rest of it would be missing. */
 .beside .beside-far canvas {
   left: calc(var(--from) * 1px);
-  width: calc((var(--to) - var(--from)) * 1px);
-  transform: none;
+  width: calc((var(--to) - var(--from)) * 0.5px);
+  transform: scaleX(2);
 }
 .beside .beside-far > .far-wall {
   top: calc(var(--up) * 1px);
-  height: calc((var(--ground) - var(--up)) * 1px);
+  height: calc((var(--ground) - var(--up)) * 0.5px);
+  transform: scale(2);
 }
 .beside .beside-far > .far-panel {
   top: calc(var(--panelTop) * 1px);
@@ -74,11 +77,11 @@
 /* What the board keeps the light off, which is as large as the board itself, and
    goes along while that is not quite in its place yet. */
 .beside .beside-far > .far-cast {
-  transform: translateY(calc(var(--raised) / var(--larger) * -1px));
+  transform: translateY(calc(var(--raised) / var(--larger) * -1px)) scale(2);
   left: calc((var(--cornerLeft) - var(--around)) * 1px);
   top: calc((var(--boardTop) - var(--around)) * 1px);
-  width: calc((var(--width) + 2 * var(--around)) * 1px);
-  height: calc((var(--height) + 2 * var(--around)) * 1px);
+  width: calc((var(--width) + 2 * var(--around)) * 0.5px);
+  height: calc((var(--height) + 2 * var(--around)) * 0.5px);
 }
 
 /* What one sees of the wall at rest. It comes up over the others right before the end. */
@@ -87,6 +90,7 @@
   top: calc(var(--endTop) * 1px);
   width: calc(var(--endLeft) * -2px);
   height: calc(var(--endTop) * -2px);
+  transform: none;
   visibility: hidden;
 }
 
@@ -98,8 +102,15 @@
   --y: var(--floor);
   --z: calc(var(--rear) + var(--begins));
   --lies: 90deg;
-  width: calc((var(--to) - var(--from) + 6) * 1px);
-  height: calc((var(--deep) + 6) * 1px);
+  --small: 2;
+  --sx: var(--small);
+  --sy: var(--small);
+  width: calc((var(--to) - var(--from) + 6) * 1px / var(--small));
+  height: calc((var(--deep) + 6) * 1px / var(--small));
+}
+/* The one at the far left is as long as two of the others. */
+.beside-floor:nth-of-type(4) {
+  --small: 4;
 }
 /* The bookcase keeps the light off the wall beside it. */
 .beside-shade {
