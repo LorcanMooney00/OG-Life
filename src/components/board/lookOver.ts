@@ -114,11 +114,13 @@ export function lookOver(
     if (isMouse)
       for (const type of ['selectstart', 'dragstart'])
         window.addEventListener(type, (e) => e.preventDefault(), { signal })
-    // Or Android takes it for a scroll of its own, and loses the next tap.
-    view.addEventListener('touchmove', (e) => isMoved && e.preventDefault(), {
-      signal,
-      passive: false,
-    })
+    // Or Android takes it for a scroll of its own, and loses the next tap. Two fingers
+    // make the page larger, and the first of them lets go of the board.
+    const touch = (e: TouchEvent) => {
+      if (e.touches.length > 1) end(e)
+      else if (isMoved) e.preventDefault()
+    }
+    view.addEventListener('touchmove', touch, { signal, passive: false })
   }
   view.addEventListener('pointerdown', press)
   return () => view.removeEventListener('pointerdown', press)

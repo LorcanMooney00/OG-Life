@@ -92,6 +92,7 @@
   /* The board hangs lower then, or its first lines would be under the notice. */
   .workspace:has(> .notice) .board {
     --over: 138px;
+    --under: calc(var(--tab) - 8px);
   }
   /* A wide screen has the names of all the books there, and the wall fades out
      under them. */
