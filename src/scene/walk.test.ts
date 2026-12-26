@@ -1,20 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import { buildBookcase, type Room } from './bookcase'
+import { AHEAD } from './bookcase/crown'
+import type { Way } from './gaze'
 import type { Renderer } from './renderer'
 import { Turn } from './turn'
-import type { Way } from './gaze'
 import { viewFrom } from './view'
 import {
-  along,
-  roomSeen,
-  isInSight,
+  BACK,
+  movedFor,
   standing,
+  viewAt,
   walk,
   type Standing,
+  type View,
 } from './walk'
 
 /** How far over the rail the board hangs. */
-const RAIL = 140
+const ABOVE = 132
+/** The tab at the foot of the screen. */
+const TAB = 74
 /** Phones, upright and on their side, a tablet and wide screens. */
 const screens = [
   [390, 844],
@@ -26,203 +30,240 @@ const screens = [
   [1440, 900],
   [2560, 1300],
 ]
-/** A board that fits on the screen, one with a long list on it, scrolled down and to
- * the right, and a wide one that opens left of its middle. */
+/** A board that fits on the screen, one with a long list on it, moved down and to the
+ * right, and a wide one that opens left of its middle. */
 const boards = [
   { left: 20, top: 77, width: 1050, height: 868 },
   { left: -640, top: -900, width: 1050, height: 2600 },
   { left: -900, top: 77, width: 2600, height: 1150 },
 ]
-const cases = screens.flatMap((screen) =>
-  boards.map((spot) => [screen, spot] as const),
+const cases = screens.flatMap((size) =>
+  boards.map((spot) => [size, spot] as const),
 )
-const setUp = ([width, height]: number[]) => {
-  const eye = 2.3 * Math.max(height, width * 0.62)
+const FRAME = 1000 / 60
+
+/** It takes a moment to build, so there is one for each size. */
+const rooms = new Map<string, Room>()
+function roomOf(width: number, height: number, eye: number) {
+  const size = `${width} by ${height}`
   const renderer = { width, height, eye, solid: () => {} }
-  const room = buildBookcase(renderer as unknown as Renderer)
-  /** Where a spot is on the screen, from its middle. */
-  const project = (n: number, z: number, moved: number, back: number) =>
-    ((n + moved) * eye) / (eye - z - back)
-  return { eye, room, project }
+  const room = rooms.get(size) ?? buildBookcase(renderer as unknown as Renderer)
+  rooms.set(size, room)
+  return room
 }
 
+function setUp(size: number[], spot = boards[0]) {
+  const [width, height] = size
+  const eye = 2.3 * Math.max(height, width * 0.62)
+  const room = roomOf(width, height, eye)
+  const board = standing(room, [width, height, eye], spot, ABOVE)
+  /** Where a point in the room is on the screen, from the middle of that. */
+  const at = ({ x, y, far }: View, point: [number, number], z: number) => {
+    const near = eye / (eye * far + board.plane - z)
+    return [(point[0] - x) * near, (point[1] - y) * near]
+  }
+  return {
+    ...{ width, height, eye, room, board, at },
+    from: (way: Way) => viewAt(viewFrom(room, way), board.plane, eye),
+    /** The bookcase, as far out as its crown goes, and down to what carries it. */
+    bookcase(view: View) {
+      const front = AHEAD * room.k
+      const [left, top] = at(view, [-room.wide, room.crown], front)
+      const [right] = at(view, [room.wide, room.crown], front)
+      const [, bottom] = at(view, [0, room.under], room.rear)
+      return { left, top, right, bottom }
+    },
+  }
+}
 /** Each place in the bookcase that the reader can look at. */
 const ways = ({ rows }: Room): Way[] =>
   [-1, 0, 1].flatMap((aside) => rows.map((_, down): Way => [aside, down]))
-/** How everything is moved on the way for whoever looked there. */
-function seenAt(
-  room: Room,
-  [aside, down]: Way,
-  board: Standing,
-  eye: number,
-  t: number,
-) {
-  const rest = 1 - along(t)
-  const turned = walk(board, eye, t)
-  return viewFrom(room, [aside * rest, down * rest]).map(
-    (n, axis) => n + turned[axis],
-  )
+/** How far the reader has turned in each picture. */
+function pictures(from: number, to: number) {
+  const turn = new Turn()
+  turn.rest(from)
+  turn.go(to)
+  const seen = [from]
+  while (turn.step(FRAME)) seen.push(turn.at)
+  return [...seen, to]
+}
+const isSame = (a: View, b: View) => {
+  expect(a.x).toBeCloseTo(b.x)
+  expect(a.y).toBeCloseTo(b.y)
+  expect(a.far).toBeCloseTo(b.far)
 }
 
-/** Whether all of it is in sight from furthest away. */
-const fits = ({ width, near }: Standing, size: number[]) =>
-  width * near < size[0]
-
 describe('the way from the books to the board', () => {
-  it.each(screens)('begins at the books on %i by %i', (...screen) => {
-    const { eye, room, project } = setUp(screen)
-    const board = standing(room, [...screen, eye], boards[0], RAIL)
-    for (const n of walk(board, eye, 0)) expect(n).toBeCloseTo(0)
-    // Not even pulled all the way to one side does the bookcase show its end.
-    const inner = room.end - 38 * room.k
-    const least = project(inner, room.rear, -1.083 * room.across, -room.back)
-    expect(least).toBeGreaterThan(screen[0] / 2)
-    // Nor its top.
-    const top = project(room.cap - 34 * room.k, 24 * room.k, -30, -room.back)
-    expect(top).toBeGreaterThan(screen[1] / 2)
+  it.each(screens)('begins in front of any shelf on %i by %i', (...size) => {
+    const { board, eye, from, room } = setUp(size)
+    for (const way of ways(room)) {
+      isSame(walk(board, from(way), 0), from(way))
+      const moved = movedFor(from(way), board.plane, eye)
+      viewFrom(room, way).forEach((n, i) => expect(moved[i]).toBeCloseTo(n))
+    }
   })
 
-  it.each(cases)(
-    'ends right where the page is, on %j with %j',
-    (size, spot) => {
-      const { eye, room, project } = setUp(size)
-      const board = standing(room, [...size, eye], spot, RAIL)
-      const [x, y, z] = walk(board, eye, 1)
-      expect(x).toBeCloseTo(-board.page[0])
-      expect(y).toBeCloseTo(-board.page[1])
-      // As close to the board as to the page.
-      expect(eye - z - board.plane).toBeCloseTo(eye)
-      // Nothing of the bookcase is left at the edge, which would be gone at once.
-      const last = project(room.end + 20, room.rear, x, z)
-      expect(last).toBeLessThan(-size[0] / 2)
+  it.each(screens)(
+    'has no wall in sight before that on %i by %i',
+    (...size) => {
+      const { at, board, eye, height, room, width } = setUp(size)
+      const { k, cap, end, across, back, rear } = room
+      // Not even pulled all the way to one side.
+      const aside = viewAt([-1.083 * across, -30, -back], board.plane, eye)
+      const [inner] = at(aside, [end - 38 * k, 0], rear)
+      expect(inner).toBeGreaterThan(width / 2)
+      const [, top] = at(aside, [0, cap - 34 * k], 24 * k)
+      expect(top).toBeGreaterThan(height / 2)
     },
   )
+
+  it.each(cases)('shows the room first, on %j with %j', (size, spot) => {
+    const { at, board, bookcase, from, height, room, width } = setUp(size, spot)
+    for (const way of ways(room)) {
+      const view = walk(board, from(way), BACK)
+      isSame(view, board.room)
+      // All of the bookcase, with some of the wall around it.
+      const { left, top, right, bottom } = bookcase(view)
+      const some = 0.0499 * Math.min(width, height)
+      expect(left).toBeGreaterThan(some - width / 2)
+      expect(top).toBeLessThan(height / 2 - some)
+      const [begins] = at(view, [board.left, 0], board.plane)
+      expect(begins - right).toBeGreaterThan(some / 2)
+      // The beginning of the board, and a strip of the floor under both.
+      expect(begins).toBeLessThan(0.49 * width)
+      const [, floor] = at(view, [0, room.floor], room.rear)
+      expect(floor).toBeLessThan(bottom)
+      expect(floor).toBeLessThan((0.5 - 0.82) * height)
+      expect(floor).toBeGreaterThan(-height / 2)
+    }
+  })
+
+  it.each([
+    [390, 844],
+    [320, 568],
+    [412, 915],
+  ])('fills a phone of %i by %i with the bookcase', (...size) => {
+    const { at, board, bookcase, height, room, width } = setUp(size)
+    const { left, right } = bookcase(board.room)
+    expect((right - left) / width).toBeCloseTo(0.85)
+    // The reader goes along the wall without a look down at the floor.
+    const [, floor] = at(board.whole, [0, room.floor], room.rear)
+    expect(floor).toBeLessThan((0.5 - 0.82) * height)
+  })
+
+  it.each(screens)('stays there for a moment on %i by %i', (...size) => {
+    const { board, bookcase, from, height, width } = setUp(size)
+    for (const [begin, end] of [
+      [0, 1],
+      [1, 0],
+    ]) {
+      const shown = pictures(begin, end).filter((turned) => {
+        const view = walk(board, from([0, 0]), turned)
+        const { left, top, right } = bookcase(view)
+        return left > -width / 2 && right < width / 2 && top < height / 2
+      })
+      expect(shown.length * FRAME).toBeGreaterThan(300)
+    }
+  })
+
+  it.each(cases)('ends where the page is, on %j with %j', (size, spot) => {
+    const { at, board, bookcase, from, height, width } = setUp(size, spot)
+    const view = walk(board, from([0, 0]), 1)
+    expect(view.far).toBeCloseTo(1)
+    const { left, top, plane } = board
+    const [x, y] = at(view, [left, top], plane)
+    expect(x).toBeCloseTo(spot.left - width / 2)
+    expect(y).toBeCloseTo(height / 2 - spot.top)
+    const [right, bottom] = at(
+      view,
+      [left + spot.width, top - spot.height],
+      plane,
+    )
+    expect(right - x).toBeCloseTo(spot.width)
+    expect(y - bottom).toBeCloseTo(spot.height)
+    // Nothing of the bookcase is left at the edge.
+    expect(bookcase(view).right).toBeLessThan(-width / 2)
+  })
 
   it.each(cases)('takes over a step back, on %j with %j', (size, spot) => {
-    const { eye, room } = setUp(size)
-    const board = standing(room, [...size, eye], spot, RAIL)
-    const [x, y, z] = walk({ ...board, ends: 0.9 }, eye, 1)
-    expect(x).toBeCloseTo(-board.page[0])
-    expect(y).toBeCloseTo(-board.page[1])
-    expect(eye / (eye - z - board.plane)).toBeCloseTo(0.9)
+    const { board, from } = setUp(size, spot)
+    const page = { ...board.page, far: 1 / 0.93 }
+    isSame(walk({ ...board, page }, from([0, 0]), 1), page)
   })
 
-  it.each(cases)('shows all of the board on %j with %j', (size, spot) => {
-    const { eye, room, project } = setUp(size)
-    const board = standing(room, [...size, eye], spot, RAIL)
-    const [x, y, z] = walk(board, eye, 0.5)
-    const { left, top, width, height, plane, rail } = board
-    const [from, to] = [left - 40, left + width + 40].map((n) =>
-      project(n, plane, x, z),
-    )
-    if (fits(board, size)) {
-      expect(from).toBeGreaterThan(-size[0] / 2)
-      expect(to).toBeLessThan(size[0] / 2)
+  it.each(cases)('hangs over the rail, on %j with %j', (size, spot) => {
+    const { board, room } = setUp(size, spot)
+    expect(board.top - spot.height).toBeCloseTo(board.rail + ABOVE)
+    expect(board.rail).toBeGreaterThan(room.floor)
+  })
+
+  it.each(cases)('goes past the board on %j with %j', (size, spot) => {
+    const { at, board, height, width } = setUp(size, spot)
+    const { whole, page, left, top, plane } = board
+    const [begins, up] = at(whole, [left, top], plane)
+    const corner = [left + spot.width, top - spot.height] as [number, number]
+    const [ends, down] = at(whole, corner, plane)
+    // All of it, or as much as there is room for, with where the reader goes.
+    if ((spot.width + 40) / whole.far < width) {
+      expect(begins).toBeGreaterThan(-width / 2)
+      expect(ends).toBeLessThan(width / 2)
     } else {
-      // Or as much as there is room for, with where it opens.
-      expect(to - from).toBeGreaterThan(size[0])
-      const opens = project(board.page[0], plane, x, z)
-      expect(Math.abs(opens)).toBeLessThan(size[0] / 2)
+      const [goes] = at(whole, [page.x, 0], plane)
+      expect(Math.abs(goes)).toBeLessThan(width / 2)
     }
-    expect(project(top, plane, y, z)).toBeLessThan(size[1] / 2)
-    // All of it is over the tab at the bottom of the screen, unless the board is so
-    // long that nothing could be made out from that far away.
-    if (board.near > 0.2)
-      expect(project(top - height, plane, y, z)).toBeGreaterThan(
-        74 - size[1] / 2,
-      )
-    expect(top - height).toBeGreaterThan(rail)
+    // Over the tab, if it isn't so long that nothing could be made out any more.
+    if ((spot.height + 40) / whole.far > height - TAB) return
+    expect(up).toBeLessThan(height / 2)
+    expect(down).toBeGreaterThan(TAB - height / 2)
   })
 
-  it.each(cases)(
-    'is unhurried from picture to picture, %j, %j',
-    (size, spot) => {
-      const { eye, room } = setUp(size)
-      const board = standing(room, [...size, eye], spot, RAIL)
-      const turn = new Turn()
-      turn.go(1)
-      let before = walk(board, eye, 0)
-      while (turn.step(1000 / 60)) {
-        const now = walk(board, eye, turn.at)
-        const [near, last] = [now, before].map(
-          ([, , z]) => eye / (eye - z - board.plane),
-        )
-        expect(Math.abs(Math.log(near / last))).toBeLessThan(0.1)
-        for (const axis of [0, 1])
-          expect(Math.abs(now[axis] - before[axis]) * near).toBeLessThan(
-            0.12 * Math.max(...size),
-          )
-        before = now
+  // The writing lies over the picture with the bookcase in it.
+  it.each(cases)('has the board in full view, on %j with %j', (size, spot) => {
+    const { at, board, bookcase, from, room, width } = setUp(size, spot)
+    for (const way of ways(room))
+      for (let turned = 0; turned <= 1; turned += 0.01) {
+        const view = walk(board, from(way), turned)
+        // With the frame around it.
+        const [begins] = at(view, [board.left - 6, 0], board.plane)
+        const { right } = bookcase(view)
+        const isApart = begins > width / 2 || right < -width / 2
+        if (!isApart) expect(right).toBeLessThan(begins)
       }
-    },
-  )
+  })
 
-  it.each(cases)(
-    'is the same in the end from anywhere, %j, %j',
-    (size, spot) => {
-      const { eye, room, project } = setUp(size)
-      const board = standing(room, [...size, eye], spot, RAIL)
-      for (const way of ways(room)) {
-        let before = viewFrom(room, way)[0]
-        for (let t = 0; t <= 0.42; t += 0.02) {
-          // To the right from the first moment, whichever column that was.
-          const [x] = seenAt(room, way, board, eye, t)
-          expect(x).toBeLessThanOrEqual(before + 0.01)
-          before = x
-        }
-        // By then all of the board is in sight, and in the middle.
-        if (!fits(board, size)) continue
-        const [x, , z] = seenAt(room, way, board, eye, 0.5)
-        const { left, width, plane } = board
-        const [from, to] = [left, left + width].map((n) =>
-          project(n, plane, x, z),
-        )
-        expect(Math.abs(from + to)).toBeLessThan(size[0] * 0.06)
-      }
-    },
-  )
-
-  it.each(cases)(
-    'has a floor and a wall wherever one looks, %j, %j',
-    (size, spot) => {
-      const { eye, room } = setUp(size)
-      const board = standing(room, [...size, eye], spot, RAIL)
-      const { floors: pieces, wall } = roomSeen(board, room, [...size, eye])
-      for (const way of ways(room))
-        for (let t = 0; t <= 1; t += 0.013) {
-          const [x, y, z] = seenAt(room, way, board, eye, t)
-          const far = (eye - z - room.rear) / eye
-          const up = (size[1] / 2) * far - y
-          for (const side of [-0.5, 0, 0.5]) {
-            const over = side * size[0] * far - x
-            if (over < room.end && up < room.cap) continue
-            expect(over).toBeGreaterThan(wall.from)
-            expect(over).toBeLessThan(wall.to)
-            expect(up).toBeLessThan(wall.up)
-          }
-          const seen = pieces.filter((piece) =>
-            isInSight(piece, [x, y, z], room, [...size, eye]),
+  it.each(cases)('is unhurried, on %j with %j', (size, spot) => {
+    const { board, from, height, room, width } = setUp(size, spot)
+    const spots = [-0.5, 0, 0.5].flatMap((x) =>
+      [-0.5, 0, 0.5].map((y) => [x * width, y * height]),
+    )
+    for (const way of ways(room))
+      for (const [begin, end] of [
+        [0, 1],
+        [1, 0],
+      ]) {
+        const seen = pictures(begin, end).map((n) => walk(board, from(way), n))
+        /** How far what is on the screen goes until the next picture. */
+        const steps = seen.slice(1).map((now, i) => {
+          const last = seen[i]
+          const goes = spots.map(([x, y]) =>
+            Math.hypot(
+              (last.x + x * last.far - now.x) / now.far - x,
+              (last.y + y * last.far - now.y) / now.far - y,
+            ),
           )
-          // Those that are slow to draw are only there for who needs them.
-          if (!way.some(Boolean)) expect(seen.length).toBeLessThan(3)
-          for (const across of [-0.5, -0.2, 0.1, 0.5])
-            for (const down of [0.1, 0.2, 0.3, 0.4, 0.5]) {
-              // What of the floor is in that place on the screen, if it is there.
-              const away = ((room.floor + y) * eye) / (-down * size[1])
-              const deep = eye - z - away - room.rear
-              if (away <= 0 || deep < 0) continue
-              const over = (across * size[0] * away) / eye - x
-              const isLaid = seen.some(
-                ({ from, to, begins, deep: far }) =>
-                  over >= from - 0.01 &&
-                  over <= to + 0.01 &&
-                  deep >= begins - 0.01 &&
-                  deep <= begins + far + 0.01,
-              )
-              if (!isLaid)
-                throw Error(`No floor at ${across}, ${down} from ${way}, ${t}`)
-            }
-        }
-    },
-  )
+          return Math.max(...goes)
+        })
+        expect(Math.max(...steps)).toBeLessThan(0.09 * Math.max(...size))
+        // But something happens as soon as there is a tap.
+        expect(steps[0] + steps[1] + steps[2]).toBeGreaterThan(3)
+      }
+  })
+})
+
+describe('a view', () => {
+  it('is the same as how everything is moved for it', () => {
+    const { board, eye } = setUp([390, 844])
+    const { plane, whole }: Standing = board
+    isSame(viewAt(movedFor(whole, plane, eye), plane, eye), whole)
+  })
 })

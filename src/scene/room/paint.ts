@@ -74,8 +74,9 @@ export function paintWith(
   }
 }
 
-/** Two looks of one colour, as a shader takes it. */
+/** Two looks of one colour, in the light that a shader reckons with. */
 export const tone = (light: string, dark: string) => (isDark: boolean) =>
-  [1, 3, 5].map(
-    (i) => (parseInt((isDark ? dark : light).slice(i, i + 2), 16) / 255) ** 2.2,
-  )
+  [1, 3, 5].map((i) => {
+    const c = parseInt((isDark ? dark : light).slice(i, i + 2), 16) / 255
+    return c > 0.04045 ? ((c + 0.055) / 1.055) ** 2.4 : c / 12.92
+  })

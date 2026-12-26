@@ -10,10 +10,15 @@ import { bookAt, indexOf } from '../lib/addresses'
 import { animateBooks } from '../lib/bookAnimation'
 import { hasReplaced } from '../lib/newVersion'
 import { ONE_PRESS } from '../lib/onePress'
-import { dressLibrary, prepareLibrary, readyLibrary } from '../scene/library'
+import {
+  dressLibrary,
+  drawBoard,
+  prepareLibrary,
+  readyLibrary,
+} from '../scene/library'
+import { boardIn } from './board/boardIn'
 import { TurnProvider } from './shelf/board'
 import { useCovers } from './useCovers'
-import { WallBeside } from './WallBeside'
 import './Turn.css'
 
 /** Ignores the click that belongs to the press happening now, and the next ones
@@ -45,7 +50,7 @@ export function BookStage({ children }: { children: ReactNode }) {
   const dressed = JSON.stringify(look)
   // Before the opening below, so the book that opens is the one they made.
   useLayoutEffect(() => dressLibrary(JSON.parse(dressed)), [dressed])
-  // The Overview is no book but the board that stands beside the bookcase.
+  // The Overview is no book but the board that hangs beside the bookcase.
   const isBoard = index === indexOf('home')
   const previous = useRef(index)
   const stage = useRef<HTMLDivElement>(null)
@@ -95,11 +100,13 @@ export function BookStage({ children }: { children: ReactNode }) {
       clearTimeout(waiting)
       root!.toggleAttribute('data-picked', library.picked && !isBoard)
       if (library.picked || again) began = performance.now()
-      const page = root!.querySelector<HTMLElement>('.bound-volume')!
       if (isBoard) {
-        stop = library.turnToBoard(root!, page, { launch, again }, finish)
+        const board = boardIn(root!)
+        if (!board) return finish()
+        stop = library.turnToBoard(board, { launch, again }, finish)
         return
       }
+      const page = root!.querySelector<HTMLElement>('.bound-volume')!
       const style = getComputedStyle(root!)
       const colour = (name: string) => style.getPropertyValue(name).trim()
       stop = library.openBook(
@@ -129,6 +136,10 @@ export function BookStage({ children }: { children: ReactNode }) {
     else void prepareLibrary().then(play)
     return finish
   }, [index, isBoard, turns])
+  useLayoutEffect(() => {
+    const board = isBoard && animateBooks() && boardIn(stage.current!)
+    if (board) return drawBoard(board)
+  }, [isBoard])
   return (
     <TurnProvider value={turn}>
       <div
@@ -137,21 +148,14 @@ export function BookStage({ children }: { children: ReactNode }) {
         data-board={isBoard || undefined}
         style={{ '--binding': cover.cloth } as CSSProperties}
       >
-        {isBoard && <WallBeside />}
         <div className="bound-volume">{children}</div>
-        <div
-          className="hold-notch leaving-notch"
-          aria-hidden="true"
-          // On the way to the board it is there instead of the page's own.
-          onPointerDown={() => {
-            const own = '.app-frame > .hold-notch'
-            if (isBoard) stage.current!.querySelector<HTMLElement>(own)!.click()
-          }}
-        >
-          <i />
-          <span>{cover.name}</span>
-          <small>{isBoard ? 'All books' : 'Close'}</small>
-        </div>
+        {!isBoard && (
+          <div className="hold-notch leaving-notch" aria-hidden="true">
+            <i />
+            <span>{cover.name}</span>
+            <small>Close</small>
+          </div>
+        )}
       </div>
     </TurnProvider>
   )

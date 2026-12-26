@@ -21,8 +21,9 @@ const BEAD = 16
 const RAIL = 9
 const PANEL = 60
 const CROWN = 86
-/** How far the crown stands out from the frieze. */
+/** How far the crown stands out from the frieze, and from the middle of the books. */
 const REACH = 62
+export const AHEAD = FRONT + REACH
 /** The plain part at either edge of the end of the frieze. */
 const STILE = 40
 

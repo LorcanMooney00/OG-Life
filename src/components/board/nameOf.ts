@@ -22,6 +22,8 @@ const nameOf = (el?: Element | null) =>
 /** What the columns are called. */
 export const namesOf = (columns: Column[]): Named[] =>
   columns.map(({ area, rows }, i) => {
+    // All of it was ticked off only just now.
+    if (!rows.length) return { name: '', isNews: false, more: 0 }
     const sectionOf = ({ el }: Written) => el.closest('section')
     const news = rows.find(({ el }) => el.matches('[data-news]'))
     const [first] = rows
