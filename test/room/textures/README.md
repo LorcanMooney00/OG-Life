@@ -20,7 +20,7 @@ In the room 1 m is about 700 units (times `k`). In every channel but the colour 
 - **Plaster** (`plaster.py`): trowelled stroke by stroke on a tile that wraps round. The grain comes from a scan. Strokes that one could recognise would show that the tile repeats, so they are small, cross each other in five layers, and are all as strong as each other. What is broad is only in the clouds.
 - **Oak** (`oak.py`): sixteen real boards, cut out of two scans, given our own colour and laid anew. The shader moves every row along by another piece.
 - **Wear, paint, enamel** (`wear.py`, `paint.py`, `enamel.py`): worked out, without any source.
-- **Day and evening** (`around.py`): four large soft lights on a plain ground, blurred for each roughness. The brass works out the same lights by itself in `whiteboard/behind.ts`, so whoever changes them there changes them here as well.
+- **Day and evening** (`around.py`): four large soft lights on a plain ground, blurred for each roughness. The brass has nearly the same ones in `whiteboard/behind.ts`, fitted to how it has to gleam. The evening tone of the panelling and the gloss of the board were set with these pictures, so look at both again after a change.
 
 ## Scans
 
