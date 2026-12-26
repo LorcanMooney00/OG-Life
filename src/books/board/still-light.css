@@ -1,0 +1,236 @@
+/* How light it is on the enamel, and how much darker the rails of the board are than at
+   their lightest end. test/room/still measures it in the scene, and writes this file. */
+.still-room {
+  --enamel:
+    linear-gradient(
+      rgb(0 0 0 / 0) 46px,
+      rgb(0 5 10 / 0.002),
+      rgb(21 16 0 / 0.004),
+      rgb(15 8 0 / 0.007),
+      rgb(20 13 0 / 0.01) calc(100% - 46px)
+    ),
+    linear-gradient(
+      90deg,
+      rgb(243 242 237) 46px,
+      rgb(243 242 237),
+      rgb(243 242 236),
+      rgb(242 241 236),
+      rgb(241 240 235),
+      rgb(241 240 235),
+      rgb(240 239 234),
+      rgb(240 239 234),
+      rgb(239 238 233) calc(100% - 46px)
+    );
+  --on-wood: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 0),
+    rgb(0 0 0 / 0.01),
+    rgb(0 0 0 / 0.021),
+    rgb(0 0 0 / 0.029),
+    rgb(0 0 0 / 0.036),
+    rgb(0 0 0 / 0.042),
+    rgb(0 0 0 / 0.046),
+    rgb(0 0 0 / 0.049),
+    rgb(0 0 0 / 0.054)
+  );
+  --on-line: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 0),
+    rgb(0 0 0 / 0.004),
+    rgb(0 0 0 / 0.011),
+    rgb(0 0 0 / 0.016),
+    rgb(0 0 0 / 0.019),
+    rgb(0 0 0 / 0.022),
+    rgb(0 0 0 / 0.022),
+    rgb(0 0 0 / 0.023),
+    rgb(0 0 0 / 0.025)
+  );
+  --on-lip: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 0),
+    rgb(0 0 0 / 0.011),
+    rgb(0 0 0 / 0.019),
+    rgb(0 0 0 / 0.023),
+    rgb(0 0 0 / 0.025),
+    rgb(0 0 0 / 0.024),
+    rgb(0 0 0 / 0.021),
+    rgb(0 0 0 / 0.015),
+    rgb(0 0 0 / 0.006)
+  );
+}
+:root[data-appearance='dark'] .still-room {
+  --enamel:
+    linear-gradient(
+      rgb(0 0 0 / 0) 46px,
+      rgb(0 4 9 / 0.071),
+      rgb(0 4 10 / 0.127),
+      rgb(0 3 9 / 0.161),
+      rgb(0 3 8 / 0.179) calc(100% - 46px)
+    ),
+    linear-gradient(
+      90deg,
+      rgb(25 25 26) 46px,
+      rgb(24 25 26),
+      rgb(23 24 25),
+      rgb(22 23 24),
+      rgb(20 20 22),
+      rgb(17 18 20),
+      rgb(16 17 18),
+      rgb(15 16 17),
+      rgb(14 15 16) calc(100% - 46px)
+    );
+  --on-wood: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 0),
+    rgb(0 0 0 / 0.023),
+    rgb(0 0 0 / 0.054),
+    rgb(0 0 0 / 0.092),
+    rgb(0 0 0 / 0.135),
+    rgb(0 0 0 / 0.183),
+    rgb(0 0 0 / 0.233),
+    rgb(0 0 0 / 0.283),
+    rgb(0 0 0 / 0.333)
+  );
+  --on-line: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 0),
+    rgb(0 0 0 / 0.007),
+    rgb(0 0 0 / 0.022),
+    rgb(0 0 0 / 0.045),
+    rgb(0 0 0 / 0.073),
+    rgb(0 0 0 / 0.105),
+    rgb(0 0 0 / 0.135),
+    rgb(0 0 0 / 0.161),
+    rgb(0 0 0 / 0.184)
+  );
+  --on-lip: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 0),
+    rgb(0 0 0 / 0.006),
+    rgb(0 0 0 / 0.011),
+    rgb(0 0 0 / 0.015),
+    rgb(0 0 0 / 0.016),
+    rgb(0 0 0 / 0.018),
+    rgb(0 0 0 / 0.017),
+    rgb(0 0 0 / 0.013),
+    rgb(0 0 0 / 0.007)
+  );
+}
+@media (min-aspect-ratio: 1) {
+  .still-room {
+    --enamel:
+      linear-gradient(
+        rgb(0 0 0 / 0) 46px,
+        rgb(9 0 7 / 0.001),
+        rgb(18 5 0 / 0.003),
+        rgb(18 7 0 / 0.005),
+        rgb(27 13 0 / 0.008) calc(100% - 46px)
+      ),
+      linear-gradient(
+        90deg,
+        rgb(243 242 237) 46px,
+        rgb(243 242 237),
+        rgb(242 241 236),
+        rgb(241 240 235),
+        rgb(241 240 235),
+        rgb(240 239 234),
+        rgb(240 239 234),
+        rgb(239 238 233),
+        rgb(239 238 233) calc(100% - 46px)
+      );
+    --on-wood: linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0),
+      rgb(0 0 0 / 0.013),
+      rgb(0 0 0 / 0.024),
+      rgb(0 0 0 / 0.034),
+      rgb(0 0 0 / 0.042),
+      rgb(0 0 0 / 0.048),
+      rgb(0 0 0 / 0.052),
+      rgb(0 0 0 / 0.055),
+      rgb(0 0 0 / 0.058)
+    );
+    --on-line: linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0),
+      rgb(0 0 0 / 0.006),
+      rgb(0 0 0 / 0.013),
+      rgb(0 0 0 / 0.017),
+      rgb(0 0 0 / 0.022),
+      rgb(0 0 0 / 0.024),
+      rgb(0 0 0 / 0.024),
+      rgb(0 0 0 / 0.025),
+      rgb(0 0 0 / 0.025)
+    );
+    --on-lip: linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0),
+      rgb(0 0 0 / 0.012),
+      rgb(0 0 0 / 0.021),
+      rgb(0 0 0 / 0.026),
+      rgb(0 0 0 / 0.028),
+      rgb(0 0 0 / 0.027),
+      rgb(0 0 0 / 0.023),
+      rgb(0 0 0 / 0.017),
+      rgb(0 0 0 / 0.007)
+    );
+  }
+  :root[data-appearance='dark'] .still-room {
+    --enamel:
+      linear-gradient(
+        rgb(0 0 0 / 0) 46px,
+        rgb(0 5 11 / 0.06),
+        rgb(0 4 10 / 0.108),
+        rgb(0 4 10 / 0.138),
+        rgb(0 3 9 / 0.156) calc(100% - 46px)
+      ),
+      linear-gradient(
+        90deg,
+        rgb(23 24 25) 46px,
+        rgb(23 23 24),
+        rgb(23 24 24),
+        rgb(22 22 23),
+        rgb(19 20 21),
+        rgb(17 18 20),
+        rgb(17 17 19),
+        rgb(17 17 18),
+        rgb(17 17 18) calc(100% - 46px)
+      );
+    --on-wood: linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0),
+      rgb(0 0 0 / 0.02),
+      rgb(0 0 0 / 0.048),
+      rgb(0 0 0 / 0.08),
+      rgb(0 0 0 / 0.115),
+      rgb(0 0 0 / 0.151),
+      rgb(0 0 0 / 0.188),
+      rgb(0 0 0 / 0.223),
+      rgb(0 0 0 / 0.259)
+    );
+    --on-line: linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0),
+      rgb(0 0 0 / 0.003),
+      rgb(0 0 0 / 0.015),
+      rgb(0 0 0 / 0.034),
+      rgb(0 0 0 / 0.056),
+      rgb(0 0 0 / 0.08),
+      rgb(0 0 0 / 0.1),
+      rgb(0 0 0 / 0.117),
+      rgb(0 0 0 / 0.135)
+    );
+    --on-lip: linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0),
+      rgb(0 0 0 / 0.005),
+      rgb(0 0 0 / 0.01),
+      rgb(0 0 0 / 0.014),
+      rgb(0 0 0 / 0.017),
+      rgb(0 0 0 / 0.019),
+      rgb(0 0 0 / 0.017),
+      rgb(0 0 0 / 0.012),
+      rgb(0 0 0 / 0.005)
+    );
+  }
+}

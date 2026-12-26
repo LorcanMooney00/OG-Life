@@ -1,15 +1,17 @@
 /* The areas of the board next to each other, and each of them in as many columns as it
-   takes. `Areas` says how many, how far down they go, and what each begins with. */
+   takes. `Areas` says how many, how far down they go, and what each begins with. The
+   board is that tall, and an area no taller than what is written there, as Safari keeps
+   a picture of each, also of where it is empty. */
 .board-surface {
   position: relative;
+  box-sizing: content-box;
+  min-height: var(--tall, 0px);
   flex: 1;
   display: flex;
   align-items: flex-start;
   justify-content: center;
   gap: var(--between);
   padding: 18px calc(var(--frame) + var(--clear)) 40px;
-  /* Hardly to be seen: what was wiped off it. */
-  background: var(--art-traces) 50% 0 / 1900px;
 }
 /* A laptop is wide but not high, so everything there is a little closer together. */
 @media (min-width: 681px) {
@@ -17,29 +19,37 @@
     padding-block: 16px 26px;
   }
 }
+/* A line that is new has some room at the foot of its column until the board has been
+   laid out again. */
 .app-frame .board-column {
+  --spare: 180px;
   position: relative;
   flex: none;
+  box-sizing: content-box;
   width: calc(
     var(--columns, 1) * (var(--note) + var(--between)) - var(--between)
   );
+  margin-bottom: calc(-1 * var(--spare));
 }
 .board-column:not([data-area='goals']):not(:has(section)) {
   display: none;
 }
-/* It goes a bit further down than the writing, unseen, so that a line that is new has
-   room at the foot of its column until the board has been laid out again. */
 .app-frame .board-flow {
-  --spare: 180px;
   display: block;
-  min-height: calc(var(--tall, 0px) + var(--spare));
-  margin-bottom: calc(-1 * var(--spare));
   column-gap: var(--between);
 }
 .app-frame .board-surface:not([data-flat]) [data-columns] > .board-flow {
   height: calc(var(--tall) + var(--spare));
   column-count: var(--columns);
   column-fill: auto;
+}
+/* Safari takes an area for as tall as all of its columns would be under each other,
+   unless it ends there. What sticks out of a column has half of the gap for that. */
+.app-frame .board-surface:not([data-flat]) > [data-columns] {
+  --beside: calc(var(--between) / 2);
+  overflow: clip;
+  padding: 14px var(--beside) 0;
+  margin: -14px calc(-1 * var(--beside)) calc(-1 * var(--spare));
 }
 /* The first of its columns is the one on the right. */
 .board-column[data-turned] > .board-flow {

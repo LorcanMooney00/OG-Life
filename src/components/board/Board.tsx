@@ -7,7 +7,8 @@ import { useBoard } from './useBoard'
  * The whiteboard on the wall beside the bookcase, with all there is to know on it. It
  * is wider than the screen, and moves under a finger with the wall and the `head` of
  * the page that hangs there. Each area is as many columns wide as it takes, see
- * `Areas`, and nothing on the board scrolls by itself.
+ * `Areas`, and nothing on the board scrolls by itself. This is only the writing: the
+ * board and the wall are drawn under that.
  */
 export function Board({ head, ...areas }: Record<Area | 'head', ReactNode>) {
   const { board, press, follow } = useBoard()
@@ -24,11 +25,8 @@ export function Board({ head, ...areas }: Record<Area | 'head', ReactNode>) {
       onKeyDown={press}
     >
       <div className="board-room">
-        <div className="board-plaster" aria-hidden="true" />
         <div className="whiteboard">
           {head}
-          <div className="whiteboard-shine" aria-hidden="true" />
-          <div className="whiteboard-top" aria-hidden="true" />
           <div className="board-surface">
             {AREAS.map((area) => (
               <div key={area} className="board-column" data-area={area}>
@@ -36,7 +34,6 @@ export function Board({ head, ...areas }: Record<Area | 'head', ReactNode>) {
               </div>
             ))}
           </div>
-          <div className="whiteboard-tray" aria-hidden="true" />
           {([-1, 1] as const).map((way) => (
             <span
               key={way}

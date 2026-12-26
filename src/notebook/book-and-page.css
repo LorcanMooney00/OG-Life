@@ -36,9 +36,6 @@
   max-width: 720px;
 }
 /* The board takes up the whole wall. */
-.book-stage[data-board] {
-  background: var(--wall);
-}
 .book-stage[data-board] > .bound-volume {
   max-width: none;
   box-shadow: none;

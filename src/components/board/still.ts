@@ -1,0 +1,52 @@
+import { scaleOf } from '../../scene/bookcase'
+import { eyeAt } from '../../scene/renderer'
+import { HUNG } from '../../scene/walk'
+import { followMover, placeOf } from './glide'
+import type { Place } from './place'
+
+/** How far before the board its pens lie. */
+export const PENS = 24
+
+/**
+ * Where the pictures go on a screen of that size, for each of them to be where the scene
+ * draws the same. As in the room, the wall goes past a little slower than the board, and
+ * the pens a little faster: they look smaller and larger, around the middle of the screen.
+ */
+export function stillAt(
+  { spot, scale, pens }: Place,
+  [width, height]: [number, number],
+) {
+  const { k } = scaleOf(width, height)
+  const eye = eyeAt(width, height)
+  const seen = (before: number) => 1 / (1 / scale - before / eye)
+  const px = (n?: number) => (n === undefined ? '' : n + 'px')
+  const { left, top } = spot
+  return {
+    ...{ left: px(left), top: px(top) },
+    ...{ wide: px(spot.width), high: px(spot.height) },
+    /** The middle of the screen, from the corner of the board. */
+    middle: px(width / 2 - left) + ' ' + px(height / 2 - top),
+    /** How large things on the wall are here. */
+    k: k + '',
+    /** How large each of them looks. */
+    'wall-is': seen(-HUNG * k) + '',
+    'board-is': scale + '',
+    'pens-are': seen(PENS) + '',
+    ...{ blue: px(pens.blue), green: px(pens.green), black: px(pens.black) },
+  }
+}
+
+/** Keeps the pictures in there where they belong, until what it returns is called. */
+export function hangStill(room: HTMLElement) {
+  const follow = () => {
+    const place = placeOf()
+    room.toggleAttribute('data-hung', !!place)
+    if (!place) return
+    const { clientWidth, clientHeight } = room.parentElement!
+    const at = stillAt(place, [clientWidth, clientHeight])
+    for (const [name, is] of Object.entries(at))
+      room.style.setProperty('--' + name, is)
+  }
+  follow()
+  return followMover(follow)
+}

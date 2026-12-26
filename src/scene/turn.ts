@@ -28,13 +28,11 @@ export class Turn {
     this.move.time = 0
   }
 
-  /** Sets off from wherever it is and as fast as it goes, so it never jumps, or
-   * stands still for a while `before` that. */
-  go(to: number, { pace = PACE, before = 0 } = {}) {
+  /** Sets off from wherever it is and as fast as it goes, so it never jumps. */
+  go(to: number, { pace = PACE } = {}) {
     const time = pace * Math.max(0.5, Math.sqrt(Math.abs(to - this.at)))
     const { at: from, speed } = this
-    const gone = -before
-    this.move = { from, to, speed, time, gone, clock: gone, isSlow: false }
+    this.move = { from, to, speed, time, gone: 0, clock: 0, isSlow: false }
   }
 
   /** Where it goes. */
