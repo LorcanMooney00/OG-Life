@@ -37,8 +37,9 @@ ${lamp}${sky}${shade}${daylight}${glow}
 vec3 lit(vec3 p, vec3 n, float seen, float open){
   return lamplit(p, n) * seen + soft(p, n) * open + sunny(p, n) + glowing(p, n);
 }
-// The same for something that is read, where it changes less from one end to the other.
-vec3 calm(vec3 light){ return mix(vec3(1), light, lively); }
+// The same for something that is read. It changes less there from one end to the other, and
+// has no colour, so that paper-white stays white and black stays black.
+vec3 calm(vec3 light){ return vec3(mix(1., dot(light, vec3(.2126, .7152, .0722)), lively)); }
 
 // The room behind the reader as a surface shows it that shines along r, from 0, almost a
 // mirror, to 1, which is all the soft light on something dull. The picture has four of
@@ -51,11 +52,16 @@ vec3 around(vec3 r, vec3 p, float rough){
   return 12. * c * c * c;
 }
 
-// Different at every dot, and even over a few of them, to hide the steps of the screen.
-float speck(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+// Different at every dot and without a direction, to hide the steps of the screen. In the
+// evening they are large to the eye, and any pattern in here would show as fine lines.
+float speck(vec2 p){
+  vec3 q = fract(p.xyx * .1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
 vec4 shown(vec3 c){
   c = mix(c, 1. - exp(-(c - .9) / .1) * .1, step(.9, c));
-  float grain = speck(gl_FragCoord.xy) + speck(gl_FragCoord.yx + 41.) - 1.;
+  float grain = speck(gl_FragCoord.xy) - speck(gl_FragCoord.xy + 1.);
   return vec4(screen(c) + grain / 255., 1);
 }
 `
