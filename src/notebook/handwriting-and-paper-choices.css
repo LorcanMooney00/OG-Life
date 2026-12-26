@@ -75,12 +75,6 @@ i[data-paper='lined'] {
 }
 :root[data-paper='lined']
   :is(
-    .overview > .chapter,
-    .overview .ink-link:last-child:not(:where(.week-heading *)),
-    .overview .week-heading,
-    .overview section > h2,
-    .overview .shop-summary,
-    .overview .writing-line:not(.plan-line),
     .event-line,
     .cal-detail-head,
     .cal-later > button,
@@ -108,15 +102,14 @@ i[data-paper='lined'] {
   position: relative;
   overflow: clip;
 }
-:root[data-paper='lined'] :is(.workspace > :is(.overview, .goals-book), .cal) {
+:root[data-paper='lined'] :is(.workspace > .goals-book, .cal) {
   position: relative;
 }
-:root[data-paper='lined'] :is(.workspace > .overview, .cal)::after {
+:root[data-paper='lined'] .cal::after {
   top: 100%;
 }
 /* A goal page is taller than its writing, so these begin under the last word. */
-:root[data-paper='lined']
-  :is(.workspace > .overview, .cal, .goals-page)::after {
+:root[data-paper='lined'] :is(.cal, .goals-page)::after {
   content: '';
   position: absolute;
   /* Exactly as wide as the page, which must never be wider than the screen. */

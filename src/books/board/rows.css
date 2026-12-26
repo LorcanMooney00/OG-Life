@@ -29,7 +29,7 @@
 .app-frame .board .overview:not([data-side='middle']) > section:first-child {
   margin-top: 0;
 }
-/* Thicker letters lean a little further out. */
+/* Room for slanted letters, which lean past their own edges. */
 .app-frame .board .overview .plan-clamp {
   max-width: calc(100% + 12px);
   margin-inline: -6px;
@@ -96,7 +96,6 @@
   padding: 8px 6px 18px 0;
 }
 .app-frame .board .overview .date-entry[data-wallpaper] h1 {
-  margin-bottom: 0;
   font-size: min((var(--note) * 0.6 - 22px) / var(--half-date), 32px);
 }
 .app-frame .board .overview .date-entry[data-wallpaper] .date-flourish {
