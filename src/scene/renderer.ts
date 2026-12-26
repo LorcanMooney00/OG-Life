@@ -1,5 +1,6 @@
 import { isChristmas } from '../lib/season'
 import { Mesh, place, type Matrix, type Point } from './geometry'
+import { plain } from './image'
 import { Bloom } from './light/bloom'
 import { FULL } from './light/clear'
 import type { Apart } from './light/apart'
@@ -231,12 +232,7 @@ export class Renderer {
     )
     gl.enable(gl.DEPTH_TEST)
     gl.depthFunc(gl.LEQUAL)
-    const dot = document.createElement('canvas')
-    dot.width = dot.height = 1
-    const pen = dot.getContext('2d')!
-    pen.fillStyle = '#fff'
-    pen.fillRect(0, 0, 1, 1)
-    this.white = this.picture(dot)
+    this.white = this.picture(plain('#fff'))
   }
 
   /** Asks the context itself, since the event for it comes a moment later. */

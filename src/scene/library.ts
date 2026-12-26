@@ -46,7 +46,7 @@ const painted = () =>
 /** Shaders take a while to build, so they start before the artwork is here. */
 async function startRenderer() {
   await painted()
-  return (renderer = new Renderer(
+  return (renderer ??= new Renderer(
     matchMedia('(pointer: coarse), (max-width: 680px)').matches,
   ))
 }
@@ -92,6 +92,8 @@ export function prepareLibrary() {
     })
     .catch((error) => {
       console.warn('Book artwork is unavailable', error)
+      // Something didn't come over a bad line, so whoever opens the shelf next asks again.
+      if (error instanceof DOMException) loading = null
       return null
     })
   return loading
