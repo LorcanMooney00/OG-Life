@@ -3,9 +3,10 @@ import { lookIn } from './looks'
 import type { Block, Plan } from './plan'
 
 /** The frame of the board goes a little further out than the board, and stands before
- * it. Its ledge stands out further, and hangs lower: from where to where, and how far. */
+ * it. The nose of its ledge stands out further, and hangs lower: from where to where,
+ * and how far. */
 const FRAME = { out: 6, before: 7.5 }
-const LEDGE = { from: 5, to: 32, before: 54 }
+const LEDGE = { from: 5, to: 17, before: 54 }
 /** How far up the wall and out on the floor their corner is in the shade. */
 const CORNER = 38
 

@@ -5,17 +5,20 @@ import type { Plan } from './plan'
 /** Where it is: from the right side of the bookcase, over the floor, and before the
  * wall. So the shadow on the wall between the two is the same on every screen. */
 const PLACE = [-2890, 5654, 6651]
+/** How far across the bookcase goes on a phone. */
+const NARROW = 691
 
 /** Where the lamp is, and where on the wall it points. */
 export function lampIn(plan: Plan) {
   const { bookcase, floor, wall, k } = plan
-  const { aim, reach, lamp } = lookIn(plan)
+  const { aim, reach, longer, lamp } = lookIn(plan)
   const from = [bookcase.right, floor, wall]
   const at = from.map((n, i) => n + PLACE[i] * k)
   const spot = from.map((n, i) => n + (aim[i] ?? 0) * k)
   const far = Math.hypot(...at.map((n, i) => n - spot[i]))
   const way = at.map((n, i) => (n - spot[i]) / far)
-  return { at, spot, way, far, reach: reach * k, tone: lamp }
+  const more = Math.max(0, bookcase.right - NARROW * k) * longer
+  return { at, spot, way, far, reach: reach * k + more, tone: lamp }
 }
 
 export function bindLamp(

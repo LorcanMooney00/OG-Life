@@ -68,7 +68,6 @@ export class Whiteboard implements Painter {
       if (name === 'enamel') {
         gl.uniform3fv(at('colour'), ENAMEL(plan.isDark))
         gl.uniform2fv(at('bright'), GLOSS[+plan.isDark])
-        gl.uniform1f(at('even'), plan.isDark ? 0 : 1)
       }
       draw('board-' + name)
     }
