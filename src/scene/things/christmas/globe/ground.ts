@@ -34,7 +34,7 @@ export function groundAt(x: number, z: number) {
     2.2 * bump(x - 32, z - 36, 14) -
     2.6 * trench +
     1.3 * Math.sin(x * 0.13 + z * 0.05) * Math.cos(z * 0.15 + 1) +
-    0.9 * Math.sin(x * 0.26 - z * 0.12) * Math.sin(z * 0.27 + x * 0.08)
+    1.5 * Math.sin(x * 0.26 - z * 0.12) * Math.sin(z * 0.27 + x * 0.08)
   )
 }
 

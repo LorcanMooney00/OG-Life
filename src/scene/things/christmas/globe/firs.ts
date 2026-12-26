@@ -72,7 +72,7 @@ export function fir(
       }
       if (!tip) continue
       // The snow on it: from a point, over a ridge, to a point.
-      const broad = step * (0.18 + 0.12 * chance(n, 3))
+      const broad = step * (0.21 + 0.13 * chance(n, 3))
       const far = size * (0.8 + 0.14 * chance(n, 4))
       const over = (out: number, more: number) =>
         high + lift * more - (out * out * drop * 0.98) / size
