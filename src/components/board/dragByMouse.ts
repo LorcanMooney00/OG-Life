@@ -1,3 +1,5 @@
+import { glide } from './glide'
+
 /** What a mouse writes in or chooses from, rather than takes hold of. */
 const FIELDS = 'input, textarea, select, [contenteditable], dialog'
 /** Any less than this is a click by an unsteady hand. */
@@ -8,9 +10,8 @@ const GLIDE = 600
 /** Moves the board along with a mouse, as a finger does by itself. */
 export function dragByMouse(
   view: HTMLElement,
-  /** Where to straighten it once it is let go of, if anywhere. */
-  nearly: () => number | undefined,
-  gently: () => ScrollBehavior,
+  /** Where to straighten it once it is let go of. */
+  nearest: () => number,
 ) {
   let snap: ReturnType<typeof setTimeout> | undefined
   /** The columns pull at the board, but not while it is held. */
@@ -43,7 +44,8 @@ export function dragByMouse(
       over.abort()
       if (!held()) return
       delete view.dataset.held
-      view.scrollTo({ left: nearly(), behavior: gently() })
+      const left = nearest()
+      glide(view, (behavior) => view.scrollTo({ left, behavior }))
       snap = setTimeout(pull, GLIDE, true)
       // What it was held by is not pressed.
       const drop = (e: Event) => {

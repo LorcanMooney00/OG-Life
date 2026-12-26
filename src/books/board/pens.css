@@ -92,8 +92,13 @@
   color: var(--blue);
 }
 
-/* What is drawn without words. */
-.app-frame .board .overview svg {
+/* The slip has the colour of the books behind its words as well. */
+.board-column dialog {
+  --surface: var(--color-surface);
+}
+
+/* What is drawn without words. The small brick has thin edges of its own. */
+.app-frame .board .overview svg:not(:where(dialog *, .pen-brick)) {
   stroke-width: 2.4;
 }
 .app-frame .board .overview .event-check path:first-child {
@@ -109,7 +114,7 @@
 .app-frame .board .overview .check-item span::before {
   background: var(--black);
 }
-.app-frame .board .overview .pen-loop {
+.app-frame .board .overview .pen-loop:not(dialog *) {
   stroke-width: 2.8;
 }
 /* What is still to be done is only a trace of a stroke that was rubbed out. */

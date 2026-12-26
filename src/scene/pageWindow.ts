@@ -60,9 +60,11 @@ export class PageWindow {
     this.tray = find('.whiteboard-tray')
     this.shine = find('.whiteboard-shine')
     this.surface = find('.board-surface')
-    // One that still glides would come out of its stand.
+    // One that still glides would come out of its stand. It stops between two
+    // columns if need be, and is only straightened once it is out of sight.
     if (board) {
       const { scrollLeft: left, scrollTop: top } = board
+      board.style.scrollSnapType = 'none'
       board.style.overflow = 'hidden'
       board.scrollTo({ left, top, behavior: 'instant' })
     }
@@ -128,8 +130,11 @@ export class PageWindow {
       '--tucked',
       'clip-path',
       'overflow',
+      'scroll-snap-type',
     ])
       board.style.removeProperty(name)
+    // Chrome straightens it by itself, and Safari only once it is moved at all.
+    board.scrollTo({ left: board.scrollLeft + 1, behavior: 'instant' })
   }
 
   /**

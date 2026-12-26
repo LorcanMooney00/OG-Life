@@ -26,7 +26,6 @@
 /* Larger by the same on all sides, for the view and for what is in it, so it is
    still scrolled to where it was. */
 [data-between] .board[data-beyond] {
-  scroll-snap-type: none;
   margin: calc(-1 * var(--beyond));
 }
 [data-between] .board[data-beyond] > .board-room {

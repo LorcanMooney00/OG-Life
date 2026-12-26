@@ -13,10 +13,10 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
   /* It keeps its place by itself, and Safari would do so once more in the turn. */
   overflow-anchor: none;
-  scroll-snap-type: x proximity;
+  scroll-snap-type: x mandatory;
   /* What is brought into view is clear of the tray, and at its foot there is room for
      the choices that open under a line that is written on. */
   scroll-padding-block: calc(var(--frame) + 18px) calc(var(--foot) + 52px);
@@ -81,5 +81,7 @@
 @media (pointer: fine) {
   .board {
     cursor: grab;
+    /* Or in Safari the least slant of a trackpad would turn to the next column. */
+    scroll-snap-type: x proximity;
   }
 }

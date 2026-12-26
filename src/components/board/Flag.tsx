@@ -24,7 +24,7 @@ export function Flag({
     const { nextElementSibling, firstElementChild } = flag.current!
     const foot = parseFloat(getComputedStyle(firstElementChild!).bottom)
     const seen = new IntersectionObserver(
-      ([{ isIntersecting }]) => setThere(isIntersecting),
+      (entries) => setThere(entries.at(-1)!.isIntersecting),
       {
         root: flag.current!.closest('.board'),
         rootMargin: `99999px 9999px ${-foot}px`,
