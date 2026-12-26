@@ -4,7 +4,7 @@ import type { Mesh, Point } from '../../../geometry'
 export type Outline = [out: number, y: number][]
 
 /** Its front and both sides, since a shelf is never seen from behind. */
-const ROUND = Math.PI * 1.3
+const FRONT = 1.3
 
 /** How much light gets to a spot of it, past whatever stands out above and below that. */
 function openAt(outline: Outline, i: number) {
@@ -19,12 +19,14 @@ function openAt(outline: Outline, i: number) {
   return (1 - 0.8 * hides[1]) * (1 - 0.4 * hides[0])
 }
 
-/** Turns it, so that it stands on `at`. */
+/** Turns it, so that it stands on `at`. Whatever is so low that its far side can be seen has
+ * to go all the way round (2). */
 export function turned(
   mesh: Mesh,
   outline: Outline,
   [x, y, z]: Point,
   steps: number,
+  round = FRONT,
 ) {
   const last = outline.length - 1
   const rows = outline.map(([out, up], i) => {
@@ -36,7 +38,7 @@ export function turned(
   })
   return mesh.grid(steps, last, (u, v) => {
     const { out, up, flat, lift, open } = rows[Math.round(v * last)]
-    const turn = (u - 0.5) * ROUND
+    const turn = (u - 0.5) * round * Math.PI
     const [s, c] = [Math.sin(turn), Math.cos(turn)]
     return [
       [x + out * s, y + up, z + out * c],

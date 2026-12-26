@@ -1,4 +1,5 @@
 import { atop } from './atop'
+import { advent } from './christmas/advent'
 import { candlesticks } from './christmas/candlesticks'
 import {
   bunch,
@@ -38,6 +39,10 @@ export const christmas: Record<string, Thing> = {
   gifts: {
     ...{ make: gifts, places: on(-1, 2, [0, -110]), size: 1.14 },
     ...{ room: [120, 180, 10], foot: [92, 90, 50] },
+  },
+  advent: {
+    ...{ make: advent, places: beyond(-1, 2, [0, -110]), size: 1 },
+    ...{ room: [250, 270, 80], foot: [92, 14, 74] },
   },
   lantern: {
     ...{ make: lantern, places: on(1, 2, [0, -110]), size: 1 },

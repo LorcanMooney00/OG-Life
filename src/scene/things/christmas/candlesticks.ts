@@ -4,6 +4,7 @@ import type { Part } from '../shapes'
 import { gleam } from './candlesticks/gleam'
 import { DEEP, sticks } from './candlesticks/stick'
 import { turned } from './candlesticks/turned'
+import { spots } from './fir'
 import { fireOn, fires } from './fires'
 import { firelit } from './lantern/flame'
 import { sprig } from './sprig'
@@ -39,6 +40,8 @@ const feet = group.map(({ at: [x, y, z] }, i): Point => {
 })
 const tops = feet.map(([x, y, z], i): Point => [x, y + group[i].high, z])
 
+/** From the flame down. */
+const WAX = spots(['wax0', 'wax0', 'wax2'])
 /** How far behind them the wall is. */
 const WALL = -178
 
@@ -53,7 +56,7 @@ export function candlesticks(): Part[] {
     gleam(brass, lights, start)
     candle(tones, {
       ...{ at: feet[i], high, runs, wide: [7.2, 6] },
-      ...{ tones: ['wax0', 'wax2'], deep: 170, glow: 3 },
+      ...{ tones: WAX, deep: 170, glow: 3, low: 0.7 },
     })
   })
   for (const at of lights)
