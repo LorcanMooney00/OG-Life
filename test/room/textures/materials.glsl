@@ -24,8 +24,10 @@ struct Material {
 
 // `p` is a place on the wall or on the floor, in metres.
 Material plastered(vec2 p, vec3 colour){
-  vec4 c = texture(plaster, p / .75);
-  return Material(colour * (1. + .3 * (c.b - .502)), slopeOf(c.rg) * .25, .92, .02);
+  vec2 slope = slopeOf(texture(plaster, p / .75).rg) * .25;
+  // The same picture far larger, and turned, so that nobody finds where it repeats.
+  float cloud = texture(plaster, mat2(.94, .34, -.34, .94) * p / 2.6).b - .502;
+  return Material(colour * (1. + .15 * cloud), slope, .92, .02);
 }
 Material painted(vec2 p, vec3 colour){
   vec4 c = texture(paint, p / vec2(1.2, .3));
@@ -34,13 +36,19 @@ Material painted(vec2 p, vec3 colour){
 Material enamelled(vec2 p, vec3 colour){
   vec4 c = texture(enamel, p / vec2(1.6, .8));
   float haze = c.g - .502;
-  return Material(colour * (1. - .06 * haze), (c.rb - c.g) * .05, .16 + .35 * haze, .045);
+  return Material(colour * (1. - .035 * haze), (c.rb - c.g) * .03, .16 + .2 * haze, .045);
 }
+// Here `p` is how far to the right, and how far from the wall. The boards go from the wall
+// to the reader.
 Material boards(vec2 p){
-  vec2 st = p / vec2(2.4, 1.2);
-  vec3 c = texture(oak, st).rgb;
-  float bent = slopeOf(texture(wear, st).rr).x * .12, worn = texture(wear, p / 3.3).g - .502;
-  // Varnish sinks into the open grain, which is darker than the wood around it.
-  float open = clamp((texture(oak, st, 4.).g - c.g) * 7., 0., 1.);
-  return Material(pow(c, vec3(2.2)), vec2(0, bent), .3 + .3 * worn + .3 * open, .045 * (1. - .6 * open));
+  vec2 st = p.yx / vec2(3.6, 1.5), dx = dFdx(st), dy = dFdy(st);
+  // Each board begins somewhere else, and half of them are turned round, or one would see
+  // the same eight boards again and again.
+  float row = floor(st.y * 8.), chance = fract(row * (.37 + .0731 * row));
+  st.x = (fract(chance * 7.) < .5 ? st.x : -st.x) + chance;
+  vec3 c = textureGrad(oak, st, dx, dy).rgb;
+  float bent = slopeOf(textureGrad(wear, st, dx, dy).rr).x * .12, worn = texture(wear, p / 3.3).g - .502;
+  // Varnish sinks into the open grain, which is the dark one.
+  float open = clamp((.56 - c.g) * 3., 0., 1.);
+  return Material(pow(c, vec3(2.2)), vec2(bent, 0), .3 + .3 * worn + .3 * open, .045 * (1. - .6 * open));
 }

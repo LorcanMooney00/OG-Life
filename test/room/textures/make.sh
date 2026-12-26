@@ -11,7 +11,7 @@ mkdir -p $to
 for part in ${@:-plaster oak wear paint enamel day evening}; do
   case $part in
     plaster) $python $here/plaster.py $SCANS/beige_wall_001-nor_gl-8k.exr $to/plaster.webp ;;
-    oak) $python $here/oak.py $SCANS/wood_floor-Diffuse.jpg $SCANS/laminate_floor_02-Diffuse.jpg $to/oak.webp $out/relief.npy ;;
+    oak) $python $here/oak.py $SCANS/wood_floor-Diffuse.jpg $SCANS/oak_wood_planks-Diffuse.jpg $to/oak.webp $out/relief.npy ;;
     wear) $python $here/wear.py $out/relief.npy $to/wear.webp ;; # After the oak, whose relief it holds.
     paint | enamel) $python $here/$part.py $to/$part.webp ;;
     day | evening)

@@ -57,6 +57,13 @@ def store(slope, most):
     return (np.clip(slope / most, -1, 1) * 127 + 128) / 255
 
 
+def evened(a, size, most):
+    """The same strength everywhere, and nothing that sticks out, so that no spot of it is
+    known again where the tile repeats."""
+    a = np.clip(a / np.sqrt(blur(a * a, size)), -most, most)
+    return a / a.std()
+
+
 def smooth(x, a, b):
     t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
@@ -74,11 +81,8 @@ def write(path, a):
     a = np.asarray(a, np.float32)
     if a.ndim == 2:
         a = np.dstack([a] * 3)
-    o = oiio.ImageBuf(oiio.ImageSpec(a.shape[1], a.shape[0], a.shape[2], oiio.UINT8))
-    # Alpha is only one more number here, so nothing may be multiplied by it.
-    o.specmod().attribute('oiio:UnassociatedAlpha', 1)
-    o.specmod().alpha_channel = -1
-    o.set_pixels(oiio.ROI(), np.clip(a, 0, 1))
+    o = oiio.ImageBuf(oiio.ImageSpec(a.shape[1], a.shape[0], 3, oiio.UINT8))
+    o.set_pixels(oiio.ROI(), np.ascontiguousarray(np.clip(a, 0, 1)))
     if not o.write(str(path)):
         raise OSError(o.geterror())
 
@@ -92,16 +96,16 @@ def webp(path, a, quality, *more, mean=None, tries=4):
     """Packs a tile, and corrects it until its mean is right in the finished file as well."""
     a, off = np.asarray(a, np.float64), 0
     raw = str(path) + '.png'
-    want = a.mean((0, 1)) if mean is None else np.broadcast_to(np.asarray(mean, float), a.shape[2:])
+    want = a.mean((0, 1)) if mean is None else np.broadcast_to(np.asarray(mean, float), 3)
     a = a + want - a.mean((0, 1))
     for _ in range(tries):
         write(raw, a + off)
         subprocess.run(['cwebp', '-quiet', '-q', str(quality), '-m', '6', '-sharp_yuv', *map(str, more), raw, '-o', str(path)], check=True)
         got = unpacked(path)
-        miss = want[:3] - got[..., :3].mean((0, 1))
+        miss = want - got.mean((0, 1))
         if abs(miss).max() < 0.1 / 255:
             break
-        off = off + np.append(miss, [0] * (a.shape[2] - 3))
+        off = off + miss
     subprocess.run(['rm', raw], check=True)
     return got
 
@@ -109,9 +113,6 @@ def webp(path, a, quality, *more, mean=None, tries=4):
 def unpacked(path):
     raw = str(path) + '.out.png'
     subprocess.run(['dwebp', '-quiet', str(path), '-o', raw], check=True)
-    b = oiio.ImageBufAlgo.unpremult(oiio.ImageBuf(raw)) if False else oiio.ImageBuf(raw)
-    a = np.asarray(b.get_pixels(oiio.FLOAT), np.float64)
+    a = np.asarray(read(raw), np.float64)
     subprocess.run(['rm', raw], check=True)
-    if a.shape[2] == 4:  # The reader multiplies by alpha.
-        a[..., :3] /= np.maximum(a[..., 3:], 1e-6)
-    return a
+    return a[..., :3]
