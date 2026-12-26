@@ -1,8 +1,9 @@
-/* The Overview: a whiteboard on the wall over the bookcase, or a chalkboard in
-   the dark, with papers held to it by magnets. */
+/* The Overview: a whiteboard, or a black one in the dark, that is written on with
+   marker pens. */
 @import './board/room.css';
 @import './board/moving.css';
 @import './board/whiteboard.css';
-@import './board/papers.css';
-@import './board/flags.css';
-@import './board/lined-paper.css';
+@import './board/strokes.css';
+@import './board/pens.css';
+@import './board/rows.css';
+@import './board/signs.css';

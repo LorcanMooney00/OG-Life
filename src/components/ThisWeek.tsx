@@ -54,7 +54,7 @@ export function ThisWeek({
   const openWeek = () => openTodos(today)
 
   return (
-    <section className="week-ahead">
+    <section className="week-ahead" data-pen="blue">
       <div className="week-heading">
         <h2>
           <button className="chapter" onClick={openWeek}>
