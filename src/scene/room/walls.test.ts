@@ -49,11 +49,10 @@ describe.each([0.49, 1, 1.125])('the wall of a room for a `k` of %s', (k) => {
   test('has no corner of its net right at the edge of the bookcase', () => {
     // There it would be half in the shade of that, and half beside it.
     const { left, right, top, foot } = plan.bookcase
-    for (const [x, y] of sheets.flat()) {
-      if (y < top && y > foot) {
-        expect(Math.abs(x - left)).toBeGreaterThan(0.05)
-        expect(Math.abs(x - right)).toBeGreaterThan(0.05)
-      }
+    const beside = sheets.flat().filter(([, y]) => y < top && y > foot)
+    for (const edge of [left, right]) {
+      const near = Math.min(...beside.map(([x]) => Math.abs(x - edge)))
+      expect(near).toBeGreaterThan(0.05)
     }
   })
 })

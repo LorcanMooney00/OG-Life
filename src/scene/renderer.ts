@@ -1,5 +1,6 @@
 import { isChristmas } from '../lib/season'
 import { Mesh, place, type Matrix, type Point } from './geometry'
+import { plain } from './image'
 import { Bloom } from './light/bloom'
 import { FULL } from './light/clear'
 import type { Apart } from './light/apart'
@@ -11,6 +12,7 @@ import { around, Shadows, type Box } from './light/shadow'
 import type { Sheet } from './light/sheet'
 import * as whole from './light/whole'
 import { buffers, build, orderOf, type Program } from './program'
+import { built, drawn, leaveOut } from './ready'
 import { Floor } from './room/floor'
 import { Panelling } from './room/panelling'
 import type { Materials } from './room/materials'
@@ -122,8 +124,6 @@ export type Stage = {
 const alone = Array<number>(12).fill(0)
 const clear = Array<number>(40).fill(0)
 
-const pause = () => new Promise((done) => setTimeout(done, 4))
-
 const colours = new Map<string, number[]>()
 function linear(hex: string) {
   const known = colours.get(hex)
@@ -231,12 +231,7 @@ export class Renderer {
     )
     gl.enable(gl.DEPTH_TEST)
     gl.depthFunc(gl.LEQUAL)
-    const dot = document.createElement('canvas')
-    dot.width = dot.height = 1
-    const pen = dot.getContext('2d')!
-    pen.fillStyle = '#fff'
-    pen.fillRect(0, 0, 1, 1)
-    this.white = this.picture(dot)
+    this.white = this.picture(plain('#fff'))
   }
 
   /** Asks the context itself, since the event for it comes a moment later. */
@@ -250,7 +245,7 @@ export class Renderer {
 
   /** Until then `picture` would make the whole page wait. */
   canCarve() {
-    return this.built([this.whole])
+    return built(this.gl, [this.whole])
   }
 
   /**
@@ -259,12 +254,18 @@ export class Renderer {
    * have their turn first.
    */
   async ready() {
-    const { shadows, mirror, bloom, main } = this
+    const { gl, shadows, mirror, bloom, main } = this
     const frame = this.scrap()
     const passes = mirror ? [shadows, mirror, bloom] : [shadows, bloom]
-    await this.built(passes.flatMap((pass) => pass.programs))
-    if (this.flurry) await this.built([this.flurry])
-    await this.built(this.painters.flatMap((painter) => painter.programs))
+    await built(
+      gl,
+      passes.flatMap((pass) => pass.programs),
+    )
+    if (this.flurry) await built(gl, [this.flurry])
+    await leaveOut(
+      gl,
+      this.painters.flatMap((painter) => painter.programs),
+    )
     shadows.draw(frame)
     mirror?.draw(frame)
     bloom.gather(frame)
@@ -272,42 +273,11 @@ export class Renderer {
     this.room(frame, [0, 0, 0])
     // With these still on their way, asking after the main one would make the
     // whole page wait for them.
-    await this.drawn()
-    await this.built([main])
+    await drawn(gl)
+    await built(gl, [main])
     this.paint(frame, this.white)
-    await this.drawn()
+    await drawn(gl)
     if (this.lost) throw new Error('Lost the graphics context')
-  }
-
-  /**
-   * Asking for a result makes the whole page wait for it, so this only ever
-   * asks whether one is there yet.
-   */
-  private async built(programs: Program[]) {
-    const { gl } = this
-    const aside = gl.getExtension('KHR_parallel_shader_compile')
-    const busy = ({ program }: Program) =>
-      !gl.getProgramParameter(program, aside!.COMPLETION_STATUS_KHR)
-    while (aside && programs.some(busy)) await pause()
-    for (const { program } of programs)
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-        throw new Error(
-          'Could not build the book renderer. ' +
-            (gl.getAttachedShaders(program) ?? [])
-              .map((shader) => gl.getShaderInfoLog(shader))
-              .join(' '),
-        )
-  }
-
-  /** Waits for everything asked for so far, without freezing the page. */
-  private async drawn() {
-    const { gl } = this
-    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
-    if (!sync) return
-    gl.flush()
-    while (gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.UNSIGNALED)
-      await pause()
-    gl.deleteSync(sync)
   }
 
   /**
@@ -588,7 +558,8 @@ export class Renderer {
     const { gl, main, stage } = this
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.viewport(0, 0, this.canvas.width, this.canvas.height)
-    gl.clearColor(0, 0, 0, 1)
+    // Where a part of the room is left out, one sees the page, which has its colour.
+    gl.clearColor(0, 0, 0, shift ? 0 : 1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     if (shift) this.room(frame, shift)
     const on = Math.min(view.dim / FULL, 1) * (1 - view.settle)

@@ -139,46 +139,54 @@ export function spineMesh(volume: Volume) {
   const rear = -thick - board
   const depth = spineDepth(volume) * (1 - 0.45 * Math.min(1, open * 2))
   const x0 = -width / 2 - 1
-  // Darker at the foot of each band, and down in the joints at the sides.
-  const feet = Array.from({ length: 111 }, (_, i) => {
-    const off = Math.min(...bands.map((at) => Math.abs(i / 110 - at)))
-    return 1 - 0.3 * Math.exp(-Math.pow((off * tall - 8) / 5, 2))
-  })
-  const joints = Array.from(
-    { length: 17 },
-    (_, i) => 1 - 0.4 * Math.pow(1 - Math.sin((Math.PI * i) / 16), 4),
-  )
-  return new Mesh().grid(16, 110, (u, v) => {
-    // From front to back, so that its outside faces out like everything else.
-    const a = Math.PI * (1 - u)
+  // It is made again for every picture of a book that opens, so what is the same all the
+  // way across or down is only worked out once.
+  const rows = Array.from({ length: 111 }, (_, i) => {
+    const v = i / 110
     const band = bands.reduce(
       (sum, at) => sum + Math.exp(-Math.pow(((v - at) * tall) / 5.5, 4)),
       0,
     )
-    // A squared-off curve, like cloth drawn tight over a flat back.
-    const bulge = Math.pow(Math.sin(a), 0.62)
+    const isOver = bands.some((at) => v > at && Math.abs(v - at) * tall < 9)
+    // Darker at the foot of each band, and down in the joints at the sides.
+    const off = Math.min(...bands.map((at) => Math.abs(v - at)))
+    return {
+      band,
+      slope: (1 - 2 * Number(isOver)) * band * (1 - band) * 2.6,
+      open: 1 - 0.3 * Math.exp(-Math.pow((off * tall - 8) / 5, 2)),
+    }
+  })
+  const columns = Array.from({ length: 17 }, (_, i) => {
+    // From front to back, so that its outside faces out like everything else.
+    const a = Math.PI * (1 - i / 16)
     const half = (front - rear) / 2
-    const z = (front + rear) / 2 - half * Math.cos(a)
-    const nx = -Math.max(0.03, Math.sin(a))
-    const nz = -Math.cos(a) * (depth / half) * 1.6
-    const slope =
-      (1 -
-        2 * Number(bands.some((at) => v > at && Math.abs(v - at) * tall < 9))) *
-      band *
-      (1 - band) *
-      2.6
+    return {
+      // A squared-off curve, like cloth drawn tight over a flat back.
+      bulge: Math.pow(Math.sin(a), 0.62),
+      z: (front + rear) / 2 - half * Math.cos(a),
+      nx: -Math.max(0.03, Math.sin(a)),
+      nz: -Math.cos(a) * (depth / half) * 1.6,
+      u: (1 - Math.cos(a)) / 2,
+      open: 1 - 0.4 * Math.pow(1 - Math.sin((Math.PI * i) / 16), 4),
+    }
+  })
+  const mesh = new Mesh()
+  return mesh.weave(16, 110, (across, v) => {
+    const row = rows[Math.round(v * 110)]
+    const { bulge, z, nx, nz, u, open } = columns[Math.round(across * 16)]
+    const { band, slope } = row
     const length = Math.hypot(nx, nz, slope)
-    return [
-      [
-        x0 - depth * bulge - 2.4 * band * Math.min(1, 3 * bulge),
-        (0.5 - v) * tall,
-        z,
-      ],
-      [nx / length, slope / length, nz / length],
-      (1 - Math.cos(a)) / 2,
+    mesh.put(
+      x0 - depth * bulge - 2.4 * band * Math.min(1, 3 * bulge),
+      (0.5 - v) * tall,
+      z,
+      nx / length,
+      slope / length,
+      nz / length,
+      u,
       v,
-      feet[Math.round(v * 110)] * joints[Math.round(u * 16)],
-    ]
+      row.open * open,
+    )
   })
 }
 
@@ -208,8 +216,10 @@ export function leafMesh(
   over: number,
   under: number,
 ) {
-  return new Mesh().grid(26, 5, (u, v) => {
-    const { t, root, bend } = curl(turn, v)
+  const curls = Array.from({ length: 6 }, (_, i) => curl(turn, i / 5))
+  const mesh = new Mesh()
+  return mesh.weave(26, 5, (u, v) => {
+    const { t, root, bend } = curls[Math.round(v * 5)]
     const tip = root + bend * u
     const straight = Math.abs(bend) < 0.001
     const x = straight
@@ -225,16 +235,16 @@ export function leafMesh(
       fold(u, Math.PI * Math.max(0, over - t)),
       front,
     )
-    return [
-      [
-        -width / 2 + x * width,
-        (v - 0.5) * height,
-        Math.max(0, z * width) + rest + (landed - rest) * t,
-      ],
-      [-Math.sin(tip), 0, Math.cos(tip)],
+    mesh.put(
+      -width / 2 + x * width,
+      (v - 0.5) * height,
+      Math.max(0, z * width) + rest + (landed - rest) * t,
+      -Math.sin(tip),
+      0,
+      Math.cos(tip),
       u,
       1 - v,
       mix(Math.min(1, 0.5 + u * 9), gutter(u) * shut, near),
-    ]
+    )
   })
 }

@@ -24,3 +24,19 @@ it('tells each shader about the room once, and again when that has changed', () 
   const evening = { ...SOME_ROOM, isDark: !SOME_ROOM.isDark }
   expect([paint(wall, evening), paint(wall, evening)]).toEqual([3, 3])
 })
+
+it('draws nothing with a shader that this device could not build', () => {
+  const shapes = vi.fn()
+  const renderer = { stage: { gl, shapes } } as unknown as Renderer
+  const shader = { program: {}, at: vi.fn(), isLeftOut: true } as Program
+  const { draw, made } = paintWith(
+    renderer,
+    shader,
+    { frame: {} as Frame, shift: [0, 0, 0], plan: SOME_ROOM },
+    vi.fn(),
+  )
+  made('oak')
+  draw('floor')
+  expect(shapes).not.toHaveBeenCalled()
+  expect(shader.at).not.toHaveBeenCalled()
+})
