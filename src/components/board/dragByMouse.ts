@@ -1,4 +1,5 @@
 import { glide } from './glide'
+import { columnAfter } from './straighten'
 
 /** What a mouse writes in or chooses from, rather than takes hold of. */
 const FIELDS = 'input, textarea, select, [contenteditable], dialog'
@@ -8,11 +9,7 @@ const FIRM = 5
 const GLIDE = 600
 
 /** Moves the board along with a mouse, as a finger does by itself. */
-export function dragByMouse(
-  view: HTMLElement,
-  /** Where to straighten it once it is let go of. */
-  nearest: () => number,
-) {
+export function dragByMouse(view: HTMLElement, stops: () => number[]) {
   let snap: ReturnType<typeof setTimeout> | undefined
   /** The columns pull at the board, but not while it is held. */
   const pull = (on: boolean) => {
@@ -44,7 +41,8 @@ export function dragByMouse(
       over.abort()
       if (!held()) return
       delete view.dataset.held
-      const left = nearest()
+      // By where it is now: Safari may only tell later that it has moved.
+      const left = columnAfter(stops(), view.scrollLeft)
       glide(view, (behavior) => view.scrollTo({ left, behavior }))
       snap = setTimeout(pull, GLIDE, true)
       // What it was held by is not pressed.
