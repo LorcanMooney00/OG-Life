@@ -1,24 +1,28 @@
 import { describe, expect, test } from 'vitest'
 import type { Point } from '../geometry'
+import { SIZE } from '../size'
 import { lampIn } from './lamp'
 import { lookIn } from './looks'
 import type { Plan } from './plan'
 import { SOFTNESS } from './shade'
 
-/** The room as it is on some screens: how large it all is, half of the bookcase, where
- * the board begins, how long that is, and the wall. */
+/** The room as it is on some screens: how large it all is, half of the bookcase, the
+ * lower edge of that and of the board, and how long the board is. */
 const ROOMS: Record<string, number[]> = {
-  phone: [1.048, 724.5, 976, 1810, -314.5],
-  'phone on its side': [0.49, 730, 848, 1500, -150],
-  laptop: [1, 1489.3, 1729.3, 2266, -300],
-  'large screen': [1.125, 1675.4, 1945.4, 3400, -340],
+  phone: [1.048, 326, -663, 1829],
+  'phone on its side': [0.4875, 407, -336, 2700],
+  laptop: [1, 670, -647, 2112],
+  'large screen': [1.125, 754, -723, 3400],
 }
-function planFor([k, end, left, long, wall]: number[], isDark: boolean): Plan {
-  const foot = -1470
-  const floor = foot - 700 * k
+function planFor([k, end, foot, long]: number[], isDark: boolean): Plan {
+  const [own, rail, left] = [k * SIZE, foot - 132, end + 240 * k]
+  const wall = -300 * own
   return {
-    ...{ k, wall, floor, rail: floor + 560 * k, pens: {}, isDark },
-    bookcase: { left: -end, right: end, top: 640, foot, front: 40 * k },
+    ...{ k, wall, floor: rail - 560 * k, rail, pens: {}, isDark },
+    bookcase: {
+      ...{ left: -end, right: end },
+      ...{ top: 690 * own, foot, front: 40 * own },
+    },
     board: {
       ...{ left, right: left + long },
       ...{ top: foot + 740, foot, front: wall + 30 * k },

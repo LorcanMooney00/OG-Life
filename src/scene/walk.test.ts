@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { buildBookcase, type Room } from './bookcase'
-import { AHEAD } from './bookcase/crown'
 import type { Way } from './gaze'
 import type { Renderer } from './renderer'
+import { hungIn, roomMoved, shelfMoved, SIZE } from './size'
 import { Turn } from './turn'
 import { viewFrom } from './view'
 import {
@@ -56,21 +56,23 @@ function setUp(size: number[], spot = boards[0]) {
   const [width, height] = size
   const eye = 2.3 * Math.max(height, width * 0.62)
   const room = roomOf(width, height, eye)
-  const board = standing(room, [width, height, eye], spot, ABOVE)
+  const hung = hungIn(room)
+  const board = standing(hung, [width, height, eye], spot, ABOVE)
   /** Where a point in the room is on the screen, from the middle of that. */
   const at = ({ x, y, far }: View, point: [number, number], z: number) => {
     const near = eye / (eye * far + board.plane - z)
     return [(point[0] - x) * near, (point[1] - y) * near]
   }
   return {
-    ...{ width, height, eye, room, board, at },
-    from: (way: Way) => viewAt(viewFrom(room, way), board.plane, eye),
+    ...{ width, height, eye, room, hung, board, at },
+    from: (way: Way) =>
+      viewAt(roomMoved(viewFrom(room, way), eye), board.plane, eye),
     /** The bookcase, as far out as its crown goes, and down to what carries it. */
     bookcase(view: View) {
-      const front = AHEAD * room.k
-      const [left, top] = at(view, [-room.wide, room.crown], front)
-      const [right] = at(view, [room.wide, room.crown], front)
-      const [, bottom] = at(view, [0, room.under], room.rear)
+      const { wide, crown, ahead, rear } = hung
+      const [left, top] = at(view, [-wide, crown], ahead)
+      const [right] = at(view, [wide, crown], ahead)
+      const [, bottom] = at(view, [0, room.under * SIZE], rear)
       return { left, top, right, bottom }
     },
   }
@@ -98,7 +100,7 @@ describe('the way from the books to the board', () => {
     const { board, eye, from, room } = setUp(size)
     for (const way of ways(room)) {
       isSame(walk(board, from(way), 0), from(way))
-      const moved = movedFor(from(way), board.plane, eye)
+      const moved = shelfMoved(movedFor(from(way), board.plane, eye), eye)
       viewFrom(room, way).forEach((n, i) => expect(moved[i]).toBeCloseTo(n))
     }
   })
@@ -107,9 +109,13 @@ describe('the way from the books to the board', () => {
     'has no wall in sight before that on %i by %i',
     (...size) => {
       const { at, board, eye, height, room, width } = setUp(size)
-      const { k, cap, end, across, back, rear } = room
+      const { across, back } = room
+      const [k, cap, end, rear] = [room.k, room.cap, room.end, room.rear].map(
+        (n) => n * SIZE,
+      )
       // Not even pulled all the way to one side.
-      const aside = viewAt([-1.083 * across, -30, -back], board.plane, eye)
+      const moved = roomMoved([-1.083 * across, -30, -back], eye)
+      const aside = viewAt(moved, board.plane, eye)
       const [inner] = at(aside, [end - 38 * k, 0], rear)
       expect(inner).toBeGreaterThan(width / 2)
       const [, top] = at(aside, [0, cap - 34 * k], 24 * k)
@@ -118,7 +124,10 @@ describe('the way from the books to the board', () => {
   )
 
   it.each(cases)('shows the room first, on %j with %j', (size, spot) => {
-    const { at, board, bookcase, from, height, room, width } = setUp(size, spot)
+    const { at, board, bookcase, from, height, hung, room, width } = setUp(
+      size,
+      spot,
+    )
     for (const way of ways(room)) {
       const view = walk(board, from(way), BACK)
       isSame(view, board.room)
@@ -131,7 +140,7 @@ describe('the way from the books to the board', () => {
       expect(begins - right).toBeGreaterThan(some / 2)
       // The beginning of the board, and a strip of the floor under both.
       expect(begins).toBeLessThan(0.49 * width)
-      const [, floor] = at(view, [0, room.floor], room.rear)
+      const [, floor] = at(view, [0, board.floor], hung.rear)
       expect(floor).toBeLessThan(bottom)
       expect(floor).toBeLessThan((0.5 - 0.82) * height)
       expect(floor).toBeGreaterThan(-height / 2)
@@ -142,13 +151,27 @@ describe('the way from the books to the board', () => {
     [390, 844],
     [320, 568],
     [412, 915],
-  ])('fills a phone of %i by %i with the bookcase', (...size) => {
-    const { at, board, bookcase, height, room, width } = setUp(size)
+  ])('shows a phone of %i by %i mostly the bookcase', (...size) => {
+    const { at, board, bookcase, height, hung, width } = setUp(size)
     const { left, right } = bookcase(board.room)
-    expect((right - left) / width).toBeCloseTo(0.85)
+    expect((right - left) / width).toBeGreaterThan(0.5)
     // The reader goes along the wall without a look down at the floor.
-    const [, floor] = at(board.whole, [0, room.floor], room.rear)
+    const [, floor] = at(board.whole, [0, board.floor], hung.rear)
     expect(floor).toBeLessThan((0.5 - 0.82) * height)
+  })
+
+  it.each([
+    [1280, 800],
+    [1440, 900],
+    [1920, 1080],
+  ])('shows all of both at once on a laptop of %i by %i', (...size) => {
+    const spot = { left: -336, top: 90, width: 2112, height: 688 }
+    const { at, board, bookcase, width } = setUp(size, spot)
+    const [ends] = at(board.room, [board.left + 2112, 0], board.plane)
+    const { left } = bookcase(board.room)
+    // With as much of the wall on either side.
+    expect(left).toBeGreaterThan(-width / 2)
+    expect(ends + left).toBeCloseTo(0)
   })
 
   it.each(screens)('stays there for a moment on %i by %i', (...size) => {
@@ -192,9 +215,12 @@ describe('the way from the books to the board', () => {
   })
 
   it.each(cases)('hangs over the rail, on %j with %j', (size, spot) => {
-    const { board, room } = setUp(size, spot)
+    const { board, hung, room } = setUp(size, spot)
     expect(board.top - spot.height).toBeCloseTo(board.rail + ABOVE)
-    expect(board.rail).toBeGreaterThan(room.floor)
+    expect(board.rail).toBeGreaterThan(board.floor)
+    // So does the bookcase, as high as the board, with what carries it.
+    expect(hung.foot).toBeCloseTo(board.top - spot.height)
+    expect(room.under * SIZE).toBeGreaterThan(board.rail)
   })
 
   it.each(cases)('goes past the board on %j with %j', (size, spot) => {

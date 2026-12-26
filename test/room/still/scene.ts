@@ -6,6 +6,7 @@ import type { Frame } from '../../../src/scene/renderer'
 import { FILES, type Materials } from '../../../src/scene/room/materials'
 import { planOf, type Pens, type Plan } from '../../../src/scene/room/plan'
 import type { Shelf } from '../../../src/scene/shelf'
+import { hungIn } from '../../../src/scene/size'
 import { standing } from '../../../src/scene/walk'
 import { PENS } from '../../../src/components/board/still'
 import { made, type Dots } from './dots'
@@ -75,12 +76,12 @@ export function hang({ size, board, top, pens, isDark }: Screen) {
   document.documentElement.dataset.appearance = isDark ? 'dark' : 'light'
   renderer.resize(...size)
   shelf.build()
-  const room = shelf.room!
+  const bookcase = hungIn(shelf.room!)
   const [width, height] = board
   const spot = { left: 0, top, width, height }
-  const stands = standing(room, [...size, renderer.eye], spot, 132)
+  const stands = standing(bookcase, [...size, renderer.eye], spot, 132)
   const lie = Object.entries(pens).map(([pen, at]) => [pen, stands.left + at])
-  const plan = planOf(room, stands, room.rear, Object.fromEntries(lie))
+  const plan = planOf(bookcase, stands, Object.fromEntries(lie))
   const { left, right } = plan.board
   const far = {
     // So far up that its shade doesn't reach the wall.
