@@ -14,26 +14,32 @@ export function OnOverview() {
   const { notes, torn, news } = useNotes()
   const page = pageForOverview({ notes, torn, news }, useWho(), useNow())
   if (!page) return null
+  const isNews = page.look === 'news'
   return (
-    <section>
-      <Flag to="right" isNews={page.look === 'news'}>
+    <>
+      <Flag to="up" isNews={isNews}>
         Notes
       </Flag>
-      <h2>
-        <Link className="chapter" to={addressOf('notes')}>
-          <span className="underlined">Notes</span>
-          <small>{notes.length > 1 && 'View all'}</small>
-          <Icon name="next" size={16} />
+      <section>
+        <Flag to="left" isNews={isNews}>
+          Notes
+        </Flag>
+        <h2>
+          <Link className="chapter" to={addressOf('notes')}>
+            <span className="underlined">Notes</span>
+            <small>{notes.length > 1 && 'View all'}</small>
+            <Icon name="next" size={16} />
+          </Link>
+        </h2>
+        <Link
+          className="writing-line"
+          data-news={isNews || undefined}
+          to={addressOf('notes', { entry: page.id })}
+          onClick={ignoreSecondTap}
+        >
+          <PlanText note={page.under?.join('')}>{page.name.join('')}</PlanText>
         </Link>
-      </h2>
-      <Link
-        className="writing-line"
-        data-news={page.look === 'news' || undefined}
-        to={addressOf('notes', { entry: page.id })}
-        onClick={ignoreSecondTap}
-      >
-        <PlanText note={page.under?.join('')}>{page.name.join('')}</PlanText>
-      </Link>
-    </section>
+      </section>
+    </>
   )
 }

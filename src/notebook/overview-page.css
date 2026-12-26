@@ -51,8 +51,7 @@
   padding-block: 5px;
   gap: 1px;
 }
-.week-heading,
-.shop-summary {
+.week-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -65,29 +64,6 @@
 .week-heading h2 {
   flex-shrink: 0;
   margin: 0;
-}
-.shop-summary h2 {
-  flex: 1;
-}
-.show-items {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  position: relative;
-  margin-right: -8px;
-  color: var(--pine);
-}
-.show-items::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  width: 1px;
-  height: 20px;
-  background: var(--line);
-}
-.show-items[aria-expanded='true'] svg {
-  transform: rotate(180deg);
 }
 .overview .plan-line {
   border: 0;
