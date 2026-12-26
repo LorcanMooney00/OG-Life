@@ -2,6 +2,7 @@ import { isChristmas } from '../lib/season'
 import { Mesh, place, type Matrix, type Point } from './geometry'
 import { Bloom } from './light/bloom'
 import { FULL } from './light/clear'
+import type { Apart } from './light/apart'
 import { bindLamp, EVENING, hang, type Evening } from './light/lamp'
 import { Mirror } from './light/mirror'
 import { Relief, type Carved } from './light/relief'
@@ -81,6 +82,8 @@ export type Light = {
   /** 0 is lamplight, 1 is the plain light of the finished page. */
   settle: number
   dim: number
+  /** For a reader who has stepped back from the bookcase. */
+  apart?: Apart
 }
 
 export type { Program }

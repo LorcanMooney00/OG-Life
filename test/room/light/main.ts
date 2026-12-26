@@ -2,6 +2,7 @@ import { lookOf } from '../../../src/lib/notebooks'
 import type { Point } from '../../../src/scene/geometry'
 import { dressLibrary, prepareLibrary } from '../../../src/scene/library'
 import { planOf } from '../../../src/scene/room/plan'
+import { fragment, vertex } from '../../../src/scene/shaders'
 import type { Shelf } from '../../../src/scene/shelf'
 import { standing, type Standing } from '../../../src/scene/walk'
 
@@ -110,6 +111,27 @@ function view(
   shelf.paint(1)
 }
 
+/** Shows of the bookcase only the colour that it has by itself, only the light on it, or
+ * only what it shines, to compare them with what was measured elsewhere. They are square
+ * roots, and of the light of a quarter of it. */
+function only(what?: 'colour' | 'light' | 'shine' | 'parts') {
+  const all = fragment(false)
+  const ends = all.lastIndexOf('result = vec4(grade(c)')
+  const shows = {
+    colour: 'result = vec4(sqrt(s.base), 1);',
+    light:
+      'result = vec4(sqrt((ambient + bounced + bulb * direct * mix(.75, 1., ao)) * dim / 4.), 1);',
+    parts: 'result = vec4(lit, ao, falloff * .5, 1);',
+    shine:
+      'result = vec4(sqrt(c - s.base * (ambient + bounced + bulb * direct * mix(.75, 1., ao)) * dim), 1);',
+  }
+  const own = renderer as unknown as { main: unknown }
+  own.main = renderer.stage.program(
+    vertex,
+    what ? all.slice(0, ends) + shows[what] + '}' : all,
+  )
+}
+
 /** How long the graphics chip takes for a picture from there, in milliseconds. */
 async function cost(tag: string, options = {}, times = 40) {
   view(tag, options)
@@ -128,6 +150,6 @@ async function cost(tag: string, options = {}, times = 40) {
 }
 
 const asked = new URLSearchParams(location.search)
-Object.assign(globalThis, { view, cost, shelf, renderer })
+Object.assign(globalThis, { view, only, cost, shelf, renderer })
 view(asked.get('place') ?? 'shelf', { dark: asked.has('dark') })
 document.body.dataset.ready = ''
