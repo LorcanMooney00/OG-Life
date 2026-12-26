@@ -13,17 +13,14 @@ import type { Point } from './geometry'
  */
 export const SIZE = 0.45
 
-/** How high over the floor it hangs. Its lower edge is level with that of the board. */
-const HIGH = 700
 /** What sticks out to the front of it, over its feet and under its top. */
 const FRONT = 40
 
-/** The bookcase as it hangs in the room, in the units of that, and the floor under it. */
+/** The bookcase as it hangs in the room, in the units of that. */
 export const hungIn = ({ k, end, wide, crown, foot, rear }: Room) => ({
   ...{ k, end: end * SIZE, wide: wide * SIZE },
   ...{ crown: crown * SIZE, foot: foot * SIZE, rear: rear * SIZE },
   ...{ front: FRONT * k * SIZE, ahead: AHEAD * k * SIZE },
-  floor: foot * SIZE - HIGH * k,
 })
 export type Hung = ReturnType<typeof hungIn>
 

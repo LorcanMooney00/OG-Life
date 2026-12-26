@@ -15,8 +15,8 @@ export type View = { x: number; y: number; far: number }
 const APART = 240
 /** How far the front of the board is from the wall. */
 export const HUNG = 30
-/** How high the rail on the wall is. The board is over that, at the height of the eyes,
- * and a longer one goes further up. */
+/** How high the rail on the wall is. Bookcase and board end at the same height over that,
+ * the board at the height of the eyes, and a longer one goes further up. */
 const RAIL = 560
 /** From furthest away the reader sees the room: all of the bookcase, with so much of
  * the wall beside and over it, as a part of the shorter side of the screen. It takes up
@@ -40,9 +40,9 @@ const NEARER = 0.7
 /** The parts of the way, by how far the reader has turned. They step back until they
  * see the room, which is where the app starts, stay for a moment, go along the wall,
  * and step up to the board. The first is the longest, as they come from so close. */
-export const BACK = 0.48
-const OVER = [0.54, 0.9]
-const UP = 0.81
+export const BACK = 0.5
+const OVER = [0.55, 0.9]
+const UP = 0.79
 
 /** Sets off as fast as the turn does, goes on evenly and comes to rest slowly. The turn
  * begins with the square of the time, so the root of that goes by the clock. */
@@ -54,16 +54,17 @@ export const along = (turned: number) => evenly(turned / BACK)
 
 /** Where the board hangs beside the bookcase, and from where both are looked at. */
 export function standing(
-  { k, end, wide, crown, ahead, floor, rear }: Hung,
+  { k, end, wide, crown, foot, ahead, rear }: Hung,
   [width, height, eye]: number[],
   spot: Spot,
-  /** How far over the rail the board ends. */
+  /** How far over the rail both end. */
   above: number,
 ) {
   const plane = rear + HUNG * k
   const left = end + APART * k
-  const rail = floor + RAIL * k
-  const top = rail + above + spot.height
+  const top = foot + spot.height
+  const rail = foot - above
+  const floor = rail - RAIL * k
   const page = {
     x: left + width / 2 - spot.left,
     y: top + spot.top - height / 2,

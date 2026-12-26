@@ -50,9 +50,9 @@ export type Painter = {
 
 /** A room like any other, to try all of its shaders on before anyone looks. */
 export const SOME_ROOM: Plan = {
-  ...{ k: 1, wall: -320, floor: -2140, rail: -1580 },
-  bookcase: { left: -1000, right: 1000, top: 600, foot: -1440, front: 40 },
-  board: { left: 1240, right: 3700, top: -700, foot: -1440, front: -290 },
+  ...{ k: 1, wall: -135, floor: -1342, rail: -782 },
+  bookcase: { left: -670, right: 670, top: 310, foot: -650, front: 18 },
+  board: { left: 910, right: 3370, top: 90, foot: -650, front: -105 },
   pens: { blue: 1500, green: 2500, black: 3000 },
   isDark: false,
 }
