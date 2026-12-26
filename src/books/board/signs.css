@@ -1,0 +1,121 @@
+/* What is out of sight: a word in the space between two columns, with an arrow
+   to where it is. It is gone once it is not needed. */
+.board-flag {
+  position: absolute;
+  inset-block: 0;
+  width: 28px;
+  color: var(--black);
+  pointer-events: none;
+  transition: opacity 200ms;
+}
+.board-flag[data-to='right'] {
+  left: calc(100% + (var(--between) - 28px) / 2);
+}
+.board-flag[data-to='left'] {
+  right: calc(100% + (var(--between) - 28px) / 2);
+}
+.board-flag > span {
+  position: sticky;
+  top: 112px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 28px;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  font: 400 17px/28px var(--print);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.board-flag > span::before {
+  content: '';
+  flex: none;
+  width: 28px;
+  height: 14px;
+  background: currentColor;
+  -webkit-mask: var(--arrow) 0 0 / 28px 14px no-repeat;
+  mask: var(--arrow) 0 0 / 28px 14px no-repeat;
+}
+/* On the left it is read from the foot up, towards its arrow. */
+.board-flag[data-to='right'] > span {
+  rotate: 180deg;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}
+[data-pen='blue'] > .board-flag,
+.board-home > .board-flag {
+  color: var(--blue);
+}
+[data-pen='green'] > .board-flag {
+  color: var(--green);
+}
+.board-flag[data-news] {
+  color: var(--red);
+}
+/* One a side is enough to say that there is more, and what is new goes first. */
+.board
+  .overview
+  > section
+  ~ section
+  > .board-flag:not([data-news], [data-to='up']),
+.board .overview:has([data-news]) .board-flag:not([data-news], [data-to='up']) {
+  display: none;
+}
+[data-looking='left'] [data-side='left'] .board-flag,
+[data-looking='middle'] .board-home .board-flag,
+[data-looking='right'] [data-side='right'] .board-flag {
+  opacity: 0;
+}
+[data-looking='left'] [data-side='left'] .board-flag > span,
+[data-looking='middle'] .board-home .board-flag > span,
+[data-looking='right'] [data-side='right'] .board-flag > span {
+  pointer-events: none;
+}
+
+/* For Shopping, further down, the arrow comes after the words and points there. */
+.board-flag[data-to='up'] {
+  left: calc(100% + (var(--between) - 28px) / 2);
+  display: flex;
+  align-items: flex-end;
+}
+.board-flag[data-to='up'] > span {
+  top: auto;
+  bottom: calc(var(--foot) + 14px);
+  flex-direction: row-reverse;
+}
+.board-flag[data-to='up'] > span::before {
+  margin: 10px 0 7px;
+  rotate: 90deg;
+}
+.board-flag[data-to='up'][data-there] {
+  opacity: 0;
+}
+.board-flag[data-to='up'][data-there] > span {
+  pointer-events: none;
+}
+
+/* A phone has it beside the middle, and would show it beside the right as well. */
+@media (max-width: 759px) {
+  .board:not([data-looking='middle']) .board-flag[data-to='up'] {
+    visibility: hidden;
+  }
+}
+/* A phone on its side is too low to begin beside the week. */
+@media (max-height: 500px) {
+  .board-flag > span {
+    top: calc(var(--frame) + 6px);
+  }
+}
+/* From here on the headings themselves can be seen: first those on the right, and
+   of the middle, and then all of them. */
+@media (min-width: 760px) {
+  .board-flag[data-to='left'],
+  .board-home {
+    display: none;
+  }
+}
+@media (min-width: 1080px) {
+  .board-flag[data-to='right'] {
+    display: none;
+  }
+}

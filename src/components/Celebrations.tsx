@@ -13,7 +13,7 @@ export function Celebrations({
 }) {
   if (!on.length) return null
   return (
-    <section>
+    <section data-pen="blue">
       <Flag to="left">Celebrations</Flag>
       <h2>
         <span className="underlined">Celebrations</span>

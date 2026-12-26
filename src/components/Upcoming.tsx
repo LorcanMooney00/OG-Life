@@ -106,7 +106,7 @@ export function Upcoming({
     ({ id }, i) => all || i < ROOM || written.includes(id),
   )
   return (
-    <section className="upcoming">
+    <section className="upcoming" data-pen="blue">
       <Flag to="left">{`Upcoming · ${rows.length}`}</Flag>
       <div className="week-heading">
         <h2>
