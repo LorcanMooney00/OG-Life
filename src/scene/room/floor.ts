@@ -1,12 +1,12 @@
 import { Mesh, type Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
 import { OAK, boards } from './boards'
+import { endsOf } from './ends'
 import { paintFor, paintWith, tone } from './paint'
 import type { Painter, Plan } from './plan'
 import { varnish } from './varnish'
 
-/** How far it goes on to either side, and from the wall into the room. */
-const FAR = 9000
+/** How far it goes on from the wall into the room, which is behind the reader. */
 const DEEP = 16000
 
 /** The rest of the room, as its varnish mirrors it. */
@@ -20,17 +20,19 @@ uniform vec3 colour;
 ${boards}
 ${varnish}
 void main(){
-  Boards oak_ = boardsAt(at);
+  float off = max(at.z - corner.y - 20. * laid.y, 0.) / laid.y;
+  // The floor in front of the reader is there, but nothing on it is to be looked at.
+  float quiet = smoothstep(900., 3600., off);
+  Boards oak_ = boardsAt(at, quiet);
   vec3 n = normalize(vec3(-oak_.bent, 1, 0)), v = normalize(viewer - at);
   float rough = clamp(.33 + .12 * oak_.dull, .2, .6);
   // Right at the skirting hardly any light gets in. Far from there the varnish is worn.
-  float off = max(at.z - corner.y - 20. * laid.y, 0.) / laid.y;
   float open_ = roomy(at) * (1. - .5 * exp(-off / 3.)), worn = 1. / (1. + off * off / 7.e6);
   float glance = min(.29, 1.15 * mirrors(max(dot(n, v), 0.), rough)) * oak_.whole;
   vec3 window, wall = mirrored(at, reflect(-v, n), rough, oak_.bent, window);
   vec3 c = colour * oak_.tone * lit(at, vec3(0, 1, 0), 1., open_) * (1. - glance * worn);
   c += (wall * worn + window) * glance * open_;
-  result = shown(c);
+  result = shown(c * (1. - .2 * quiet));
 }`
 
 /** The boards of the floor, from the wall to behind the reader. */
@@ -47,10 +49,11 @@ export class Floor implements Painter {
   arrange(plan: Plan) {
     this.plan = plan
     const { wall, floor } = plan
+    const [left, right] = endsOf(plan)
     this.renderer.solid(
       'floor',
       new Mesh().grid(12, 12, (u, v) => [
-        [FAR * (2 * u - 1), floor, wall + DEEP * (1 - v)],
+        [left + (right - left) * u, floor, wall + DEEP * (1 - v)],
         [0, 1, 0],
         u,
         v,

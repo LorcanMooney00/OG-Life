@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { STRIDE, type Mesh } from '../geometry'
+import { endsOf } from './ends'
 import { SOME_ROOM, type Plan } from './plan'
 import { divided, FRAME, RAIL, SKIRTING, STILE, wainscot } from './wainscot'
 
@@ -54,9 +55,16 @@ describe.each(Object.entries(ROOMS))('the panelling on a %s', (_, room) => {
     expect(ratio).toBeLessThan(1.9)
   })
 
+  test('goes on far enough, and is not too much to draw', () => {
+    const [left, right] = endsOf(plan).map(
+      (x) => (x - fields.first) / fields.pitch,
+    )
+    const { corners } = wainscot(plan, fields, [left, right].map(Math.round))
+    expect(corners.length / 3).toBeLessThan(25000)
+  })
+
   test('has no holes from the rail down to the floor', () => {
-    const mesh = wainscot(plan, fields, 3000)
-    expect(mesh.corners.length / 3).toBeLessThan(30000)
+    const mesh = wainscot(plan, fields, [-3, 3])
     const { first, pitch } = fields
     for (const part of [0.03, 0.09, 0.13, 0.3, 0.52, 0.97])
       for (let i = 0; i < 60; i++) {

@@ -1,14 +1,14 @@
 import type { Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
+import { endsOf } from './ends'
 import { paintFor, paintWith, tone } from './paint'
 import type { Painter, Plan } from './plan'
 import { ROWS, shader } from './satin'
 import { sectionsOf } from './sections'
 import { divided, type Fields, SOFT, STILE, wainscot } from './wainscot'
 
-/** How far it goes on to either side. */
-const FAR = 9000
-const PAINT = tone('#e3dac9', '#47423f')
+/** A little darker than it looks, as what shines on it comes on top. */
+const PAINT = tone('#ddd5c1', '#3e3b3a')
 
 /** The painted wood from the rail down to the floor. */
 export class Panelling implements Painter {
@@ -17,8 +17,9 @@ export class Panelling implements Painter {
   private sections: WebGLTexture
   private plan?: Plan
   private fields?: Fields
-  /** What it was built for. */
+  /** What it was built for, and up to which field. */
   private built = ''
+  private to = 0
 
   constructor(renderer: Renderer) {
     this.renderer = renderer
@@ -31,11 +32,17 @@ export class Panelling implements Painter {
 
   arrange(plan: Plan) {
     this.plan = plan
-    this.fields = divided(plan)
-    const key = [plan.k, plan.wall, ...Object.values(this.fields)].join()
-    if (key === this.built) return
+    const fields = (this.fields = divided(plan))
+    const [left, right] = endsOf(plan).map(
+      (x) => (x - fields.first) / fields.pitch,
+    )
+    const [from, to] = [Math.floor(left), Math.ceil(right)]
+    const key = [plan.k, plan.wall, from, ...Object.values(fields)].join()
+    // What is there may go on further than it has to, if the board was wider before.
+    if (key === this.built && to <= this.to) return
     this.built = key
-    this.renderer.solid('panelling', wainscot(plan, this.fields, FAR))
+    this.to = to
+    this.renderer.solid('panelling', wainscot(plan, fields, [from, to]))
   }
 
   draw(frame: Frame, shift: Point) {

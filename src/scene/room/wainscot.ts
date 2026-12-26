@@ -15,7 +15,7 @@ export const STILE = 84
 const LOW = 188
 const HIGH = 102
 /** How wide a field is with its upright, or nearly so. */
-const PITCH = 500
+const PITCH = 520
 /** How far its edges are worn off, by many coats of paint. */
 export const SOFT = 0.9
 
@@ -114,11 +114,12 @@ function again(all: Mesh, { data, corners }: Mesh, across: number) {
   for (const corner of corners) all.corners.push(first + corner)
 }
 
-/** All of it, as far as anyone could see to either side. */
+/** All of it, with the fields from one number to another, where 0 is the one that begins
+ * between the bookcase and the board. */
 export function wainscot(
   { k, wall, floor, rail }: Plan,
   { first, pitch, low, high }: Fields,
-  far: number,
+  [from, to]: number[],
 ) {
   const all = new Mesh()
   const along = (spots: Spot[], y: number) =>
@@ -126,8 +127,8 @@ export function wainscot(
       all,
       scaled(spots, k),
       [
-        [-far, y],
-        [far, y],
+        [first + from * pitch, y],
+        [first + to * pitch, y],
       ],
       { z: wall, soft: SOFT * k },
     )
@@ -146,11 +147,6 @@ export function wainscot(
     wall + out * k,
     1,
   )
-  for (
-    let i = Math.ceil((-far - first) / pitch);
-    first + (i + 1) * pitch < far;
-    i++
-  )
-    again(all, field, i * pitch)
+  for (let i = from; i < to; i++) again(all, field, i * pitch)
   return all
 }
