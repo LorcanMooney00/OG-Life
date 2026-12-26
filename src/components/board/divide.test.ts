@@ -32,7 +32,8 @@ describe('an area of the board', () => {
     const starts = divide(rows, 506)
     expect(starts).toHaveLength(3)
     expect(starts[0]).toBe(0)
-    for (const tall of talls(rows, starts)) expect(tall).toBeLessThanOrEqual(506)
+    for (const tall of talls(rows, starts))
+      expect(tall).toBeLessThanOrEqual(506)
   })
   it('never leaves a heading at the foot, nor one line alone', () => {
     for (let lines = 1; lines < 25; lines++)
@@ -45,14 +46,14 @@ describe('an area of the board', () => {
     expect(rows.length - divide(rows, 500)[1]).toBeGreaterThan(1)
   })
   it('leaves room beside the heading that a list goes on under', () => {
-    const rows = write(20)
-    const from = divide(rows, 500)[1]
+    // One more line than fits, once there is nothing beside the heading.
+    const rows = write(21)
+    expect(divide(rows, 500)).toHaveLength(2)
     for (const row of rows) if (row.begins === 'row') row.lead = 48
     const starts = divide(rows, 500)
-    expect(starts[1]).toBe(from)
-    for (const tall of talls(rows, starts)) expect(tall).toBeLessThanOrEqual(500)
-    expect(divide(write(21), 500)).toHaveLength(2)
-    expect(divide(rows.concat(write(1).slice(1).map((row) => ({ ...row, top: 928, bottom: 972, lead: 48 }))), 500)).toHaveLength(3)
+    expect(starts).toHaveLength(3)
+    for (const tall of talls(rows, starts))
+      expect(tall).toBeLessThanOrEqual(500)
   })
   it('does not begin a column for one short line', () => {
     const rows = write(4, 4)

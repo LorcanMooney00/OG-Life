@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildBookcase } from '../../bookcase'
 import type { Renderer } from '../../renderer'
 import { viewFrom } from '../../view'
-import { along, standing, walk } from '../../walk'
+import { standing, viewAt, walk } from '../../walk'
 import { ends, hooks, shortSwags, swags } from './garland'
 
 const spans = [swags(0), swags(1), shortSwags]
@@ -43,10 +43,12 @@ describe('the garland', () => {
     const begins = Math.min(...hung.map(({ at }) => at[0]))
     const spot = { left: 20, top: 77, width: 1050, height: 868 }
     const board = standing(room, [width, height, eye], spot, 140)
-    for (let t = 0; t <= 1; t += 0.02) {
-      const gazed = viewFrom(room, [along(t) - 1, 0])
-      const [x, , z] = walk(board, eye, t).map((n, i) => n + gazed[i])
-      expect(begins).toBeLessThan((-width / 2) * (1 - z / eye) - x)
+    const from = viewAt(viewFrom(room, [-1, 0]), board.plane, eye)
+    for (let turned = 0; turned <= 1; turned += 0.02) {
+      const { x, far } = walk(board, from, turned)
+      // The end of the bookcase itself comes into sight further back.
+      const edge = x - (width / 2) * (far + board.plane / eye)
+      if (edge > -room.end + 38 * k) expect(begins).toBeLessThan(edge)
     }
   })
 })

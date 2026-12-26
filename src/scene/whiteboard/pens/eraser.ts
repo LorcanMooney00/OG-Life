@@ -1,11 +1,12 @@
 import { Mesh, type Point } from '../../geometry'
 import { smooth, type Outline } from './turned'
 
-/** Its felt, three layers of it, and the wood on top. */
 export const ERASER = { long: 75, deep: 23, high: 18 }
+/** How high the felt under its wood is, and in how many layers. */
+export const FELT = 7.2
+export const LAYERS = 3
 const [HALF, DEEP] = [ERASER.long / 2, ERASER.deep / 2]
 const CORNER = 4.6
-const FELT = 7.2
 
 /** Its sides from below: how far in from its edge, and how high up. */
 const wood: Outline = [
@@ -22,14 +23,11 @@ const wood: Outline = [
   [7, 17.9, 2.4],
   [DEEP - 0.1, ERASER.high],
 ]
-const layers = [0, 1, 2]
-const thick = FELT / layers.length
-const felt: Outline = layers.flatMap((i): Outline => [
-  [1.5, thick * i],
-  [0.8, thick * i + 0.35, 0.3],
-  [0.75, thick * (i + 1) - 0.35, 0.3],
-  [1.5, thick * (i + 1)],
-])
+const felt: Outline = [
+  [1.6, 0],
+  [0.8, 0.1, 0.8],
+  [0.8, FELT],
+]
 
 /** Round a block with rounded corners: where the edge is, that far in, and which way it
  * faces there. */
@@ -104,10 +102,8 @@ export function eraser() {
     mesh,
     felt,
     ([x, y, z], way) => [10 + (x - way[0] * z) / 94, 1 - y / FELT],
-    // The wood stands out over it, and there is a line of shade between the layers.
-    (y) =>
-      (1 - 0.55 * Math.exp((y - FELT) / 1.3)) *
-      (y % thick < 0.02 || thick - (y % thick) < 0.02 ? 0.25 : 1),
+    // The wood stands out over it.
+    (y) => 1 - 0.55 * Math.exp((y - FELT) / 1.3),
   )
   return mesh
 }

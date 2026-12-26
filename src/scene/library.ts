@@ -2,16 +2,18 @@ import type { Subject } from '../lib/bricks/album'
 import type { Look } from '../lib/notebooks'
 import { handFont } from './art'
 import { image } from './image'
+import { keepShown } from './keepShown'
 import { Renderer } from './renderer'
 import { fetchMaterials, makeMaterials } from './room/materials'
-import { loadRoom } from './roomArt'
 import { Library } from './scene'
+import type { BoardPage } from './wall'
 
 // The way in to the scene for the rest of the app. It gets everything ready
 // once, and starts again if the device has lost its graphics. `scene` takes
 // over from there.
 
 export type { ShelfSpots } from './shelf'
+export type { BoardPage } from './wall'
 export type ShelfScene = ReturnType<Library['showShelf']>
 
 let library: Library | null = null
@@ -64,7 +66,6 @@ export function prepareLibrary() {
     image('/leather.webp'),
     fetchMaterials(),
     Promise.all(fonts.map((font) => document.fonts.load(font))),
-    loadRoom(),
   ])
     .then(async ([renderer, wood, grain, images]) => {
       // Asked any sooner, Safari would hold the page until every shader is
@@ -92,3 +93,34 @@ export function prepareLibrary() {
 export function readyLibrary() {
   return library && !library.renderer.lost ? library : null
 }
+
+/** Draws on the canvas, and again if the device takes the graphics away. */
+export const showOnCanvas = (
+  show: (library: Library, isAgain: boolean) => () => void,
+) => keepShown({ ready: readyLibrary, prepare: prepareLibrary }, show)
+
+/**
+ * Draws the room around the board for as long as the page with it is open, which the
+ * returned function ends. Until that is there, and wherever it can't be drawn, the page
+ * has pictures of its own.
+ */
+export const drawBoard = (page: BoardPage) =>
+  showOnCanvas((library) => {
+    library.stand(page)
+    const leave = page.follow(() => library.follow())
+    // The picture may be gone after nobody could see it, and in the dark it is another.
+    const again = () => {
+      if (!document.hidden) library.refresh()
+    }
+    document.addEventListener('visibilitychange', again)
+    const looks = new MutationObserver(again)
+    looks.observe(document.documentElement, {
+      attributeFilter: ['data-appearance'],
+    })
+    return () => {
+      leave()
+      looks.disconnect()
+      document.removeEventListener('visibilitychange', again)
+      library.leaveBoard()
+    }
+  })

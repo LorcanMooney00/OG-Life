@@ -11,10 +11,12 @@ import { lyingOn, type Name } from '../../../src/scene/whiteboard/lying'
 import { Pens } from '../../../src/scene/whiteboard/pens'
 import { sheets, type Shot } from './shots'
 import { StandIn } from './standIn'
+import { steady } from './steady'
 
 // The pens on their own, on a stand-in for the ledge, as the reader sees them: from
 // close, enlarged to look at their form, and from afar. In the address: `dark`, `phone`,
-// and `sheet`, which is one of those in `shots`.
+// `steady` for where it flickers while it glides by, `joined` for all of the room in
+// place of the stand-in, and `sheet`, which is one of those in `shots`.
 
 const params = new URLSearchParams(location.search)
 const isDark = params.has('dark')
@@ -44,7 +46,9 @@ renderer.materials = makeMaterials(await fetchMaterials(), walnut, (one) =>
   renderer.picture(one),
 )
 const pens = renderer.painters.find((one) => one instanceof Pens)!
-const painters: Painter[] = [pens, new StandIn(renderer)]
+const painters: Painter[] = params.has('joined')
+  ? renderer.painters
+  : [pens, new StandIn(renderer)]
 for (const { programs } of painters)
   for (const { program } of programs)
     if (!gl.getProgramParameter(program, gl.LINK_STATUS))
@@ -63,6 +67,7 @@ const spotOf = (name: Name | 'end'): Point => {
 function draw(
   { of, wide, high, size = 1, aside = 0, down, up = 0 }: Shot,
   dots: number,
+  nudge = 0,
 ) {
   const { canvas } = renderer
   canvas.width = Math.round(wide * dots)
@@ -75,7 +80,7 @@ function draw(
   ]
   const at = spot.map((n, axis) => n + shift[axis])
   const near = eye / (eye - at[2])
-  const middle = [at[0] * near, at[1] * near + up]
+  const middle = [at[0] * near + nudge, at[1] * near + up + nudge * 0.6]
   const camera = renderer.camera()
   for (const [row, long, part] of [
     [0, WIDE, wide],
@@ -89,13 +94,19 @@ function draw(
   gl.viewport(0, 0, canvas.width, canvas.height)
   gl.clearColor(0, 0, 0, 1)
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-  const frame = { camera, eye, width: WIDE, height: HIGH } as Frame
+  const frame = { camera, eye, width: wide, height: high } as Frame
   for (const painter of painters) painter.draw(frame, shift)
   return canvas
 }
 
-/** All of them one under the other. */
+/** All of them one under the other, or where they flicker. */
 const shots = sheets[params.get('sheet') ?? 'form']
+const drawn = (shot: Shot) => {
+  if (!params.has('steady')) return draw(shot, shot.dots)
+  const { map, half, most, top } = steady(draw, shot)
+  console.info([half, most, top].map((n) => n.toFixed(1)).join(' '))
+  return map
+}
 const page = document.createElement('canvas')
 const sizes = shots.map(({ wide, high, dots, larger = 1 }) => [
   wide * dots * larger,
@@ -108,9 +119,11 @@ let y = 0
 shots.forEach((shot, i) => {
   const [w, h] = sizes[i]
   pen.imageSmoothingEnabled = false
-  pen.drawImage(draw(shot, shot.dots), 0, y, w, h)
+  pen.drawImage(drawn(shot), 0, y, w, h)
   y += h + 6
 })
 document.body.append(page)
-Object.assign(window, { test: { renderer, painters, plan, draw, page } })
+Object.assign(window, {
+  test: { renderer, painters, plan, draw, page, sheets },
+})
 document.body.dataset.ready = ''

@@ -7,10 +7,10 @@ const SUN = [-0.78, 0.52, 0.72]
 /** The window as its light lies on the wall: how wide and high a pane is, two beside
  * each other and two rows of them, how wide the bars are, how soft all of it, and how
  * far it falls on the way across. */
-const PANE = [611, 534]
-const BAR = 86
+export const PANE = [611, 534]
+export const BAR = 86
 const SOFT = 95
-const FALLS = 0.36
+export const FALLS = 0.36
 /** How far inside the right end of the board it ends, and how far over that. */
 const IN = 57
 const OVER = 67
