@@ -2,17 +2,22 @@
 export type Point = [x: number, y: number]
 export type Box = { left: number; top: number; right: number; bottom: number }
 
-/** A flick is as good as having gone on at its speed for so many milliseconds. */
-export const REACH = 370
+/** A flick is as good as having gone on at its speed for so many milliseconds. Up and
+ * down a harder one goes further than that, as on any long page. */
+const REACH = 370
+const HARDER = 130
 /** It stops anywhere, but is straightened when a column is nearly in front of the
  * reader: this much of the way to the next one. One that is on its way is taken along
  * from further off than one that was put down there. */
-const NEARLY = 0.16
+const NEARLY = 0.24
 const CLOSE_BY = 0.32
 /** Any slower than this, it was put down. */
 const SLOW = 0.1
 /** This much more one way than the other, a flick goes only that way. */
 const MOSTLY = 1.7
+/** So much of a column there is to be at the edge of the screen for its headings to be
+ * read. */
+const HEADED = 144
 /** With less of the writing than this in sight, there is nothing to read. */
 const LEAST: Point = [56, 44]
 /** So much of the height is filled with writing where there was none. */
@@ -60,19 +65,27 @@ export function restOf(
   const isUpright = Math.abs(vy) > MOSTLY * Math.abs(vx)
   const isLevel = Math.abs(vx) > MOSTLY * Math.abs(vy)
   const [least, most] = reachOf(stops, from[0])
-  const goes = [isUpright ? 0 : vx * REACH, isLevel ? 0 : vy * REACH]
+  const goes = [
+    isUpright ? 0 : vx * REACH,
+    isLevel ? 0 : vy * (REACH + HARDER * Math.abs(vy)),
+  ]
   let x = between(at[0] + goes[0], Math.max(0, least), Math.min(end[0], most))
   let y = between(at[1] + goes[1], 0, end[1])
 
   const away = stops.map((stop) => Math.abs(stop - x))
   const nearest = away.indexOf(Math.min(...away))
-  const isFlung = Math.abs(goes[0]) > SLOW * REACH
+  const isFlung = goes.some((far) => Math.abs(far) > SLOW * REACH)
   const moved = at.map((n, i) => Math.abs(n - from[i]))
   // Up or down, it goes no further sideways than the hand has taken it.
-  const isTaken = moved[1] > moved[0]
-  const pull = (isTaken || isFlung ? CLOSE_BY : nearly) * step(stops)
+  const isTaken = moved[1] > MOSTLY * moved[0]
   const isFree = !isTaken || Math.abs(stops[nearest] - at[0]) <= moved[0] + 1
-  if (nearly && away[nearest] < pull && isFree) x = stops[nearest]
+  const pull = (isTaken || isFlung ? CLOSE_BY : nearly) * step(stops)
+  // Between two of them, one has to begin in sight.
+  const isHeaded = writing.some(
+    ({ left }) => left >= x && left - x + HEADED <= sight.right,
+  )
+  if (nearly && isFree && (away[nearest] < pull || !isHeaded))
+    x = stops[nearest]
 
   const [wide, tall] = LEAST
   const seen = ({ left, top, right, bottom }: Box) =>
@@ -92,7 +105,7 @@ export function restOf(
 
 /** A glide never takes less than this, nor longer. */
 const SHORT = 180
-const LONG = 1500
+const LONG = 2400
 /** From standing still to somewhere close by, and further away. */
 const HOME = 340
 const AWAY = 560

@@ -4,6 +4,7 @@
   --wall: var(--plaster) 0 0 / 480px #d6ccbc;
   --skirting: url('/board/skirting.webp');
   --paint: #d6ccbc;
+  --panel: #d9d3c7;
   --lamp: #fff8ec8c, #fff8ec4d 60%, #fff8ec00;
 }
 :root[data-appearance='dark'] {
@@ -11,6 +12,7 @@
   --wall: var(--plaster) 0 0 / 480px #2d2a27;
   --skirting: url('/board/skirting-dark.webp');
   --paint: #2d2a27;
+  --panel: #353330;
   --lamp: #ffe4c21a, #ffe4c200 60%;
 }
 /* Behind Safari's toolbar the wall goes on. */

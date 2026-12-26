@@ -8,8 +8,8 @@
      under it, down to where the panel begins and past the tab. */
   --aside: 40px;
   --over: calc(58px + env(safe-area-inset-top));
-  --rail: 60px;
-  --under: calc(var(--tab) + 34px);
+  --rail: 132px;
+  --under: calc(var(--tab) + 58px);
   /* So much of the wall is there on each side beyond the screen, for whoever steps
      back or pulls at the end of it. */
   --more: calc(4vmax + 48px);
