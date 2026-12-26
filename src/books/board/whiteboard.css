@@ -34,6 +34,8 @@
   min-height: 100%;
   display: flex;
   padding-inline: var(--beside);
+  /* Nobody can move on past the stand. */
+  overflow-x: clip;
 }
 .whiteboard {
   position: relative;
@@ -117,22 +119,41 @@
 ) {
   --today: 0px;
 }
+/* The frame at the sides, in one piece. Of these two pictures it is the inner part,
+   and the stand is the outer one. */
+.whiteboard::before,
+.whiteboard::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 0 auto 0 0;
+  width: 22px;
+  border: 0 solid;
+  border-image: var(--art-left) 0 0 330 126 fill / 0;
+  pointer-events: none;
+}
+.whiteboard::after {
+  inset: 0 0 0 auto;
+  border-image: var(--art-right) 0 126 330 0 fill / 0;
+}
+/* The stand: the knob that the board hangs by, and the post down from there. */
 .whiteboard-side {
   position: absolute;
   z-index: 4;
   inset-block: 0;
-  width: 64px;
+  width: 42px;
   pointer-events: none;
 }
 .whiteboard-side[data-end='left'] {
-  --side: var(--art-left);
-  left: -42px;
+  --knob: var(--art-left) 0 66 330 0 fill / 0 0 110px;
+  --post: var(--art-left) 345 66 0 0 fill / 0;
+  right: 100%;
 }
 .whiteboard-side[data-end='right'] {
-  --side: var(--art-right);
-  right: -42px;
+  --knob: var(--art-right) 0 0 330 66 fill / 0 0 110px;
+  --post: var(--art-right) 345 0 0 66 fill / 0;
+  left: 100%;
 }
-/* The frame down to where the board hangs in its stand, and then the post. */
 .whiteboard-side::before,
 .whiteboard-side::after {
   --hung: calc(var(--room, 100vh) * 0.46);
@@ -142,35 +163,14 @@
   display: block;
   height: var(--hung);
   border: 0 solid;
-  border-image: var(--side) 0 0 330 fill / 0 0 110px;
+  border-image: var(--knob);
 }
+/* A little under the knob's picture, or there is a line between the two. */
 .whiteboard-side::after {
-  top: var(--hung);
-  height: calc(var(--room, 100vh) - var(--hung));
-  border-image: var(--side) 345 0 0 fill / 0;
-}
-/* Under the tray there is only the post. */
-.whiteboard-side[data-end='left']::after {
-  --down: calc(100% - var(--below) - 4px);
-  clip-path: polygon(
-    0 0,
-    64px 0,
-    64px var(--down),
-    40px var(--down),
-    40px 100%,
-    0 100%
-  );
-}
-.whiteboard-side[data-end='right']::after {
-  --down: calc(100% - var(--below) - 4px);
-  clip-path: polygon(
-    0 0,
-    64px 0,
-    64px 100%,
-    24px 100%,
-    24px var(--down),
-    0 var(--down)
-  );
+  top: calc(var(--hung) - 2px);
+  height: calc(var(--room, 100vh) - var(--hung) + 2px);
+  margin-top: -2px;
+  border-image: var(--post);
 }
 .board-surface {
   position: relative;
