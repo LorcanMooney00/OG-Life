@@ -68,7 +68,16 @@ function placeOf(tag: string): number[] {
     ledge: [page.x, low + 40, 1],
     gap: [(end + left) / 2, (top + low) / 2, 0.8],
   }
-  return places[tag] ?? tag.split(':').map(Number)
+  if (places[tag]) return places[tag]
+  // From a corner of the board on, such as `tl:20:-10:5`, or anywhere, as `900:-300:0.6`.
+  const [first, ...rest] = tag.split(':')
+  if (!/^[tb][lr]$/.test(first)) return [first, ...rest].map(Number)
+  const [x, y, size] = rest.map(Number)
+  const [corner, height] = [
+    first[1] === 'l' ? left : right,
+    first[0] === 't' ? top : low,
+  ]
+  return [corner + x, height + y, size]
 }
 
 let shift: Point = [0, 0, 0]

@@ -3,7 +3,7 @@ import { placesOf, type Pair, type Place, type Spot } from '../room/outline'
 import type { Block } from '../room/plan'
 import { edgeOf } from './frame'
 import { screw } from './screw'
-import { fewer, thicker } from './shapes'
+import { fewer, filled, STRIP, thicker } from './shapes'
 import { wrap } from './wrap'
 
 /** How much thicker than the wood a sleeve is, how long its arms are, and how round the
@@ -11,19 +11,29 @@ import { wrap } from './wrap'
 const THICK = 0.9
 const LONG = 50
 const ROUND = 5.5
-/** Its sleeve stands off by so much, from the middle of the corner on: around that, all
- * along the arm, and up over the collar at the end of it, down to the wood. */
-const SWELL: Spot[] = [
-  ...[0, 1.1, 2.2, 3.3, 4.4, ROUND].map((along): Spot => [along, 0]),
+/** The steps along an arm: around the corner, and straight on from there. */
+const ARM = [0, 1.1, 2.2, 3.3, 4.4, ROUND, 11, 17, 23, 29, 35, 40, LONG - 4]
+/** It is cast and polished by hand, and leans towards the corner by so much in the middle.
+ * So its long lights begin and end softly, though its edges are straight. */
+const LEAN = 0.16
+/** The collar at the end of it, which rises out of the sleeve in a soft curve and ends
+ * straight on the wood: how far along, and how much further out than the sleeve. */
+const COLLAR: Spot[] = [
+  [LONG - 5.6, -2],
   [LONG - 4.6, 0],
-  [LONG - 4.6, 0],
-  [LONG - 3.7, 1.5],
-  [LONG - 1.5, 2],
-  [LONG, 1.5],
+  [LONG - 3.6, 1.3],
+  [LONG - 2.2, 1.95],
+  [LONG - 0.9, 2],
+  [LONG, 1.6],
+  [LONG, 1.6],
   [LONG, -THICK],
 ]
+/** Both end beside the thin line of brass. */
+const INNER = STRIP[0][0]
 /** How far from the corner its screws are, along and across. */
 const SCREW: Pair = [37, 6.9]
+/** All of their slots point the same way, as whoever was proud of it would leave them. */
+const TURNED = -0.6
 /** After how much of it the marks in brass begin anew. */
 export const BRASS = 60
 
@@ -32,10 +42,20 @@ export const BRASS = 60
 export function sleeves(mesh: Mesh, board: Block, wood: Place[]) {
   const { left, right, top, foot } = edgeOf(board)
   const cut = fewer(thicker(wood, THICK))
-  const swell = [
-    ...placesOf(SWELL.slice(0, 7), 99),
-    ...fewer(placesOf(SWELL.slice(7), 99)),
-  ]
+  const arm = ARM.map((along): Place => {
+    const lean =
+      LEAN *
+      Math.sin((Math.PI * Math.max(0, along - ROUND)) / (LONG - 4 - ROUND))
+    return { at: [along, 0], way: [-lean, 1], far: along, open: 1 }
+  })
+  const collar = fewer(
+    placesOf(COLLAR, 99, [
+      [
+        [0, 0],
+        [LONG, 0],
+      ],
+    ]),
+  )
   const print = (along: number, far: number): Pair => [
     along / BRASS,
     far / BRASS,
@@ -55,6 +75,7 @@ export function sleeves(mesh: Mesh, board: Block, wood: Place[]) {
       const spotAt = (along: number, across: number) => {
         // Half of the way around the corner belongs to each arm. Inside of its middle
         // the two meet in an edge.
+        across = Math.min(across, INNER)
         const angle = Math.max(0, 1 - along / ROUND) * (Math.PI / 4)
         const [s, c] = [Math.sin(angle), Math.cos(angle)]
         const left = Math.max(0, ROUND - across)
@@ -69,12 +90,13 @@ export function sleeves(mesh: Mesh, board: Block, wood: Place[]) {
           across: turned(s, c),
         }
       }
-      wrap(mesh, cut, swell, spotAt, print)
+      wrap(mesh, cut, arm, spotAt, print)
+      wrap(mesh, cut, collar, spotAt, print, filled(cut))
       const [a, b] = turned(...SCREW)
       screw(
         mesh,
         [x + a, y + b, 0],
-        0.6 + 1.9 * i + (isUp ? 1.1 : 0),
+        TURNED,
         turned(0, 1),
         (over) => faceAt(cut, SCREW[1] + over),
         BRASS,

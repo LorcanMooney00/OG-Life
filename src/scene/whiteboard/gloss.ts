@@ -1,12 +1,18 @@
 /**
  * What wood, brass and enamel have in common, for a shader that begins with the light of
- * the room: fine relief, what they mirror, and what the frame keeps the light off.
+ * the room: fine relief, what the frame keeps the light off, and how all of it goes over
+ * into each other where a dot covers more than one of them.
  */
 export const gloss = `
 uniform sampler2D noises;
 uniform vec4 edge;    // The outer edge of the frame: left, foot, right, top.
 uniform float front;  // Where the enamel is.
+// How the wall, the thin line of brass, the enamel, and the wall under the ledge look on
+// the whole.
+uniform vec3 beside_[4];
 const float HIGH = 7.5, TOP = 10.; // How high the frame is over that, and until where.
+const vec2 NOSE = vec2(7.5, 52.);  // How far under the frame the nose of the ledge ends, and how far out.
+const float LINE = 20., IN = 24.;  // Where the line of brass begins, and where the enamel does.
 
 // Tilts a normal by a slope along each direction of the texture. A slope of 1 is 45 degrees.
 vec3 emboss(vec3 n, vec2 uv, vec2 slope){
@@ -35,6 +41,23 @@ float overFrame(vec3 p, vec3 way){
   vec2 far = vec2(p.x - edge.x, edge.w - p.y);
   float down = max(front + HIGH - p.z, 0.), soft = .5 + LARGE * down;
   vec2 past = smoothstep(-soft, soft, far + vec2(way.x, -way.y) / way.z * down - TOP);
-  return max(past.x * past.y, step(min(far.x, far.y), TOP));
+  // What is as high as the top, or further out, has nothing before it.
+  return max(mix(1., past.x * past.y, smoothstep(0., .8, down)), step(min(far.x, far.y), TOP));
+}
+
+// How much of it gets past the nose of the ledge to what is under that.
+float underNose(vec3 p, vec3 way){ return under(edge.y - NOSE.x - p.y, front + NOSE.y - p.z, p, way); }
+
+// How much of a dot that large is further in than a line, when its middle is so far in.
+// All that meet at the line reckon with it, so it stays calm while it glides past.
+float across(float in_, float dot_){ return clamp(in_ / dot_ + .5, 0., 1.); }
+
+// Which way the frame faces for a dot that covers more than one of its curves: outwards
+// at its outer edge, a little inwards at the inner one, and to the front in between.
+vec3 onTheWhole(vec3 n, vec2 p, float dot_){
+  vec2 c = min(p - edge.xy, edge.zw - p), side = sign(p - .5 * (edge.xy + edge.zw));
+  float in_ = min(c.x, c.y);
+  float lean = .8 * smoothstep(5., 0., in_) - .35 * smoothstep(8., 14., in_) * step(in_, LINE);
+  return normalize(mix(n, vec3(side * (c.x < c.y ? vec2(lean, 0) : vec2(0, lean)), 1), smoothstep(.6, 2., dot_)));
 }
 `
