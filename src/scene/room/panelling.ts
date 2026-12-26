@@ -1,6 +1,5 @@
 import type { Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
-import { OAK } from './boards'
 import { paintFor, paintWith, tone } from './paint'
 import type { Painter, Plan } from './plan'
 import { ROWS, shader } from './satin'
@@ -52,7 +51,6 @@ export class Panelling implements Painter {
     const { first, pitch, low, high } = fields
     made('paint')
     gl.uniform3fv(at('colour'), PAINT(isDark))
-    gl.uniform3fv(at('oakTone'), OAK(isDark))
     gl.uniform4f(
       at('field'),
       ...([first + pitch / 2, (low + high) / 2] as const),
