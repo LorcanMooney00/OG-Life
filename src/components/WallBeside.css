@@ -132,8 +132,9 @@
   /* It is one floor, whichever piece of it this is. */
   --across: calc(var(--from) / -3 * 1px);
   --down: calc(var(--begins) / -3 * 1px);
-  width: calc((var(--to) - var(--from)) / 3 * 1px);
-  height: calc(var(--deep) / 3 * 1px);
+  /* Each lies a little over the next, or there is a line between the two. */
+  width: calc((var(--to) - var(--from)) / 3 * 1px + 2px);
+  height: calc(var(--deep) / 3 * 1px + 2px);
   background:
     linear-gradient(var(--night), var(--night)),
     linear-gradient(rgb(var(--dusk) / 0.55), transparent) 0 var(--down) / 100%

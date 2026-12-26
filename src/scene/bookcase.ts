@@ -58,6 +58,9 @@ const CAP = 0.7
 /** An upright, and how far the cornice stands out over the last one. */
 const POST = 38
 const LIP = 20
+/** The boards at the back go on behind what is over and under them, or the wall
+ * of the room shines through. */
+const BEHIND = 8
 
 /** The shape of a shut book standing on the shelf. */
 export function shelved(
@@ -198,8 +201,8 @@ export function buildBookcase(renderer: Renderer): Room {
   const count = Math.ceil(half / plank)
   for (let i = -count; i * plank < last; i++)
     wall.box(
-      [i * plank + 0.8 * k, low, back - 12 * k],
-      [Math.min((i + 1) * plank - 0.8 * k, end), top, back],
+      [i * plank + 0.8 * k, low - BEHIND * k, back - 12 * k],
+      [Math.min((i + 1) * plank - 0.8 * k, end), top + BEHIND * k, back],
       2.4 * k,
       grain * 0.8,
       i * 0.538,
