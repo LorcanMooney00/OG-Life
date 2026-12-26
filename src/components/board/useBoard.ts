@@ -48,6 +48,7 @@ export function useBoard() {
       // Keys move it bit by bit, and only the reader knows how far.
       comeToRest(by === 'keydown' ? 0 : undefined),
     )
+    mover.across = view.across
     moves.current = mover
     // What is ticked off goes, and the reader may be left with an empty board.
     shrunk.current = () => {

@@ -1,5 +1,4 @@
 import type { Area, Column } from './areas'
-import type { Box } from './rest'
 
 const INKS: Record<Area, keyof Pens> = {
   ...{ soon: 'blue', today: 'blue', goals: 'green', shopping: 'black' },
@@ -16,8 +15,6 @@ export type Drawn = {
   spot: Spot
   /** How far down the middle of what one sees of it is. */
   middle: number
-  /** What of it is written on, counted from its top left corner. */
-  writing: Box
   pens: Pens
 }
 /** And where it is in this picture. Whoever has stepped back sees it smaller by
@@ -48,22 +45,12 @@ export function pensOf(columns: Column[], edge: number): Pens {
 export function drawnOf(view: HTMLElement, columns: Column[]): Drawn {
   const board = view.querySelector<HTMLElement>('.whiteboard')!
   const [x, y] = cornerOf(view, board)
-  const written = columns.filter(({ rows }) => rows.length)
-  const all = (edge: keyof Box) => written.map((column) => column[edge])
   return {
     spot: {
       ...{ left: view.offsetLeft + x, top: view.offsetTop + y },
       ...{ width: board.offsetWidth, height: board.offsetHeight },
     },
     middle: view.offsetTop + view.offsetHeight / 2,
-    writing: {
-      ...{
-        left: Math.min(...all('left')) - x,
-        top: Math.min(...all('top')) - y,
-      },
-      right: Math.max(...all('right')) - x,
-      bottom: Math.max(...all('bottom')) - y,
-    },
     pens: pensOf(columns, x),
   }
 }

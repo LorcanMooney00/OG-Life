@@ -1,23 +1,49 @@
 /* The areas of the board next to each other, and each of them in as many columns as it
    takes. `Areas` says how many, how far down they go, and what each begins with. The
    board is that tall, and an area no taller than what is written there, as Safari keeps
-   a picture of each, also of where it is empty. */
+   a picture of each, also of where it is empty. Goals are in the middle: there is as much
+   of the board on one side of them as on the other, and never less than a column. */
 .board-surface {
   position: relative;
   box-sizing: content-box;
   min-height: var(--tall, 0px);
   flex: 1;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  gap: var(--between);
+  display: grid;
+  grid-template-columns: minmax(var(--note), 1fr) auto minmax(var(--note), 1fr);
+  align-items: start;
+  column-gap: var(--between);
   padding: 18px calc(var(--frame) + var(--clear)) 40px;
+}
+.board-surface > * {
+  grid-row: 1;
+}
+.board-plans {
+  grid-column: 1;
+  justify-self: end;
+}
+.board-column[data-area='goals'] {
+  grid-column: 2;
+}
+.board-column[data-area='shopping'] {
+  grid-column: 3;
+  justify-self: start;
 }
 /* A laptop is wide but not high, so everything there is a little closer together. */
 @media (min-width: 681px) {
   .board-surface {
     padding-block: 16px 26px;
   }
+}
+/* Today is right beside Goals. What comes later is under it if there is room for that, or
+   else further left. */
+.board-plans {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  gap: var(--apart) var(--between);
+}
+[data-under] > .board-plans {
+  flex-direction: column;
 }
 /* A line that is new has some room at the foot of its column until the board has been
    laid out again. */
@@ -34,6 +60,9 @@
 .board-column:not([data-area='goals']):not(:has(section)) {
   display: none;
 }
+.app-frame [data-under] .board-column:has(+ .board-column section) {
+  margin-bottom: 0;
+}
 .app-frame .board-flow {
   display: block;
   column-gap: var(--between);
@@ -45,7 +74,7 @@
 }
 /* Safari takes an area for as tall as all of its columns would be under each other,
    unless it ends there. What sticks out of a column has half of the gap for that. */
-.app-frame .board-surface:not([data-flat]) > [data-columns] {
+.app-frame .board-surface:not([data-flat]) [data-columns] {
   --beside: calc(var(--between) / 2);
   overflow: clip;
   padding: 14px var(--beside) 0;

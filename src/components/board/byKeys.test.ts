@@ -45,7 +45,7 @@ const pressOn = (on: string, key: string, defaultPrevented = false) => {
   pressKey(
     { ...e, target: { closest } as unknown as Element },
     { parentElement: { clientWidth: 1000, clientHeight: 800 } } as HTMLElement,
-    { end: () => [2000, 200], push } as unknown as Mover,
+    { isTall: true, push } as unknown as Mover,
   )
   expect(preventDefault).toHaveBeenCalledTimes(push.mock.calls.length)
   return push.mock.calls.length > 0

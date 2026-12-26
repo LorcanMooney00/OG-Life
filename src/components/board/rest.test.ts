@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { glideAt, restOf, timeOf, type Point, type Push } from './rest'
+import {
+  acrossOf,
+  glideAt,
+  restOf,
+  timeOf,
+  type Point,
+  type Push,
+} from './rest'
 
 const [left, middle, right] = [26, 384, 742]
 /** Three columns on a phone, of which the middle one is long and the others short. */
 const wall = {
-  end: [768, 1400] as Point,
+  across: [0, 768] as Point,
+  down: 1400,
   stops: [left, middle, right],
   writing: [
     { left: 62, top: 90, right: 380, bottom: 590 },
@@ -15,6 +23,35 @@ const wall = {
 }
 const rest = (push: Partial<Push> & { at: Point }) =>
   restOf({ from: push.at, speed: [0, 0], ...push }, wall)
+
+describe('how far the board can be moved across', () => {
+  /** Columns 320 wide and 40 apart, on a board with room for as many as `places`. */
+  const across = (written: number[], places: number, wide: number) => {
+    const columns = written.map((at) => {
+      const left = 80 + at * 360
+      return { left, right: left + 320, top: 0, bottom: 1 }
+    })
+    const all = 80 + places * 360 - 40 + 80
+    const goals = (all - wide) / 2
+    return acrossOf(columns, goals, { end: all - wide, around: 80, wide })
+  }
+  it('is all of the way if it is written on to both ends', () => {
+    expect(across([0, 1, 2, 3, 4], 5, 400)).toEqual([0, 1520])
+  })
+  it('is not to where nothing is written', () => {
+    // On a phone, to where the last column is in sight with as much room beside it.
+    expect(across([0, 1, 2, 3], 5, 400)).toEqual([0, 1160])
+    expect(across([1], 3, 400)).toEqual([360, 440])
+  })
+  it('is always to where Goals are in the middle of the screen', () => {
+    // All that is on their right is in sight there, and there is more on their left.
+    expect(across([0, 1, 2, 3], 5, 1400)).toEqual([0, 260])
+    expect(across([1, 2, 3, 4], 5, 1400)).toEqual([260, 520])
+  })
+  it('is nowhere on a screen with room for all of it', () => {
+    expect(across([1, 2], 3, 1200)).toEqual([0, 0])
+  })
+})
 
 describe('where the board comes to rest', () => {
   it('is wherever it was put down', () => {

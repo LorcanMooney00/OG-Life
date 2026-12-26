@@ -27,8 +27,9 @@ const FILLED = 0.6
 
 /** What there is on the wall, by how far the board is moved for it. */
 export type Wall = {
-  /** How far it can be moved. */
-  end: Point
+  /** From where to where it can be moved across, and how far down. */
+  across: [least: number, most: number]
+  down: number
   /** Where each column is right in front of the reader. */
   stops: number[]
   /** Where each of them is on the screen while the board isn't moved, in that order,
@@ -63,20 +64,43 @@ export function reachOf(stops: number[], at: number): [number, number] {
   ]
 }
 
+/**
+ * From where to where the board can be moved across, of all the way to its `end`: as far
+ * as there is anything written, with so much `around` it, and always to where Goals are in
+ * the middle of the screen, which is so `wide`.
+ */
+export function acrossOf(
+  columns: Box[],
+  goals: number,
+  { end, around, wide }: Record<'end' | 'around' | 'wide', number>,
+): Wall['across'] {
+  const home = between(goals, 0, end)
+  const first = Math.min(...columns.map(({ left }) => left))
+  const last = Math.max(...columns.map(({ right }) => right))
+  return [
+    between(first - around, 0, home),
+    between(last + around - wide, home, end),
+  ]
+}
+
 /** Where the board comes to rest after a push. */
 export function restOf(
   { from, at, speed: [vx, vy], nearly = NEARLY }: Push,
-  { end, stops, writing, sight, isWide }: Wall,
+  { across, down, stops, writing, sight, isWide }: Wall,
 ): Point {
   const isUpright = Math.abs(vy) > MOSTLY * Math.abs(vx)
   const isLevel = Math.abs(vx) > MOSTLY * Math.abs(vy)
-  const [least, most] = isWide ? [0, end[0]] : reachOf(stops, from[0])
+  const [least, most] = isWide ? across : reachOf(stops, from[0])
   const goes = [
     isUpright ? 0 : vx * REACH,
     isLevel ? 0 : vy * (REACH + HARDER * Math.abs(vy)),
   ]
-  let x = between(at[0] + goes[0], Math.max(0, least), Math.min(end[0], most))
-  let y = between(at[1] + goes[1], 0, end[1])
+  let x = between(
+    at[0] + goes[0],
+    Math.max(across[0], least),
+    Math.min(across[1], most),
+  )
+  let y = between(at[1] + goes[1], 0, down)
 
   const away = stops.map((stop) => Math.abs(stop - x))
   const nearest = away.indexOf(Math.min(...away))
@@ -104,7 +128,7 @@ export function restOf(
   const { top, bottom } = writing[nearest]
   const filled = Math.min(bottom - top, FILLED * high)
   y = between(y, top + filled - sight.bottom, bottom - filled - sight.top)
-  return [Math.round(stops[nearest]), Math.round(between(y, 0, end[1]))]
+  return [Math.round(stops[nearest]), Math.round(between(y, 0, down))]
 }
 
 /** A glide never takes less than this, nor longer. */

@@ -27,6 +27,18 @@ const TOO_TALL = 1_000_000
 export const tallOf = (rows: Row[], from: number, next: number) =>
   rows[next - 1].bottom - rows[from].top + ((from && rows[from].lead) || 0)
 
+/** One list under another, with so much room between them, as in one column. */
+export function under<Of extends Row>(over: Of[], rows: Of[], apart: number) {
+  if (!over.length || !rows.length) return [...over, ...rows]
+  const down = over[over.length - 1].bottom + apart - rows[0].top
+  return [
+    ...over,
+    ...rows.map((row): Of => ({
+      ...{ ...row, top: row.top + down, bottom: row.bottom + down },
+    })),
+  ]
+}
+
 /**
  * Divides an area into columns that are no taller than there is room for: as few as
  * can be, and rather between two sections than in the middle of a list. Returns the

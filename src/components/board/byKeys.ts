@@ -57,7 +57,7 @@ type Press = Pressed &
 export function pressKey(e: Press, view: HTMLElement, mover: Mover) {
   if (e.defaultPrevented || isOwn(e.key, e.target as Element)) return
   const { clientWidth, clientHeight } = view.parentElement!
-  const way = wayOf(e, [clientWidth, clientHeight], mover.end()[1] > 1)
+  const way = wayOf(e, [clientWidth, clientHeight], mover.isTall)
   if (!way) return
   e.preventDefault()
   mover.push(way, 'keydown', SLOWLY)
