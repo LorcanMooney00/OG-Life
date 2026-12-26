@@ -153,7 +153,10 @@ const hung = (room: Room, some: (i: number, isLast: boolean) => boolean) =>
       .filter(({ i }) => some(i + row, i === line.at(-1)!.i))
       .map(({ at, y, apart }): Place => {
         const larger = apart / (APART * room.k)
-        return { at: [at * apart, y, forward(row, at, larger) * room.k], larger }
+        return {
+          at: [at * apart, y, forward(row, at, larger) * room.k],
+          larger,
+        }
       }),
   )
 const { length } = bunches
