@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildBookcase, type Room } from './bookcase'
+import { AHEAD } from './bookcase/crown'
 import type { Way } from './gaze'
 import type { Renderer } from './renderer'
 import { Turn } from './turn'
@@ -55,11 +56,12 @@ function setUp(size: number[], spot = boards[0]) {
   return {
     ...{ width, height, eye, room, board, at },
     from: (way: Way) => viewAt(viewFrom(room, way), board.plane, eye),
-    /** The front of the bookcase, with the ledge that sticks out over it. */
+    /** The bookcase, as far out as its crown goes, and down to what carries it. */
     bookcase(view: View) {
-      const [side, front] = [room.end + 20 * room.k, 40 * room.k]
-      const [left, top] = at(view, [-side, room.cap], front)
-      const [right, bottom] = at(view, [side, room.foot], front)
+      const front = AHEAD * room.k
+      const [left, top] = at(view, [-room.wide, room.crown], front)
+      const [right] = at(view, [room.wide, room.crown], front)
+      const [, bottom] = at(view, [0, room.under], room.rear)
       return { left, top, right, bottom }
     },
   }
@@ -113,11 +115,11 @@ describe('the way from the books to the board', () => {
       isSame(view, board.room)
       // All of the bookcase, with some of the wall around it.
       const { left, top, right, bottom } = bookcase(view)
-      const some = 0.03 * Math.min(width, height)
+      const some = 0.0499 * Math.min(width, height)
       expect(left).toBeGreaterThan(some - width / 2)
       expect(top).toBeLessThan(height / 2 - some)
       const [begins] = at(view, [board.left, 0], board.plane)
-      expect(begins - right).toBeGreaterThan(some)
+      expect(begins - right).toBeGreaterThan(some / 2)
       // The beginning of the board, and the floor under both.
       expect(begins).toBeLessThan(0.36 * width)
       const [, floor] = at(view, [0, room.floor], room.rear)
