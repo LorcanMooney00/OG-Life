@@ -2,6 +2,7 @@ import { atop } from './atop'
 import { paintbrushes } from './brushes'
 import { camera } from './camera'
 import { clock } from './clock'
+import { easel } from './easel'
 import { plant } from './plant'
 import { beyond, on, type Thing } from './thing'
 import { wireless } from './wireless'
@@ -23,6 +24,10 @@ export const everyday: Record<string, Thing> = {
   brushes: {
     ...{ make: paintbrushes, places: on(-1, 2, [-28, -104]), size: 1.34 },
     ...{ room: [130, 260, 0], foot: [38, 80, 38] },
+  },
+  easel: {
+    ...{ make: easel, places: beyond(-1, 2, [0, -110], -6), size: 1.08 },
+    ...{ room: [105, 262, 0], foot: [64, 14, 56] },
   },
   clock: {
     ...{ make: clock, places: on(1, 2, [0, -120]), size: 1.55 },

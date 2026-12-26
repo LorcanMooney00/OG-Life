@@ -10,6 +10,7 @@ import { christmas } from './christmas'
 import { globeArt } from './christmas/globe/colours'
 import { plaqueArt } from './christmas/globe/plaque'
 import { dialArt } from './clock'
+import { easelArt } from './easel/art'
 import { everyday } from './everyday'
 import type { Part } from './shapes'
 import type { Place, Room, Thing } from './thing'
@@ -20,7 +21,7 @@ const { thick, tall, wide } = albumBinding
 const drawn: Partial<
   Record<NonNullable<Part['art']>, () => HTMLCanvasElement>
 > = {
-  ...{ dial: dialArt, wireless: wirelessArt },
+  ...{ dial: dialArt, wireless: wirelessArt, easel: easelArt },
   ...{ globe: globeArt, plaque: plaqueArt },
 }
 
