@@ -3,9 +3,9 @@ export type Point = [x: number, y: number]
 export type Span = [least: number, most: number]
 export type Box = { left: number; top: number; right: number; bottom: number }
 
-/** How far the board can be moved one way: from one of its ends to the other, and on over
- * the wall that there is to look at around it. */
-export type Range = { board: Span; wall: Span }
+/** How far the board can be moved one way: for as long as something `written` is in the
+ * middle of the view, from one of its ends to the other, and on over the wall around it. */
+export type Range = { written: Span; board: Span; wall: Span }
 
 /** How far a flick goes on by itself, in pixels: so far for one of a pixel in each
  * millisecond, and a harder one goes more than so much further, as anywhere on a phone. */
@@ -20,13 +20,18 @@ export const between = (n: number, least: number, most: number) =>
 export const both = <T>(of: (axis: 0 | 1) => T): [T, T] => [of(0), of(1)]
 
 /**
- * From where to where one push takes it from there. A hard one ends with the board, or it
- * would leave the reader in front of the bare wall. The next one goes on from there.
+ * From where to where one push takes it from there. A hard one ends with what is written,
+ * or it would leave the reader in front of an empty board. The next one goes on from there
+ * to the end of the board, and one more over the wall.
  */
-export const reachFrom = (at: number, { board, wall }: Range): Span => [
-  at > board[0] + THERE ? board[0] : wall[0],
-  at < board[1] - THERE ? board[1] : wall[1],
-]
+export const reachFrom = (at: number, range: Range): Span => {
+  const { written, board, wall } = range
+  const ends = [written, board, wall]
+  return [
+    ends.find(([least]) => at > least + THERE)?.[0] ?? wall[0],
+    ends.find(([, most]) => at < most - THERE)?.[1] ?? wall[1],
+  ]
+}
 
 /** Where the board comes to rest that a hand lets go of: wherever that is. */
 export function restOf(at: number, speed: number, range: Range) {

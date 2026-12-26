@@ -39,6 +39,8 @@ export class Mover {
   seen: Point = [0, 0]
   /** Told of each picture in which it was moved. */
   onShow = () => {}
+  /** From where to where across there is something written in the middle of the view. */
+  written = (): Span => [-Infinity, Infinity]
   private view: HTMLElement
   /** The board, and the wall right around it. */
   private room: HTMLElement
@@ -76,14 +78,19 @@ export class Mover {
   /** How far it can be moved, across and down. */
   private ranges(): [across: Range, down: Range] {
     const { room, view } = this
-    const range = (from: number, size: number, all: number, sight: number) => ({
-      board: [from, from + size - sight] as Span,
-      wall: [0, all - sight] as Span,
-    })
+    const range = (from: number, size: number, all: number, sight: number) => {
+      const board: Span = [from, from + size - sight]
+      return { written: board, board, wall: [0, all - sight] as Span }
+    }
     const { scrollWidth, clientWidth, scrollHeight, clientHeight } = view
+    const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = room
+    const across = range(offsetLeft, offsetWidth, scrollWidth, clientWidth)
+    const [first, last] = this.written()
+    const { board } = across
+    const written: Span = [between(first, ...board), between(last, ...board)]
     return [
-      range(room.offsetLeft, room.offsetWidth, scrollWidth, clientWidth),
-      range(room.offsetTop, room.offsetHeight, scrollHeight, clientHeight),
+      { ...across, written },
+      range(offsetTop, offsetHeight, scrollHeight, clientHeight),
     ]
   }
   /** Whether there is more of the board above or below what is in sight. */

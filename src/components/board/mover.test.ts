@@ -198,3 +198,14 @@ it('is brought to what is looked for, right in front of its column', () => {
   show(60)
   expect(mover.at).toEqual([709, 40])
 })
+
+it('is let go of with something written still in sight, and goes on from there', () => {
+  mover.written = () => [-80, 900]
+  const swipe = () => {
+    mover.hold()
+    mover.letGo([9, 0])
+    show(200)
+    return mover.at[0]
+  }
+  expect([swipe(), swipe()]).toEqual([900, 1500])
+})

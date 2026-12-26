@@ -21,6 +21,7 @@ export function useBoard() {
   useLayoutEffect(() => {
     const mover = new Mover(board.current!)
     const view = keepView(board.current!, () => mover.tell())
+    mover.written = view.written
     moves.current = mover
     kept.current = view
     setMover(mover, view)

@@ -2,7 +2,7 @@ import { Areas, type Area, type Column } from './areas'
 import { watchHands } from './hands'
 import { isAway } from './mover'
 import { drawnOf, type Drawn } from './place'
-import { between, type Box } from './rest'
+import { between, type Box, type Span } from './rest'
 
 /** A line begins further in than its column. */
 const BESIDE = 24
@@ -138,6 +138,12 @@ export function keepView(view: HTMLElement, settled: () => void) {
       if (changes.takeRecords().length) settle()
     },
     home: () => ({ left: stops[home()], top }),
+    /** From where the first column begins in the middle of the view to where the last one
+     * ends there. */
+    written: (): Span => {
+      const half = view.clientWidth / 2
+      return [columns[0].left - half, columns.at(-1)!.right - half]
+    },
     /** Right in front of a column, if it is only a little beside that. */
     straight: (x: number) =>
       stops.find((stop) => Math.abs(stop - x) < BESIDE) ?? x,
