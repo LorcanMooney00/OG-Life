@@ -73,6 +73,7 @@ it.each(DAYS)(
     const names = fetchedOf(all)
     expect(names.length).toBeGreaterThan(0)
     expect(names.filter(isMade)).toEqual([])
+    await all[names[0]].fetch!()
     await vi.waitFor(() => expect(come).toHaveBeenCalled())
     while (things.prepare());
     expect(names.filter(isMade)).toEqual(names)
