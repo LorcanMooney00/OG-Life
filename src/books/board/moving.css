@@ -27,6 +27,12 @@
 .board:focus-visible {
   outline: 2px solid var(--pine);
   outline-offset: -2px;
+  isolation: isolate;
+}
+/* The ring is around the frame, and not behind it. */
+.board:focus-visible > .board-room {
+  position: relative;
+  z-index: -1;
 }
 .board[data-held],
 .board[data-held] * {
