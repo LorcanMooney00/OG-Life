@@ -9,6 +9,8 @@ import { Weather } from '../snow/weather'
 import { christmas } from './christmas'
 import { globeArt } from './christmas/globe/colours'
 import { plaqueArt } from './christmas/globe/plaque'
+import { faceArt } from './christmas/nutcracker/painted'
+import { birchArt } from './christmas/reindeer/grain'
 import { dialArt } from './clock'
 import { easelArt } from './easel/art'
 import { everyday } from './everyday'
@@ -24,6 +26,7 @@ const drawn: Partial<
 > = {
   ...{ dial: dialArt, wireless: wirelessArt, easel: easelArt },
   ...{ glaze: glazeArt, globe: globeArt, plaque: plaqueArt },
+  ...{ face: faceArt, birch: birchArt },
 }
 
 /** The everyday things are in storage over Christmas. */

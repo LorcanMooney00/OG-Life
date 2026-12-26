@@ -16,6 +16,8 @@ export type Part = {
     | 'glaze'
     | 'globe'
     | 'plaque'
+    | 'face'
+    | 'birch'
   grainScale?: number
   /** Turned about its own middle, once it is known what time it is. */
   hand?: { at: Point; turnsADay: number }
