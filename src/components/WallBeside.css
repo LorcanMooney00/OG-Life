@@ -52,12 +52,12 @@
 }
 
 /* The wall, in pixels of the screen from its middle, as the reader sees it at the
-   end. It is as much larger as it is further away. */
+   end. It is as much larger as it is further away. All that is on it lies flat, as
+   Safari could not tell which of them is before the other. */
 .beside-far {
   position: absolute;
   left: 50%;
   top: 50%;
-  transform-style: preserve-3d;
   transform: translate3d(
       calc(var(--px) * 1px),
       calc(var(--py) * -1px),
@@ -76,8 +76,7 @@
 .beside .beside-far > i {
   left: calc(-1 * var(--half) - var(--reach-left));
   width: calc(2 * var(--half) + var(--reach-left) + var(--reach-right));
-  /* Each just before the last one, or it would be up to the browser which shows. */
-  transform: translate3d(0, var(--rise, 0), calc(var(--fore, 0) * 1px));
+  transform: translateY(var(--rise, 0));
 }
 /* The plaster begins at the corner of the screen, and goes on under the border. */
 .beside .beside-far > .far-wall {
@@ -101,14 +100,12 @@
 }
 /* The lower part of the wall is panelled, from a rail down to the skirting. */
 .beside .beside-far > :is(.far-panel, .far-skirting) {
-  --fore: 0.3;
   top: var(--panel);
   height: calc(var(--ground) - var(--panel));
   border: 0 solid;
   border-image: var(--skirting) 110 0 36 fill / 36.67px 0 0;
 }
 .beside .beside-far > .far-skirting {
-  --fore: 0.6;
   top: calc(var(--ground) - 84px);
   height: 84px;
 }
@@ -116,7 +113,6 @@
    whole of it, cast from out of sight, and only what is around the board for the
    end, as that is all there is then. */
 .beside .beside-far > .far-cast {
-  --fore: 0.9;
   --from: 0px;
   left: calc((var(--left) - var(--px)) * 1px - var(--from));
   top: calc((var(--py) - var(--top)) * 1px);
