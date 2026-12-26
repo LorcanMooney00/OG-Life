@@ -1,34 +1,14 @@
-/* How the writing is spaced. A whiteboard has no lines, so it is the same for
-   whoever has chosen lined paper: `:root` lets this win over those rows. */
+/* How the writing is spaced: what the board asks for over overview.css. */
 .board {
   --apart: 30px;
   --heading: 25px;
 }
-:root .app-frame .board .overview.board-column > section {
+.app-frame .board .overview.board-column > section {
   margin-top: var(--apart);
   padding: 0;
 }
-:root
-  .app-frame
-  .board
-  .overview:not([data-side='middle'])
-  > section:first-child {
+.app-frame .board .overview:not([data-side='middle']) > section:first-child {
   margin-top: 0;
-}
-:root
-  .app-frame
-  .board
-  .overview
-  :is(.event-line .plan-line, .writing-line, .list-ink, .activity-row) {
-  padding-block: 8px;
-  line-height: 28px;
-}
-:root .app-frame .board .overview .plan-text {
-  align-items: baseline;
-}
-/* A note has its first words underneath, never beside it. */
-:root .app-frame .board .overview a.writing-line .plan-text {
-  align-items: start;
 }
 /* Thicker letters lean a little further out. */
 .app-frame .board .overview .plan-clamp {
@@ -36,26 +16,8 @@
   margin-inline: -6px;
   padding-inline: 6px;
 }
-:root .app-frame .board .overview .plan-text small {
-  position: static;
-  line-height: 24px;
-}
-:root .app-frame .board .overview .daily-lines {
-  margin-top: 2px;
-}
-:root .app-frame .board .overview .week-heading:has(> h3) {
-  margin-top: 8px;
-}
-:root .app-frame .board .overview > .chapter {
+.app-frame .board .overview > .chapter {
   margin-top: 18px;
-}
-:root .app-frame .board .overview .measure:not(.tally) {
-  margin: -4px 0 6px;
-}
-
-/* The box and the name of something to get have a height of their own. */
-:root .app-frame .board .overview .writing-line[data-shop-row] {
-  padding-block: 0;
 }
 /* Beside a long heading it takes two lines. */
 .app-frame .board .overview .week-heading .ink-link {
@@ -87,19 +49,12 @@
   margin: -6px -10px -12px;
   padding: 6px 10px 12px;
 }
-:root .app-frame .board .overview .underlined::after {
+.app-frame .board .overview .underlined::after {
   inset: auto 4px 2px 7px;
   height: 9px;
 }
-:root .app-frame .board .overview .week-heading h3 .underlined::after {
+.app-frame .board .overview .week-heading h3 .underlined::after {
   bottom: 5px;
-}
-:root
-  .app-frame
-  .board
-  .overview
-  :is(.ink-link, section > .text-action)::after {
-  top: calc(50% + 9px);
 }
 .app-frame .board .overview .date-entry {
   padding: 2px 0 18px;
@@ -131,7 +86,8 @@
 :root .app-frame .board .goal-draft > * {
   padding-block: 0;
 }
-/* The line that is written on, thin until the pen is there. */
+/* The line that is written on, thin until the pen is there. `:root` is for lined
+   paper, that has a line of its own there. */
 :root .app-frame .board .goal-draft > :is(div, label)::after {
   display: block;
   bottom: -2px;
