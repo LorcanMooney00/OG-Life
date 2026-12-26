@@ -133,12 +133,12 @@ export class Drawing {
   /** Makes all that is still missing on the shelves, a few things at a time, before the
    * next picture. Whoever sets off right after the start waits for a moment, rather than
    * halfway for what comes into sight there. */
-  complete(then = () => this.wake()) {
+  complete() {
     this.stop()
     const until = performance.now() + MAKES
     while (this.shelf.prepare())
-      if (performance.now() > until) return this.ask(() => this.complete(then))
-    then()
+      if (performance.now() > until) return this.ask(() => this.complete())
+    this.wake()
   }
 
   /** Has the canvas in there, as large as that. Says whether it can be drawn on. */

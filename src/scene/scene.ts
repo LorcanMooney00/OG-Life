@@ -13,13 +13,10 @@ import { Shelf, type ShelfSpots } from './shelf'
 import { Pane } from './snow/pane'
 import { Snowfall } from './snow/snowfall'
 import { HURRY } from './turn'
-import { BACK } from './walk'
 import type { BoardPage } from './wall'
 
-/** When the app starts on the board, the reader first stands still for so long, with
- * the room in sight, and then goes up to it a little faster. */
-const START = { before: 150, pace: 1200 }
-/** How quickly the room takes the place of a page that was open, or of a bare wall. */
+/** How quickly the room takes the place of a page that was open, or of the pictures that
+ * the page with the board has of it. */
 const COMES = { duration: 170, easing: 'ease-out' }
 /** The clock on the shelf goes on. */
 const MINUTE = 20_000
@@ -112,7 +109,10 @@ export class Library {
     const { gallery, gaze, things, wall } = shelf
     this.begin(!animate)
     this.picked = false
-    if (page) this.stand(page)
+    if (page && !wall.isHung) {
+      wall.rest(1)
+      this.hang(page)
+    }
     // Whoever turns back halfway to the board does so from there.
     if (wall.place === 'between') gaze.to([0, 0])
     else {
@@ -294,7 +294,8 @@ export class Library {
     return true
   }
 
-  /** Draws the room around the board, for a reader who stands in front of that. */
+  /** Draws the room around the board, for a reader who stands in front of that and has
+   * only seen the pictures of it so far. */
   stand(page: BoardPage) {
     const { drawing, shelf } = this
     if (shelf.wall.isHung) return
@@ -303,6 +304,7 @@ export class Library {
     if (!this.hang(page)) return
     drawing.paint()
     drawing.wake()
+    this.comeOver('stillThere', page.stage)
   }
 
   /** Looks at the board again all at once, for a reader who wants nothing to move. */
@@ -337,7 +339,8 @@ export class Library {
   /** From the books to the board that hangs beside them. */
   turnToBoard(
     page: BoardPage,
-    { launch, again }: { launch: boolean; again: boolean },
+    /** The shelf was only closed again. */
+    again: boolean,
     done: () => void,
   ) {
     const { drawing, picked, shelf } = this
@@ -351,8 +354,7 @@ export class Library {
     }
     if (!again) {
       this.leaveBoard()
-      // The app starts further away from both of them.
-      wall.rest(launch ? BACK : 0)
+      wall.rest(0)
     }
     if (!this.hang(page)) {
       done()
@@ -367,21 +369,10 @@ export class Library {
       done()
     }
     drawing.arrived = this.giveWay = end
-    wall.go(1, launch ? START : undefined)
-    if (launch)
-      drawing.complete(() => {
-        drawing.paint()
-        drawing.wake()
-        this.fade = page.stage.animate(
-          { opacity: [1, 0] },
-          { ...COMES, pseudoElement: '::after' },
-        )
-      })
-    else {
-      drawing.paint()
-      drawing.complete()
-      if (!picked && !again) this.putBack(page.stage)
-    }
+    wall.go(1)
+    drawing.paint()
+    drawing.complete()
+    if (!picked && !again) this.comeOver('putBack', page.stage)
     return (gently = false) => {
       if (isOver) return
       end()
@@ -393,12 +384,12 @@ export class Library {
     }
   }
 
-  /** The page that was open is gone at once, but not its paper, and the books come up
-   * over that. */
-  private putBack(stage: HTMLElement) {
-    stage.dataset.putBack = ''
+  /** The room comes up over what was there before, which stays until then: the paper of
+   * the page that was open, or the pictures of the room. */
+  private comeOver(what: 'putBack' | 'stillThere', stage: HTMLElement) {
+    stage.dataset[what] = ''
     this.fade = this.renderer.canvas.animate({ opacity: [0, 1] }, COMES)
-    const over = () => delete stage.dataset.putBack
+    const over = () => delete stage.dataset[what]
     this.fade.finished.then(over, over)
   }
 }

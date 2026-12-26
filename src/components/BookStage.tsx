@@ -17,6 +17,7 @@ import {
   readyLibrary,
 } from '../scene/library'
 import { boardIn } from './board/boardIn'
+import { StillRoom } from './board/StillRoom'
 import { TurnProvider } from './shelf/board'
 import { useCovers } from './useCovers'
 import './Turn.css'
@@ -65,7 +66,10 @@ export function BookStage({ children }: { children: ReactNode }) {
     previous.current = index
     turned.current = turns
     if (!root) return
-    if (!animateBooks() || (hasReplaced && launch)) {
+    // Until the room is drawn there are pictures of it, so nobody waits for that to read
+    // what is on the board.
+    const isThere = isBoard && (launch || !readyLibrary())
+    if (!animateBooks() || isThere || (hasReplaced && launch)) {
       if (again) readyLibrary()?.faceBoard()
       // The shelf still needs its artwork, but nothing has to wait for it.
       const later = window.setTimeout(() => void prepareLibrary(), 600)
@@ -104,7 +108,7 @@ export function BookStage({ children }: { children: ReactNode }) {
       if (isBoard) {
         const board = boardIn(root!)
         if (!board) return finish()
-        stop = library.turnToBoard(board, { launch, again }, finish)
+        stop = library.turnToBoard(board, again, finish)
         return
       }
       const page = root!.querySelector<HTMLElement>('.bound-volume')!
@@ -149,6 +153,7 @@ export function BookStage({ children }: { children: ReactNode }) {
         data-board={isBoard || undefined}
         style={{ '--binding': cover.cloth } as CSSProperties}
       >
+        {isBoard && <StillRoom />}
         <div className="bound-volume">{children}</div>
         {!isBoard && (
           <div className="hold-notch leaving-notch" aria-hidden="true">

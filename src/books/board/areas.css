@@ -8,8 +8,6 @@
   justify-content: center;
   gap: var(--between);
   padding: 18px calc(var(--frame) + var(--clear)) 40px;
-  /* Hardly to be seen: what was wiped off it. */
-  background: var(--art-traces) 50% 0 / 1900px;
 }
 /* A laptop is wide but not high, so everything there is a little closer together. */
 @media (min-width: 681px) {

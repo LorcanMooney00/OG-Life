@@ -21,7 +21,7 @@ export type View = { x: number; y: number; far: number }
  * second, so that all the writing is in clear light. */
 const APART = 240
 /** How far the front of the board is from the wall. */
-const HUNG = 30
+export const HUNG = 30
 /** How high the rail on the wall is. The board is over that, at the height of the eyes,
  * and a longer one goes further up. */
 const RAIL = 560

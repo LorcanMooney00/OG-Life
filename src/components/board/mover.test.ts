@@ -110,6 +110,19 @@ it('goes on from where the last click would have ended, but never past its end',
   expect(mover.at).toEqual([2000, 0])
   expect(quiet).toHaveBeenLastCalledWith('keydown')
 })
+it('tells everyone who follows it, also when it comes and goes', () => {
+  const [first, second] = [vi.fn(), vi.fn()]
+  const leave = followMover(first)
+  followMover(second)
+  setMover()
+  expect(first).toHaveBeenCalledTimes(1)
+  setMover(mover, { straight: (x) => x, drawn: () => drawn })
+  expect(first).toHaveBeenCalledTimes(2)
+  leave()
+  mover.tell()
+  expect(first).toHaveBeenCalledTimes(2)
+  expect(second).toHaveBeenCalledTimes(3)
+})
 it('hears in the same picture what something else has moved', () => {
   const told = vi.fn()
   followMover(told)

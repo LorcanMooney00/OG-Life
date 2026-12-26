@@ -35,10 +35,17 @@ export function dressAlbum(subject?: Subject) {
   readyLibrary()?.dressAlbum(subject)
 }
 
+/** Waits until the page can be read, which all of this would hold up. */
+const painted = () =>
+  new Promise<void>((done) => {
+    const soon = () => void setTimeout(done)
+    if (document.hidden) soon()
+    else requestAnimationFrame(soon)
+  })
+
 /** Shaders take a while to build, so they start before the artwork is here. */
 async function startRenderer() {
-  // Let the page appear first.
-  await new Promise((done) => setTimeout(done))
+  await painted()
   return (renderer = new Renderer(
     matchMedia('(pointer: coarse), (max-width: 680px)').matches,
   ))
@@ -101,8 +108,8 @@ export const showOnCanvas = (
 
 /**
  * Draws the room around the board for as long as the page with it is open, which the
- * returned function ends. Until that is there, and wherever it can't be drawn, the page
- * has pictures of its own.
+ * returned function ends. Until that is there, and wherever it can't be drawn, there are
+ * pictures of it, see `StillRoom`.
  */
 export const drawBoard = (page: BoardPage) =>
   showOnCanvas((library) => {

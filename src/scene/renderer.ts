@@ -136,7 +136,7 @@ function linear(hex: string) {
 }
 
 /** How far away the reader is from a scene of this size. */
-const eyeAt = (width: number, height: number) =>
+export const eyeAt = (width: number, height: number) =>
   2.3 * Math.max(height, width * 0.62)
 
 export class Renderer {

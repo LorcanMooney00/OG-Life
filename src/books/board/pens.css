@@ -6,6 +6,8 @@
   --blue: #1a49a6;
   --green: #07582f;
   --red: #bf211d;
+  /* What they write on. */
+  --surface: #f0efea;
 }
 :root[data-appearance='dark'] .board {
   --black: #f1f3ee;
@@ -13,6 +15,7 @@
   --blue: #93c5ff;
   --green: #8be0a6;
   --red: #ffa095;
+  --surface: #111214;
 }
 .app-frame .board .overview {
   color: var(--black);

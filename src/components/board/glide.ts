@@ -6,23 +6,23 @@ import type { Point } from './rest'
  * a column straight. */
 type Laid = { straight: (x: number) => number; drawn: () => Drawn }
 
-/** There is only one board, and only one that draws it. */
+/** There is only one board. */
 let mover: Mover | undefined
 let laid: Laid | undefined
-let follows = () => {}
+const followers = new Set<() => void>()
+const tell = () => followers.forEach((moved) => moved())
 export function setMover(now?: Mover, view?: Laid) {
   mover = now
   laid = view
-  if (mover) mover.onShow = () => follows()
+  if (mover) mover.onShow = tell
+  tell()
 }
 
 /** Tells of each picture in which the board was moved, or laid out anew, before that is
- * painted, until what it returns is called. */
+ * painted, until what it returns is called. Also when there is one, or none any more. */
 export function followMover(moved: () => void) {
-  follows = moved
-  return () => {
-    if (follows === moved) follows = () => {}
-  }
+  followers.add(moved)
+  return () => void followers.delete(moved)
 }
 /** Where the board is on the screen in this picture, if there is one. */
 export function placeOf(): Place | undefined {

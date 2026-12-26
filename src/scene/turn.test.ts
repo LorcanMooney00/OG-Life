@@ -31,17 +31,6 @@ describe('turning to the board', () => {
     expect(turn.at).toBeGreaterThan(0)
   })
 
-  it('stands still before that if it is asked to', () => {
-    const turn = new Turn()
-    turn.rest(0.3)
-    turn.go(1, { pace: 1200, before: 150 })
-    const seen = passes(turn)
-    const still = seen.filter((at) => at === 0.3)
-    expect(still.length * FRAME).toBeGreaterThan(130)
-    expect(still.length * FRAME).toBeLessThan(180)
-    expect(seen.length * FRAME).toBeLessThan(1230)
-  })
-
   it('turns back halfway without a jump, and still arrives', () => {
     const turn = new Turn()
     turn.go(1)
