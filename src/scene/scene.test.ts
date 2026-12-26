@@ -45,8 +45,7 @@ function turn() {
   )
   const done = vi.fn()
   const page = { stage: {}, writing: {} } as BoardPage
-  const how = { launch: false, again: true }
-  return { library, done, stop: library.turnToBoard(page, how, done) }
+  return { library, done, stop: library.turnToBoard(page, true, done) }
 }
 
 test('a turn is over once the graphics are lost on the way', () => {
