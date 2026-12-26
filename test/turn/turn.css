@@ -1,0 +1,8 @@
+output {
+  position: fixed;
+  inset: auto 8px 92px;
+  z-index: 40;
+  font: 500 14px/20px var(--print);
+  text-align: center;
+  pointer-events: none;
+}
