@@ -44,7 +44,7 @@ export const labelled = (
 export const pen = `
 uniform vec4 tones[${names.length}];
 const int BODY = ${names.indexOf('body')};
-uniform sampler2D label; // Where there is print, in the ink of the pen.
+uniform sampler2D label; // Where there are bands (r) and words (g), in the ink of the pen.
 ${polished}
 void main(){
   vec3 n = normalize(facing);
@@ -52,13 +52,15 @@ void main(){
   vec4 tone = tones[int(st.x)];
   // Its words run into each other before they could flicker.
   float dot_ = fine * (viewer.z - at.z);
-  float words = texture(label, vec2(part, st.y), 2.5 * smoothstep(.6, 1.6, dot_)).r;
+  vec2 on = vec2(part, st.y);
+  float print = max(texture(label, on).r, texture(label, on, 2.5 * smoothstep(.6, 1.6, dot_)).g);
   float isLabel = step(-.5, st.y);
-  vec3 c = mix(tone.rgb, tones[BODY].rgb, isLabel * (1. - words));
-  float rough = mix(tone.a, tones[BODY].a - .16 * words, isLabel);
+  vec3 c = mix(tone.rgb, tones[BODY].rgb, isLabel * (1. - print));
+  float rough = mix(tone.a, tones[BODY].a - .16 * print, isLabel);
   // The ridges, for as long as one can tell them apart.
   float held = (1. - isLabel) * clamp(part, 0., 1.), seen = held * (1. - smoothstep(.2, .55, each));
+  float turns = length(fwidth(facing)) + 3.14 * each * seen;
   n = normalize(n + cross(n, vec3(1, 0, 0)) * sin(turn) * .5 * seen);
   rough = sqrt(rough * rough + .05 * (held - seen));
-  result = shown(polished(c, n, rough, .04, open * (1. - .12 * held - .16 * seen * cos(turn))));
+  result = shown(polished(c, n, turns, rough, .04, open * (1. - .12 * held - .16 * seen * cos(turn))));
 }`

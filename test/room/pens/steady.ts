@@ -25,14 +25,28 @@ function dotsOf(canvas: HTMLCanvasElement, finer: number) {
   return { dots, wide, high }
 }
 
+/** Mixes each dot with those around it, as an eye does. What is only less sharp than it
+ * should be doesn't count then, but what changes its brightness does. */
+function soften(dots: Float32Array, wide: number, high: number) {
+  for (const step of [3, wide * 3, 3, wide * 3]) {
+    const from = dots.slice()
+    for (let at = 0; at < dots.length; at++)
+      dots[at] =
+        from[at] / 2 +
+        ((from[at - step] ?? from[at]) + (from[at + step] ?? from[at])) / 4
+  }
+  return dots.subarray(0, wide * high * 3)
+}
+
 /** Shows where a picture flickers while everything glides by, and by how much, in steps
- * of 255: how far each dot goes back and forth around what it should be. */
+ * of 255: how far each spot goes back and forth around what it should be. */
 export function steady(draw: Draw, shot: Shot) {
   const offs = Array.from({ length: PLACES }, (_, i) => {
     const nudge = i / PLACES / shot.dots
     const is = dotsOf(draw(shot, shot.dots, nudge), 1)
     const should = dotsOf(draw(shot, shot.dots * FINER, nudge), FINER)
-    return { ...is, off: is.dots.map((n, at) => n - should.dots[at]) }
+    const off = is.dots.map((n, at) => n - should.dots[at])
+    return { ...is, off: soften(off, is.wide, is.high) }
   })
   const { wide, high } = offs[0]
   const map = document.createElement('canvas')
@@ -50,7 +64,7 @@ export function steady(draw: Draw, shot: Shot) {
       most = Math.max(most, Math.sqrt(spread / PLACES))
     }
     all.push(most)
-    const seen = Math.min(255, most * 8)
+    const seen = Math.min(255, most * 25)
     picture.data.set([seen, seen, seen, 255], at * 4)
   }
   pen.putImageData(picture, 0, 0)
