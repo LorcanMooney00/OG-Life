@@ -447,8 +447,6 @@ float occlude(Surface s, float falloff){
     // gone from the corners too.
     return o * mix(${glsl(CORNER)}, 1., min(falloff, 1.));
   }
-  // The colours of what a fire lights go down from the cold to that light.
-  if (kind == BRICK) o *= 1. + warmth * st.y;
   if (kind == PLAIN) o *= row(at, s.flat_, shelter);
   if (kind == LEATHER) o *= 1. - ${glsl(GROOVE)} * (1. - smoothstep(.17, .34, s.print.r));
   return o;

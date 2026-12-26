@@ -1,5 +1,5 @@
 /** How bright a small light is once the shelf is lit, and that is its `dim`. */
-const FULL = 1.38
+export const FULL = 1.38
 
 // What shows what is behind it. The colour is light that is added, and the last
 // number is how much it hides.
@@ -7,9 +7,8 @@ export const clear = `
 vec4 litUp(){
   float far = length(st), near = max(1. - far, 0.);
   float heart = grainScale > 0. ? 1. - smoothstep(grainScale * .6, grainScale, far) : 0.;
-  // Snow is warm in the light of the fire, and else as bright as it is large.
-  vec3 tint = mix(pow(colour, vec3(1. / 2.2)), vec3(1., .66, .36), clamp(open - 1., 0., 1.));
-  float on = min(open, 1.) * (1. + warmth) * min(dim / ${FULL.toFixed(2)}, 1.) * (1. - settle);
+  vec3 tint = pow(colour, vec3(1. / 2.2));
+  float on = min(dim / ${FULL.toFixed(2)}, 1.) * (1. - settle);
   return vec4(tint * near * near * near * .5 + mix(tint, vec3(1), .45) * heart, heart) * on;
 }
 

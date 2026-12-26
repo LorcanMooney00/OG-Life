@@ -1,6 +1,15 @@
 import { apply, type Point } from '../geometry'
 import type { Frame, Item, Program, Stage } from '../renderer'
-import { BRICK, GLASS, GLOW, head, LEATHER, WINDOW, WOOD } from '../shaders'
+import {
+  BRICK,
+  GLASS,
+  GLOW,
+  head,
+  LEATHER,
+  SNOW,
+  WINDOW,
+  WOOD,
+} from '../shaders'
 import { bindLamp, lamp } from './lamp'
 import { along } from './surface'
 
@@ -215,7 +224,8 @@ export class Mirror {
       const things = items
         .slice(i + 1)
         .filter(
-          ({ kind }) => ![WOOD, WINDOW, BRICK, GLASS, GLOW].includes(kind),
+          ({ kind }) =>
+            ![WOOD, WINDOW, BRICK, GLASS, GLOW, SNOW].includes(kind),
         )
       if (desk) return things
       return things.map((item) =>

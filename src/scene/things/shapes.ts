@@ -11,10 +11,8 @@ export type Part = {
   grainScale?: number
   /** Turned about its own middle, once it is known what time it is. */
   hand?: { at: Point; turnsADay: number }
-  /** Snow that falls around this point. */
-  snow?: Point
-  /** Lit by a fire, which flickers. */
-  isLit?: boolean
+  /** The middle of the ball that it snows in, if it is that snow. */
+  snowsAt?: Point
 }
 
 /** Adds what `draw` makes, in one tone and moved by `to`. */

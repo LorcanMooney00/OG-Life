@@ -1,39 +1,30 @@
+/** How far from the middle of the ball snow can get, just inside the glass. */
+export const ROOM = 90
+
 /**
- * How snow falls in a ball that is `ROOM` large, worked out for each corner of
- * each flake from nothing but the time. `flakes.ts` makes them: their column and
- * where in it they start, and how each has its own way of going down.
+ * Where a flake is, worked out from nothing but how far the snow has come. Each
+ * has a column of its own that it sinks in, over and over again, and a way of
+ * its own to stray from it. `flakes.ts` says where those are.
  */
-const ROOM = 90
-/** Nothing in the ball is over the first of these, or behind the second, from its
- * middle. The snow is in front of all of it or behind, and never in the cabin. */
-export const LAYERS = [0.97, -0.8].map((n) => n * 95)
-
 export const drift = `
-uniform vec4 snow; // How far it has fallen, drifted and is stirred up, and 1 if it is snow.
+uniform vec3 snow; // How far it has sunk and drifted, and how stirred up it is.
 
-struct Flake { vec3 at; float shine; };
+struct Flake { vec3 at; float size, shine, warm; };
 
-Flake drift(vec3 start, vec3 own, vec2 corner){
-  float room = ${ROOM.toFixed(1)}, top = sqrt(room * room - dot(start.xz, start.xz));
-  float low = -40. - 15. * smoothstep(12., 66., start.z), wild = snow.z;
-  float down = fract(start.y + snow.x * own.y / (top - low));
-  float y = mix(top, low, down), turn = own.x + snow.y * (.6 + own.z) + y * .06;
-  vec3 at = vec3(start.x, y, start.z) + (1.6 + 6. * wild) * vec3(sin(turn), 0, cos(turn * .8 + own.z * 6.));
-  at *= min(1., room / length(at));
-  // It gets smaller as it comes down on the snow, and is small at first.
-  float size = smoothstep(0., .08, down) * smoothstep(1., .95, down);
-  // Warm in front of the cabin, and else some are fainter than others.
+// \`from\` is across, how far down it starts, and to the front. \`own\` is where it
+// is in its swing, how quick it is, and how bright. It lands at \`low\`.
+Flake drift(vec3 from, vec3 own, float low){
+  float room = ${ROOM.toFixed(1)}, top = sqrt(room * room - dot(from.xz, from.xz));
+  float down = fract(from.y + snow.x * own.y / (top - low)), wild = snow.z;
+  vec3 at = vec3(from.x, mix(top, low, down), from.z);
+  float swing = own.x + snow.y * (.55 + .9 * own.y) + at.y * .05;
+  at += (1.5 + 8.5 * wild) * vec3(sin(swing), wild * .7 * sin(swing * 1.31 + own.x * 5.), .4 * cos(swing * .83));
+  at *= room / max(room, length(at));
+  // It comes out of nothing under the glass, and melts into the snow it lands on.
+  float size = smoothstep(0., .1, down) * smoothstep(1., .94, down);
+  // Warm in front of the cabin, and some are hardly there.
   vec3 off = (at - vec3(0, -20, 34)) / vec3(44, 24, 40);
-  float warm = exp(-dot(off, off) * 1.6), faint = .3 + .7 * own.z * own.z;
-  return Flake(at + vec3(corner * size, 0), mix(faint, 2., warm));
-}
-`
-
-/** The two layers are flat, so that whatever hides snow can be found out once. */
-export const layered = `
-float layer(vec4 camera[4], float middle, float size, float z){
-  float at = middle + size * (z > 0. ? ${LAYERS[0].toFixed(2)} : ${LAYERS[1].toFixed(2)});
-  vec4 p = camera[2] * at + camera[3];
-  return p.z / p.w;
+  float warm = exp(-dot(off, off) * 1.6), faint = .22 + .78 * own.z * own.z * own.z;
+  return Flake(at, size, mix(faint, 1., warm), warm);
 }
 `

@@ -1,8 +1,9 @@
 import { albumBinding } from '../../lib/bindings'
 import { isChristmas } from '../../lib/season'
-import { place, type Matrix, type Point } from '../geometry'
+import { place, type Matrix, type Mesh, type Point } from '../geometry'
 import type { Item, Picture, Renderer } from '../renderer'
-import { FLICKER, Weather } from '../snow/weather'
+import type { Ball } from '../snow/flurry'
+import { Weather } from '../snow/weather'
 import { christmas } from './christmas'
 import { globeArt } from './christmas/globe/colours'
 import { plaqueArt } from './christmas/globe/plaque'
@@ -50,6 +51,11 @@ function albumFoot({ k, album: [x, y, z] }: Room) {
 /** Draws them, wherever they are in sight. */
 export class Things {
   readonly weather = new Weather()
+  /** Where it snows, if that is in sight, and all of the snow. */
+  ball: Ball | null = null
+  flakes?: Mesh
+  /** Leaves the snow out of the picture, as it falls on a pane before it. */
+  isApart = false
   private renderer: Renderer
   private room: Room | null = null
   private season?: Record<string, Thing>
@@ -82,6 +88,7 @@ export class Things {
       const draw = part.art && drawn[part.art]
       if (part.art && draw) art[part.art] ??= renderer.picture(draw())
       renderer.solid(name + i, mesh)
+      if (part.snowsAt) this.flakes = mesh
       return part
     })
     this.made.set(name, parts)
@@ -95,11 +102,19 @@ export class Things {
     return !!next
   }
 
+  /** Lets it snow there, for as long as it did not do so yet. */
+  private snow(model: Matrix) {
+    const { weather } = this
+    weather.step(performance.now(), [model[12], model[13], model[14]])
+    return (this.ball = { model, weather })
+  }
+
   items(model: Matrix, wood: Picture): Item[] {
-    const { renderer, room, art, weather } = this
+    const { renderer, room, art } = this
     const { eye, width, height } = renderer
     const day = new Date()
     const past = day.getHours() / 24 + day.getMinutes() / 1440
+    this.ball = null
     return this.things.flatMap(({ name, thing, places }) =>
       places.flatMap(({ at: spot, turn, larger = 1 }) => {
         const at = spot.map((n, i) => n + model[12 + i]) as Point
@@ -115,26 +130,30 @@ export class Things {
         const parts = this.made.get(name) ?? this.make(name, thing)
         const moved = (by: Point) =>
           at.map((n, axis) => n + by[axis] * scale) as Point
-        return parts.map(
-          (
-            { kind, colour, grainScale, hand, snow, isLit, ...part },
-            i,
-          ): Item => ({
-            ...{ solid: renderer.saved(name + i), kind, colour, grainScale },
-            art: part.art === 'wood' ? wood : part.art && art[part.art],
-            back: part.art === 'dial' ? art.dial : undefined,
-            snow: snow && weather.snow,
-            warmth: isLit ? weather.fire * FLICKER : undefined,
-            model: hand
-              ? place(
-                  moved(hand.at),
-                  scale,
-                  0,
-                  0,
-                  -360 * ((past * hand.turnsADay) % 1),
-                )
-              : place(snow ? moved(snow) : at, scale, turn),
-          }),
+        return parts.flatMap(
+          ({ kind, colour, grainScale, hand, snowsAt, ...part }, i): Item[] => {
+            const solid = renderer.saved(name + i)
+            if (snowsAt) {
+              const ball = this.snow(place(moved(snowsAt), scale))
+              return this.isApart ? [] : [{ solid, kind, ...ball }]
+            }
+            return [
+              {
+                ...{ solid, kind, colour, grainScale },
+                art: part.art === 'wood' ? wood : part.art && art[part.art],
+                back: part.art === 'dial' ? art.dial : undefined,
+                model: hand
+                  ? place(
+                      moved(hand.at),
+                      scale,
+                      0,
+                      0,
+                      -360 * ((past * hand.turnsADay) % 1),
+                    )
+                  : place(at, scale, turn),
+              },
+            ]
+          },
         )
       }),
     )

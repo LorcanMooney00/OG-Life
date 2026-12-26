@@ -11,6 +11,8 @@ import { PACE } from './opening/timeline'
 import { Pictures as Artwork } from './pictures'
 import type { Renderer } from './renderer'
 import { Shelf, type ShelfSpots } from './shelf'
+import { Pane } from './snow/pane'
+import { Snowfall } from './snow/snowfall'
 import { HURRY } from './wall'
 
 /** How long the shelf is on show when the app starts on the board over it. */
@@ -26,6 +28,7 @@ export class Library {
   readonly renderer: Renderer
   private pictures: Artwork
   private shelf: Shelf
+  private snowfall: Snowfall
   private target = -1
   /** How far the shelf has arrived, from 0 to 1, and how fast it is moving. */
   private shown = 0
@@ -50,6 +53,9 @@ export class Library {
     this.renderer = renderer
     this.pictures = new Artwork(look, renderer, wood, grain)
     this.shelf = new Shelf(renderer, this.pictures)
+    const { things } = this.shelf
+    const pane = () => new Pane(renderer, things.flakes!)
+    this.snowfall = new Snowfall(this.shelf, pane)
   }
 
   dress(look: Look) {
@@ -76,6 +82,7 @@ export class Library {
 
   private mount(host: HTMLElement) {
     const { canvas } = this.renderer
+    this.snowfall.stop()
     this.vanish?.cancel()
     if (canvas.parentElement !== host) host.prepend(canvas)
     canvas.style.opacity = ''
@@ -102,7 +109,7 @@ export class Library {
   ) {
     cancelAnimationFrame(this.frame)
     this.giveWay()
-    this.still = !animate
+    this.still = this.shelf.things.weather.isStill = !animate
     this.shelf.raised.fill(0)
     this.target = -1
     const { gaze, gallery, wall } = this.shelf
@@ -126,6 +133,7 @@ export class Library {
       host.style.setProperty('--view', this.shelf.viewOnPage())
     }
     const tick = (now: number) => {
+      this.snowfall.stop()
       const step = last ? Math.min(40, now - last) : 16
       if (last) this.renderer.pace(now - last)
       last = now
@@ -152,7 +160,10 @@ export class Library {
       paint()
       if (down) landed()
       if (moving) this.frame = requestAnimationFrame(tick)
-      else last = this.frame = 0
+      else {
+        last = this.frame = 0
+        if (!leaving) this.snowfall.start()
+      }
     }
     this.wake = () => {
       if (!this.frame) this.frame = requestAnimationFrame(tick)
@@ -213,6 +224,7 @@ export class Library {
         landed = done
       },
       stop: () => {
+        this.snowfall.stop()
         wall.leave()
         watch.disconnect()
         clearInterval(minute)

@@ -1,5 +1,7 @@
-import { Mesh, place, STRIDE, type Matrix, type Point } from './geometry'
+import { isChristmas } from '../lib/season'
+import { Mesh, place, type Matrix, type Point } from './geometry'
 import { Bloom } from './light/bloom'
+import { FULL } from './light/clear'
 import { bindLamp, EVENING, hang, type Evening } from './light/lamp'
 import { Mirror } from './light/mirror'
 import { Relief, type Carved } from './light/relief'
@@ -7,12 +9,16 @@ import { NOISE, noiseTile } from './light/noise'
 import { around, Shadows, type Box } from './light/shadow'
 import type { Sheet } from './light/sheet'
 import * as whole from './light/whole'
+import { buffers, build, type Program } from './program'
+import * as flurry from './snow/flurry'
+import type { Weather } from './snow/weather'
 import {
   fragment,
   GLASS,
   GLOW,
   LEATHER,
   PLAIN,
+  SNOW,
   vertex,
   WINDOW,
   WOOD,
@@ -43,11 +49,10 @@ export type Item = {
   held?: boolean
   /** 1 ignores shadows, 0 receives them in full. */
   shelter?: number
-  /** How far its foil has warmed, from 0 to 1, or how much brighter than usual
-   * the fire is that lights it. */
+  /** How far its foil has warmed, from 0 to 1. */
   warmth?: number
-  /** How far the snow has come, as `drift` reads it, if this is snow. */
-  snow?: number[]
+  /** How far its snow and its fire are, if it is those. */
+  weather?: Weather
   /** What stands close to it, as `occlude` reads it. */
   crowd?: number[]
   /** What stands between the desk and the light, as `past` and `roomy` read it. */
@@ -58,7 +63,8 @@ export type Item = {
   sheet?: Sheet
 }
 /** Whether what is behind it shows through. It goes last. */
-export const isClear = ({ kind }: Item) => kind === GLASS || kind === GLOW
+export const isClear = ({ kind }: Item) =>
+  kind === GLASS || kind === GLOW || kind === SNOW
 export type Light = {
   /** The middle of the pool of lamplight, and how wide it is. */
   pool: Point
@@ -70,13 +76,7 @@ export type Light = {
   dim: number
 }
 
-/** Of the canvas, in its own dots from the upper left. */
-export type Part = { x: number; y: number; wide: number; high: number }
-
-export type Program = {
-  program: WebGLProgram
-  at: (name: string) => WebGLUniformLocation | null
-}
+export type { Program }
 /** One moment to draw, shared by every pass. */
 export type Frame = ReturnType<typeof hang> & {
   items: Item[]
@@ -109,7 +109,6 @@ export type Stage = {
 
 const alone = Array<number>(12).fill(0)
 const clear = Array<number>(40).fill(0)
-const noSnow = [0, 0, 0, 0]
 
 const pause = () => new Promise((done) => setTimeout(done, 4))
 
@@ -135,6 +134,7 @@ export class Renderer {
   private shadows: Shadows
   private mirror?: Mirror
   private bloom: Bloom
+  private flurry?: Program
   private noises: WebGLTexture
   private relief: Relief
   private white: Picture
@@ -183,6 +183,7 @@ export class Renderer {
     this.relief = new Relief(stage)
     if (!light) this.mirror = new Mirror(stage)
     this.bloom = new Bloom(stage, this.shadows)
+    if (isChristmas(new Date())) this.flurries()
     this.noises = gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D, this.noises)
     gl.texImage2D(
@@ -217,29 +218,8 @@ export class Renderer {
     return this.gl.isContextLost()
   }
 
-  private program(vs: string, fs: string): Program {
-    const gl = this.gl
-    const program = gl.createProgram()
-    for (const [type, source] of [
-      [gl.VERTEX_SHADER, vs],
-      [gl.FRAGMENT_SHADER, fs],
-    ] as const) {
-      const shader = gl.createShader(type)!
-      gl.shaderSource(shader, source)
-      gl.compileShader(shader)
-      gl.attachShader(program, shader)
-      gl.deleteShader(shader)
-    }
-    gl.linkProgram(program)
-    const found = new Map<string, WebGLUniformLocation | null>()
-    return {
-      program,
-      at: (name: string) => {
-        if (!found.has(name))
-          found.set(name, gl.getUniformLocation(program, name))
-        return found.get(name)!
-      },
-    }
+  private program(vs: string, fs: string) {
+    return build(this.gl, vs, fs)
   }
 
   /** Until then `picture` would make the whole page wait. */
@@ -257,6 +237,7 @@ export class Renderer {
     const frame = this.scrap()
     const passes = mirror ? [shadows, mirror, bloom] : [shadows, bloom]
     await this.built(passes.flatMap((pass) => pass.programs))
+    if (this.flurry) await this.built([this.flurry])
     shadows.draw(frame)
     mirror?.draw(frame)
     bloom.gather(frame)
@@ -363,23 +344,7 @@ export class Renderer {
     const gl = this.gl
     let solid = this.solids.get(name)
     if (!solid) {
-      solid = {
-        vao: gl.createVertexArray(),
-        buffer: gl.createBuffer(),
-        corners: gl.createBuffer(),
-        count: 0,
-        from: 0,
-        box: around(mesh),
-      }
-      gl.bindVertexArray(solid.vao)
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, solid.corners)
-      gl.bindBuffer(gl.ARRAY_BUFFER, solid.buffer)
-      let offset = 0
-      for (const [i, length] of [3, 3, 2, 1].entries()) {
-        gl.enableVertexAttribArray(i)
-        gl.vertexAttribPointer(i, length, gl.FLOAT, false, STRIDE * 4, offset)
-        offset += length * 4
-      }
+      solid = { ...buffers(gl), count: 0, from: 0, box: around(mesh) }
       this.solids.set(name, solid)
     }
     // A moving part changes shape, but never which corners make up a triangle.
@@ -473,6 +438,11 @@ export class Renderer {
     this.gl.bindVertexArray(null)
   }
 
+  /** What draws snow, which only a part of the year needs. */
+  private flurries() {
+    return (this.flurry ??= this.program(flurry.vertex, flurry.fragment))
+  }
+
   /** Lets what is behind the next things show through them, or stops that. */
   private see(faint: number, clear = false) {
     const { gl } = this
@@ -498,13 +468,21 @@ export class Renderer {
         held = true
         gl.clear(gl.DEPTH_BUFFER_BIT)
       }
+      if (item.weather) {
+        const snow = this.flurries()
+        gl.useProgram(snow.program)
+        this.see(0, true)
+        this.put(item, snow)
+        this.see(0)
+        gl.useProgram(program.program)
+        continue
+      }
       const art = item.art ?? this.white
       stage.texture(program, 0, 'art', art.texture)
       stage.texture(program, 1, 'back', (item.back ?? this.white).texture)
       gl.uniform2f(program.at('texel'), 1.5 / art.width, 1.5 / art.height)
       gl.uniform1f(program.at('shelter'), item.shelter ?? 0)
       gl.uniform1f(program.at('warmth'), item.warmth ?? 0)
-      gl.uniform4fv(program.at('snow'), item.snow ?? noSnow)
       gl.uniform4fv(program.at('crowd'), item.crowd ?? alone)
       gl.uniform4fv(program.at('aloft'), item.aloft ?? clear)
       gl.uniform1i(program.at('kind'), item.kind ?? PLAIN)
@@ -528,30 +506,22 @@ export class Renderer {
     this.paint(frame, grain)
   }
 
-  /** Draws a part of the same picture anew, in the shadows that are there. */
-  again(items: Item[], grain: Picture, view: Light, part: Part) {
-    const { gl } = this
-    gl.enable(gl.SCISSOR_TEST)
-    gl.scissor(
-      part.x,
-      this.canvas.height - part.y - part.high,
-      part.wide,
-      part.high,
-    )
-    this.paint(this.frame(items, view), grain)
-    gl.disable(gl.SCISSOR_TEST)
-  }
-
-  private frame(items: Item[], view: Light): Frame {
+  /** How the reader sees the scene. */
+  camera(): Matrix {
     const { eye, width, height } = this
     const [near, far] = [eye * 0.2, eye * 5]
     const a = (far + near) / (far - near)
-    const camera = new Float32Array([
+    return new Float32Array([
       ...[(2 * eye) / width, 0, 0, 0],
       ...[0, (2 * eye) / height, 0, 0],
       ...[0, 0, -a, -1],
       ...[0, 0, a * eye - (2 * far * near) / (far - near), eye],
     ])
+  }
+
+  private frame(items: Item[], view: Light): Frame {
+    const { eye, width, height } = this
+    const camera = this.camera()
     return { items, view, camera, eye, width, height, ...hang(view) }
   }
 
@@ -563,6 +533,10 @@ export class Renderer {
     gl.viewport(0, 0, this.canvas.width, this.canvas.height)
     gl.clearColor(0, 0, 0, 1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    const on = Math.min(view.dim / FULL, 1) * (1 - view.settle)
+    for (const { model, weather } of items)
+      if (weather)
+        flurry.blow(gl, this.flurries(), camera, { model, weather }, on)
     gl.useProgram(main.program)
     gl.uniform4fv(main.at('camera'), camera)
     bindLamp(gl, main, frame)

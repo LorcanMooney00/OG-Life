@@ -15,7 +15,6 @@ import { scatter } from './light/scatter'
 import { shadow } from './light/shadow'
 import { sheet } from './light/sheet'
 import { along, surface } from './light/surface'
-import { drift, layered } from './snow/drift'
 import { tone } from './light/tone'
 
 export const PLAIN = 0
@@ -31,6 +30,8 @@ export const BRICK = 7
 export const GLASS = 8
 /** A small light. `st` is how far from its middle a spot is, from -1 to 1. */
 export const GLOW = 9
+/** What moves in the snow globe, which has a small shader of its own. */
+export const SNOW = 10
 
 /** Goes first in every fragment shader. `PHONE` picks the lighter version. */
 export const head = (phone: boolean) => `#version 300 es
@@ -59,26 +60,17 @@ uniform vec4 model[4], camera[4];
 uniform mediump int kind;
 uniform float shelter;
 ${row}
-${drift}
-${layered}
 out vec3 at, facing;
 out vec2 st;
 out float open;
 void main(){
-  vec3 spot = position;
-  open = occlusion;
-  if (snow.w > 0.) {
-    Flake flake = drift(position, normal, uv * occlusion);
-    spot = flake.at;
-    open = flake.shine;
-  }
-  vec4 world = ALONG(model, spot) + model[3];
+  vec4 world = ALONG(model, position) + model[3];
   at = world.xyz;
   facing = ALONG(model, normal).xyz;
   st = uv;
+  open = occlusion;
   if (kind == ${LEATHER}) open *= row(at, normalize(facing), shelter);
   gl_Position = ALONG(camera, world) + camera[3];
-  if (snow.w > 0.) gl_Position.z = gl_Position.w * layer(camera, model[3].z, model[2].z, position.z);
 }`
 
 export const fragment = (phone: boolean) =>

@@ -1,6 +1,6 @@
 import { STRIDE, type Mesh, type Point } from '../geometry'
 import type { Frame, Item, Program, Stage } from '../renderer'
-import { GLASS, GLOW, PAPER, WINDOW } from '../shaders'
+import { GLASS, GLOW, PAPER, SNOW, WINDOW } from '../shaders'
 import { Sheets } from './sheet'
 import { along } from './surface'
 
@@ -208,7 +208,7 @@ export class Shadows {
     const near = items
       .slice(Math.max(0, desk))
       .filter(({ solid, kind }) => solid.count && kind !== PAPER)
-      .filter(({ kind }) => ![WINDOW, GLASS, GLOW].includes(kind))
+      .filter(({ kind }) => ![WINDOW, GLASS, GLOW, SNOW].includes(kind))
     // The map lies flat on the desk, or stands up facing the reader. Anything
     // level with it is then the same depth all over, and cannot shade itself.
     const m = items[desk]?.model

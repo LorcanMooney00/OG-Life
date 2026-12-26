@@ -1,0 +1,99 @@
+import type { Mesh } from '../geometry'
+import { buffers, build, type Program } from '../program'
+import type { Renderer } from '../renderer'
+import { ROOM } from './drift'
+import { blow, fragment, vertex, type Ball } from './flurry'
+
+/** Any less of the ball than this at the edge of the screen shows no snow. */
+const LEAST = 6
+
+/** The part of the picture that the ball is in, in its dots from the upper left. */
+export function partOf(
+  { model }: Pick<Ball, 'model'>,
+  { width, height, eye }: Pick<Renderer, 'width' | 'height' | 'eye'>,
+  ratio: number,
+) {
+  const [x, y, z, size] = [model[12], model[13], model[14], model[0] * ROOM]
+  const near = eye / (eye - z - size)
+  const across = [x - size, x + size].map((n) => width / 2 + n * near)
+  const down = [y + size, y - size].map((n) => height / 2 - n * near)
+  const [left, right] = across.map((n) => Math.min(width, Math.max(0, n)))
+  const [top, bottom] = down.map((n) => Math.min(height, Math.max(0, n)))
+  if (right - left < LEAST || bottom - top < LEAST) return
+  const [l, t] = [left, top].map((n) => Math.floor(n * ratio))
+  const [r, b] = [right, bottom].map((n) => Math.ceil(n * ratio))
+  return { left: l, top: t, width: r - l, height: b - t }
+}
+
+/**
+ * A small see-through canvas right before the ball. Only what moves in there is
+ * drawn on it, so that the shelf behind it can stay as it is.
+ */
+export class Pane {
+  private canvas = document.createElement('canvas')
+  private gl: WebGL2RenderingContext
+  private program: Program
+  private count: number
+  private ball?: Ball
+  private renderer: Renderer
+
+  constructor(renderer: Renderer, flakes: Mesh) {
+    this.renderer = renderer
+    const { canvas } = this
+    canvas.setAttribute('aria-hidden', 'true')
+    canvas.style.cssText = 'position: absolute; pointer-events: none'
+    const gl = canvas.getContext('webgl2', {
+      antialias: false,
+      depth: false,
+    })
+    if (!gl) throw new Error('There is no second canvas')
+    this.gl = gl
+    this.program = build(gl, vertex, fragment)
+    buffers(gl)
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array(flakes.data),
+      gl.STATIC_DRAW,
+    )
+    gl.bufferData(
+      gl.ELEMENT_ARRAY_BUFFER,
+      new Uint32Array(flakes.corners),
+      gl.STATIC_DRAW,
+    )
+    this.count = flakes.corners.length
+    gl.enable(gl.BLEND)
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+  }
+
+  /** Goes where the ball is in the picture, and stays there until `hide`. */
+  show(ball: Ball) {
+    const { canvas, gl, renderer } = this
+    const { canvas: shelf, width } = renderer
+    const ratio = shelf.width / width
+    const part = partOf(ball, renderer, ratio)
+    if (!part) return false
+    this.ball = ball
+    if (canvas.width !== part.width) canvas.width = part.width
+    if (canvas.height !== part.height) canvas.height = part.height
+    for (const side of ['left', 'top', 'width', 'height'] as const)
+      canvas.style[side] = part[side] / ratio + 'px'
+    const under = part.top + part.height - shelf.height
+    gl.viewport(-part.left, under, shelf.width, shelf.height)
+    shelf.after(canvas)
+    return true
+  }
+
+  hide() {
+    this.canvas.remove()
+  }
+
+  /** Draws all of it as it is by now, or says that this is not possible. */
+  draw() {
+    const { gl, program, ball, renderer } = this
+    if (!ball || gl.isContextLost()) return false
+    gl.clear(gl.COLOR_BUFFER_BIT)
+    blow(gl, program, renderer.camera(), ball)
+    gl.drawElements(gl.TRIANGLES, this.count, gl.UNSIGNED_INT, 0)
+    return true
+  }
+}
