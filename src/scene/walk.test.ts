@@ -42,11 +42,20 @@ const cases = screens.flatMap((size) =>
 )
 const FRAME = 1000 / 60
 
+/** It takes a moment to build, so there is one for each size. */
+const rooms = new Map<string, Room>()
+function roomOf(width: number, height: number, eye: number) {
+  const size = `${width} by ${height}`
+  const renderer = { width, height, eye, solid: () => {} }
+  const room = rooms.get(size) ?? buildBookcase(renderer as unknown as Renderer)
+  rooms.set(size, room)
+  return room
+}
+
 function setUp(size: number[], spot = boards[0]) {
   const [width, height] = size
   const eye = 2.3 * Math.max(height, width * 0.62)
-  const renderer = { width, height, eye, solid: () => {} }
-  const room = buildBookcase(renderer as unknown as Renderer)
+  const room = roomOf(width, height, eye)
   const board = standing(room, [width, height, eye], spot, ABOVE)
   /** Where a point in the room is on the screen, from the middle of that. */
   const at = ({ x, y, far }: View, point: [number, number], z: number) => {
@@ -120,12 +129,26 @@ describe('the way from the books to the board', () => {
       expect(top).toBeLessThan(height / 2 - some)
       const [begins] = at(view, [board.left, 0], board.plane)
       expect(begins - right).toBeGreaterThan(some / 2)
-      // The beginning of the board, and the floor under both.
-      expect(begins).toBeLessThan(0.36 * width)
+      // The beginning of the board, and a strip of the floor under both.
+      expect(begins).toBeLessThan(0.49 * width)
       const [, floor] = at(view, [0, room.floor], room.rear)
       expect(floor).toBeLessThan(bottom)
+      expect(floor).toBeLessThan((0.5 - 0.82) * height)
       expect(floor).toBeGreaterThan(-height / 2)
     }
+  })
+
+  it.each([
+    [390, 844],
+    [320, 568],
+    [412, 915],
+  ])('fills a phone of %i by %i with the bookcase', (...size) => {
+    const { at, board, bookcase, height, room, width } = setUp(size)
+    const { left, right } = bookcase(board.room)
+    expect((right - left) / width).toBeCloseTo(0.85)
+    // The reader goes along the wall without a look down at the floor.
+    const [, floor] = at(board.whole, [0, room.floor], room.rear)
+    expect(floor).toBeLessThan((0.5 - 0.82) * height)
   })
 
   it.each(screens)('stays there for a moment on %i by %i', (...size) => {

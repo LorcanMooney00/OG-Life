@@ -26,12 +26,14 @@ const HUNG = 30
  * and a longer one goes further up. */
 const RAIL = 560
 /** From furthest away the reader sees the room: all of the bookcase, with so much of
- * the wall beside and over it, as a part of the shorter side of the screen, then the
- * beginning of the board, which takes up this part of the width, and some of the
- * floor. */
+ * the wall beside and over it, as a part of the shorter side of the screen. It takes up
+ * this part of the width at the most, for its shadow and where the board begins. */
 const EDGE = 0.05
-const BEGINS = 0.15
+const TAKES = 0.85
+/** Under it is some of the floor. On a tall screen that begins so far down, and there is
+ * more of the wall over the bookcase instead. */
 const GROUND = 160
+const LOW = 0.84
 /** What is left around the board from there, as it has something at its ends. */
 const AROUND = 84
 /** The tab at the foot of the screen, which stays. */
@@ -77,19 +79,18 @@ export function standing(
   // The crown is so much closer to the reader than the board, and looks larger for it.
   const closer = (AHEAD * k - plane) / eye
   const away = Math.max(
-    (left + wide + across * closer) / (width * (1 - BEGINS) - edge),
+    (2 * wide) / (width * TAKES) + closer,
     (crown - ground + high * closer) / (height - edge),
   )
+  /** What is in the middle when the floor begins that far down, or it would be higher. */
+  const calm = (far: number) => floor + (LOW - 0.5) * height * far
   const room = {
     // All of it in the middle, or as much as there is room for beside the bookcase.
     x: Math.min(
       across * (away - closer) - wide,
       (left + spot.width - wide) / 2,
     ),
-    y: Math.max(
-      crown - high * (away - closer),
-      (crown + ground - TAB * away) / 2,
-    ),
+    y: Math.max(crown - high * (away - closer), calm(away)),
     far: away,
   }
 
@@ -114,7 +115,11 @@ export function standing(
     // Halfway to the height of the board, if all of it is over the tab then.
     y: Math.min(
       top - spot.height - AROUND + up - TAB * far,
-      Math.max(top + AROUND - up, (room.y + top - spot.height / 2) / 2),
+      Math.max(
+        top + AROUND - up,
+        calm(far),
+        (room.y + top - spot.height / 2) / 2,
+      ),
     ),
     far,
   }
