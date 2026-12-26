@@ -4,7 +4,7 @@ A shared calendar and shopping list app for couples, kept in notebooks on a book
 
 Goals have a book of their own: for a day, for any day of a week or a month, or something to aim for. Only their writer can see them, unless they are shared with the partner.
 
-Ticked goals build brick pictures on the shelves around the books: today's to the left, this week's below, and one of your own for the month to the right. A swipe looks around, and a tap puts in what has been earned. How goals become bricks is in `src/lib/bricks`, the pictures themselves are in `src/scene/bricks`, and `test/shelf` shows them with made-up goals.
+Ticked goals build brick pictures on the shelves around the books: today's to the left, this week's below, and one of your own for the month to the right. A swipe looks around, and a tap puts in what has been earned. Finished ones go in the picture album, which has the shelf at the bottom to itself. How goals become bricks is in `src/lib/bricks`, the pictures themselves are in `src/scene/bricks`, and `test/shelf` shows them with made-up goals.
 
 The Notes book has a contents page that writes itself, and a page for each note that both people can write on at the same time. A note that is torn out can be put back for 30 days.
 
@@ -129,6 +129,7 @@ Run these in order in the Supabase SQL Editor:
 15. `supabase/notes_book.sql` — the pages of the Notes book: who wrote on them last, 20,000 letters each, and torn-out pages for 30 days. Either person can take away a note or a reminder
 16. `supabase/goal_alerts.sql` — an alert for a goal, at the time its bell is set to. Deploy `send-push-notification` again, then run it after 11 and 14, and before the app that has the bell is published
 17. `supabase/bricks.sql` — who ticked a goal, when, and whether both did it together, and each person's birthstone, for the brick pictures. Run it after 14 and 16, and before the app that has the pictures is published
+18. `supabase/album.sql` — the finished pictures in the picture album, kept as they were when they went in. It stands on its own, so it can be run at any time after 1. Until then the app works them out from the goals, so a change to an old goal changes them too
 
 To run any of 3 to 17 again, start at 3 and carry on through 17. The later scripts replace parts of the earlier ones.
 

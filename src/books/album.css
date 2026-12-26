@@ -1,0 +1,141 @@
+/* The picture album: photos stuck in one under the other, each a little crooked,
+   with a few words in handwriting under it. */
+.bound-volume:has(.album) {
+  max-width: 720px;
+}
+/* Its leaves are plain card, whatever paper the books have. */
+.app-frame .workspace:has(.album) {
+  background: none;
+}
+.app-frame:has(.album) .page-stock {
+  --binding-line: initial;
+}
+:root .app-frame:has(.album) .page-stock::after {
+  content: none;
+}
+.app-frame .album {
+  min-height: 62dvh;
+  touch-action: pan-y pinch-zoom;
+}
+.app-frame .album-heading,
+.app-frame .album-heading > div {
+  display: flex;
+  align-items: center;
+}
+.app-frame .album-heading {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  min-height: 44px;
+  margin-bottom: 12px;
+}
+.app-frame .album-heading > div {
+  margin: 0 -8px 0 auto;
+}
+.app-frame .album-heading button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--pine);
+}
+/* There is no page on that side. */
+.app-frame .album-heading button[aria-disabled='true'] {
+  color: var(--muted);
+  opacity: 0.4;
+}
+/* The place where the first photo goes. */
+.app-frame .album-empty {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 460px);
+  margin-inline: auto;
+  aspect-ratio: 1.2;
+  padding: 24px;
+  color: var(--muted);
+  font: 400 var(--text-entry) / 30px var(--writing);
+  text-align: center;
+  text-wrap: balance;
+}
+.app-frame .album-empty::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: 0.6;
+  -webkit-mask: var(--pen-box) 0 0 / 100% 100%;
+  mask: var(--pen-box) 0 0 / 100% 100%;
+}
+
+.album-photos {
+  display: grid;
+  gap: 26px;
+  justify-items: center;
+}
+/* All of a photo fits on the screen, also on a phone on its side. */
+.album-photo {
+  --edge: #fdfaf1;
+  --room: calc(100dvh - 190px);
+  width: min(100%, 460px, max(220px, var(--room) * 1.2));
+  padding: 10px 10px 0;
+  background: var(--edge);
+  box-shadow:
+    0 1px 2px #1a171340,
+    0 6px 16px #1a171330;
+  rotate: -0.7deg;
+}
+:root[data-appearance='dark'] .album-photo {
+  --edge: #e6dfd0;
+}
+.album-photo:nth-child(even) {
+  rotate: 0.8deg;
+}
+.album-photo:nth-child(3n) {
+  rotate: -0.3deg;
+}
+/* Its place is kept while it is taken. The same shape as in `photos.ts`. */
+.album-photo > div {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 30.8 / 22.8;
+  background: #cfc6b6;
+  color: #4c4338;
+  font: 500 var(--text-small) / 22px var(--print);
+  text-align: center;
+}
+.album-photo[data-kind='own'] {
+  width: min(82%, 360px, max(190px, var(--room) * 0.75));
+}
+.album-photo[data-kind='own'] > div {
+  aspect-ratio: 22.8 / 28.8;
+}
+.album-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.album-photo figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding: 8px 4px 10px;
+  color: #2a251f;
+  font: 400 var(--text-entry) / 28px var(--writing);
+}
+.album-photo small {
+  color: #5c554c;
+  font: 500 var(--text-small) / 22px var(--print);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .album-photo img {
+    animation: photo-in 0.35s ease-out;
+  }
+}
+@keyframes photo-in {
+  from {
+    opacity: 0;
+  }
+}

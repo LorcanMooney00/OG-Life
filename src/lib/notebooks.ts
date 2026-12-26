@@ -1,4 +1,4 @@
-import { bindings } from './bindings'
+import { bindingOf } from './bindings'
 import type { Person, Preferences } from './space'
 
 export const books = [
@@ -10,6 +10,15 @@ export const books = [
   { id: 'settings', label: 'Settings', url: '/app/settings' },
 ] as const
 export type BookId = (typeof books)[number]['id']
+/** The picture album has a shelf of its own, below the row of books. */
+const album = {
+  id: 'album',
+  label: 'Picture album',
+  url: '/app?screen=album',
+} as const
+/** Whatever opens from the shelves: the row of books, and then the album. */
+export const volumes = [...books, album] as const
+export type VolumeId = (typeof volumes)[number]['id']
 
 /** Every cloth is dark enough for gold lettering. */
 export const cloths = [
@@ -65,13 +74,13 @@ export function lookOf(
 ): Look {
   const owner = together([me.name, ...partners.map((p) => p.name)])
   return {
-    covers: books.map(({ id, label }, i) => {
-      const { name, cloth } = prefs.books?.[id] ?? {}
+    covers: volumes.map(({ id, label }, i) => {
+      const { name, cloth } = (id !== 'album' && prefs.books?.[id]) || {}
       return {
         name: name?.trim() || label,
         cloth:
           cloths.find(([, colour]) => colour === cloth)?.[1] ??
-          bindings[i].cloth,
+          bindingOf(i).cloth,
         owner,
         plate: prefs.title.trim() || owner,
       }

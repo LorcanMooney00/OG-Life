@@ -3,7 +3,8 @@ import '../../src/components/Bookshelf.css'
 import '../../src/notebook.css'
 import './shelf.css'
 import { lookAround } from '../../src/components/shelf/lookAround'
-import { names, placeAt, ways } from '../../src/components/shelf/places'
+import { names, stopAt, ways } from '../../src/components/shelf/places'
+import { albumOf, latestOf } from '../../src/lib/bricks/album'
 import {
   buildUp,
   picturesOf,
@@ -19,9 +20,12 @@ import {
   tick,
   type Goal,
 } from '../../src/lib/goals'
+import type { StoneOf } from '../../src/lib/bricks/tasks'
+import { indexOf } from '../../src/lib/addresses'
 import { lookOf } from '../../src/lib/notebooks'
 import type { Way } from '../../src/scene/gaze'
 import {
+  dressAlbum,
   dressLibrary,
   prepareLibrary,
   readyLibrary,
@@ -106,18 +110,17 @@ const goalsWith = (ticks: number, days: number) => [
 ]
 let built: Built = {}
 let goals = goalsWith(2, 1)
+const stoneOf: StoneOf = (id) => (id === 'me' ? 'emerald' : 'ruby')
 const pictures = () =>
-  picturesOf(goals, today, {
-    ...{ stone: 'emerald', built },
-    stoneOf: (id) => (id === 'me' ? 'emerald' : 'ruby'),
-  })
-for (const place of Object.keys(ways) as Place[])
+  picturesOf(goals, today, { stone: 'emerald', built, stoneOf })
+for (const place of Object.keys(names) as Place[])
   built = buildUp(built, pictures(), place)
 const first = built
 goals = goalsWith(4, 3)
 
 const noOne = { books: undefined, hand: undefined, paper: undefined, title: '' }
 dressLibrary(lookOf(noOne, { name: 'One' }, [{ name: 'Other' }]))
+dressAlbum(latestOf(albumOf(goals, today, stoneOf)))
 const began = performance.now()
 const library = await prepareLibrary()
 if (!library) said.textContent = 'This phone cannot draw the books.'
@@ -141,6 +144,11 @@ else {
       if (place) shelf.glow(place)
     },
   })
+  /** The picture that is looked at. The album has none to build. */
+  const placeAt = (way: Way) => {
+    const stop = stopAt(way)
+    return stop === 'album' ? undefined : stop
+  }
   const build = (place: Place) => {
     shelf.grow(place)
     built = buildUp(built, pictures(), place)
@@ -168,12 +176,13 @@ else {
     if (place) shelf.glow(place)
   }
   find('#book').onclick = async () => {
-    if (at.some(Boolean)) {
+    const index = indexOf(stopAt(at) === 'album' ? 'album' : 'goals')
+    if (stopAt(at) !== 'album' && at.some(Boolean)) {
       go([0, 0])
       await new Promise((done) => setTimeout(done, 500))
     }
     const box = host.getBoundingClientRect()
-    library.pick(4)
+    library.pick(index)
     shelf.stop()
     watch('Book opens', 2200)
     const page = new DOMRect(0, 0, box.width, box.height - 78)
@@ -181,7 +190,7 @@ else {
       ...{ leaf: '#fbf6ea', ink: '#2a1f17' },
       ...{ rule: '#d9cfb8', margin: '#c98f7a' },
     }
-    library.openBook(host, page, 4, { stock }, () => {
+    library.openBook(host, page, index, { stock }, () => {
       shelf = open(true)
     })
   }

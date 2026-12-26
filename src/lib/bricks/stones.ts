@@ -15,3 +15,7 @@ export function myStone(me: Person, partner?: Person): Stone {
   if (partner?.stone) return otherStone(partner.stone)
   return partner && partner.id < me.id ? 'ruby' : 'emerald'
 }
+
+/** Whose stone it is, for whoever has `stone` themselves. */
+export const stonesFor = (me: string, stone: Stone) => (by: string) =>
+  by === me ? stone : otherStone(stone)

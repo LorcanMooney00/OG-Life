@@ -2,6 +2,7 @@ import { clamp, mix } from '../easing'
 import { Mesh, place, type Matrix, type Point } from '../geometry'
 import type { Item, Picture, Renderer } from '../renderer'
 import { BRICK } from '../shaders'
+import type { Design } from './designs'
 import { lay, type Brick } from './pieces'
 
 /** How long a brick is on its way, and the most a whole build may take. */
@@ -29,6 +30,8 @@ const smooth = (t: number) => t * t * (3 - 2 * t)
  */
 export class Build {
   at: Point = [0, 0, 0]
+  /** How far it is turned towards the reader, in degrees. */
+  tilt = 0
   /** How much of it stands, and how much there are bricks for, from 0 to 1. */
   private share = [1, 1]
   private laid = 0
@@ -38,9 +41,7 @@ export class Build {
   private glowing = 0
   private elapsed = 0
   private bricks: Brick[] = []
-  private make: () => Brick[] = () => []
-  /** Set with `make`: when it differs, there are other bricks to make. */
-  private kind = ''
+  private design: Design = { kind: '', make: () => [] }
   private renderer: Renderer
   private name: string
   /** Where the corners of each brick begin. */
@@ -52,17 +53,16 @@ export class Build {
   }
 
   /** What it is built with, which is made again only for another `kind`. */
-  change(kind: string, make: () => Brick[]) {
-    if (kind === this.kind) return
-    this.kind = kind
-    this.make = make
+  change(design: Design) {
+    if (design.kind === this.design.kind) return
+    this.design = design
     this.starts = []
   }
 
   /** Makes its shape, which takes a moment, and says whether it had to. */
   prepare() {
     if (this.starts.length) return false
-    this.bricks = this.make()
+    this.bricks = this.design.make()
     const mesh = new Mesh()
     for (const brick of this.bricks) {
       this.starts.push(mesh.corners.length)
@@ -139,7 +139,7 @@ export class Build {
       from: this.starts[a],
       count: this.starts[b] - this.starts[a],
     })
-    const look = { model: place(spot, unit), kind: BRICK, art }
+    const look = { model: place(spot, unit, 0, this.tilt), kind: BRICK, art }
     const items: Item[] = [{ ...look, solid: part(0, this.laid) }]
     for (let i = this.laid; i < this.goal; i++) {
       const t = (this.elapsed - (i - this.first) * this.next) / FLIGHT
