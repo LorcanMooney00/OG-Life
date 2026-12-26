@@ -158,11 +158,12 @@ export class Areas {
    */
   columns() {
     return this.areas.flatMap((area, i) => {
-      if (!area.offsetWidth) return []
-      const gap = pixels(getComputedStyle(area.firstElementChild!).columnGap)
-      const [x, top] = cornerOf(this.view, area)
+      const flow = area.firstElementChild as HTMLElement
+      if (!flow.offsetWidth) return []
+      const gap = pixels(getComputedStyle(flow).columnGap)
+      const [x, top] = cornerOf(this.view, flow)
       const count = Number(area.dataset.columns ?? 1)
-      const step = (area.offsetWidth + gap) / count
+      const step = (flow.offsetWidth + gap) / count
       const [rows, starts] = [this.written[i], this.starts[i]]
       return Array.from({ length: count }, (_, at): Column => {
         const nth = 'turned' in area.dataset ? count - 1 - at : at

@@ -21,6 +21,11 @@
 .board-column {
   will-change: transform;
 }
+/* `Mover` and `wall` move these two for a while. Safari paints all of the writing anew
+   when one of them gets a transform or loses it, so they always have one. */
+[data-drawn] :is(.board, .whiteboard) {
+  transform: translate(0);
+}
 
 /* What is no part of the room is gone in the meantime. Only the tab at the foot of the
    screen stays. */
