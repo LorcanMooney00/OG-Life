@@ -30,6 +30,18 @@ export function closeKeyboard() {
   return typed
 }
 
+/** The choices for a line open right under it. */
+const CHOICES = 60
+
+/** Whether a line that is written on can be seen above a phone's keyboard, with what
+ * opens under it. */
+export function isAboveKeyboard(line: Element) {
+  const { offsetTop, height } = window.visualViewport ?? {
+    ...{ offsetTop: 0, height: innerHeight },
+  }
+  return line.getBoundingClientRect().bottom + CHOICES < offsetTop + height
+}
+
 /** The bars of a browser come and go as well, but are never this high. */
 const KEYBOARD = 120
 /** All there is above it when a phone lies on its side is less than this. */
