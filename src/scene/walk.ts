@@ -89,6 +89,8 @@ export function standing(
   }
 }
 export type Standing = ReturnType<typeof standing>
+/** What the way there depends on. */
+export type Path = Pick<Standing, 'page' | 'whole' | 'near'>
 
 /**
  * How far everything is moved for a reader who has `turned` that part of the way
@@ -96,7 +98,7 @@ export type Standing = ReturnType<typeof standing>
  * go past the end of the bookcase, see the whole board, and step closer to it.
  */
 export function walk(
-  { page, whole, near }: Standing,
+  { page, whole, near }: Path,
   eye: number,
   turned: number,
 ): Point {

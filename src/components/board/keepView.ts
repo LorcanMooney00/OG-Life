@@ -78,8 +78,8 @@ export function keepView(view: HTMLElement) {
   return {
     settle,
     stopOf: (side: Side) => stopOf(find(side)),
-    /** How far it is moved with the nearest column in front of the reader. */
-    nearest: () => view.scrollLeft - beside,
+    /** The same for each column there is, from the left. */
+    stops: () => inUse().map(stopOf),
     stop() {
       watch.disconnect()
       view.removeEventListener('scroll', look)

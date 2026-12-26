@@ -22,14 +22,14 @@ export const WallBeside = () => (
       <canvas className="beside-floor" />
       {ends.map((end) => (
         <div key={end} className="board-leg" data-end={end}>
-          <i className="leg-cast" />
-          <i className="leg-castor" data-back="" />
-          <i className="leg-foot" />
-          <i className="leg-post" />
-          <i className="leg-castor" />
+          <canvas className="leg-cast" />
+          <canvas className="leg-castor" data-back="" />
+          <canvas className="leg-foot" />
+          <canvas className="leg-post" />
+          <canvas className="leg-castor" />
         </div>
       ))}
-      <i className="board-bar" />
+      <canvas className="board-bar" />
     </div>
   </div>
 )
