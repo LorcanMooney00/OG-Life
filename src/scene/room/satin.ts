@@ -50,10 +50,12 @@ vec3 brushed(vec2 p, float dot_){
   return vec3((c.rg * 255. - 128.) / 127. * ${n(LEFT)}, c.b - .502);
 }
 
-// The light that the oak of the floor throws back up, which is warm.
+// The light that the oak of the floor throws back up, which is warm. It is a part of all
+// the light of the room, so there is as much less of the rest.
+const float REST = .72;
 vec3 thrownUp(vec3 p, vec3 n){
-  float pool = near(p);
-  return oakTone * (skyTone * mix(dim.y, 1., pool) + .7 * lampTone * mix(dim.x, 1., pool)) * (.5 - .5 * n.y);
+  vec3 floor_ = vec3(p.x, corner.x, corner.y + 300.);
+  return oakTone * lit(floor_, vec3(0, 1, 0), 1., 1.) * (.5 - .5 * n.y);
 }
 `
 
@@ -118,7 +120,7 @@ void main(){
   // In every groove light goes back and forth between the paint, and takes on its colour.
   vec3 back = free / (1. - own * (1. - free));
   vec3 lamp_ = lit(at, n, seen, 0.);
-  vec3 c = own * (lamp_ + (lit(at, n, seen, roomy(at)) - lamp_ + thrownUp(at, n)) * back);
+  vec3 c = own * (lamp_ + (lit(at, n, seen, REST * roomy(at)) - lamp_ + thrownUp(at, n)) * back);
 
   vec3 v = normalize(viewer - at);
   float rough = .4 - .12 * strokes.z + .5 * (1. - even), glance = pow(1. - clamp(dot(n, v), 0., 1.), 5.);

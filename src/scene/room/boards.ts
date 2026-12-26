@@ -3,7 +3,7 @@ import { tone } from './paint'
 /** How the boards of the floor are laid. They run from the wall to the reader. All sizes
  * are for a `k` of 1, as in `Plan`. */
 
-export const OAK = tone('#be9d79', '#62462f')
+export const OAK = tone('#a98157', '#664829')
 
 /** How wide a board is. In the picture of them eight lie side by side, two to a row. */
 export const BOARD = 132
@@ -15,12 +15,12 @@ const LONG = 3170
 export const STEP = 0.5455
 /** The gap between two boards, which is drawn here, as thin as it is, and how much of the
  * edges in the picture is left out for that. */
-const GAP = 2.2
+const GAP = 1.5
 const EDGE = 0.022
 /** The mean colour of the picture, in linear light. */
 const MEAN = [0.279, 0.133, 0.0525]
 /** How much is left of the grain in it, which is to be calm: for red, green and blue. */
-const GRAIN = [0.66, 0.6, 0.5]
+const GRAIN = [0.82, 0.76, 0.62]
 
 const n = (value: number) => value.toFixed(5)
 const vec = (values: number[]) => `vec3(${values.map(n).join(', ')})`
@@ -53,7 +53,7 @@ Boards boardsAt(vec3 p){
   float off = min(across, 1. - across) * ${n(BOARD)};
   float wide = length(vec2(dot_, (p.x - viewer.x) * slant)) / laid.y;
   float gap = clamp((${n(GAP)} + wide - 2. * off) / (2. * wide), 0., min(1., ${n(GAP)} / wide));
-  float whole = (1. - .86 * gap) * (1. - .16 * exp(-off / 2.5) * min(1., 5. / wide));
+  float whole = (1. - .7 * gap) * (1. - .16 * exp(-off / 2.5) * min(1., 5. / wide));
   return Boards(pow(max(c, .001), ${vec(GRAIN)}) * whole, whole, bent, dull);
 }
 `

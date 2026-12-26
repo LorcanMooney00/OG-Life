@@ -10,8 +10,8 @@ const FAR = 9000
 const DEEP = 16000
 
 /** The rest of the room, as its varnish mirrors it. */
-const WALL = tone('#e6d6c0', '#77604a')
-const PANELS = tone('#e3dac9', '#75624e')
+const WALL = tone('#d6c7ac', '#443f3c')
+const PANELS = tone('#e3dac9', '#47423f')
 const WALNUT = tone('#7a5a42', '#4a3020')
 const ENAMEL = tone('#f0efea', '#17191c')
 
@@ -23,10 +23,10 @@ void main(){
   Boards oak_ = boardsAt(at);
   vec3 n = normalize(vec3(-oak_.bent, 1, 0)), v = normalize(viewer - at);
   float rough = clamp(.33 + .12 * oak_.dull, .2, .6);
-  float glance = .45 * oak_.whole * mirrors(max(dot(n, v), 0.), rough);
-  // Right at the skirting hardly any light gets in.
+  // Right at the skirting hardly any light gets in. Far from there the varnish is worn.
   float off = max(at.z - corner.y - 20. * laid.y, 0.) / laid.y;
-  float open_ = roomy(at) * (1. - .3 * exp(-off / 16.) - .35 * exp(-off / 3.));
+  float glance = min(.29, 1.15 * mirrors(max(dot(n, v), 0.), rough)) * oak_.whole / (1. + off / 3600.);
+  float open_ = roomy(at) * (1. - .5 * exp(-off / 3.));
   vec3 c = colour * oak_.tone * lit(at, vec3(0, 1, 0), 1., open_) * (1. - glance);
   c += mirrored(at, reflect(-v, n), rough) * glance * open_;
   result = shown(c);
