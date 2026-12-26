@@ -31,7 +31,7 @@ Flake drift(vec3 from, vec3 own, float low, bool isShort){
   at += (2.1 + 7.9 * wild) * vec3(sin(swing), wild * .7 * sin(swing * 1.31 + own.x * 5.), .4 * cos(swing * .83));
   at *= room / max(room, length(at));
   // It comes out of nothing under the glass, and melts into what it lands on.
-  float size = smoothstep(0., .05, down) * smoothstep(1., .94, down);
+  float size = smoothstep(0., .05, down) * (1. - smoothstep(.94, 1., down));
   size *= 1. - smoothstep(83., 90., length(at.xy));
   if (isShort) size *= 1. - indoors(at);
   if (began > rest.x && began < rest.y) size = 0.;
