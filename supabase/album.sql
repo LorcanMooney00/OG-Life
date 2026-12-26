@@ -23,7 +23,8 @@ create table if not exists public.album_pictures (
 alter table public.album_pictures enable row level security;
 revoke all on public.album_pictures from public, anon, authenticated;
 -- Nobody changes a picture or takes one out.
-grant select, insert (kind, page, picture) on public.album_pictures to authenticated;
+grant select, insert (created_by, kind, page, picture)
+  on public.album_pictures to authenticated;
 
 -- Both see what either put in since they were linked, so that the first copy of a week is
 -- the one they both have. One's own picture of a month is for nobody else.

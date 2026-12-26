@@ -31,7 +31,7 @@ const PLATE = 0.86
 export function windowOf(aspect: number): Inset {
   const m = Math.min(aspect, 1)
   const [left, right] = [0.18 * m, aspect - 0.065 * m]
-  const wide = Math.min(0.84 * (right - left), (0.42 * across) / up)
+  const wide = Math.min(0.84 * (right - left), (0.39 * across) / up)
   const x = (left + right - wide) / 2
   const half = (wide * up) / across / 2
   return {

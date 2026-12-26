@@ -19,17 +19,20 @@ let last: Promise<unknown> = Promise.resolve()
 async function take(subject: Subject, isWanted: () => boolean) {
   const name = nameOf(subject)
   if (taken.has(name)) return taken.get(name)
-  await prepareLibrary()
-  // Whatever moves on the screen would stop for it, and for many in a row.
-  do await pause(30)
-  while (isWanted() && readyLibrary()?.busy)
-  if (!isWanted()) return
-  const photo = readyLibrary()?.photo(subject)
-  if (!photo) return
-  // Not `toBlob`: on Android that waits for seconds once nothing moves.
-  const url = photo.toDataURL('image/jpeg', 0.92)
-  taken.set(name, url)
-  return url
+  while (await prepareLibrary()) {
+    // Whatever moves on the screen would stop for it, and for many in a row.
+    await pause(30)
+    if (!isWanted()) return
+    const library = readyLibrary()
+    if (!library || library.busy) continue
+    const photo = library.photo(subject)
+    // A device can lose its graphics at any moment, and then it is blank.
+    if (!readyLibrary()) continue
+    // Not `toBlob`: on Android that waits for seconds once nothing moves.
+    const url = photo.toDataURL('image/jpeg', 0.92)
+    taken.set(name, url)
+    return url
+  }
 }
 
 /**

@@ -79,6 +79,15 @@ describe('the picture album', () => {
     expect(toKeep(goals, today, stoneOf, keep)).toEqual([])
   })
 
+  it('waits with one’s own until its last week cannot be ticked either', () => {
+    // The last week of December goes on until 3 January, and a week more to tick it.
+    const goals = [ticked(run, '2026-12-07')]
+    const on = (day: number) =>
+      toKeep(goals, new Date(2027, 0, day), stoneOf, [])
+    expect(on(10)).toEqual([])
+    expect(on(11)).toMatchObject([{ kind: 'month', page: '2026-12-01' }])
+  })
+
   it('leaves what was put in as it was, also when its goal is gone', () => {
     const goals = [ticked(bins, '2026-12-21')]
     const kept = toKeep(goals, today, stoneOf, [])

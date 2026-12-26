@@ -38,6 +38,8 @@ export class Library {
   /** Whether an opening book still hides the page beneath it. */
   covering = false
   private still = false
+  /** Ends whatever still moves on the canvas, as the shelf takes its place. */
+  private giveWay = () => {}
 
   constructor(
     look: Look,
@@ -98,6 +100,7 @@ export class Library {
     board?: HTMLElement | null,
   ) {
     cancelAnimationFrame(this.frame)
+    this.giveWay()
     this.still = !animate
     this.shelf.raised.fill(0)
     this.target = -1
@@ -311,6 +314,12 @@ export class Library {
       } else clear()
       done()
     }
+    this.giveWay = () => {
+      if (over) return
+      over = true
+      this.covering = false
+      done()
+    }
     const tick = (now: number) => {
       // A long frame while a page loads should not skip part of the turn.
       if (before) {
@@ -384,6 +393,12 @@ export class Library {
       this.covering = false
       if (gently && !renderer.lost) wall.go(1, HURRY)
       else end()
+      done()
+    }
+    this.giveWay = () => {
+      if (over) return
+      over = true
+      this.covering = false
       done()
     }
     const tick = (now: number) => {

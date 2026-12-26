@@ -30,14 +30,15 @@ function album(rows: Row[] = []) {
       }
       return query
     }
-    const upsert = (added: Kept[], options: Options) => {
+    const upsert = (added: Row[], options: Options) => {
       expect(options.ignoreDuplicates).toBe(true)
+      if (added.some((one) => one.created_by !== me)) return answer(null, true)
       const kept_at = rows.length
       const has = (one: Kept) =>
         rows.some((r) => r.created_by === me && nameOf(r) === nameOf(one))
       if (!broken.write)
         for (const one of added.filter((one) => !has(one)))
-          rows.push({ ...one, created_by: me, kept_at })
+          rows.push({ ...one, kept_at })
       return answer(null, broken.write)
     }
     return { from: () => ({ select, upsert }) } as unknown as SupabaseClient
@@ -129,6 +130,14 @@ describe('putting pictures in the album for good', () => {
       table.broken[what] = false
     }
     expect(await look(table, 'alex', [bins])).toHaveLength(1)
+  })
+
+  it('puts nothing in for somebody who has signed in meanwhile', async () => {
+    const table = album()
+    const stoneOf = () => 'emerald' as const
+    const late = keepPictures(table.as('sam'), 'alex', [bins], today, stoneOf)
+    await expect(late).rejects.toBeTruthy()
+    expect(table.rows).toEqual([])
   })
 
   it('has room for a month with forty goals a day', async () => {

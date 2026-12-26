@@ -91,6 +91,9 @@ export function albumOf(
   return [...pages.values()].sort((a, b) => a.month.localeCompare(b.month))
 }
 
+/** From when on nothing of it can be ticked. A month has the weeks that begin in it. */
+const closed = (over: Date) => addDays(mondayOf(addDays(over, -1)), 7 + OPEN)
+
 /** What has been finished for long enough to be put in for good. */
 export function toKeep(
   goals: Goal[],
@@ -99,7 +102,7 @@ export function toKeep(
   kept: Pick<Kept, 'kind' | 'page'>[],
 ): Kept[] {
   return finished(goals, today, stoneOf, kept)
-    .filter(({ over }) => addDays(over, OPEN) <= today)
+    .filter(({ over }) => closed(over) <= today)
     .map(({ kind, page, picture }) => {
       // Of one's own only how far it got is ever drawn, and a month can have more
       // parts than there is room for.

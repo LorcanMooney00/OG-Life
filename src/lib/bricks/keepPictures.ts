@@ -40,7 +40,10 @@ export async function keepPictures(
   const mine = new Set(
     rows.filter((row) => row.created_by === me).map((row) => nameOf(row)),
   )
-  const missing = [...all.values()].filter((one) => !mine.has(nameOf(one)))
+  // Signed, so that they are refused if somebody else has signed in meanwhile.
+  const missing = [...all.values()]
+    .filter((one) => !mine.has(nameOf(one)))
+    .map((one) => ({ ...one, created_by: me }))
   if (missing.length) {
     const { error } = await client.from('album_pictures').upsert(missing, {
       onConflict: 'created_by,kind,page',
@@ -53,14 +56,20 @@ export async function keepPictures(
 
 /**
  * The same with the goals and the birthstones as they are at this moment. Those on
- * screen can be days old where the app was left open, and this is for good.
+ * screen can be days old where the app was left open, and this is for good. If there
+ * is nothing to add, it only looks at what others have added.
  */
 export async function keepFromServer(
   client: SupabaseClient,
   me: Person,
   partner: Person | undefined,
   today: Date,
+  hasMore: boolean,
 ) {
+  if (!hasMore) {
+    const stoneOf = stonesFor(me.id, myStone(me, partner))
+    return keepPictures(client, me.id, [], today, stoneOf)
+  }
   const [goals, people] = await Promise.all([
     fetchGoals(client),
     client.from('user_profiles').select('id,stone'),

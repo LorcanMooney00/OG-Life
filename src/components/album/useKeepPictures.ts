@@ -23,9 +23,11 @@ export function useKeepPictures(goals: Goal[], fromServer: boolean) {
     looked.current = today
     const kept = keptOn(me.id)
     const day = parseYmd(today)
-    if (kept && !toKeep(rows!, day, stoneOf, kept).length) return
+    const hasMore = !kept || !!toKeep(rows!, day, stoneOf, kept).length
     try {
-      setKept(me.id, await keepFromServer(supabase!, me, partners[0], day))
+      const [partner] = partners
+      const all = await keepFromServer(supabase!, me, partner, day, hasMore)
+      setKept(me.id, all)
     } catch {
       // There is time: until it works, the album is worked out from the goals.
     }
