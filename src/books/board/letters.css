@@ -1,0 +1,89 @@
+/* The letters on the board are the ones of the books, as thick as a marker makes them. The
+   thickness is inside of these typefaces, see test/letters. A stroke round each letter
+   looks the same, but Safari keeps the shape of every single one of those, and for a long
+   board that was 200 MB. */
+@font-face {
+  font-family: 'Board Everyday';
+  src: url('../../fonts/board-everyday-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Board Everyday';
+  src: url('../../fonts/board-everyday-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+/* As large as the ones they are made from, see styles/fonts.css. */
+@font-face {
+  font-family: 'Board Print';
+  src: url('../../fonts/board-print.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 106%;
+}
+@font-face {
+  font-family: 'Board Printed';
+  src: url('../../fonts/board-printed.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 106%;
+}
+@font-face {
+  font-family: 'Board Flowing';
+  src: url('../../fonts/board-flowing-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 122%;
+}
+@font-face {
+  font-family: 'Board Flowing';
+  src: url('../../fonts/board-flowing-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+  size-adjust: 122%;
+}
+@font-face {
+  font-family: 'Board Typed';
+  src: url('../../fonts/board-typed.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Board Typed Print';
+  src: url('../../fonts/board-typed-print.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+.board {
+  --pen-writing: var(--writing);
+  --pen-print: var(--print);
+}
+.board-flow {
+  font-family: var(--print);
+}
+/* Not followed by the typeface of the pen, which has the same letters. On a slow line it
+   could be there first, and the writing would change twice. */
+:root[data-hand='everyday'] .board-flow {
+  --writing: 'Board Everyday', 'Segoe Print', cursive;
+  --print: 'Board Print', 'Segoe Print', cursive;
+}
+:root[data-hand='printed'] .board-flow {
+  --writing: 'Board Printed', Kalam, cursive;
+  --print: 'Board Printed', 'Segoe Print', cursive;
+}
+:root[data-hand='flowing'] .board-flow {
+  --writing: 'Board Flowing', Kalam, cursive;
+  --print: 'Board Print', 'Segoe Print', cursive;
+}
+:root[data-hand='typed'] .board-flow {
+  --writing: 'Board Typed', Georgia, serif;
+  --print: 'Board Typed Print', -apple-system, sans-serif;
+}
+/* A slip that is opened from the board is paper, and written on with a pen. */
+.board-flow dialog {
+  --writing: var(--pen-writing);
+  --print: var(--pen-print);
+  font-family: var(--print);
+}

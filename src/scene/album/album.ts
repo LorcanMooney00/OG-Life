@@ -10,9 +10,10 @@ import {
 } from '../book'
 import { shelved, type Room } from '../bookcase'
 import { place, type Matrix, type Point } from '../geometry'
+import { EDGES, LEATHER, PAPER, PLAIN } from '../kinds'
 import type { Pictures } from '../pictures'
 import type { Item, Picture, Renderer } from '../renderer'
-import { EDGES, LEATHER, PAPER, PLAIN } from '../shaders'
+import { matters } from '../sight'
 import { ALBUM } from './artwork'
 import { albumShape, windowOf } from './cover'
 
@@ -69,7 +70,7 @@ export class Album {
 
   /** All of it, moved by `model`, `lift` of the way out of its place. */
   items(model: Matrix, lift: number): Item[] {
-    if (!this.inSight(model)) return []
+    if (!this.shows(model)) return []
     while (this.prepare());
     const { position, turnX } = this.standing(this.volume, 1, lift)
     const at = position.map((n, axis) => n + model[12 + axis]) as Point
@@ -91,12 +92,14 @@ export class Album {
     ]
   }
 
-  private inSight(model: Matrix) {
+  private shows(model: Matrix) {
     const { album, k } = this.room!
-    const [x, y, z] = album.map((n, i) => n + model[12 + i])
-    const { eye, width, height } = this.renderer
-    const [w, h] = [width, height].map((n) => (n / 2 / eye) * (eye - z))
-    return Math.abs(x) - (wide / 2) * k < w && y + 1.1 * tall * k > -h
+    const [x, low] = album
+    const half = (wide / 2) * k
+    return matters(this.renderer, model, this.room!, {
+      ...{ left: x - half, right: x + half },
+      ...{ low, high: low + 1.1 * tall * k },
+    })
   }
 
   /** Where its middle is, `lift` of the way out of its place. */

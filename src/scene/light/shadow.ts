@@ -1,6 +1,8 @@
+import { BARE } from '../bricks/palette'
+import { plate } from '../bricks/plate'
 import { STRIDE, type Mesh, type Point } from '../geometry'
 import type { Frame, Item, Program, Stage } from '../renderer'
-import { GLASS, GLOW, PAPER, SNOW, WINDOW } from '../shaders'
+import { GLASS, GLOW, PAPER, SNOW, WINDOW } from '../kinds'
 import { Sheets } from './sheet'
 import { along } from './surface'
 
@@ -89,10 +91,17 @@ export function around({ data }: Mesh): Box {
 const dot = (a: ArrayLike<number>, b: ArrayLike<number>) =>
   a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
+/** What lets the light through. */
+const CLEAR = [WINDOW, GLASS, GLOW, SNOW]
+
 /** A patch of the map, and the heights found over it. */
 class Patch {
   low = [Infinity, Infinity, Infinity]
   high = [-Infinity, -Infinity, -Infinity]
+  clear() {
+    this.low.fill(Infinity)
+    this.high.fill(-Infinity)
+  }
   add({ low, high }: Patch) {
     for (let i = 0; i < 3; i++) {
       this.low[i] = Math.min(this.low[i], low[i])
@@ -195,20 +204,18 @@ export class Shadows {
   }
 
   /** Runs before the picture is drawn. */
-  draw({ items, eye, width, height, lamp }: Frame) {
+  draw({ items, eye, width, height, lamp, view }: Frame) {
     const { gl } = this.stage
-    this.sheets.lay(
-      items.flatMap(({ sheet, model }) => (sheet ? { sheet, model } : [])),
-      lamp,
-    )
+    this.away = view.apart?.part ?? 0
+    this.sheets.lay(items, lamp)
     const takes = ({ shelter = 0 }: Item) => shelter < 1
     // Once the desk takes shadows, the shelf listed before it is out of sight.
     const desk = items.findIndex((item) => item.casts === false && takes(item))
     // Pages have no use for the map, and leaves throw theirs without it.
-    const near = items
-      .slice(Math.max(0, desk))
-      .filter(({ solid, kind }) => solid.count && kind !== PAPER)
-      .filter(({ kind }) => ![WINDOW, GLASS, GLOW, SNOW].includes(kind))
+    const near = items.filter(
+      ({ solid, kind }, i) =>
+        i >= desk && solid.count && kind !== PAPER && !CLEAR.includes(kind),
+    )
     // The map lies flat on the desk, or stands up facing the reader. Anything
     // level with it is then the same depth all over, and cannot shade itself.
     const m = items[desk]?.model
@@ -226,10 +233,10 @@ export class Shadows {
     const along = slant(y, dot(y, lamp) / steep)
     // Where the lamp puts the shadow of a point, and how high the point is.
     const land = [across, along, z]
-    const cover = ({ solid, model: t }: Item) => {
-      const patch = new Patch()
+    const cover = ({ solid, model: t }: Item, patch: Patch) => {
       const [low, high] = solid.box
-      land.forEach((axis, i) => {
+      for (let i = 0; i < 3; i++) {
+        const axis = land[i]
         patch.low[i] = patch.high[i] =
           axis[0] * (t[12] - from[0]) +
           axis[1] * (t[13] - from[1]) +
@@ -240,8 +247,7 @@ export class Shadows {
           patch.low[i] += Math.min(n * low[k], n * high[k])
           patch.high[i] += Math.max(n * low[k], n * high[k])
         }
-      })
-      return patch
+      }
     }
     const reader = land.map((axis) => axis[2] * eye - dot(axis, from))
     const corners = [-1, 1, -1, 1].map((side, i) => {
@@ -249,31 +255,34 @@ export class Shadows {
       return land.map((axis) => dot(axis, ray) / dot(z, ray))
     })
     // The part of the map the reader can see between two heights.
-    const seen = ({ low, high }: Patch) => {
-      const patch = new Patch()
-      for (const h of [low[2], high[2]]) {
+    const seen = (from: number, to: number, patch: Patch) => {
+      patch.clear()
+      for (let n = 0; n < 8; n++) {
+        const h = n < 4 ? from : to
         const drop = Math.min(h, reader[2] * 0.8) - reader[2]
-        for (const corner of corners)
-          for (let i = 0; i < 2; i++) {
-            const n = reader[i] + drop * corner[i]
-            patch.low[i] = Math.min(patch.low[i], n)
-            patch.high[i] = Math.max(patch.high[i], n)
-          }
+        for (let i = 0; i < 2; i++) {
+          const at = reader[i] + drop * corners[n % 4][i]
+          patch.low[i] = Math.min(patch.low[i], at)
+          patch.high[i] = Math.max(patch.high[i], at)
+        }
       }
-      return patch
     }
 
+    // These two are for one thing after the other, as there are many in each picture.
+    const patch = new Patch()
+    const sight = new Patch()
     const thrown = new Patch()
     const shown = new Patch()
     const casters: Item[] = []
     for (const item of near) {
-      const patch = cover(item)
+      cover(item, patch)
       if (item.casts !== false) {
         casters.push(item)
         thrown.add(patch)
       }
       if (!takes(item)) continue
-      patch.trim(seen(patch))
+      seen(patch.low[2], patch.high[2], sight)
+      patch.trim(sight)
       if (!patch.empty) shown.add(patch)
     }
     // Only what can be seen, and only where a shadow could fall on it.
@@ -379,6 +388,7 @@ export class Shadows {
   private disc = new Float32Array(4)
   private edge = [1, 1]
   private reach = 1
+  private away = 0
 
   /** Hands the main picture what `shade` reads. */
   bind(main: Program) {
@@ -388,6 +398,7 @@ export class Shadows {
     gl.uniform4fv(main.at('mapDisc'), this.disc)
     gl.uniform2fv(main.at('mapEdge'), this.edge)
     gl.uniform1f(main.at('reach'), this.reach)
+    gl.uniform1f(main.at('away'), this.away)
     this.stage.texture(main, 3, 'depths', this.map)
     this.stage.texture(main, 4, 'shadows', this.map)
     this.stage.texture(main, 8, 'heights', this.small[0].map)
@@ -438,6 +449,7 @@ float pooled(float v, vec2 fold, bool whole){
   return whole ? column : row + column;
 }
 
+${plate}
 // Whether light from one spot on the lamp gets here.
 float peek(int i, vec3 p, vec3 wide, vec3 tall){
   return textureLod(shadows, p + wide * SHADE_SPOT[i].x + tall * SHADE_SPOT[i].y, 0.);
@@ -493,6 +505,13 @@ float mapped(vec3 n){
   // How far off the thing straight ahead is. With nothing ahead, go by the
   // tallest thing near.
   float gap = (p.z + lean.x * SHADE_AHEAD - slack - textureLod(depths, p.xy + disc.xy * SHADE_AHEAD, 0.).r) * reach;
+  // A bare plate skips whatever is too near. This is asked only here, as any choice
+  // further up makes the whole shelf dearer.
+  if (isPlate()) {
+    float over = leftOut();
+    gap -= over;
+    p.z -= over / reach;
+  }
   vec2 ahead = pooled(gap > 0. ? vec2(gap, 1) : vec2(0), fold, whole);
   gap = ahead.x + (1. - ahead.y) * max(near.x, 0.) * reach;
   float radius = clamp(gap * SHADE_LAMP, SHADE_SHARPEST, SHADE_WIDEST);
@@ -516,7 +535,11 @@ float shade(vec3 n){
   if (shelter >= 1.) return 1.;
   float lit;
   if (kind == PAPER || kind == WINDOW) lit = smoothstep(0., .15, abs(dot(n, lamp)));
-  else lit = mapped(n);
+  else {
+    float wide = length(fwidth(st)) * ${BARE.studs.toFixed(1)};
+    lit = mapped(n);
+    if (isPlate()) lit = both(lit, plate(wide));
+  }
   return kind == LEATHER ? lit : lit * leaves(at);
 }
 `

@@ -1,5 +1,5 @@
 /** How long a turn from the books to the board takes, or back. */
-const PACE = 1080
+const PACE = 1800
 /** The rest of the way, for somebody who does not want to wait for it. */
 export const HURRY = 170
 /** So much of the time that one picture took counts at once, in milliseconds. */
@@ -29,10 +29,15 @@ export class Turn {
   }
 
   /** Sets off from wherever it is and as fast as it goes, so it never jumps. */
-  go(to: number, pace = PACE) {
+  go(to: number, { pace = PACE } = {}) {
     const time = pace * Math.max(0.5, Math.sqrt(Math.abs(to - this.at)))
     const { at: from, speed } = this
     this.move = { from, to, speed, time, gone: 0, clock: 0, isSlow: false }
+  }
+
+  /** Where it goes. */
+  get goal() {
+    return this.move.time ? this.move.to : this.at
   }
 
   /** How long it still takes to get there, in milliseconds. */
@@ -48,17 +53,18 @@ export class Turn {
     const clock = (this.move.clock += this.move.isSlow ? ms : some)
     this.move.isSlow ||= ms > LONG
     this.move.gone = Math.max(gone + some, clock - LATE * time)
-    const t = Math.min(1, this.move.gone / time)
+    const t = Math.max(0, Math.min(1, this.move.gone / time))
     if (t === 1) {
       this.rest(to)
       return false
     }
-    // The smoothest way there is from one place and speed to a standstill.
+    // It speeds up from the first moment, as a tap wants an answer, and keeps the
+    // speed that it had.
     const far = to - from
     const v = speed * time
-    const [a, b, c] = [10 * far - 6 * v, 8 * v - 15 * far, 6 * far - 3 * v]
-    this.at = from + t * (v + t * t * (a + t * (b + t * c)))
-    this.speed = (v + t * t * (3 * a + t * (4 * b + t * 5 * c))) / time
+    const [a, b] = [3 * far - 2 * v, v - 2 * far]
+    this.at = from + t * (v + t * (a + t * b))
+    this.speed = (v + t * (2 * a + t * 3 * b)) / time
     return true
   }
 }

@@ -1,11 +1,17 @@
-import { useEffectEvent, useLayoutEffect, useRef } from 'react'
+import {
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  type KeyboardEvent,
+} from 'react'
 import { useArrival } from '../../hooks/useArrival'
+import { pressKey } from './byKeys'
+import { byWheel } from './byWheel'
 import { glide, setMover } from './glide'
 import { keepView } from './keepView'
 import { lookOver } from './lookOver'
 import { Mover } from './mover'
 import { restOf, type Push } from './rest'
-import { wheelAcross } from './wheelAcross'
 
 /** From how near a column the board is straightened. With the page enlarged the reader
  * looks at a part of it, and stays right there. */
@@ -16,6 +22,7 @@ const nearlyOf = (usual?: number) =>
 export function useBoard() {
   const board = useRef<HTMLDivElement>(null)
   const kept = useRef<ReturnType<typeof keepView>>(null)
+  const moves = useRef<Mover>(null)
   const shrunk = useRef(() => {})
   const move = (to: ScrollToOptions) =>
     glide(board.current!, () =>
@@ -41,14 +48,16 @@ export function useBoard() {
       // Keys move it bit by bit, and only the reader knows how far.
       comeToRest(by === 'keydown' ? 0 : undefined),
     )
+    moves.current = mover
     // What is ticked off goes, and the reader may be left with an empty board.
     shrunk.current = () => {
+      mover.tell()
       const isWriting = document.activeElement?.matches('input, textarea')
       if (!mover.isMoving && !isWriting) comeToRest(0)
     }
-    setMover(mover, view.straight)
+    setMover(mover, view)
     const leave = lookOver(board.current!, mover, letGo)
-    const unwheel = wheelAcross(board.current!, mover, () => comeToRest())
+    const unwheel = byWheel(board.current!, mover)
     return () => {
       view.stop()
       leave()
@@ -74,6 +83,8 @@ export function useBoard() {
 
   return {
     board,
+    /** Moves it by a key, if that is what it is for. */
+    press: (e: KeyboardEvent) => pressKey(e, board.current!, moves.current!),
     /** Brings what the sign on that side says in front of the reader, from its top. */
     follow: (way: -1 | 1) =>
       move({ left: kept.current!.beyondSign(way), top: 0 }),

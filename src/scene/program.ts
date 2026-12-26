@@ -3,6 +3,8 @@ import { STRIDE } from './geometry'
 export type Program = {
   program: WebGLProgram
   at: (name: string) => WebGLUniformLocation | null
+  /** This device can't build it. What it is for is left out then. */
+  isLeftOut?: boolean
 }
 
 /** Asks for a shader. Whether it could be built is only known later. */
@@ -32,6 +34,15 @@ export function build(
       return found.get(name)!
     },
   }
+}
+
+/** One number for all corners of a mesh, to tell them from those of another. The same
+ * part often has as many again in a room of another size, but others. */
+export function orderOf(corners: Uint32Array) {
+  let sum = corners.length
+  for (let i = 0; i < corners.length; i++)
+    sum = (Math.imul(sum, 31) + corners[i]) | 0
+  return sum
 }
 
 /** Buffers for a mesh, laid out as every shader reads them. */

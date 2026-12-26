@@ -1,14 +1,10 @@
 import { animateBooks } from '../../lib/bookAnimation'
-import type { Area, Column } from './areas'
+import type { Column } from './areas'
 import { namesOf, signOf, type Sign } from './nameOf'
+import type { Pens } from './place'
 
-const PENS: Record<Area, string> = {
-  ...{ today: 'blue', soon: 'blue', goals: 'green' },
-  ...{ shopping: 'black', notes: 'black' },
-}
-
-/** Puts on the board what goes by where its columns are: the pens on the tray, the
- * head of the page, and the signs beside the column that is looked at. */
+/** Puts on the board what goes by where its columns are: the head of the page, and the
+ * signs beside the column that is looked at. */
 export function putThere(view: HTMLElement) {
   const board = view.querySelector<HTMLElement>('.whiteboard')!
   const signs = [...board.querySelectorAll<HTMLElement>('.board-sign')]
@@ -19,20 +15,10 @@ export function putThere(view: HTMLElement) {
     /** Where each sign leads to, the one on the left first. */
     to: (way: -1 | 1) => shown[way < 0 ? 0 : 1]?.to,
 
-    pens(columns: Column[]) {
-      const home = columns.findIndex(({ area }) => area === 'goals')
-      const away = (column: Column) => Math.abs(columns.indexOf(column) - home)
-      for (const pen of ['blue', 'green', 'black']) {
-        // There is one of each, as near to Goals as there is anything in its colour.
-        const [column] = columns
-          .filter(({ area, nth }) => PENS[area] === pen && !nth)
-          .sort((a, b) => away(a) - away(b))
-        const middle = column && (column.left + column.right) / 2
-        board.style.setProperty(
-          `--${pen}-pen`,
-          column ? middle - board.offsetLeft + 'px' : '',
-        )
-      }
+    /** It hangs over Goals, which are what is written in green. */
+    head({ green }: Pens) {
+      const at = green === undefined ? '' : green + 'px'
+      board.style.setProperty('--goals', at)
     },
 
     signs(columns: Column[], at: number) {

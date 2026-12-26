@@ -1,0 +1,145 @@
+/* The wall and the whiteboard in pictures: there with the first writing, until the scene
+   has drawn the room over them, and for good where it can't. test/room/still cuts them out
+   of that scene, and measures the light in still-light.css. `stillAt` has each of them
+   where the same thing is in the room. */
+.still-room {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+.still-room:not([data-hung]),
+[data-drawn]:not([data-still-there]) > .still-room {
+  display: none;
+}
+.still-room > div {
+  position: absolute;
+  left: var(--left);
+  top: var(--top);
+  width: var(--wide);
+  height: var(--high);
+  transform-origin: var(--middle);
+}
+.still-room > div::before,
+.still-room > div::after {
+  position: absolute;
+}
+
+/* The light on the wall is a picture in nine parts, with nothing behind the board. All of it
+   has the size that it is seen in, as thin lines would come between the parts if it were
+   transformed. */
+.still-room > .still-wall {
+  left: calc(50% + (var(--left) - 50%) * var(--wall-is));
+  top: calc(50% + (var(--top) - 50%) * var(--wall-is));
+  width: calc(var(--wide) * var(--wall-is));
+  height: calc(var(--high) * var(--wall-is));
+}
+.still-wall::before {
+  --around: calc(240px * var(--wall-is));
+  content: '';
+  inset: calc(-1 * var(--around));
+  border-image: var(--on-wall) 75 90 / calc(300px * var(--wall-is))
+    calc(360px * var(--wall-is));
+  background:
+    var(--on-paint),
+    var(--panelling) 0 100% / calc(8px * var(--wall-is))
+      calc(108px * var(--wall-is)) repeat-x,
+    var(--plaster) left var(--around) bottom var(--around) /
+      calc(525 * var(--m) * var(--wall-is));
+}
+
+.still-room > .still-board {
+  transform: scale(var(--board-is));
+  background: var(--enamel);
+}
+/* The two rails of its frame are one under the other in one picture. Their grain begins at
+   the left, as in the room, and over it lies how the light gets less from there on. */
+.still-board::before,
+.still-board::after {
+  content: '';
+  inset: -8px 46px auto;
+  height: 54px;
+  background:
+    var(--on-wood) 0 2px / 100% 20px no-repeat,
+    var(--on-line) 0 22px / 100% 4px no-repeat,
+    var(--rails) 654px 0 / 840px 136px repeat-x;
+}
+.still-board::after {
+  inset: auto 46px -36px;
+  height: 82px;
+  background:
+    var(--on-line) 0 28px / 100% 4px no-repeat,
+    var(--on-wood) 0 32px / 100% 39px no-repeat,
+    var(--on-lip) 0 71px / 100% 8px no-repeat,
+    var(--rails) 654px -54px / 840px 136px repeat-x;
+}
+/* The corners go over into the rails, and between them stands what comes again and again.
+   Safari shows none of that without a background. */
+.still-room > .still-corners {
+  transform: scale(var(--board-is));
+  border-image: var(--corners) 108 192 164 / 54px 96px 82px / 8px 26px 36px
+    repeat;
+  background: linear-gradient(transparent, transparent);
+}
+
+/* On the ledge under it lie the pens, each under what is written with it, and as much
+   darker as the wood there. */
+.still-room > .still-pens {
+  --pens:
+    var(--blue-one) calc(var(--blue, -999px) - 66px) 0 / 132px 40px no-repeat,
+    var(--green-one) calc(var(--green, -999px) - 144px) 0 / 288px 40px no-repeat,
+    var(--black-one) calc(var(--black, -999px) - 52px) 0 / 104px 40px no-repeat;
+  transform: scale(var(--pens-are));
+}
+.still-pens::before,
+.still-pens::after {
+  content: '';
+  inset: auto 0 -22px;
+  height: 40px;
+  background: var(--pens);
+}
+/* The shade on them is the pens in black. With the pens as the mask of the shade, Safari
+   asks for their pictures again and again, and shows none of them in the meantime. */
+.still-pens::after {
+  filter: brightness(0);
+  -webkit-mask: var(--on-wood) 46px 0 no-repeat;
+  mask: var(--on-wood) 46px 0 no-repeat;
+}
+
+.still-room {
+  --corners: url('/board/frame.webp');
+  --rails: url('/board/rails.webp');
+  --on-wall: url('/board/light.webp');
+  --plaster: url('/board/plaster.webp');
+  --panelling: url('/board/panelling.webp');
+  --blue-one: url('/board/blue.webp');
+  --green-one: url('/board/green.webp');
+  --black-one: url('/board/black.webp');
+  /* All of them, for whoever needs them before there is anything to see. */
+  --pictures:
+    var(--corners), var(--rails), var(--on-wall), var(--plaster),
+    var(--panelling), var(--blue-one), var(--green-one), var(--black-one);
+}
+:root[data-appearance='dark'] .still-room {
+  --corners: url('/board/frame-dark.webp');
+  --rails: url('/board/rails-dark.webp');
+  --on-wall: url('/board/light-dark.webp');
+  --plaster: url('/board/plaster-dark.webp');
+  --panelling: url('/board/panelling-dark.webp');
+  --blue-one: url('/board/blue-dark.webp');
+  --green-one: url('/board/green-dark.webp');
+  --black-one: url('/board/black-dark.webp');
+}
+/* The ends of a wide board are seen from further beside them. */
+@media (min-aspect-ratio: 1) {
+  .still-room {
+    --corners: url('/board/frame-wide.webp');
+    --rails: url('/board/rails-wide.webp');
+    --on-wall: url('/board/light-wide.webp');
+  }
+  :root[data-appearance='dark'] .still-room {
+    --corners: url('/board/frame-wide-dark.webp');
+    --rails: url('/board/rails-wide-dark.webp');
+    --on-wall: url('/board/light-wide-dark.webp');
+  }
+}

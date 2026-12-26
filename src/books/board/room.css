@@ -1,30 +1,28 @@
-/* The wall that the whiteboard hangs on, and what lies over it at rest. */
+/* What lies over the room with the whiteboard at rest: the head of the page, the tab, a
+   magnet on either side of that, and notices. */
 :root {
-  --plaster: url('/board/plaster.webp');
-  --wall: var(--plaster) 0 0 / 480px #d6ccbc;
-  --skirting: url('/board/skirting.webp');
-  --paint: #d6ccbc;
-  --panel: #d9d3c7;
-  --lamp: #fff8ec8c, #fff8ec4d 60%, #fff8ec00;
+  /* The colour of the wall. */
+  --paint: #dfcab1;
 }
 :root[data-appearance='dark'] {
-  --plaster: url('/board/plaster-dark.webp');
-  --wall: var(--plaster) 0 0 / 480px #2d2a27;
-  --skirting: url('/board/skirting-dark.webp');
-  --paint: #2d2a27;
-  --panel: #353330;
-  --lamp: #ffe4c21a, #ffe4c200 60%;
+  --paint: #40372f;
 }
 /* Behind Safari's toolbar the wall goes on. */
 :root:has(.board) {
   background: var(--paint);
+}
+/* A busy phone shows what lies behind the board before the board itself. In the installed app
+   that is as dark as its start screen, until the scene has drawn the room. */
+[data-installed]:has([data-hung]):not(:has([data-drawn])),
+[data-installed] .book-stage:not([data-drawn]):has(> [data-hung]) {
+  background: #101514;
 }
 /* The page is a window onto the wall, and all that stays in its place is the tab at
    the foot, with a magnet on either side. */
 .app-frame:has(.board) {
   --tab: calc(60px + max(8px, env(safe-area-inset-bottom)));
   overflow: clip;
-  background: var(--wall);
+  background: none;
 }
 .app-frame:has(.board) > .page-stock {
   display: none;
@@ -77,8 +75,8 @@
 }
 .board .running-head {
   position: absolute;
-  bottom: calc(100% + 10px);
-  left: var(--green-pen, 50%);
+  bottom: calc(100% + 16px);
+  left: var(--goals, 50%);
   translate: -50%;
   width: calc(100vw - 36px);
   margin: 0;

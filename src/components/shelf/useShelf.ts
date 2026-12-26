@@ -12,6 +12,7 @@ import type { Goal } from '../../lib/goals'
 import { haptic } from '../../lib/haptics'
 import type { Way } from '../../scene/gaze'
 import {
+  readyLibrary,
   showOnCanvas,
   type ShelfScene,
   type ShelfSpots,
@@ -19,7 +20,6 @@ import {
 import type { Library } from '../../scene/scene'
 import { takePhotos } from '../album/photos'
 import { useAlbum } from '../album/useAlbum'
-import { halt } from '../board/glide'
 import { boardBeside } from './board'
 import { lookAround } from './lookAround'
 import { stopAt, ways, type Stop } from './places'
@@ -53,14 +53,10 @@ export function useShelf(
   })
   const show = useEffectEvent((library: Library, isAgain: boolean) => {
     const element = host.current!
-    const drawn = library.showShelf(
-      element,
-      animateBooks(),
-      pictures!,
-      setSpots,
-      isAgain ? null : boardBeside(element),
-      halt(),
-    )
+    const drawn = library.showShelf(element, pictures!, setSpots, {
+      ...{ isAgain, animate: animateBooks() },
+      page: boardBeside(element),
+    })
     scene.current = drawn
     around.current = lookAround(element, {
       look(way, motion) {
@@ -87,7 +83,9 @@ export function useShelf(
   })
   useLayoutEffect(() => {
     if (!open || !host.current) return
-    return showOnCanvas((library, isAgain) => show(library, isAgain))
+    // Whoever has the plain shelf in front of them may be about to press something.
+    const isLate = !readyLibrary()
+    return showOnCanvas((library, isAgain) => show(library, isAgain || isLate))
   }, [open, host])
   useEffect(() => {
     if (pictures) scene.current?.show(pictures)

@@ -23,6 +23,10 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>OG Life</title>
     <script>
+      // The installed app has this, which is how Capacitor can tell as well. Its page
+      // looks like the start screen until there is something on it, see page-basics.css.
+      if (window.androidBridge) document.documentElement.dataset.installed = ''
+
       // A new version can take the files of this one away while the page opens. Loaded
       // again it is the new one, unless the page that is kept here is still the old.
       async function openAgain({ target }) {

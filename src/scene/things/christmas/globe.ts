@@ -1,5 +1,5 @@
 import type { Point } from '../../geometry'
-import { BRICK, GLASS, SNOW } from '../../shaders'
+import { BRICK, GLASS, SNOW } from '../../kinds'
 import type { Part } from '../shapes'
 import { inside, outside, TURN } from './globe/cabin'
 import { flakes } from './globe/flakes'

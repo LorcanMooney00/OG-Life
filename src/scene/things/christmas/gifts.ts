@@ -1,6 +1,6 @@
 import type { Tone } from '../../bricks/palette'
 import { Mesh, place, type Point } from '../../geometry'
-import { BRICK, PLAIN } from '../../shaders'
+import { BRICK, PLAIN } from '../../kinds'
 import { add, type Part } from '../shapes'
 import { band } from './gifts/band'
 import { baubles } from './bauble'

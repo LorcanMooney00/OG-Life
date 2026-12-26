@@ -1,5 +1,5 @@
 import { Mesh, place, STRIDE, type Point } from '../../geometry'
-import { BRASS, BRICK, GLASS } from '../../shaders'
+import { BRASS, BRICK, GLASS } from '../../kinds'
 import { add, type Part } from '../shapes'
 import { candle, TOP } from './lantern/candle'
 import { cone } from './lantern/cone'

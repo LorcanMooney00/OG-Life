@@ -1,3 +1,4 @@
+import { atop } from './atop'
 import {
   bunch,
   ends,
@@ -13,10 +14,15 @@ import { lantern } from './christmas/lantern'
 import { tail } from './christmas/tail'
 import { tree } from './christmas/tree'
 import { inVase, vase } from './christmas/vase'
+import { onCrown, trimming, wreath } from './christmas/wreath'
 import { on, type Thing } from './thing'
 
 const inGlobe: Omit<Thing, 'make'> = {
   ...{ places: on(1, 1, [0, -145]), size: 1.36, room: [99, 196, 10] },
+}
+const inWreath: Omit<Thing, 'make'> = {
+  ...{ places: onCrown, size: 1, room: [74, 86, 80], set: 'wreath' },
+  isAround: true,
 }
 
 /** What is on the shelves instead, over Christmas. */
@@ -50,7 +56,12 @@ export const christmas: Record<string, Thing> = {
     ...{ make: shortSwag, places: shortSwags, size: 1 },
     room: [60, 30, 45],
   },
-  tail: { make: tail, places: ends, size: 1, room: [30, 20, 100] },
+  tail: {
+    ...{ make: tail, places: ends, size: 1, room: [34, 22, 135] },
+    isAround: true,
+  },
+  wreath: { make: wreath, ...inWreath },
+  trimming: { make: trimming, ...inWreath },
   ...Object.fromEntries(
     [0, 1, 2].map((n) => [
       'bunch' + n,
@@ -60,4 +71,5 @@ export const christmas: Record<string, Thing> = {
       },
     ]),
   ),
+  ...atop,
 }

@@ -1,7 +1,11 @@
+import { pause } from '../lib/pause'
 import { isChristmas } from '../lib/season'
 import { Mesh, place, type Matrix, type Point } from './geometry'
+import { plain } from './image'
+import { GLASS, GLOW, LEATHER, PLAIN, SNOW, WINDOW, WOOD } from './kinds'
 import { Bloom } from './light/bloom'
 import { FULL } from './light/clear'
+import type { Apart } from './light/apart'
 import { bindLamp, EVENING, hang, type Evening } from './light/lamp'
 import { Mirror } from './light/mirror'
 import { Relief, type Carved } from './light/relief'
@@ -9,20 +13,18 @@ import { NOISE, noiseTile } from './light/noise'
 import { around, Shadows, type Box } from './light/shadow'
 import type { Sheet } from './light/sheet'
 import * as whole from './light/whole'
-import { buffers, build, type Program } from './program'
+import { buffers, build, orderOf, type Program } from './program'
+import { built, drawn, leaveOut } from './ready'
+import { Floor } from './room/floor'
+import { Panelling } from './room/panelling'
+import type { Materials } from './room/materials'
+import { SOME_ROOM, type Painter, type Plan } from './room/plan'
+import { Walls } from './room/walls'
 import * as flurry from './snow/flurry'
 import { Weather } from './snow/weather'
-import {
-  fragment,
-  GLASS,
-  GLOW,
-  LEATHER,
-  PLAIN,
-  SNOW,
-  vertex,
-  WINDOW,
-  WOOD,
-} from './shaders'
+import { Pens } from './whiteboard/pens'
+import { Whiteboard } from './whiteboard/whiteboard'
+import { fragment, vertex } from './shaders'
 
 export type Picture = { texture: WebGLTexture; width: number; height: number }
 type Solid = {
@@ -32,6 +34,8 @@ type Solid = {
   /** How many corners to draw, and how many to skip first. */
   count: number
   from: number
+  /** Which corners those are, see `orderOf`. */
+  order: number
   box: Box
 }
 export type Item = {
@@ -74,8 +78,8 @@ export type Light = {
   /** 0 is lamplight, 1 is the plain light of the finished page. */
   settle: number
   dim: number
-  /** Set when there is more behind the canvas, which shows around everything. */
-  isOpen?: boolean
+  /** For a reader who has stepped back from the bookcase. */
+  apart?: Apart
 }
 
 export type { Program }
@@ -112,16 +116,19 @@ export type Stage = {
 const alone = Array<number>(12).fill(0)
 const clear = Array<number>(40).fill(0)
 
-const pause = () => new Promise((done) => setTimeout(done, 4))
-
+const colours = new Map<string, number[]>()
 function linear(hex: string) {
-  return [1, 3, 5].map((i) =>
+  const known = colours.get(hex)
+  if (known) return known
+  const made = [1, 3, 5].map((i) =>
     Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2),
   )
+  colours.set(hex, made)
+  return made
 }
 
 /** How far away the reader is from a scene of this size. */
-const eyeAt = (width: number, height: number) =>
+export const eyeAt = (width: number, height: number) =>
   2.3 * Math.max(height, width * 0.62)
 
 export class Renderer {
@@ -137,15 +144,20 @@ export class Renderer {
   private mirror?: Mirror
   private bloom: Bloom
   private flurry?: Program
-  private noises: WebGLTexture
+  readonly noises: WebGLTexture
   private relief: Relief
   private white: Picture
   private solids = new Map<string, Solid>()
   private ratio = 1
   private slow = 0
+  private isStill = false
 
   private light: boolean
-  private stage: Stage
+  readonly stage: Stage
+  /** The room around the bookcase, and the whiteboard in it, see `furnish`. */
+  readonly painters: Painter[] = []
+  /** What those are made of. */
+  materials!: Materials
 
   constructor(light: boolean) {
     this.light = light
@@ -207,17 +219,28 @@ export class Renderer {
     )
     gl.enable(gl.DEPTH_TEST)
     gl.depthFunc(gl.LEQUAL)
-    const dot = document.createElement('canvas')
-    dot.width = dot.height = 1
-    const pen = dot.getContext('2d')!
-    pen.fillStyle = '#fff'
-    pen.fillRect(0, 0, 1, 1)
-    this.white = this.picture(dot)
+    this.white = this.picture(plain('#fff'))
+  }
+
+  /** Makes the room, bit by bit, as the page stands still for as long as each of them takes.
+   * What is in front goes first, for nothing to be worked out twice. */
+  async furnish() {
+    for (const Part of [Pens, Whiteboard, Panelling, Walls, Floor]) {
+      await pause()
+      this.painters.push(new Part(this))
+    }
   }
 
   /** Asks the context itself, since the event for it comes a moment later. */
   get lost() {
     return this.gl.isContextLost()
+  }
+
+  /** This device can't build all that the board is made of. The pictures of it are better
+   * than what would be left. */
+  get lacksBoard() {
+    const boards = this.painters.filter((one) => one instanceof Whiteboard)
+    return boards.some(({ programs }) => programs.some((one) => one.isLeftOut))
   }
 
   private program(vs: string, fs: string) {
@@ -226,7 +249,7 @@ export class Renderer {
 
   /** Until then `picture` would make the whole page wait. */
   canCarve() {
-    return this.built([this.whole])
+    return built(this.gl, [this.whole])
   }
 
   /**
@@ -235,52 +258,30 @@ export class Renderer {
    * have their turn first.
    */
   async ready() {
-    const { shadows, mirror, bloom, main } = this
+    const { gl, shadows, mirror, bloom, main } = this
     const frame = this.scrap()
     const passes = mirror ? [shadows, mirror, bloom] : [shadows, bloom]
-    await this.built(passes.flatMap((pass) => pass.programs))
-    if (this.flurry) await this.built([this.flurry])
+    await built(
+      gl,
+      passes.flatMap((pass) => pass.programs),
+    )
+    if (this.flurry) await built(gl, [this.flurry])
+    await leaveOut(
+      gl,
+      this.painters.flatMap((painter) => painter.programs),
+    )
     shadows.draw(frame)
     mirror?.draw(frame)
     bloom.gather(frame)
+    this.arrange(SOME_ROOM)
+    this.room(frame, [0, 0, 0])
     // With these still on their way, asking after the main one would make the
     // whole page wait for them.
-    await this.drawn()
-    await this.built([main])
+    await drawn(gl)
+    await built(gl, [main])
     this.paint(frame, this.white)
-    await this.drawn()
+    await drawn(gl)
     if (this.lost) throw new Error('Lost the graphics context')
-  }
-
-  /**
-   * Asking for a result makes the whole page wait for it, so this only ever
-   * asks whether one is there yet.
-   */
-  private async built(programs: Program[]) {
-    const { gl } = this
-    const aside = gl.getExtension('KHR_parallel_shader_compile')
-    const busy = ({ program }: Program) =>
-      !gl.getProgramParameter(program, aside!.COMPLETION_STATUS_KHR)
-    while (aside && programs.some(busy)) await pause()
-    for (const { program } of programs)
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-        throw new Error(
-          'Could not build the book renderer. ' +
-            (gl.getAttachedShaders(program) ?? [])
-              .map((shader) => gl.getShaderInfoLog(shader))
-              .join(' '),
-        )
-  }
-
-  /** Waits for everything asked for so far, without freezing the page. */
-  private async drawn() {
-    const { gl } = this
-    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
-    if (!sync) return
-    gl.flush()
-    while (gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.UNSIGNALED)
-      await pause()
-    gl.deleteSync(sync)
   }
 
   /**
@@ -337,7 +338,10 @@ export class Renderer {
         this.light ? 4 : 8,
       )
     if (carved) this.relief.carve(texture, source, carved)
-    return { texture, width: source.width, height: source.height }
+    const { width, height } = source
+    // What was drawn for it takes up memory until a browser gets round to clearing up.
+    if (source instanceof HTMLCanvasElement) source.width = source.height = 0
+    return { texture, width, height }
   }
 
   drop(picture: Picture) {
@@ -348,29 +352,31 @@ export class Renderer {
   solid(name: string, mesh: Mesh): Solid {
     const gl = this.gl
     let solid = this.solids.get(name)
+    const box = around(mesh)
     if (!solid) {
-      solid = { ...buffers(gl), count: 0, from: 0, box: around(mesh) }
+      solid = { ...buffers(gl), count: 0, from: 0, order: 0, box }
       this.solids.set(name, solid)
     }
-    // A moving part changes shape, but never which corners make up a triangle.
-    if (solid.count !== mesh.corners.length) {
+    // A moving part changes shape, but not which corners make up a triangle.
+    const order = orderOf(mesh.corners)
+    if (solid.order !== order) {
       gl.bindVertexArray(solid.vao)
-      gl.bufferData(
-        gl.ELEMENT_ARRAY_BUFFER,
-        new Uint32Array(mesh.corners),
-        gl.STATIC_DRAW,
-      )
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.corners, gl.STATIC_DRAW)
       solid.count = mesh.corners.length
+      solid.order = order
     }
     gl.bindVertexArray(null)
     gl.bindBuffer(gl.ARRAY_BUFFER, solid.buffer)
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.data), gl.DYNAMIC_DRAW)
-    solid.box = around(mesh)
+    gl.bufferData(gl.ARRAY_BUFFER, mesh.data, gl.DYNAMIC_DRAW)
+    solid.box = box
     return solid
   }
 
-  saved(name: string) {
-    return this.solids.get(name)!
+  saved = (name: string) => this.solids.get(name)!
+
+  /** Puts the room and the board in their places. */
+  arrange(plan: Plan) {
+    for (const painter of this.painters) painter.arrange(plan)
   }
 
   resize(width: number, height: number) {
@@ -379,7 +385,7 @@ export class Renderer {
     this.eye = eyeAt(width, height)
     const budget = this.light ? 1.9e6 : 3.6e6
     const ratio =
-      this.ratio *
+      (this.isStill ? 1 : this.ratio) *
       Math.min(devicePixelRatio, 2, Math.sqrt(budget / (width * height)))
     const w = Math.round(width * ratio)
     const h = Math.round(height * ratio)
@@ -416,6 +422,17 @@ export class Renderer {
     this.slow = 0
     this.ratio *= 0.8
     this.resize(this.width, this.height)
+  }
+
+  /** Whether the pictures were made coarser, for a device that is slow to draw them. */
+  get isCoarse() {
+    return this.ratio < 1
+  }
+  /** That is only for as long as anything moves. */
+  hold(isStill: boolean) {
+    if (isStill === this.isStill) return
+    this.isStill = isStill
+    if (this.isCoarse) this.resize(this.width, this.height)
   }
 
   /** Where a point in the scene lands on screen, in CSS pixels. */
@@ -502,19 +519,22 @@ export class Renderer {
     gl.bindVertexArray(null)
   }
 
-  draw(items: Item[], grain: Picture, view: Light) {
+  /** With a `shift` the room around it is drawn as well, moved by that. */
+  draw(items: Item[], grain: Picture, view: Light, shift?: Point) {
     if (this.lost) return
     const frame = this.frame(items, view)
-    this.shadows.draw(frame)
-    this.mirror?.draw(frame)
-    this.bloom.gather(frame)
-    this.paint(frame, grain)
+    if (items.length) {
+      this.shadows.draw(frame)
+      this.mirror?.draw(frame)
+      this.bloom.gather(frame)
+    }
+    this.paint(frame, grain, shift)
   }
 
   /** How the reader sees the scene. */
   camera(): Matrix {
     const { eye, width, height } = this
-    const [near, far] = [eye * 0.2, eye * 5]
+    const [near, far] = [eye * 0.2, eye * 9]
     const a = (far + near) / (far - near)
     return new Float32Array([
       ...[(2 * eye) / width, 0, 0, 0],
@@ -530,14 +550,22 @@ export class Renderer {
     return { items, view, camera, eye, width, height, ...hang(view) }
   }
 
+  /** The room, and the whiteboard on its wall. */
+  private room(frame: Frame, shift: Point) {
+    this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null)
+    for (const painter of this.painters) painter.draw(frame, shift)
+  }
+
   /** The picture itself, once the passes above have left theirs. */
-  private paint(frame: Frame, grain: Picture) {
+  private paint(frame: Frame, grain: Picture, shift?: Point) {
     const { items, view, camera, eye } = frame
     const { gl, main, stage } = this
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.viewport(0, 0, this.canvas.width, this.canvas.height)
-    gl.clearColor(0, 0, 0, view.isOpen ? 0 : 1)
+    // Where a part of the room is left out, one sees the page, which has its colour.
+    gl.clearColor(0, 0, 0, shift ? 0 : 1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    if (shift) this.room(frame, shift)
     const on = Math.min(view.dim / FULL, 1) * (1 - view.settle)
     const { width: wide } = this.canvas
     for (const { model, weather } of items)

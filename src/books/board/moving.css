@@ -1,15 +1,16 @@
 /* The wall is larger than the screen, and moves under a finger with the board on it.
    Also how large everything on the board is. How it is laid out is in areas.css. */
 .board {
-  /* The frame, and how far the writing stays from it. */
-  --frame: 14px;
-  --clear: 16px;
+  /* What of the frame is before the board, and how far the writing stays from it. It
+     is 6px wider than that, and the ledge with the pens hangs 32px under the board. */
+  --frame: 18px;
+  --clear: 14px;
   /* What one sees at most of the wall around the board: beside it, over it, and
-     under it, down to where the panel begins and past the tab. */
-  --aside: 40px;
-  --over: calc(58px + env(safe-area-inset-top));
+     under it, until the ledge is clear of the tab. */
+  --aside: 46px;
+  --over: calc(64px + env(safe-area-inset-top));
   --rail: 132px;
-  --under: calc(var(--tab) + 58px);
+  --under: calc(var(--tab) + 66px);
   /* So much of the wall is there on each side beyond the screen, for whoever steps
      back or pulls at the end of it. */
   --more: calc(4vmax + 48px);
@@ -52,8 +53,8 @@
   .board {
     --note: 380px;
     --between: 44px;
-    --over: 84px;
-    --under: calc(var(--tab) + 46px);
+    --over: 90px;
+    --under: calc(var(--tab) + 54px);
   }
 }
 /* Goals and what is on either side of them, and at both edges a piece of the next one,
@@ -67,4 +68,23 @@
   .board {
     cursor: grab;
   }
+}
+
+/* All of the wall that one can get to see, and the board on it. This is only how large
+   they are. What they look like is drawn under the writing. */
+.board-room {
+  position: relative;
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+  padding: calc(var(--more) + var(--over)) calc(var(--more) + var(--aside))
+    calc(var(--more) + var(--under));
+}
+.whiteboard {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: var(--frame) 0 12px;
 }

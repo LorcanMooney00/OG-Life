@@ -1,5 +1,5 @@
 import { Mesh, STRIDE } from '../../../geometry'
-import { WOOD } from '../../../shaders'
+import { WOOD } from '../../../kinds'
 import type { Part } from '../../shapes'
 import { seen } from './forms'
 

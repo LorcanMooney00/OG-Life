@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useInsertionEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -250,7 +251,9 @@ export function SpaceProvider({
   }, [prefs.accent])
   useEffect(() => rememberWriters([me, ...data.partners]))
   const { hand, paper } = lookOf(prefs, me, data.partners)
-  useLayoutEffect(() => {
+  // Before anything is measured as well, or that would ask for the letters of another hand,
+  // and those of the board would come last of all.
+  useInsertionEffect(() => {
     const page = document.documentElement.dataset
     page.hand = hand
     page.paper = paper

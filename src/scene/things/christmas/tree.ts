@@ -1,5 +1,5 @@
 import { Mesh, place } from '../../geometry'
-import { BRICK } from '../../shaders'
+import { BRICK } from '../../kinds'
 import { add, type Part } from '../shapes'
 import { bow } from './bow'
 import { branches, HIGH, inside } from './tree/branches'

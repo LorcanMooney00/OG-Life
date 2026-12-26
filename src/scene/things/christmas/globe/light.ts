@@ -31,8 +31,11 @@ export type Where = {
 /** Where the cold light comes from: high on the left. */
 const MOON: Point = [-0.25, 0.82, 0.51]
 
-/** Snow is deep blue in the shade, and nearly white where that light meets it. */
-const [shade, snow, frost] = (['shade', 'snow', 'frost'] as const).map(columnOf)
+/** Snow is deep blue in the shade, and nearly white where that light meets it. These are
+ * as exact as a mesh keeps them, to find them in there. */
+const [shade, snow, frost] = (['shade', 'snow', 'frost'] as const).map((name) =>
+  Math.fround(columnOf(name)),
+)
 
 /** The brightest that any of them makes a thing. */
 const MOST = 16

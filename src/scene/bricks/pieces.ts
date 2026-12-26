@@ -1,6 +1,6 @@
 import type { Stone } from '../../lib/bricks/stones'
-import { type Mesh, STRIDE, type Matrix, type Point } from '../geometry'
-import { spotOf, type Tone } from './palette'
+import type { Mesh, Matrix, Point } from '../geometry'
+import { BARE, spotOf, type Tone } from './palette'
 
 /** A turn about y, then x, then z, in radians. */
 export type Turn = [y?: number, x?: number, z?: number]
@@ -12,13 +12,15 @@ export type Brick = {
   studs: boolean
   tone: Tone
   stone: Stone
+  /** Whether it is the plate of a picture, which the light has to know its way on. */
+  bare?: boolean
 }
 
 /** The thin gap that shows between two bricks. */
-const GAP = 0.05
+export const GAP = 0.05
 /** How much light is left low on a brick, so that rows stand apart. */
 const LOW = 0.72
-const STUD = { radius: 0.29, height: 0.2, sides: 6 }
+export const STUD = { radius: 0.29, height: 0.2, sides: 6 }
 
 function moved(
   [x, y, z]: Point,
@@ -72,11 +74,15 @@ export class Builder {
     [x, y, z]: Point,
     size: Point,
     tone: Tone,
-    { turn, studs = true }: { turn?: Turn; studs?: boolean } = {},
+    {
+      turn,
+      studs = true,
+      bare,
+    }: { turn?: Turn; studs?: boolean; bare?: boolean } = {},
   ) {
     const at = times(this.base, moved([x, y + size[1] / 2, z], turn ?? [], 1))
     this.bricks.push({
-      ...{ at, size, tone, studs },
+      ...{ at, size, tone, studs, bare },
       ...{ round: false, stone: this.stone },
     })
     return this
@@ -108,22 +114,24 @@ const square = [
 
 /** Puts one brick into a mesh. There are thousands, so it makes no lists. */
 export function lay(mesh: Mesh, brick: Brick) {
-  const { at: m, size, round, studs, tone, stone } = brick
-  const { data, corners } = mesh
+  const { at: m, size, round, studs, tone, stone, bare } = brick
   const u = spotOf(tone, stone)
   const [w, h, d] = size.map((n) => n - GAP)
+  let side = -1 / BARE.studs
   const put = (
     ...[x, y, z, nx, ny, nz]: [number, number, number, number, number, number]
   ) => {
     const open = LOW + (1 - LOW) * Math.min(1, Math.max(0, y / h + 0.5))
-    data.push(
+    mesh.put(
       m[0] * x + m[4] * y + m[8] * z + m[12],
       m[1] * x + m[5] * y + m[9] * z + m[13],
       m[2] * x + m[6] * y + m[10] * z + m[14],
       m[0] * nx + m[4] * ny + m[8] * nz,
       m[1] * nx + m[5] * ny + m[9] * nz,
       m[2] * nx + m[6] * ny + m[10] * nz,
-      ...[u, 0.5, open],
+      bare ? (x + size[0] / 2) / BARE.studs : u,
+      bare ? BARE.middle + side * (z + size[2] / 2) : 0.5,
+      open,
     )
   }
   const post = (
@@ -132,7 +140,7 @@ export function lay(mesh: Mesh, brick: Brick) {
     height: number,
     sides: number[][],
   ) => {
-    const first = data.length / STRIDE
+    const first = mesh.size
     for (const [s, c] of sides) {
       const [px, pz] = [x + s * radius, z + c * radius]
       put(px, y, pz, s, 0, c)
@@ -141,22 +149,26 @@ export function lay(mesh: Mesh, brick: Brick) {
     }
     for (let i = 0; i < sides.length; i++) {
       const [a, b] = [first + i * 3, first + ((i + 1) % sides.length) * 3]
-      corners.push(a, b, b + 1, a, b + 1, a + 1)
-      if (i > 1) corners.push(first + 2, a - 1, a + 2)
+      mesh.triangle(a, b, b + 1)
+      mesh.triangle(a, b + 1, a + 1)
+      if (i > 1) mesh.triangle(first + 2, a - 1, a + 2)
     }
   }
   if (round) post([0, -h / 2, 0], w / 2, h, around.round)
   else
     for (const side of [-1, 1]) {
       const [x, y, z] = [(side * w) / 2, (side * h) / 2, (side * d) / 2]
-      const first = data.length / STRIDE
+      const first = mesh.size
       for (const [a, b] of square) put(x, a * y, (b * d) / 2, side, 0, 0)
       for (const [a, b] of square) put((b * w) / 2, y, a * z, 0, side, 0)
       for (const [a, b] of square) put(a * x, (b * h) / 2, z, 0, 0, side)
-      for (let i = first; i < first + 12; i += 4)
-        corners.push(i, i + 1, i + 2, i, i + 2, i + 3)
+      for (let i = first; i < first + 12; i += 4) {
+        mesh.triangle(i, i + 1, i + 2)
+        mesh.triangle(i, i + 2, i + 3)
+      }
     }
   if (!studs) return
+  side = -side
   const across = round ? 1 : Math.max(1, Math.round(size[0]))
   const deep = round ? 1 : Math.max(1, Math.round(size[2]))
   for (let i = 0; i < across; i++)

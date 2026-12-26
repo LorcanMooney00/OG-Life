@@ -1,0 +1,33 @@
+import { expect, test } from 'vitest'
+import { between, EVENING } from '../light/lamp'
+import type { Light } from '../renderer'
+import { SOME_ROOM } from './plan'
+import { onBookcase } from './shelfLight'
+
+const own: Light = {
+  pool: [10, 200, 900],
+  depth: -20,
+  evening: { ...EVENING, squat: 1.2 },
+  settle: 0,
+  dim: 0.8,
+}
+
+test('in front of the books the shelf keeps the light that it has', () => {
+  for (const isDark of [false, true]) {
+    const there = onBookcase({ ...SOME_ROOM, isDark }, [0, 0, 0])
+    const { apart, ...rest } = between(own, there, 0)
+    expect(apart!.part).toBe(0)
+    expect(rest).toEqual({ ...own, evening: { ...own.evening } })
+  }
+})
+
+test('from further away the bookcase is in the light of the room', () => {
+  const there = onBookcase({ ...SOME_ROOM, isDark: true }, [100, 50, -900])
+  const { apart, pool, dim } = between(own, there, 1)
+  expect(apart!.part).toBe(1)
+  expect(pool).toEqual(there.pool)
+  expect(dim).toBeCloseTo(there.dim)
+  // Its front and the wall go along with the reader.
+  expect(apart!.front).toBeCloseTo(SOME_ROOM.bookcase.front - 900)
+  expect(apart!.deep).toBeCloseTo(SOME_ROOM.bookcase.front - SOME_ROOM.wall)
+})

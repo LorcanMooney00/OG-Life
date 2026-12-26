@@ -14,6 +14,7 @@ import type { PlanPage } from './components/calendar/pages'
 import { useIntoView } from './components/calendar/useIntoView'
 import { GoalsBook } from './components/goals/GoalsBook'
 import { HomeView } from './components/HomeView'
+import { LeftOut } from './components/LeftOut'
 import { fetchWritingSoon } from './components/notes/editor/fetchWriting'
 import { NotesBook } from './components/notes/NotesBook'
 import { PullToRefreshIndicator } from './components/PullToRefreshIndicator'
@@ -271,8 +272,9 @@ export default function OgLifeApp() {
           data-pulling={pulling || undefined}
           className="workspace"
           style={{
+            // The board hangs on its wall, so there only the sign comes down.
             transform:
-              pullY || refreshing
+              (pullY || refreshing) && screen !== 'home'
                 ? `translateY(${refreshing ? 36 : pullY}px)`
                 : undefined,
           }}
@@ -288,6 +290,7 @@ export default function OgLifeApp() {
             }}
             dismiss={data.dismissRejected}
           />
+          <LeftOut />
           {screen === 'notes' && !asked && (
             <RemindersMoved
               reminders={data.reminders}

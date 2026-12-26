@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { aroundOf } from '../around'
-import { place } from '../geometry'
-import type { Picture, Renderer } from '../renderer'
+import { buildBookcase } from '../bookcase'
+import type { Way } from '../gaze'
+import { place, STRIDE } from '../geometry'
+import { eyeAt, type Picture, type Renderer } from '../renderer'
+import { viewFrom } from '../view'
+import { christmas } from './christmas'
+import { everyday } from './everyday'
 import { Things } from './things'
 
 vi.mock('./christmas/globe/colours', async (real) => ({
@@ -16,31 +20,63 @@ vi.mock('./christmas/globe/plaque', async (real) => ({
 beforeEach(() => void vi.useFakeTimers({ now: new Date(2026, 11, 20) }))
 afterEach(() => void vi.useRealTimers())
 
-it('makes the snow globe in two pictures, and shows it only once it is whole', () => {
-  const [width, height] = [390, 844]
-  const eye = 2.3 * height
+const BOOKS: Way = [0, 0]
+const GLOBE: Way = [1, 1]
+
+function setUp(width: number, height: number) {
   const made: string[] = []
   const renderer = {
-    ...{ width, height, eye, picture: () => ({}) },
+    ...{ width, height, eye: eyeAt(width, height), picture: () => ({}) },
     solid: (name: string) => void made.push(name),
     saved: (name: string) => name,
-  }
-  const k = width / 372
-  const around = aroundOf([width, height, eye], { k, deck: 0 })
+  } as unknown as Renderer
   const art = {} as Picture
-  const things = new Things(renderer as unknown as Renderer, art)
-  const room = { k, top: 340 * k, end: 2 * width, ...around }
+  const things = new Things(renderer, art)
+  const room = buildBookcase(renderer)
   things.arrange(room)
-  // Where the globe is in sight.
-  const model = place([-room.across, room.rows[1].look, -room.back])
-  const seen = () => {
-    const names = things.items(model, art).map(({ solid }) => String(solid))
+  /** Whether the globe is drawn for a reader who looks there, and what is in it. */
+  const drawn = (way: Way) => {
+    const items = things.items(place(viewFrom(room, way)), art, false)
+    const names = items.map(({ solid }) => String(solid))
     return ['globe', 'winter'].map((name) => names.includes(name + 0))
   }
-  const isMade = (name: string) => made.includes(name + 0)
-  expect(seen()).toEqual([false, false])
+  return { drawn, isMade: (name: string) => made.includes(name + 0), things }
+}
+
+it('makes the snow globe in two pictures, and shows it only once it is whole', () => {
+  const { drawn, isMade, things } = setUp(390, 844)
+  expect(drawn(GLOBE)).toEqual([false, false])
   expect(isMade('globe') !== isMade('winter')).toBe(true)
   expect(things.ball).toBe(null)
-  expect(seen()).toEqual([true, true])
+  expect(drawn(GLOBE)).toEqual([true, true])
   expect(things.ball).not.toBe(null)
+})
+
+it('lets it snow only where one sees that, though the globe is drawn before', () => {
+  const { drawn, things } = setUp(1440, 900)
+  while (things.prepare());
+  expect(drawn(BOOKS)).toEqual([true, true])
+  expect(things.ball).toBe(null)
+  expect(drawn(GLOBE)).toEqual([true, true])
+  expect(things.ball).not.toBe(null)
+})
+
+it('has nothing that goes further back than to either side', () => {
+  const renderer = {
+    ...{ width: 1440, height: 900, eye: eyeAt(1440, 900), solid: () => {} },
+  } as unknown as Renderer
+  const room = buildBookcase(renderer)
+  for (const thing of [christmas, everyday].flatMap((all) =>
+    Object.values(all),
+  ))
+    for (const { mesh } of thing.make())
+      for (const { turn } of thing.places(room)) {
+        const [, , z0, , , , z1, , , , z2] = place([0, 0, 0], 1, turn)
+        let back = 0
+        for (let i = 0; i < mesh.data.length; i += STRIDE) {
+          const [x, y, z] = mesh.data.slice(i, i + 3)
+          back = Math.min(back, z0 * x + z1 * y + z2 * z)
+        }
+        expect(-back).toBeLessThan(thing.room[0])
+      }
 })

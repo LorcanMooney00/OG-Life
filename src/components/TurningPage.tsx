@@ -1,4 +1,5 @@
 import { animateBooks } from '../lib/bookAnimation'
+import { heavy } from '../lib/heavy'
 import { Component, createRef, type ReactNode } from 'react'
 
 type Props = {
@@ -53,6 +54,7 @@ export class TurningPage extends Component<Props> {
     this.outgoing = frame
     const curl = document.createElement('i')
     frame.append(copy, curl)
+    heavy('page', () => frame.isConnected)
     sheet.after(frame)
     // Line the turning sheets up with the pattern on the page behind them.
     const page = sheet.closest('.workspace')?.getBoundingClientRect()

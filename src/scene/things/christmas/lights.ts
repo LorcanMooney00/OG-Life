@@ -1,5 +1,5 @@
 import { Mesh, type Point } from '../../geometry'
-import { GLOW } from '../../shaders'
+import { GLOW } from '../../kinds'
 import type { Part } from '../shapes'
 
 /** The soft shine around a light, facing the reader. */

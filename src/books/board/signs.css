@@ -16,11 +16,6 @@
 .board-sign:not([data-shown]) {
   display: none;
 }
-/* On the way to the shelf all of the board is in sight. They go at once, as there is no
-   edge of the screen for them to keep to. */
-[data-between] .board-sign {
-  opacity: 0;
-}
 .board-sign > span {
   position: sticky;
   top: calc(var(--more) + 112px);

@@ -1,3 +1,5 @@
+import { isStill } from './heavy'
+
 const key = 'og:book-animations'
 let session: boolean | undefined
 
@@ -22,6 +24,7 @@ export function setBookAnimations(enabled: boolean) {
 
 export function animateBooks() {
   return (
+    !isStill &&
     bookAnimationsEnabled() &&
     !matchMedia('(prefers-reduced-motion: reduce)').matches
   )

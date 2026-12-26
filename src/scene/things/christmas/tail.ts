@@ -1,42 +1,54 @@
 import { Mesh, type Point } from '../../geometry'
-import { BRICK } from '../../shaders'
-import type { Part } from '../shapes'
+import { BRICK } from '../../kinds'
+import { curve, type Part } from '../shapes'
 import { twig } from './fir'
-import { NEEDLES } from './garland'
 import { lights } from './lights'
 
-/** How far down it hangs from the last nail. */
-const LONG = 86
+/** From the side that the garland comes from, over the last nail, and down. It lies on
+ * the wood, behind the baubles that hang from the same nail. */
+const line = curve(
+  [
+    [-15, -8, -13],
+    [1, 2, -9],
+    [8, -17, -8],
+    [6, -40, -8],
+    [4, -63, -7],
+    [5, -87, -8],
+    [3, -112, -10],
+  ],
+  4,
+)
+/** How far forward its lights are: before its needles, or some would cross them. */
+const BEFORE = 15
 const STRANDS = 4
 
-/** Down from the nail, each a little shorter than the one before. */
+/** They wind round each other, and each ends a little sooner than the one before. */
 function strand(n: number): Point[] {
-  const steps = 9
-  const long = LONG * (1 - 0.13 * n)
-  return Array.from({ length: steps + 1 }, (_, i) => {
-    const t = i / steps
-    const loose = 5.5 * Math.sin(Math.PI * (0.15 + 0.7 * t))
-    const turn = t * 6 + 0.6 + (n / STRANDS) * Math.PI * 2
-    return [
-      loose * Math.sin(turn) - 4 * t * t,
-      -long * t,
-      loose * Math.cos(turn) - 2,
-    ]
+  const last = Math.round((line.length - 1) * (1 - 0.12 * n))
+  return line.slice(0, last + 1).map(([x, y, z], i) => {
+    const t = i / last
+    const loose = 5.5 * Math.sin(Math.PI * (0.12 + 0.72 * t))
+    const turn = t * 7 + 0.6 + (n / STRANDS) * Math.PI * 2
+    return [x + loose * Math.sin(turn), y, z + loose * Math.cos(turn)]
   })
 }
 
-/** Where the garland ends: the rest of it hangs down from the last nail. */
+/** How a garland ends: the rest of it hangs down from the last nail. */
 export function tail(): Part[] {
   const fir = new Mesh()
-  for (let n = 0; n < STRANDS; n++)
-    twig(fir, strand(n), { long: 15, count: 150, seed: 40 + n })
-  // Below the baubles that hang from the same nail, and not on them.
-  const spots: Point[] = [
-    [-6, -13, NEEDLES],
-    [6, -68, NEEDLES],
-    [-9, -75, NEEDLES],
-    [-1, -90, NEEDLES],
-  ]
+  for (let n = 0; n < STRANDS; n++) {
+    const along = strand(n)
+    twig(fir, along, { long: 15, count: along.length * 8, seed: 40 + n })
+  }
+  // Around those baubles, and not on them.
+  const spots = [
+    [12, 2],
+    [13, -66],
+    [-6, -76],
+    [10, -90],
+    [-3, -102],
+    [4, -115],
+  ].map(([x, y]): Point => [x, y, BEFORE])
   return [
     { mesh: fir, kind: BRICK, art: 'tones' },
     lights(spots, { size: 19, heart: 0.1 }),

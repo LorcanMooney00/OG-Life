@@ -1,5 +1,7 @@
+import { mix } from '../easing'
 import type { Point } from '../geometry'
 import type { Frame, Light, Program } from '../renderer'
+import { bindApart } from './apart'
 
 /** What kind of evening it is: how the lamp hangs, and the room around it. */
 export type Evening = {
@@ -18,6 +20,8 @@ export type Evening = {
   dusk: number
   /** How much less warm than the lamp that is. 1 is no colour at all. */
   pale: number
+  /** How much less warm the lamp itself is than in the evening, by day. */
+  cool: number
 }
 /** A plain one, for the others to start from. */
 export const EVENING: Evening = {
@@ -29,6 +33,7 @@ export const EVENING: Evening = {
   room: 0.3,
   dusk: 1,
   pale: 0,
+  cool: 0,
 }
 
 /**
@@ -53,28 +58,55 @@ export const lampWay = ({ lean }: Evening) =>
 export function hang({ pool, depth, evening }: Light) {
   const lamp = lampWay(evening)
   const [x, y, wide] = pool
-  const { away, large, squat, outside, room, dusk, pale } = evening
+  const { away, large, squat, outside, room, dusk, pale, cool } = evening
   const far = wide * away
   return {
     lamp,
     hung: [x + lamp[0] * far, y + lamp[1] * far, lamp[2] * far - depth],
     form: [1 + squat, far * far * (1 + large), far * far * large],
     evening: [outside, room, dusk, pale],
+    cool,
+  }
+}
+
+/** The light on the way from one to another. */
+export function between(from: Light, to: Light, t: number): Light {
+  const over = (a: number, b: number) => mix(a, b, t)
+  const { evening: was, pool } = from
+  const { evening: is } = to
+  const names = Object.keys(was).filter((name) => name !== 'lean')
+  const evening = names.map((name) => {
+    const key = name as Exclude<keyof Evening, 'lean'>
+    return [key, over(was[key], is[key])]
+  })
+  return {
+    pool: pool.map((n, i) => over(n, to.pool[i])) as Point,
+    depth: over(from.depth, to.depth),
+    evening: {
+      ...(Object.fromEntries(evening) as Omit<Evening, 'lean'>),
+      lean: was.lean.map((n, i) => over(n, is.lean[i])) as Point,
+    },
+    settle: over(from.settle, to.settle),
+    dim: over(from.dim, to.dim),
+    apart: to.apart && { ...to.apart, part: to.apart.part * t },
   }
 }
 
 /** Hands a shader what `lamp` reads. */
 export function bindLamp(
   gl: WebGL2RenderingContext,
-  { at }: Program,
-  { view, lamp, hung, form, evening }: Frame,
+  program: Program,
+  { view, lamp, hung, form, evening, cool }: Frame,
 ) {
+  const { at } = program
   gl.uniform3fv(at('lamp'), lamp)
   gl.uniform3fv(at('hung'), hung)
   gl.uniform3fv(at('form'), form)
   gl.uniform4fv(at('evening'), evening)
+  gl.uniform1f(at('cool'), cool)
   gl.uniform3fv(at('pool'), view.pool)
   gl.uniform1f(at('settle'), view.settle)
+  bindApart(gl, program, view.apart)
 }
 
 /**
@@ -108,6 +140,7 @@ float pooling(vec3 p){
 
 /** The colour of the lamp, and the soft light of the room it hangs in. */
 export const room = `
+uniform float cool;              // How much less warm the lamp is by day.
 const float SWEEP_WIDE = 24.;    // The sheen on a cover. Higher is narrower.
 const float SWEEP_LEATHER = .07; // How strong it is on the leather
 const float SWEEP_FOIL = .8;     // and on the gold.
@@ -143,7 +176,8 @@ float onPaper(float falloff){
 float cooled(){ return 1. - sqrt(max(1. - settle, 0.)); }
 
 vec3 lampColour(){
-  return mix(vec3(1., .8167, .5833), vec3(1), cooled()) * mix(1.2, 1., evened());
+  vec3 warm = mix(vec3(1., .8167, .5833), vec3(1., .98, .96), cool);
+  return mix(warm, vec3(1), cooled()) * mix(1.2, 1., evened());
 }
 
 // The soft light of the room. Paper stays cream in it, or it would look grey.

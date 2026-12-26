@@ -1,0 +1,202 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { buildBookcase } from './bookcase'
+import type { Point } from './geometry'
+import type { Renderer } from './renderer'
+import type { Plan } from './room/plan'
+import { viewFrom } from './view'
+import { Wall, type BoardPage, type Stand } from './wall'
+
+const FRAME = 1000 / 60
+const [WIDTH, HEIGHT] = [390, 844]
+
+/** The wall with a board on it, whose page is as good as that of a browser here. */
+function setUp() {
+  const eye = 2.3 * Math.max(HEIGHT, WIDTH * 0.62)
+  const plans: Plan[] = []
+  const renderer = {
+    ...{ width: WIDTH, height: HEIGHT, eye },
+    solid: () => {},
+    arrange: (plan: Plan) => plans.push(plan),
+  } as unknown as Renderer
+  const room = buildBookcase(renderer)
+  const stand: Stand = {
+    spot: { left: -600, top: 77, width: 2600, height: 1150 },
+    ...{ scale: 1, middle: HEIGHT / 2, pens: { blue: 300 }, above: 132 },
+  }
+  const stage = { dataset: {} as DOMStringMap }
+  const writing = { style: { transform: '' } }
+  const page = {
+    ...{ stage, writing },
+    stand: () => structuredClone(stand),
+    halt: () => {},
+    follow: () => () => {},
+  } as unknown as BoardPage
+  const wall = new Wall(renderer)
+  wall.furnish(room)
+  const gazed: Point = viewFrom(room, [0, 0])
+
+  /** Where the upper left corner of the writing is in a picture, and how large. */
+  function look() {
+    const isSeen = wall.follow(wall.view(gazed))
+    const [x, y, size] = writing.style.transform
+      ? writing.style.transform.match(/-?[\d.]+(e-\d+)?/g)!.map(Number)
+      : [0, 0, 1]
+    const { left, top } = stand.spot
+    return { x: left + x, y: top + y, size, isSeen, drawn: stage.dataset.drawn }
+  }
+  /** Goes on to the end of the way. The last picture is where the page has the board. */
+  function comesToRest() {
+    let [before, last] = [look(), look()]
+    while (wall.step(FRAME)) [before, last] = [last, look()]
+    const { left: x, top: y } = stand.spot
+    const end = goes(last, { x, y, size: 1 })
+    expect(end).toBeLessThan(3)
+    expect(end).toBeLessThan(goes(before, last))
+  }
+  return { comesToRest, gazed, look, page, plans, stand, stage, wall, writing }
+}
+type Seen = ReturnType<ReturnType<typeof setUp>['look']>
+/** How far anything on the screen goes from one picture to the next. */
+function goes(a: Seen, b: Pick<Seen, 'x' | 'y' | 'size'>) {
+  const corners = [0, WIDTH].flatMap((x) => [0, HEIGHT].map((y) => [x, y]))
+  const far = corners.map(([x, y]) =>
+    Math.hypot(
+      b.x + ((x - a.x) / a.size) * b.size - x,
+      b.y + ((y - a.y) / a.size) * b.size - y,
+    ),
+  )
+  return Math.max(...far)
+}
+
+// The plan of the room asks whether it is dark.
+const appearance = { appearance: 'light' }
+beforeAll(() => {
+  vi.stubGlobal('document', { documentElement: { dataset: appearance } })
+})
+afterAll(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('the wall with the board on it', () => {
+  it('leaves the writing alone while the reader stands in front of it', () => {
+    const { look, page, wall, writing } = setUp()
+    wall.rest(1)
+    wall.hang(page)
+    expect(look()).toMatchObject({ drawn: 'board', isSeen: false })
+    expect(writing.style.transform).toBe('')
+  })
+
+  it('goes to the shelf from what the reader saw, and stops there', () => {
+    const { look, page, stand, wall } = setUp()
+    wall.rest(1)
+    wall.hang(page)
+    // They were still moving the board, a little further away.
+    stand.scale = 0.95
+    wall.refresh()
+    wall.go(0)
+    const first = look()
+    expect(first).toMatchObject({ drawn: 'between' })
+    // All of it is smaller, towards the middle of the screen.
+    const { left, top } = stand.spot
+    expect(first.size).toBeCloseTo(0.95)
+    expect(first.x).toBeCloseTo((left - WIDTH / 2) * 0.95 + WIDTH / 2)
+    expect(first.y).toBeCloseTo((top - HEIGHT / 2) * 0.95 + HEIGHT / 2)
+    while (wall.step(FRAME)) look()
+    expect(look()).toMatchObject({ drawn: 'books', isSeen: true })
+  })
+
+  it('steps back towards the middle of a page that a keyboard has made lower', () => {
+    const { look, page, stand, wall } = setUp()
+    wall.rest(1)
+    wall.hang(page)
+    stand.scale = 0.95
+    stand.middle = HEIGHT / 2 - 150
+    wall.refresh()
+    wall.go(0)
+    const { size, y } = look()
+    expect(size).toBeCloseTo(0.95)
+    const { middle, spot } = stand
+    expect(y).toBeCloseTo((spot.top - middle) * 0.95 + middle)
+  })
+
+  it('stays as far back as the reader while only the scene goes on', () => {
+    const { look, page, stand, wall } = setUp()
+    wall.rest(1)
+    wall.hang(page)
+    stand.scale = 0.95
+    wall.refresh()
+    wall.step(FRAME)
+    wall.go(0)
+    expect(look().size).toBeCloseTo(0.95)
+  })
+
+  it('comes to rest where the page has the board', () => {
+    const { comesToRest, look, page, wall } = setUp()
+    wall.rest(0)
+    wall.hang(page)
+    wall.go(1)
+    look()
+    expect(wall.isComing).toBe(true)
+    comesToRest()
+    expect(wall.isComing).toBe(false)
+    expect(look()).toMatchObject({ drawn: 'board', size: 1 })
+  })
+
+  it.each([0.3, 0.6, 0.85])('does not jump if a list grows at %d', (when) => {
+    const { comesToRest, look, page, plans, stand, wall } = setUp()
+    wall.rest(0)
+    wall.hang(page)
+    wall.go(1)
+    let [before, last] = [look(), look()]
+    while (wall.at < when) {
+      wall.step(FRAME)
+      ;[before, last] = [last, look()]
+    }
+    const count = plans.length
+    // Some of it comes over what the reader will look at, which the page keeps where it
+    // is, and some below that.
+    const [over, all] = [100, 240]
+    stand.spot.height += all
+    stand.spot.top -= over
+    wall.step(FRAME)
+    const now = look()
+    expect(plans.length).toBe(count + 1)
+    // With the bookcase in sight the board stays on its ledge and grows up from there.
+    // Later on it is the writing that stays.
+    const grew = last.isSeen ? all : over
+    const same = { ...now, y: now.y + grew * now.size }
+    expect(goes(last, same)).toBeLessThan(goes(before, last) * 1.5 + 6)
+    comesToRest()
+  })
+
+  it('puts the board in its place once, and again when it changes', () => {
+    const { page, plans, stand, wall } = setUp()
+    wall.rest(1)
+    wall.hang(page)
+    expect(plans).toHaveLength(1)
+    const { board, pens } = plans[0]
+    expect(pens.blue).toBeCloseTo(board.left + 300)
+    expect(wall.refresh()).toBe(false)
+    // The reader moves it, which changes nothing about the room.
+    stand.spot.left -= 40
+    expect(wall.refresh()).toBe(true)
+    expect(plans).toHaveLength(1)
+    stand.pens.green = 900
+    wall.refresh()
+    expect(plans).toHaveLength(2)
+  })
+
+  it('leaves nothing behind when the page is closed', () => {
+    const { gazed, look, page, stage, wall, writing } = setUp()
+    wall.rest(0)
+    wall.hang(page)
+    wall.go(1)
+    wall.step(FRAME)
+    look()
+    wall.clear()
+    expect(stage.dataset).toEqual({})
+    expect(writing.style.transform).toBe('')
+    expect(wall).toMatchObject({ isHung: false, place: 'books', at: 0 })
+    expect(wall.view(gazed)).toBe(gazed)
+  })
+})

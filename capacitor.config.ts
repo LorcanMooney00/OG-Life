@@ -14,6 +14,8 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   android: {
     allowMixedContent: false,
+    // As dark as the start screen, or it is white for a moment before the page is there.
+    backgroundColor: '#101514',
   },
   ...(serverUrl
     ? {

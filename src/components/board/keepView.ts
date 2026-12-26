@@ -1,5 +1,7 @@
 import { Areas, type Area, type Column } from './areas'
 import { watchHands } from './hands'
+import { isAway } from './mover'
+import { drawnOf, type Drawn } from './place'
 import { putThere } from './putThere'
 import type { Box, Wall } from './rest'
 
@@ -20,6 +22,7 @@ export function keepView(view: HTMLElement, settled: () => void) {
   const hands = watchHands(view)
   let columns: Column[] = []
   let stops: number[] = []
+  let drawn: Drawn
   /** Which one is looked at, and how far beside it, as on the way to another. */
   let looking: { area: Area; nth: number } = { area: 'goals', nth: 0 }
   let beside = 0
@@ -29,10 +32,6 @@ export function keepView(view: HTMLElement, settled: () => void) {
   let later = 0
   let soon = 0
 
-  /** How much more of the room it shows on each side, while the reader is on the way
-   * to it. That changes nothing about where they look. */
-  const beyond = () => Number(view.dataset.beyond ?? 0)
-  const widthOf = () => view.clientWidth - 2 * beyond()
   /** How far the board is moved for a column to be in front of the reader. The
    * ends of the board may not let it get quite there. */
   const stopOf = ({ left, right }: Box) => {
@@ -73,24 +72,25 @@ export function keepView(view: HTMLElement, settled: () => void) {
     if (isWanting) later = window.setTimeout(tidy, AGAIN)
     columns = areas.columns()
     stops = columns.map(stopOf)
-    there.pens(columns)
+    drawn = drawnOf(view, columns)
+    there.head(drawn.pens)
     cancelAnimationFrame(soon)
     soon = requestAnimationFrame(watchRows)
 
     const at = find()
     const { area, nth } = columns[at]
     const isSame =
-      area === looking.area && nth === looking.nth && widthOf() === width
+      area === looking.area && nth === looking.nth && view.clientWidth === width
     // Nothing has moved it but the reader, which Safari only tells later.
     if (isSame && stops[at] === stood) look()
     else {
       if (!isSame) beside = 0
-      width = widthOf()
+      width = view.clientWidth
       stood = stops[at]
       view.scrollLeft = stood + beside
       say(at)
     }
-    if (!('beyond' in view.dataset)) settled()
+    if (!isAway(view)) settled()
   }
   /** Any of them can get taller, as when choices open under a line. Not right away, as
    * nothing new can be watched while it is told of what has changed. */
@@ -146,6 +146,8 @@ export function keepView(view: HTMLElement, settled: () => void) {
   const watch = new ResizeObserver(settle)
   const watched = new Set<HTMLElement>()
   watch.observe(view)
+  // A notice makes room for itself in there, without any change to the view.
+  watch.observe(view.querySelector('.board-room')!)
   view.addEventListener('scroll', look, { passive: true })
   settle()
   return {
@@ -160,6 +162,7 @@ export function keepView(view: HTMLElement, settled: () => void) {
     straight: (x: number) =>
       stops.find((stop) => Math.abs(stop - x) < BESIDE) ?? x,
     wall,
+    drawn: () => drawn,
     stop() {
       clearTimeout(later)
       cancelAnimationFrame(soon)
