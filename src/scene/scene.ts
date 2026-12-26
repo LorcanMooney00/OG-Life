@@ -328,10 +328,12 @@ export class Library {
     this.drawing.wake()
   }
 
-  /** The page with the board is closed. */
+  /** The page with the board is closed, or the device has taken the graphics away. */
   leaveBoard() {
     const { wall } = this.shelf
     if (!wall.isHung) return
+    // A turn to it is over as well, or the page would stay hidden until somebody taps.
+    this.giveWay()
     wall.clear()
     this.drawing.close()
   }
