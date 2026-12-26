@@ -10,16 +10,21 @@ import { christmas } from './christmas'
 import { globeArt } from './christmas/globe/colours'
 import { plaqueArt } from './christmas/globe/plaque'
 import { dialArt } from './clock'
+import { easelArt } from './easel/art'
 import { everyday } from './everyday'
 import type { Part } from './shapes'
 import { glazeArt } from './teapot/glaze'
 import type { Place, Room, Thing } from './thing'
+import { wirelessArt } from './wireless/art'
 
 const { thick, tall, wide } = albumBinding
 /** Pictures that only one thing needs, so they are drawn along with it. */
 const drawn: Partial<
   Record<NonNullable<Part['art']>, () => HTMLCanvasElement>
-> = { dial: dialArt, glaze: glazeArt, globe: globeArt, plaque: plaqueArt }
+> = {
+  ...{ dial: dialArt, wireless: wirelessArt, easel: easelArt },
+  ...{ glaze: glazeArt, globe: globeArt, plaque: plaqueArt },
+}
 
 /** The everyday things are in storage over Christmas. */
 const thingsNow = () => (isChristmas(new Date()) ? christmas : everyday)
