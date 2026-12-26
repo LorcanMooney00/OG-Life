@@ -125,46 +125,91 @@ function traced(spots: Spot[], soft: number): Bit[] {
   return bits
 }
 
+/** What is hidden from a spot, as pairs of from where to where, in order. */
+const hidden: number[] = []
+/** What is closer than this to the face itself hides nothing. */
+const NEAR = 1e-4
+
 /**
  * How much of what it faces is open to the room, from 0 to 1, if all this goes on for
- * ever. What is far to its side counts for little, as the light from there does.
+ * ever. What is far to its side counts for little, as the light from there does. This
+ * takes most of the time that a moulding needs, so it does without any lists.
  */
 export function openness({ at, way }: Bit, lines: Pair[][]) {
-  const hidden: Pair[] = []
-  // Every spot as how far along the face it is, and how far before it.
-  const seen = ([x, y]: Pair): Pair => {
-    const [dx, dy] = [x - at[0], y - at[1]]
-    return [dx * way[1] - dy * way[0], dx * way[0] + dy * way[1]]
-  }
-  const NEAR = 1e-4
-  for (const line of lines)
-    for (let i = 1; i < line.length; i++) {
-      let [p, q] = [seen(line[i - 1]), seen(line[i])]
-      if (p[1] > q[1]) [p, q] = [q, p]
-      if (q[1] <= NEAR) continue
-      if (p[1] < NEAR) p = between(p, q, (NEAR - p[1]) / (q[1] - p[1]))
-      const [a, b] = [p, q].map((n) => n[0] / Math.hypot(...n))
-      hidden.push(a < b ? [a, b] : [b, a])
+  const x = at[0]
+  const y = at[1]
+  const a = way[0]
+  const b = way[1]
+  let count = 0
+  for (const line of lines) {
+    // Every spot as how far along the face it is, and how far before it.
+    let lastU = 0
+    let lastV = 0
+    for (let i = 0; i < line.length; i++) {
+      const dx = line[i][0] - x
+      const dy = line[i][1] - y
+      const u = dx * b - dy * a
+      const v = dx * a + dy * b
+      let p = lastU
+      let up = lastV
+      lastU = u
+      lastV = v
+      if (!i || (up <= NEAR && v <= NEAR)) continue
+      let q = u
+      let far = v
+      // Only the part of it that is before the face.
+      if (up < NEAR) {
+        p += ((q - p) * (NEAR - up)) / (far - up)
+        up = NEAR
+      } else if (far < NEAR) {
+        q += ((p - q) * (NEAR - far)) / (up - far)
+        far = NEAR
+      }
+      p /= Math.sqrt(p * p + up * up)
+      q /= Math.sqrt(q * q + far * far)
+      const from = p < q ? p : q
+      let j = count
+      for (; j && hidden[j - 2] > from; j -= 2) {
+        hidden[j] = hidden[j - 2]
+        hidden[j + 1] = hidden[j - 1]
+      }
+      hidden[j] = from
+      hidden[j + 1] = p < q ? q : p
+      count += 2
     }
-  let [open, from] = [0, -1]
-  for (const [a, b] of hidden.sort((a, b) => a[0] - b[0])) {
-    open += Math.max(0, a - from)
-    from = Math.max(from, b)
+  }
+  let open = 0
+  let from = -1
+  for (let j = 0; j < count; j += 2) {
+    if (hidden[j] > from) open += hidden[j] - from
+    if (hidden[j + 1] > from) from = hidden[j + 1]
   }
   return (open + Math.max(0, 1 - from)) / 2
 }
+
+/** What each outline came to when it was last asked for. */
+const known = new WeakMap<
+  Spot[],
+  { soft: number; beside?: Pair[][]; places: Place[] }
+>()
 
 /**
  * The places that an outline is drawn with. `soft` is how far its edges are worn off: a
  * little for a planed edge, and a lot, like 99, to have one smooth curve along all the
  * spots. `beside` is what else is there to take light from it, as one sees that from
- * the same end. There are more places where the light changes.
+ * the same end. An outline that goes around many frames is only worked out once, if it
+ * is the same list every time.
  */
-export function placesOf(
-  spots: Spot[],
-  soft = 0,
-  beside: Pair[][] = [],
-): Place[] {
+export function placesOf(spots: Spot[], soft = 0, beside?: Pair[][]): Place[] {
+  const last = known.get(spots)
+  if (last?.soft === soft && last.beside === beside) return last.places
+  const places = worked(spots, soft, beside)
+  known.set(spots, { soft, beside, places })
+  return places
+}
+
+/** Finds those places, with more of them where the light changes. */
+function worked(spots: Spot[], soft: number, beside: Pair[][] = []) {
   const bits = traced(spots, soft)
   const lines = [bits.map(({ at }) => at), ...beside]
   const lit = (bit: Bit, from = bit.at) => ({
