@@ -109,7 +109,7 @@ export class Library {
   ) {
     cancelAnimationFrame(this.frame)
     this.giveWay()
-    this.still = this.shelf.things.weather.isStill = !animate
+    this.still = !animate
     this.shelf.raised.fill(0)
     this.target = -1
     const { gaze, gallery, wall } = this.shelf
@@ -125,6 +125,7 @@ export class Library {
     this.picked = false
     this.shown = animate && !board ? 0 : 1
     this.speed = 0
+    this.shelf.things.weather.isStill = !animate
     let leaving = false
     let last = 0
     const paint = () => {
