@@ -2,10 +2,13 @@ import type { Around } from '../around'
 import type { Point } from '../geometry'
 import type { Part } from './shapes'
 
-export type Room = { k: number; top: number; end: number; vase?: Point } & Pick<
-  Around,
-  'side' | 'rows' | 'album'
->
+export type Room = {
+  k: number
+  top: number
+  end: number
+  crown: number
+  vase?: Point
+} & Pick<Around, 'side' | 'rows' | 'album'>
 /** One spot where a thing is, how it is turned, how much larger it is there, and
  * whether it is the other way round, as in a mirror. */
 export type Place = {
