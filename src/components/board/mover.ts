@@ -1,0 +1,194 @@
+import { animateBooks } from '../../lib/bookAnimation'
+import { between, glideAt, timeOf, type Point } from './rest'
+import { StepBack } from './stepBack'
+
+/** Past its end the wall gives so much at the most, and less and less on the way. */
+const GIVES = 46
+const STIFF = 3
+/** Nobody can tell this from standing still. */
+const STILL = 4
+/** Without any movement for so long, a wheel or a key has done its work. */
+const QUIET = 140
+
+/** These keys move a scroller. */
+const KEYS = /^(Arrow|Page|Home|End| )/
+
+const both = (at: (axis: 0 | 1) => number): Point => [at(0), at(1)]
+
+/**
+ * Moves the board on its wall, and steps back from it on the way. It is an ordinary
+ * scroller, which a wheel, the keys and whatever looks for a line move as well. Only
+ * what a scroller can't do is done by one transform: less than a pixel, past the end,
+ * and further back. So nothing is laid out anew.
+ */
+export class Mover {
+  /** Where it is, to less than a pixel, and past the end if it is held there. */
+  at: Point = [0, 0]
+  private view: HTMLElement
+  /** Told when a wheel or a key has done its work, and which of the two. */
+  private onQuiet: (by: string) => void
+  private stand = new StepBack()
+  private isHeld = false
+  private glides?: { to: Point; began: number; is: ((ms: number) => number)[] }
+  /** Where the scroller was put, or found, and where it was in the last picture. */
+  private put: Point = [0, 0]
+  private shown: Point = [0, 0]
+  /** What the reader moves it with, if the browser does it for them. */
+  private by = ''
+  private over = new AbortController()
+  private frame = 0
+  private last = 0
+  private quiet = 0
+
+  constructor(view: HTMLElement, onQuiet: (by: string) => void) {
+    this.view = view
+    this.onQuiet = onQuiet
+    const on = { passive: true, signal: this.over.signal }
+    view.addEventListener('scroll', this.wake, on)
+    view.addEventListener('wheel', (e) => this.leaveTo(e), on)
+    view.addEventListener(
+      'keydown',
+      (e) => {
+        if (KEYS.test(e.key)) this.leaveTo(e)
+      },
+      on,
+    )
+  }
+
+  get scale() {
+    return this.stand.scale
+  }
+  /** Whether it goes somewhere by itself, and anyone can see that. */
+  get isGliding() {
+    const { glides, at } = this
+    return !!glides && at.some((n, i) => Math.abs(n - glides.to[i]) > STILL)
+  }
+  /** How far the board can be moved. */
+  end(): Point {
+    const { scrollWidth, scrollHeight, clientWidth, clientHeight } = this.view
+    return [scrollWidth - clientWidth, scrollHeight - clientHeight]
+  }
+
+  /** Takes hold of it wherever it is. */
+  hold() {
+    this.find()
+    this.glides = undefined
+    this.isHeld = true
+    this.wake()
+  }
+  /** Moves it along with a hand. */
+  drag([x, y]: Point) {
+    this.at = [this.at[0] + x, this.at[1] + y]
+    this.wake()
+  }
+  /** Lets go of it, and it glides on as fast as it went until it is there. */
+  glide(to: Point, speed: Point = [0, 0]) {
+    this.find()
+    this.isHeld = false
+    if (!animateBooks()) {
+      this.at = to
+      return this.halt()
+    }
+    const is = both((i) => this.at[i]).map((from, i) =>
+      glideAt(from, to[i], speed[i], timeOf(to[i] - from, speed[i])),
+    )
+    this.glides = { to, began: 0, is }
+    this.by = ''
+    this.wake()
+  }
+  /** It stands still where it is, and is as large as ever. Returns how large it was. */
+  halt() {
+    const { scale } = this
+    this.by = ''
+    cancelAnimationFrame(this.frame)
+    this.frame = this.last = 0
+    this.isHeld = false
+    this.glides = undefined
+    this.stand.rest()
+    this.at = both((i) => between(Math.round(this.at[i]), 0, this.end()[i]))
+    this.show()
+    this.shown = this.at
+    return scale
+  }
+  stop() {
+    cancelAnimationFrame(this.frame)
+    this.over.abort()
+  }
+  /** The browser moves it now. */
+  private leaveTo({ type, target }: Event) {
+    if ((target as Element).matches('input, textarea, dialog *')) return
+    this.glides = undefined
+    this.by = type
+  }
+
+  /** Someone else may have moved it, as when something comes or grows on it. */
+  private find() {
+    const { scrollLeft, scrollTop } = this.view
+    const slip = [scrollLeft - this.put[0], scrollTop - this.put[1]]
+    this.put = [scrollLeft, scrollTop]
+    if (slip.every((n) => Math.abs(n) < 1)) return
+    const { glides } = this
+    const along = (at: Point) => both((i) => at[i] + slip[i])
+    // Nobody steps back from a line that is looked for.
+    if (glides || this.isHeld || !this.by) this.shown = along(this.shown)
+    if (!glides && !this.isHeld) {
+      this.at = [...this.put]
+      return
+    }
+    this.at = along(this.at)
+    if (!glides) return
+    glides.to = along(glides.to)
+    glides.is = glides.is.map((is, i) => (ms) => is(ms) + slip[i])
+  }
+  private show() {
+    const { view, scale } = this
+    const end = this.end()
+    const inside = both((i) => between(this.at[i], 0, end[i]))
+    this.put = both((i) => Math.round(inside[i]))
+    if (view.scrollLeft !== this.put[0]) view.scrollLeft = this.put[0]
+    if (view.scrollTop !== this.put[1]) view.scrollTop = this.put[1]
+    this.put = [view.scrollLeft, view.scrollTop]
+    const [x, y] = both((i) => {
+      const past = this.at[i] - inside[i]
+      const gives = past / (STIFF + Math.abs(past) / GIVES)
+      return (this.put[i] - inside[i] - gives) * scale
+    })
+    view.style.transform =
+      x || y || scale < 1 ? `translate(${x}px, ${y}px) scale(${scale})` : ''
+  }
+  private wake = () => {
+    if (!this.frame) this.frame = requestAnimationFrame(this.step)
+  }
+  private step = (now: number) => {
+    this.frame = 0
+    // The turn to the shelf has it now.
+    if ('beyond' in this.view.dataset) return void this.halt()
+    const ms = this.last ? between(now - this.last, 1, 50) : 16
+    this.last = now
+    this.find()
+    const { glides } = this
+    if (glides) {
+      glides.began ||= now - ms
+      const at = both((i) => glides.is[i](now - glides.began))
+      const isThere = at.every((n, i) => Math.abs(n - glides.to[i]) < 0.2)
+      this.at = isThere ? glides.to : at
+      if (isThere) this.glides = undefined
+    }
+    const [x, y] = both((i) => this.at[i] - this.shown[i])
+    const moved = Math.hypot(x, y)
+    this.shown = this.at
+    this.quiet = moved || glides || this.isHeld ? 0 : this.quiet + ms
+    if (animateBooks()) {
+      const field = document.activeElement?.matches('input, textarea')
+      this.stand.step(moved, ms, this.isHeld, !!field && !this.isHeld)
+    }
+    this.show()
+    if (this.isHeld || this.glides || this.stand.back || this.quiet < QUIET)
+      return this.wake()
+    this.last = 0
+    this.stand.rest()
+    const { by } = this
+    this.by = ''
+    if (by) this.onQuiet(by)
+  }
+}

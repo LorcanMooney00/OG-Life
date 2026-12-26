@@ -1,28 +1,40 @@
 import { useEffectEvent, useLayoutEffect, useRef } from 'react'
 import { useArrival } from '../../hooks/useArrival'
-import { dragByMouse } from './dragByMouse'
-import { glide } from './glide'
+import { glide, setMover } from './glide'
 import { keepView, type Side } from './keepView'
-import { straighten } from './straighten'
+import { lookOver } from './lookOver'
+import { Mover } from './mover'
+import { restOf, type Push } from './rest'
 
 /** Where on the board the reader looks, and the ways to look elsewhere. */
 export function useBoard() {
   const board = useRef<HTMLDivElement>(null)
   const kept = useRef<ReturnType<typeof keepView>>(null)
   const move = (to: ScrollToOptions) =>
-    glide(board.current!, (behavior) =>
-      board.current!.scrollTo({ behavior, ...to }),
+    glide(board.current!, () =>
+      board.current!.scrollTo({ behavior: 'instant', ...to }),
     )
 
   useLayoutEffect(() => {
     const view = keepView(board.current!)
     kept.current = view
-    const letGo = dragByMouse(board.current!, view.stops)
-    const leave = straighten(board.current!, view.stops)
+    const letGo = (push: Push) =>
+      mover.glide(restOf(push, view.wall()), push.speed)
+    const mover = new Mover(board.current!, (by) => {
+      const { at } = mover
+      const speed: Push['speed'] = [0, 0]
+      // Keys move it bit by bit, and only the reader knows how far.
+      const nearly = by === 'keydown' ? 0 : undefined
+      const to = restOf({ from: at, at, speed, nearly }, view.wall())
+      if (to.some((n, i) => Math.abs(n - at[i]) > 1)) mover.glide(to)
+    })
+    setMover(mover)
+    const leave = lookOver(board.current!, mover, letGo)
     return () => {
       view.stop()
-      letGo()
       leave()
+      mover.stop()
+      setMover()
     }
   }, [])
   // Before it is painted, and before anything new on it is brought into view.
@@ -46,11 +58,11 @@ export function useBoard() {
     lookAt: (side: Side) => move({ left: kept.current!.stopOf(side) }),
     /** Moves it until a section is in sight, or as much of it as there is room for. */
     show: (section: Element) =>
-      glide(board.current!, (behavior) =>
+      glide(board.current!, () =>
         section.scrollIntoView({
           block: 'nearest',
           inline: 'center',
-          behavior,
+          behavior: 'instant',
         }),
       ),
   }

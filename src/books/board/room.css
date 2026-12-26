@@ -21,6 +21,7 @@
    the foot, with a magnet on either side. */
 .app-frame:has(.board) {
   --tab: calc(60px + max(8px, env(safe-area-inset-bottom)));
+  overflow: clip;
   background: var(--wall);
 }
 .app-frame:has(.board) > .page-stock {
@@ -29,7 +30,8 @@
 .app-scroll:has(.board) {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  /* What goes on past the screen can't be scrolled to by anything either. */
+  overflow: clip;
 }
 .app-frame:has(.board) > .hold-notch {
   margin-top: auto;
@@ -96,6 +98,7 @@
     inset: 0 0 auto;
     display: flex;
     margin: 0;
+    border: 0;
     padding: 16px max(18px, env(safe-area-inset-right)) 22px
       max(18px, env(safe-area-inset-left));
     background: linear-gradient(

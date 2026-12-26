@@ -1,0 +1,116 @@
+/** Across, and down. */
+export type Point = [x: number, y: number]
+export type Box = { left: number; top: number; right: number; bottom: number }
+
+/** A flick is as good as having gone on at its speed for so many milliseconds. */
+export const REACH = 370
+/** It stops anywhere, but is straightened when a column is nearly in front of the
+ * reader: this much of the way to the next one. One that is on its way is taken along
+ * from further off than one that was put down there. */
+const NEARLY = 0.16
+const CLOSE_BY = 0.32
+/** Any slower than this, it was put down. */
+const SLOW = 0.1
+/** This much more one way than the other, a flick goes only that way. */
+const MOSTLY = 1.7
+/** With less of the writing than this in sight, there is nothing to read. */
+const LEAST: Point = [56, 44]
+/** So much of the height is filled with writing where there was none. */
+const FILLED = 0.5
+
+/** What there is on the wall, by how far the board is moved for it. */
+export type Wall = {
+  /** How far it can be moved. */
+  end: Point
+  /** Where each column is right in front of the reader. */
+  stops: number[]
+  /** Where each of them is on the screen while the board isn't moved, in that order,
+   * and what is in sight between the head of the page and the tab. */
+  writing: Box[]
+  sight: Box
+}
+/** What a hand did: where the board was before it, where it is now, and how fast it
+ * goes, in pixels for each millisecond. */
+export type Push = { from: Point; at: Point; speed: Point; nearly?: number }
+
+export const between = (n: number, least: number, most: number) =>
+  Math.max(least, Math.min(most, n))
+
+/** From one column to the next across. */
+const step = (stops: number[]) => {
+  const gaps = stops.slice(1).map((stop, i) => stop - stops[i])
+  return Math.min(...gaps.filter((gap) => gap > 1), 400)
+}
+
+/** As far as one push takes it across: nobody flies past a column. */
+export function reachOf(stops: number[], at: number): [number, number] {
+  const before = stops.filter((stop) => stop < at - 2)
+  const after = stops.filter((stop) => stop > at + 2)
+  return [
+    before.length ? Math.max(...before) : Math.min(at, ...stops),
+    after.length ? Math.min(...after) : Math.max(at, ...stops),
+  ]
+}
+
+/** Where the board comes to rest after a push. */
+export function restOf(
+  { from, at, speed: [vx, vy], nearly = NEARLY }: Push,
+  { end, stops, writing, sight }: Wall,
+): Point {
+  const isUpright = Math.abs(vy) > MOSTLY * Math.abs(vx)
+  const isLevel = Math.abs(vx) > MOSTLY * Math.abs(vy)
+  const [least, most] = reachOf(stops, from[0])
+  const goes = [isUpright ? 0 : vx * REACH, isLevel ? 0 : vy * REACH]
+  let x = between(at[0] + goes[0], Math.max(0, least), Math.min(end[0], most))
+  let y = between(at[1] + goes[1], 0, end[1])
+
+  const away = stops.map((stop) => Math.abs(stop - x))
+  const nearest = away.indexOf(Math.min(...away))
+  const isFlung = Math.abs(goes[0]) > SLOW * REACH
+  const moved = at.map((n, i) => Math.abs(n - from[i]))
+  // Up or down, it goes no further sideways than the hand has taken it.
+  const isTaken = moved[1] > moved[0]
+  const pull = (isTaken || isFlung ? CLOSE_BY : nearly) * step(stops)
+  const isFree = !isTaken || Math.abs(stops[nearest] - at[0]) <= moved[0] + 1
+  if (nearly && away[nearest] < pull && isFree) x = stops[nearest]
+
+  const [wide, tall] = LEAST
+  const seen = ({ left, top, right, bottom }: Box) =>
+    Math.min(right - x, sight.right) - Math.max(left - x, sight.left) >= wide &&
+    Math.min(bottom - y, sight.bottom) - Math.max(top - y, sight.top) >=
+      Math.min(tall, bottom - top)
+  if (!writing.length || writing.some(seen)) return [Math.round(x), Math.round(y)]
+  // There is nothing but the board or the wall, so it goes to what is written nearest.
+  const { top, bottom } = writing[nearest]
+  const filled = Math.min(
+    bottom - top,
+    FILLED * (sight.bottom - sight.top),
+  )
+  y = between(y, top + filled - sight.bottom, bottom - filled - sight.top)
+  return [Math.round(stops[nearest]), Math.round(between(y, 0, end[1]))]
+}
+
+/** A glide never takes less than this, nor longer. */
+const SHORT = 180
+const LONG = 1500
+/** From standing still to somewhere close by, and further away. */
+const HOME = 340
+const AWAY = 560
+
+/** How long a glide takes that begins so fast, and only gets slower. */
+export function timeOf(way: number, speed: number) {
+  if (way * speed > 0) return between((4 * way) / speed, SHORT, LONG)
+  return between(Math.abs(way), HOME, AWAY)
+}
+
+/**
+ * How far a glide is after so much of its time. It begins as fast as the hand was,
+ * wherever it ends, and gets there slower and slower.
+ */
+export function glideAt(from: number, to: number, speed: number, time: number) {
+  const way = to - from
+  return (ms: number) => {
+    const done = Math.min(1, ms / time)
+    return to - (way + (4 * way - speed * time) * done) * (1 - done) ** 4
+  }
+}

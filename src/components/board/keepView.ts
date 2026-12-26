@@ -1,3 +1,5 @@
+import type { Box, Wall } from './rest'
+
 /** The left of the board, the middle or the right of it. */
 export type Side = 'left' | 'middle' | 'right'
 
@@ -17,10 +19,15 @@ export function keepView(view: HTMLElement) {
    * to it. That changes nothing about where they look. */
   const beyond = () => Number(view.dataset.beyond ?? 0)
   const widthOf = () => view.clientWidth - 2 * beyond()
-  /** How far a column is from the left end of the room, however it is scaled. */
+  /** How far a column is from the left end of the wall and from its top, however far
+   * the reader has stepped back. */
   const leftOf = (el: HTMLElement): number => {
     const parent = el.offsetParent as HTMLElement | null
     return el.offsetLeft + (parent && parent !== view ? leftOf(parent) : 0)
+  }
+  const topOf = (el: HTMLElement): number => {
+    const parent = el.offsetParent as HTMLElement | null
+    return el.offsetTop + (parent && parent !== view ? topOf(parent) : 0)
   }
   /** How far the board is moved for a column to be in front of the reader. The
    * ends of the board may not let it get quite there. */
@@ -66,10 +73,33 @@ export function keepView(view: HTMLElement) {
       view.scrollLeft = stood + beside
       say(column.dataset.side)
     }
-    // Papers that are shorter than the screen stay in sight beside long ones.
-    view.style.setProperty('--room', view.clientHeight - 2 * beyond() + 'px')
-    for (const { offsetHeight, style } of inUse())
-      style.setProperty('--tall', offsetHeight + 'px')
+  }
+  /** What of the board one can come to rest at. */
+  const wall = (): Wall => {
+    const beside = -view.offsetLeft
+    const over = -view.offsetTop
+    const { clientWidth, clientHeight, scrollWidth, scrollHeight } = view
+    const { paddingTop } = getComputedStyle(view.parentElement!)
+    const { offsetHeight: tab } =
+      document.querySelector<HTMLElement>('.app-frame > .hold-notch')!
+    const written = inUse()
+    return {
+      end: [scrollWidth - clientWidth, scrollHeight - clientHeight],
+      stops: written.map(stopOf),
+      writing: written.map((el): Box => {
+        const [left, top] = [leftOf(el) - beside, topOf(el) - over]
+        const { offsetWidth, offsetHeight } = el
+        return {
+          ...{ left, top },
+          ...{ right: left + offsetWidth, bottom: top + offsetHeight },
+        }
+      }),
+      sight: {
+        ...{ left: 0, right: clientWidth - 2 * beside },
+        top: parseFloat(paddingTop),
+        bottom: clientHeight - 2 * over - tab,
+      },
+    }
   }
 
   const watch = new ResizeObserver(settle)
@@ -78,8 +108,7 @@ export function keepView(view: HTMLElement) {
   return {
     settle,
     stopOf: (side: Side) => stopOf(find(side)),
-    /** The same for each column there is, from the left. */
-    stops: () => inUse().map(stopOf),
+    wall,
     stop() {
       watch.disconnect()
       view.removeEventListener('scroll', look)
