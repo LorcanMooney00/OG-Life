@@ -138,15 +138,12 @@ describe.each(Object.entries(BOARDS))('the frame of a board %s', (_, size) => {
   it('is as large as the light takes it to be', () => {
     const told: Record<string, number[]> = {}
     const gl = {
-      uniform3fv: (name: string, to: number[]) => (told[name] = to),
+      uniform3f: (name: string, ...to: number[]) => (told[name] = to),
       uniform4f: () => {},
     } as unknown as WebGL2RenderingContext
     const program = { at: (name: string) => name } as unknown as Program
     bindShade(gl, program, plan)
-    const box = (i: number) => [
-      told.boxFrom.slice(3 * i, 3 * i + 3),
-      told.boxTo.slice(3 * i, 3 * i + 3),
-    ]
+    const box = (i: number) => [told[`boxFrom[${i}]`], told[`boxTo[${i}]`]]
     const [from, to] = box(1)
     // The ledge is a piece of its own, which the number of the piece says.
     const frame = grain.filter(({ u }) => u < 3.5)
@@ -221,7 +218,12 @@ describe.each([
     for (const { source, handed } of shaders) {
       const names = [...source.matchAll(/uniform (?!sampler)\w+ ([^;]+);/g)]
         .flatMap(([, all]) => all.split(','))
-        .map((name) => name.trim().replace(/\[.*/, ''))
+        .flatMap((asked) => {
+          const [name, many] = asked.trim().split(/[[\]]/)
+          // A list goes over as a whole, or one by one.
+          if (!many || handed[name]) return name
+          return Array.from({ length: +many }, (_, i) => `${name}[${i}]`)
+        })
       expect(names).toContain('beside_')
       for (const name of names) {
         expect(handed[name], name).toBeDefined()
