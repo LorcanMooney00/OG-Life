@@ -5,10 +5,16 @@ import { showFocused } from './showFocused'
 import { useBoard } from './useBoard'
 
 /**
- * The whiteboard beside the bookcase, written on in three columns. It is wider than
- * a phone, and moves under a finger. Whatever is in sight can be read and ticked.
+ * The whiteboard on the wall beside the bookcase, written on in three columns. It is
+ * larger than a phone, and moves under a finger, with the wall and the `head` of the
+ * page that hangs there. Whatever is in sight can be read and ticked.
  */
-export function Board({ left, middle, right }: Record<Side, ReactNode>) {
+export function Board({
+  head,
+  left,
+  middle,
+  right,
+}: Record<Side | 'head', ReactNode>) {
   const { board, lookAt, show } = useBoard()
   const column = (side: Side, written: ReactNode) => (
     <div
@@ -36,7 +42,9 @@ export function Board({ left, middle, right }: Record<Side, ReactNode>) {
       onFocus={(e) => showFocused(e.currentTarget, e.target)}
     >
       <div className="board-room">
+        <div className="board-plaster" aria-hidden="true" />
         <div className="whiteboard">
+          {head}
           <div className="whiteboard-shine" aria-hidden="true" />
           <div className="whiteboard-top" aria-hidden="true" />
           <div className="board-surface">
@@ -54,13 +62,6 @@ export function Board({ left, middle, right }: Record<Side, ReactNode>) {
             {column('right', right)}
           </div>
           <div className="whiteboard-tray" aria-hidden="true" />
-          <div className="whiteboard-wall" aria-hidden="true" />
-          <div className="whiteboard-side" data-end="left" aria-hidden="true" />
-          <div
-            className="whiteboard-side"
-            data-end="right"
-            aria-hidden="true"
-          />
         </div>
       </div>
     </div>
