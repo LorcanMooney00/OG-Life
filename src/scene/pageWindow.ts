@@ -24,6 +24,7 @@ export class PageWindow {
   private board: HTMLElement | null
   private top: HTMLElement | null
   private foot: HTMLElement | null
+  private columns: HTMLElement[]
 
   constructor(page: HTMLElement) {
     this.page = page
@@ -38,6 +39,15 @@ export class PageWindow {
     }
     this.spot = spotOf(find('.whiteboard'))
     this.view = spotOf(board)
+    this.columns = [...page.querySelectorAll<HTMLElement>('.board-column')]
+    const held = this.columns.map((column) => {
+      const { top } = column.parentElement!.getBoundingClientRect()
+      const { paddingTop } = getComputedStyle(column.parentElement!)
+      return column.getBoundingClientRect().top - top - parseFloat(paddingTop)
+    })
+    this.columns.forEach(({ style }, i) =>
+      style.setProperty('--held', held[i] + 'px'),
+    )
     page.parentElement!.setAttribute('data-between', '')
     if (!board) return
     const beyond = Math.max(
@@ -54,6 +64,7 @@ export class PageWindow {
     page.parentElement?.removeAttribute('data-between')
     page.style.transform = ''
     for (const el of [top, foot]) if (el) el.style.transform = ''
+    for (const { style } of this.columns) style.removeProperty('--held')
     if (!board) return
     delete board.dataset.beyond
     board.style.removeProperty('--beyond')

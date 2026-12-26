@@ -19,22 +19,27 @@
 /* Larger by the same on all sides, for the view and for what is in it, so it is
    still scrolled to where it was. */
 [data-between] .board[data-beyond] {
+  scroll-snap-type: none;
   margin: calc(-1 * var(--beyond));
 }
 [data-between] .board[data-beyond] > .board-room {
   padding: var(--beyond) calc(var(--beyond) + var(--beside));
 }
-[data-between] .board[data-beyond] .board-column {
-  top: calc(
-    var(--beyond) +
-      min(
-        var(--frame) + 18px,
-        var(--room, 100vh) - var(--tall, 0px) - var(--foot) - 40px
-      )
-  );
-}
+/* Nothing sticks to the edges of so large a view, and Safari would have it all over
+   the board on the way. The frame and the tray are moved instead, and a column is
+   held as far down as it was. */
 [data-between] :is(.whiteboard-top, .whiteboard-foot) {
+  position: relative;
+  inset: auto;
   will-change: transform;
+}
+[data-between] .app-frame .board-column {
+  position: relative;
+  top: var(--held, 0);
+}
+/* These are for what is out of sight, and all of the board will be in sight. */
+[data-between] .board-flag {
+  opacity: 0;
 }
 /* What is not part of the room is gone in the meantime. The tab at the foot of the
    screen doesn't move: the shelf's own is there, or the one that leaves with a
