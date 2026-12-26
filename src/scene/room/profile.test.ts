@@ -50,6 +50,28 @@ describe('the outline of a moulding', () => {
     }
   })
 
+  it('is one smooth curve along many spots, but for an edge that is meant', () => {
+    // Around the half of a circle, with a corner at the end of it.
+    const spots = Array.from({ length: 9 }, (_, i): Spot => {
+      const a = Math.PI * (1 - i / 8)
+      return [Math.cos(a) * 20, Math.sin(a) * 20]
+    })
+    const [last] = spots.slice(-1)
+    const places = placesOf([...spots, last, [40, 0]], 99)
+    const turns = places.slice(1).map(({ way: [a, b] }, i) => {
+      const [c, d] = places[i].way
+      return Math.acos(Math.min(1, a * c + b * d))
+    })
+    expect(turns.filter((turn) => turn > 0.25)).toHaveLength(1)
+    for (const { at, way } of places)
+      if (at[0] < 18) {
+        const far = Math.hypot(...at)
+        expect(far).toBeGreaterThan(18.5)
+        // The first of all begins as straight as the way to the next spot is.
+        expect((way[0] * at[0] + way[1] * at[1]) / far).toBeGreaterThan(0.98)
+      }
+  })
+
   it('knows how much light a corner takes', () => {
     const wall: Pair[] = [
       [0, 0],

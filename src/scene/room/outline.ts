@@ -5,7 +5,7 @@ export type Pair = [number, number]
  * is, to the left of the way that the moulding goes, and how far out towards the
  * reader. The wood is on the right of the outline. With a `bend` the way on to the next
  * spot is round: it swells if that is more than 0 and is hollow if it is less. 1 is
- * half a circle.
+ * half a circle. A spot that is there twice is an edge that stays sharp.
  */
 export type Spot = [across: number, out: number, bend?: number]
 /** The bend of a quarter of a circle. */
@@ -99,7 +99,13 @@ function worn(p: Bit, corner: Pair, q: Bit): Bit[] {
 
 /** All of it, with its edges worn off by so much. An edge that is left has two places. */
 function traced(spots: Spot[], soft: number): Bit[] {
-  const parts = spots.slice(1).map((spot, i) => part(spots[i], spot))
+  const parts: Bit[][] = []
+  const sharp = new Set<number>()
+  spots.slice(1).forEach((spot, i) => {
+    const [[a, b], [c, d]] = [spots[i], spot]
+    if (a === c && b === d) sharp.add(parts.length)
+    else parts.push(part(spots[i], spot))
+  })
   const longest = parts.map((bits) => length(bits) * 0.45)
   const bits: Bit[] = []
   parts.forEach((next, i) => {
@@ -107,7 +113,7 @@ function traced(spots: Spot[], soft: number): Bit[] {
     if (!last) return bits.push(...next)
     const turn = angle(last.way, next[0].way)
     if (turn < EDGE) return bits.push(...next.slice(1))
-    const off = Math.min(soft, longest[i - 1], longest[i])
+    const off = sharp.has(i) ? 0 : Math.min(soft, longest[i - 1], longest[i])
     if (off <= 0) return bits.push(...next)
     const before = parts[i - 1].length
     const old = bits.splice(-before).reverse()
@@ -149,9 +155,10 @@ export function openness({ at, way }: Bit, lines: Pair[][]) {
 }
 
 /**
- * The places that an outline is drawn with. `soft` is how far its edges are worn off,
- * and `beside` is what else is there to take light from it, as one sees that from the
- * same end. There are more places where the light changes.
+ * The places that an outline is drawn with. `soft` is how far its edges are worn off: a
+ * little for a planed edge, and a lot, like 99, to have one smooth curve along all the
+ * spots. `beside` is what else is there to take light from it, as one sees that from
+ * the same end. There are more places where the light changes.
  */
 export function placesOf(
   spots: Spot[],
