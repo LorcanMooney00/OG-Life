@@ -160,7 +160,8 @@ export class Wall extends Turn {
     const board = standing(room, [width, height, eye], spot, above)
     this.stand = stand
     this.board = board
-    const plan = planOf(room, board, room.rear, pens)
+    const lie = Object.entries(pens).map(([pen, at]) => [pen, board.left + at])
+    const plan = planOf(room, board, room.rear, Object.fromEntries(lie))
     const says = JSON.stringify(plan)
     if (says !== this.arranged) {
       this.arranged = says
