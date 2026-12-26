@@ -56,14 +56,14 @@ export function screw(
   // The shade around it, which lies on what it is in and ends as bright as that.
   mesh.grid(TURNS, 3, (u, v) => {
     const [c, s] = round(u)
-    const r = WIDE - 0.2 + 1.4 * v
+    const r = WIDE - 0.2 + v
     const { out, way } = under(r * (c * across[0] + s * across[1]))
     const [px, py] = [x + r * c, y + r * s]
     return [
       [px, py, z + out + 0.06],
       [way[0] * across[0], way[0] * across[1], way[1]],
       ...([px / print, py / print] as const),
-      0.3 + 0.7 * v,
+      0.4 + 0.6 * Math.sqrt(v),
     ]
   })
   // Hardly any light gets into the slot.

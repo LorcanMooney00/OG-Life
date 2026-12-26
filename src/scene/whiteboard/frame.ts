@@ -5,9 +5,11 @@ import { mould } from '../room/profile'
 import { DEEP, flat, OUT, rubbed, STRIP, WALNUT } from './shapes'
 import { even, wrap } from './wrap'
 
-/** After how much of it the grain begins anew, across. It is finer than that of the
- * bookcase, as the wood is for something so slim. */
-export const GRAIN = 165
+/** After how much of it the grain begins anew. */
+export const GRAIN = 420
+/** Where in the print each side is cut from: the lower one, the right, the upper and the
+ * left. They are all equally dark there. */
+const CUTS = [0, 0.21, 0.14, 0.7]
 /** Far enough for its light not to matter. */
 const FAR = 900
 /** How far from the corners the wood begins, which nobody sees in the sleeves. */
@@ -60,7 +62,7 @@ export function frame(
         along: [a, b],
         across: [-b, a],
       }),
-      (_, far) => [piece, far / GRAIN + 0.21 * piece],
+      (_, far) => [piece, far / GRAIN + CUTS[piece]],
     )
   })
   return mesh

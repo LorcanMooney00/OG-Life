@@ -25,8 +25,9 @@
   overscroll-behavior: none;
   /* It keeps its place by itself. */
   overflow-anchor: none;
-  /* `lookOver` moves it, in any direction, and steps back with this. */
-  touch-action: none;
+  /* `lookOver` moves it, in any direction, and steps back with this. Two fingers make
+     the page larger, as anywhere. */
+  touch-action: pinch-zoom;
   will-change: transform;
   /* What is brought into view is clear of the edges of the screen, and at its foot
      there is room for the choices that open under a line that is written on. */

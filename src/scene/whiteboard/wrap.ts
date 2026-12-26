@@ -17,7 +17,8 @@ export const even = (from: number, to: number): Place[] =>
  * Adds what goes along like a rail, or around one like a sleeve. `cut` is what one sees
  * of it from its end, and `swell` how far it stands off that for each step along, which
  * is an outline of its own. `where` says where on the wall such a step is, that far
- * across, and `print` which part of a texture it gets.
+ * across, and `print` which part of a texture it gets. Where it stands off most it may
+ * have another form, which is `over`: as many places as `cut`.
  */
 export function wrap(
   mesh: Mesh,
@@ -25,12 +26,15 @@ export function wrap(
   swell: Place[],
   where: (along: number, across: number) => Spot,
   print: (along: number, far: number) => Pair,
+  over = cut,
 ) {
+  const most = Math.max(...swell.map(({ at }) => at[1]), 1)
   return mesh.grid(cut.length - 1, swell.length - 1, (u, v) => {
-    const { at, way, far, open } = cut[Math.round(u * (cut.length - 1))]
     const step = swell[Math.round(v * (swell.length - 1))]
     const [along, more] = step.at
     const [ahead, up] = step.way
+    const i = Math.round(u * (cut.length - 1))
+    const { at, way, far, open } = between(cut[i], over[i], more / most)
     // Towards the wall it lies closer.
     const off = more * Math.min(1, Math.max(0.2, 1 + at[1] / 12))
     const spot = where(along, at[0] + off * way[0])
@@ -45,4 +49,18 @@ export function wrap(
       open * step.open,
     ]
   })
+}
+
+/** A place on the way from one to another. */
+function between(p: Place, q: Place, part: number): Place {
+  const t = Math.min(1, Math.max(0, part))
+  const mix = (a: number, b: number) => a + (b - a) * t
+  const [a, b] = [mix(p.way[0], q.way[0]), mix(p.way[1], q.way[1])]
+  const long = Math.hypot(a, b)
+  return {
+    at: [mix(p.at[0], q.at[0]), mix(p.at[1], q.at[1])],
+    way: [a / long, b / long],
+    far: p.far,
+    open: mix(p.open, q.open),
+  }
 }

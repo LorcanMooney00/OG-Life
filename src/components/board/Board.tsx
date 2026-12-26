@@ -20,7 +20,7 @@ export function Board({ head, ...areas }: Record<Area | 'head', ReactNode>) {
       role="region"
       aria-label="Overview"
       tabIndex={0}
-      onFocus={(e) => showFocused(e.currentTarget, e.target)}
+      onFocus={(e) => showFocused(e.target)}
       onKeyDown={press}
     >
       <div className="board-room">

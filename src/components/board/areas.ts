@@ -77,10 +77,14 @@ export class Areas {
     const { clientWidth, clientHeight } = view.parentElement!
     const size = [clientWidth, clientHeight].join()
     const now = this.read().flat()
+    const before = [...had]
     const isSame =
       size === this.size &&
-      now.length === had.size &&
-      now.every(({ el }) => had.get(el)?.height === heightOf(el))
+      now.length === before.length &&
+      now.every(({ el }, i) => {
+        const [was, { height }] = before[i]
+        return was === el && height === heightOf(el)
+      })
     if (isSame && (mood === 'busy' || !this.isWanting)) return this.isWanting
 
     // Each area in one column, to see how tall everything is.
@@ -89,9 +93,12 @@ export class Areas {
     const [least, most] = this.room()
     const room = tallnessOf(written, least, most)
     const best = written.map((rows) => divide(rows, room))
-    const kept = written.map((rows) =>
-      keepColumns(rows.map(({ el }) => had.get(el)?.nth)),
-    )
+    const kept = written.map((rows, i) => {
+      const was = rows.map(({ el }) => had.get(el)?.nth)
+      const old = was.filter((nth) => nth !== undefined)
+      // Nobody has seen yet where most of it is.
+      return old.length < rows.length / 2 ? best[i] : keepColumns(was)
+    })
     const tallest = (starts: number[][]) =>
       Math.max(
         ...starts.flatMap((all, i) =>

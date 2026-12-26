@@ -73,22 +73,24 @@ export const thicker = (places: Place[], by: number) =>
     return { ...place, at: [at[0] + way[0] * by, at[1] + way[1] * by] }
   })
 
-/** The brass at the ends of the ledge: a plain piece that covers all of that. */
-export const END: Spot[] = [
-  [-27, -DEEP],
-  [-27, 2],
-  [-25, 7],
-  [-18.5, 18],
-  [-13.8, 32],
-  [-11.5, 46],
-  [-8.5, 53],
-  [-4, 55.4],
-  [0, 54],
-  [2.2, 50],
-  [2.4, 44],
-  [2.4, 9],
-  [0, 5],
-]
+/** The same without the cove in it, for a collar, which goes over that almost straight. */
+export function filled(places: Place[]) {
+  const lid = ([u, z]: Pair) =>
+    u > 9.2 && u < 16.6 ? 8.25 - (u - 9.2) * 0.295 - z : 0
+  return places.map((place): Place => {
+    const { at, way, open } = place
+    const more = 0.75 * Math.max(0, lid(at))
+    if (!more) return place
+    const [a, b] = [way[0] / 4 + 0.21, way[1] / 4 + 0.72]
+    const long = Math.hypot(a, b)
+    return {
+      ...place,
+      at: [at[0], at[1] + more],
+      way: [a / long, b / long],
+      open: Math.max(open, 0.95),
+    }
+  })
+}
 
 /** How far along it one looks to see whether it is an edge. */
 const AROUND = 1.3

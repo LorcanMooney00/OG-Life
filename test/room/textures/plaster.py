@@ -9,7 +9,8 @@ from tile import *
 N = 1024
 METRES = 0.75
 PIXEL = METRES * 1000 / N  # One pixel in millimetres, which heights are in as well.
-GRID = 24  # So many strokes each way, one in every part, or some spots would stand out.
+GRID = 26  # So many strokes each way, one in every part, or some spots would stand out,
+LAYERS = 5  # and so often all over again, until none of them is left whole.
 STEEP = 0.25  # The steepest slope there is room for.
 
 
@@ -20,7 +21,7 @@ class Stroke:
         # Mostly a sweep upwards to the right, as an arm does it, with the odd one across.
         way = np.radians(r.normal(-30, 30) + (90 if r.random() < 0.2 else 0))
         bow = r.uniform(260, 900) * r.choice([-1, 1], p=[0.7, 0.3])
-        self.long, self.wide = r.uniform(70, 150), r.uniform(26, 50)
+        self.long, self.wide = r.uniform(60, 120), r.uniform(22, 42)
         far = int(self.long + 40)
         y, x = np.mgrid[-far : far + 1, -far : far + 1].astype(float)
         self.spot = np.ix_((int(at[1]) + y[:, 0].astype(int)) % N, (int(at[0]) + x[0].astype(int)) % N)
@@ -54,7 +55,7 @@ def trowelled(seed=11):
     """The height of the wall in millimetres."""
     r = np.random.default_rng(seed)
     height = 0.3 * noise(N, N, seed, cloud(170, 1.7, 14))
-    for i in np.concatenate([r.permutation(GRID * GRID) for _ in range(2)]):
+    for i in np.concatenate([r.permutation(GRID * GRID) for _ in range(LAYERS)]):
         k = Stroke(r, (np.array(divmod(i, GRID)) + r.random(2)) * N / GRID)
         h = height[k.spot]
         edge = k.wide + 3 * k.along(r.normal(size=12))
@@ -80,7 +81,7 @@ def grain(path):
     k = np.linspace(0, np.pi / 2, over)
     for s in (-a[..., 0], a[..., 1]):
         s = (s / np.maximum(a[..., 2], 0.2))[top : top + N + over, left : left + N + over]
-        s = evened(s - blur(s, 14), 60, 3)
+        s = evened(s - blur(s, 14), 60, 2.4)
         # Laid over itself at its ends. Noise keeps its strength like this.
         s = np.hstack([s[:, :over] * np.sin(k) + s[:, N:] * np.cos(k), s[:, over:N]])
         yield np.vstack([s[:over] * np.sin(k)[:, None] + s[N:] * np.cos(k)[:, None], s[over:N]])
@@ -93,10 +94,10 @@ def clouds(seed=5):
 
 if __name__ == '__main__':
     scan, out = sys.argv[1:]
-    height = trowelled()
     a = []
-    for trowel, fine in zip(slopes((height - blur(height, 26)) / PIXEL), grain(scan)):
-        a.append(store(0.011 * evened(trowel, 40, 2.6) + 0.026 * fine, STEEP))
+    for trowel, fine in zip(slopes(trowelled()), grain(scan)):
+        trowel = calmed(trowel, (1.5, 3, 6, 12, 26), 1.1)
+        a.append(store(0.011 * trowel / trowel.std() + 0.026 * fine, STEEP))
     a.append(LEVEL + 0.11 * np.clip(clouds(), -2.4, 2.4))
     got = webp(out, np.dstack(a), 68, '-sns', 0, '-f', 0, mean=LEVEL)
     print('mean', got.mean((0, 1)) * 255, 'spread', got.std((0, 1)) * 255)

@@ -8,8 +8,9 @@ const TOUCH = 0.7
 /** Wood that light hardly reaches still shows, rather than going black. */
 const DARKEST = 0.3
 
-/** Something solid that light has to come round. `quiet` ones need no detail. */
-export type Block = { from: Point; to: Point; quiet?: boolean }
+/** Something solid that light has to come round. `quiet` ones need no detail, and the
+ * `near` ones all of it, as one looks at them from up close. */
+export type Block = { from: Point; to: Point; quiet?: boolean; near?: boolean }
 /** Its outline on the face beside it, and how it stands out from there. */
 export type Print = {
   x0: number
@@ -18,8 +19,7 @@ export type Print = {
   y1: number
   out: number
   gap: number
-  quiet?: boolean
-}
+} & Pick<Block, 'quiet' | 'near'>
 
 /** Directions to look in, as how far each goes to move one across or up. There are as
  * many in every quarter, one quarter after the other. */

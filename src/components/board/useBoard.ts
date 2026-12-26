@@ -31,6 +31,7 @@ export function useBoard() {
       mover.glide(restOf(push, view.wall()), push.speed)
     /** Goes to what is written, or to a column that is nearly in front as well. */
     const comeToRest = (nearly?: number) => {
+      mover.find()
       const { at } = mover
       const to = restOf({ from: at, at, speed: [0, 0], nearly }, view.wall())
       if (to.some((n, i) => Math.abs(n - at[i]) > 1)) mover.glide(to)
