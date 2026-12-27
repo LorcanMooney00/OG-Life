@@ -1,9 +1,10 @@
 import { comeCloser } from './comeCloser'
 import { Drag } from './drag'
 import { dropPress, isByHand } from './dropPress'
-import { byFingers, FIRM } from './fingers'
+import { byFingers, FIRM, isAtSide } from './fingers'
 import type { Mover } from './mover'
 import type { Point } from './rest'
+import { restOnNone } from './restingThumb'
 
 /** How far a mouse goes before it moves the board: it is in a steadier hand. */
 const STEADY = 5
@@ -46,6 +47,9 @@ export function lookOver(view: HTMLElement, mover: Mover) {
     if (isGliding && isByHand(down)) dropPress()
     const isCaught = isGliding && !closer.isComing(down)
     if (isCaught) mover.hold()
+    // At the side it may be a thumb that only holds the phone.
+    const line = target.closest<HTMLElement>(FIELDS)
+    if (line && !isMouse && isAtSide(spotOf(down))) restOnNone(line, signal)
 
     const take = () => {
       one = undefined

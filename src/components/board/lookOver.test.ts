@@ -135,6 +135,33 @@ it('knows how far down the top of a larger or smaller board is', () => {
   push(0, -120)
   expect(hung.at[1]).toBeGreaterThan(150)
 })
+it('lets a thumb rest at the side on a line, which gets no pen for that', () => {
+  const line = { style: { pointerEvents: '' } }
+  const closest = (what: string) => (what.includes('textarea') ? line : null)
+  Object.assign(board, { closest })
+  vi.stubGlobal('innerWidth', 390)
+  vi.stubGlobal('document', { activeElement: null })
+  /** Whether that line can be pressed after so long, and once the finger has left. */
+  const press = (x: number, ms: number, by: object = finger) => {
+    send('pointerdown', x, 500, 0, by)
+    vi.advanceTimersByTime(ms)
+    const during = line.style.pointerEvents
+    send('pointerup', x, 500, ms, by)
+    const after = line.style.pointerEvents
+    vi.runAllTimers()
+    return [during, after, line.style.pointerEvents]
+  }
+  // Android gives it the pen after half a second.
+  for (const x of [6, 384]) expect(press(x, 450)).toEqual(['none', '', ''])
+  // A tap there is a press as anywhere, and so is a long one further in.
+  expect(press(6, 200)).toEqual(['', '', ''])
+  for (const x of [26, 364]) expect(press(x, 5_000)).toEqual(['', '', ''])
+  const mouse = { pointerType: 'mouse', pressure: 0.5 }
+  expect(press(6, 5_000, mouse)).toEqual(['', '', ''])
+  // Where the pen is already, the board goes nowhere, and someone may want to paste.
+  vi.stubGlobal('document', { activeElement: line })
+  expect(press(6, 5_000)).toEqual(['', '', ''])
+})
 it('leaves a tap alone', () => {
   expect(push(2, -3)).toBe(true)
   expect(hung.isHeld).toBe(false)
