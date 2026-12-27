@@ -1,7 +1,7 @@
 import { PLACES } from './along'
 import { brightest, mix, veil, type Dot } from './dots'
 import { ROWS, type enamelOf } from './enamel'
-import { TALL, type Along } from './frame'
+import { HIGHER, type Along } from './frame'
 import type { Form } from './screens'
 
 /** What still.css has to know of the light: the colours of the enamel, how light each kind
@@ -10,7 +10,7 @@ import type { Form } from './screens'
 export type Light = {
   enamel: ReturnType<typeof enamelOf>
   along: Along
-  /** The upper rail of a board that is `TALL`, and how high this one is. */
+  /** The upper rail of a board that is `HIGHER`, and how high this one is. */
   higher: Pick<Along, 'top' | 'under'>
   high: number
   paint: Dot[]
@@ -101,7 +101,7 @@ function risingShade(here: Dot[], there: Dot[], high: number) {
     const part = (of: number[]) =>
       of.reduce((sum, n, c) => sum + n * whole[c], 0)
     const then = part(most.map((n, c) => n - there[i][c])) / part(whole)
-    return [...shade, ((then - shade[3]) / (TALL - high)) * 1000]
+    return [...shade, ((then - shade[3]) / (HIGHER - high)) * 1000]
   })
   return along(
     all,
