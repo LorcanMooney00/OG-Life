@@ -58,7 +58,7 @@ export function toDot(
  */
 export function sharpen(view: HTMLElement, mover: Mover) {
   const room = view.querySelector('.board-room')!
-  const board = view.querySelector('.whiteboard')!
+  const board = view.querySelector<HTMLElement>('.whiteboard')!
   const layers = [...view.querySelectorAll<HTMLElement>(LAYERS)].map((el) => ({
     ...{ el, writing: el.firstElementChild as HTMLElement },
   }))
@@ -86,10 +86,16 @@ export function sharpen(view: HTMLElement, mover: Mover) {
     writing.style.transform = writing.style.transformOrigin = ''
     painted.delete(layer)
   }
+  /** What is out of sight isn't painted at all, so this takes no time. */
+  const leaveRest = () => {
+    for (const layer of painted.keys())
+      if (!isInSight(layer.writing)) asUsual(layer)
+  }
   /** One after the other, as all of them would take longer than one picture. */
   const putBack = () => {
     cancelAnimationFrame(frame)
     size = 1
+    leaveRest()
     const [layer] = painted.keys()
     if (!layer) return
     asUsual(layer)
@@ -97,7 +103,8 @@ export function sharpen(view: HTMLElement, mover: Mover) {
   }
 
   const rest = () => {
-    if (isAway(view) || (mover.zoom === 1 && !painted.size)) return
+    if (isAway(view) || mover.isMoving) return
+    if (mover.zoom === 1 && !painted.size) return
     cancelAnimationFrame(frame)
     size = mover.zoom
     if (size === 1) return painted.forEach((_, layer) => asUsual(layer))
@@ -119,26 +126,25 @@ export function sharpen(view: HTMLElement, mover: Mover) {
     })
     for (const { layer, by, within } of found) paint(layer, by, within)
   }
-  /** Whoever makes the board smaller gets to see more of it, and has no use for that as large
-   * as it was. What is out of sight isn't painted at all, so this takes no time. */
-  const leaveRest = () => {
-    for (const layer of painted.keys())
-      if (!isInSight(layer.writing)) asUsual(layer)
-  }
-  const move = () => {
-    const by = mover.zoom / size
+  /** While it moves, the reader has it so many times as large as usual. */
+  const moved = (zoom: number) => {
+    if (!painted.size) return
+    const by = zoom / size
+    // Whoever makes it smaller gets to see more of it, and has no use for that so large.
     if (size > 1 && by < 1) leaveRest()
     // From here on it is a poor picture of what is written there.
     if (size > 1 ? by < 1 / NEAR : size < 1 && by > NEAR) putBack()
   }
 
   mover.onRest = rest
-  const leave = followMover(move)
-  // On the way to the bookcase, too, there is more of it in sight.
+  const leave = followMover(() => moved(mover.zoom))
+  // On the way to the bookcase and back the scene moves it, and comes closer to it.
   const walks = new MutationObserver(() => {
     if (!isAway(view)) rest()
-    else if (size > 1) leaveRest()
+    else if (painted.size)
+      moved(board.getBoundingClientRect().width / board.offsetWidth)
   })
+  walks.observe(board, { attributeFilter: ['style'] })
   const stage = view.closest('.book-stage')
   if (stage) walks.observe(stage, { attributeFilter: ['data-drawn'] })
   rest()
