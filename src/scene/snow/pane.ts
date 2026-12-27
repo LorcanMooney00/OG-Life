@@ -98,7 +98,7 @@ export class Pane {
     const { gl, program, ball, renderer } = this
     if (!ball || gl.isContextLost() || renderer.lost) return false
     gl.clear(gl.COLOR_BUFFER_BIT)
-    blow(gl, program, renderer.camera(), ball, renderer.canvas.width)
+    blow(gl, program, renderer.last, ball, renderer.canvas.width)
     gl.drawElements(gl.TRIANGLES, this.count, gl.UNSIGNED_INT, 0)
     return true
   }

@@ -4,7 +4,6 @@ import { Mesh, place, type Matrix, type Point } from './geometry'
 import { plain } from './image'
 import { GLASS, GLOW, LEATHER, PLAIN, SNOW, WINDOW, WOOD } from './kinds'
 import { Bloom } from './light/bloom'
-import { FULL } from './light/clear'
 import type { Apart } from './light/apart'
 import { bindLamp, EVENING, hang, type Evening } from './light/lamp'
 import { Mirror } from './light/mirror'
@@ -148,6 +147,8 @@ export class Renderer {
   /** How far the reader looks down in the room, in pixels of the screen. They keep their
    * head level for it, so nothing leans: all of the picture is only that much further up. */
   low = 0
+  /** How the last picture was drawn, which a pane before it has to match. */
+  last!: Pick<Frame, 'camera' | 'view'>
   private gl: WebGL2RenderingContext
   private main: Program
   private whole: Program
@@ -565,6 +566,7 @@ export class Renderer {
   private frame(items: Item[], view: Light, until?: number, low = 0): Frame {
     const { eye, width, height } = this
     const camera = this.camera(until, low)
+    this.last = { camera, view }
     return { items, view, camera, eye, width, height, low, ...hang(view) }
   }
 
@@ -588,11 +590,10 @@ export class Renderer {
     gl.clearColor(0, 0, 0, shift ? 0 : 1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     if (shift) this.room(frame, shift)
-    const on = Math.min(view.dim / FULL, 1) * (1 - view.settle)
     const { width: wide } = this.canvas
     for (const { model, weather } of items)
       if (weather)
-        flurry.blow(gl, this.flurries(), camera, { model, weather }, wide, on)
+        flurry.blow(gl, this.flurries(), frame, { model, weather }, wide)
     gl.useProgram(main.program)
     gl.uniform4fv(main.at('camera'), camera)
     bindLamp(gl, main, frame)
