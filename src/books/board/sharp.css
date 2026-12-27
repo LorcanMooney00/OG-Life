@@ -46,14 +46,21 @@
   }
 }
 
-/* The head of the page is a layer itself, and only then in one like that. */
+/* The head of the page is a layer itself, and only then in one like that. It lies where the
+   head does (see room.css), as Chrome would go by the size of the head otherwise, and paint
+   that no smaller than as usual. */
 .board-head {
   display: contents;
 }
 .board-head[data-painted] {
   display: block;
   position: absolute;
-  top: 0;
-  left: 0;
+  bottom: calc(100% + 16px);
+  left: calc(var(--goals, 50%) - 50vw + 18px);
+  width: calc(100vw - 36px);
   will-change: transform;
+}
+.board-head[data-painted] > .running-head {
+  position: static;
+  translate: none;
 }
