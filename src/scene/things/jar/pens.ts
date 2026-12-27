@@ -95,13 +95,34 @@ export function penSet() {
   return mesh
 }
 
-/** They keep the light from each other in the middle, most of all down in the jar. */
+/** How thick a pen counts that is in the way of the light. */
+const THICK = 8.5
+
+/** They keep the light from each other, most of all where they lean together in the neck and
+ * down in the jar. How much is worked out from the lines through the middle of all four. */
 function shaded({ data }: Mesh) {
   for (let i = 0; i < data.length; i += STRIDE) {
-    const [x, y, z, p, , r] = data.subarray(i, i + 6)
-    const inwards = -(x * p + z * r) / (Math.hypot(x, z) + 6)
-    const down = Math.min(1, Math.max(0, (GLASS_JAR.high + 40 - y) / 110))
-    data[i + 8] =
-      (1 - 0.5 * down * Math.max(0, inwards + 0.25)) * (1 - 0.32 * down * down)
+    const [x, y, z, ...facing] = data.subarray(i, i + 6)
+    const others = pens
+      .map(({ from, to }) => {
+        // The spot on that line that is just as high, which is close enough to the nearest.
+        const t = Math.max(0, (y - from[1]) / (to[1] - from[1]))
+        const way = [0, 1, 2].map((n) => from[n] + (to[n] - from[n]) * t)
+        const [a, c] = [way[0] - x, way[2] - z]
+        return { far: Math.hypot(a, c) || 1, a, c }
+      })
+      .sort((one, other) => one.far - other.far)
+      // The first one is the pen itself.
+      .slice(1)
+    let open = 1
+    for (const { far, a, c } of others) {
+      const faces = (a * facing[0] + c * facing[2]) / far
+      // Round as it is, it also darkens what only just looks past it.
+      const lost = Math.max(0, (faces + 0.25) / 1.25) * Math.min(1, THICK / far)
+      open *= 1 - lost
+    }
+    const inside = Math.min(1, Math.max(0, (GLASS_JAR.high + 14 - y) / 44))
+    const deep = Math.min(1, Math.max(0, 1 - (y - FLOOR) / 60))
+    data[i + 8] = open * (1 - 0.3 * inside) * (1 - 0.3 * deep * deep)
   }
 }
