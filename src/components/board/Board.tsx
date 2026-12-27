@@ -38,7 +38,7 @@ export function Board({ head, ...areas }: Record<Area | 'head', ReactNode>) {
       <div className="board-wall">
         <div className="board-room">
           <div className="whiteboard">
-            {head}
+            <div className="board-head">{head}</div>
             <div className="board-surface">
               <div className="board-plans">
                 {written('today')}

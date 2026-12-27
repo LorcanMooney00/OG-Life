@@ -194,6 +194,23 @@ it('is asked for its new place when it has been laid out anew', () => {
   expect(told).toHaveBeenCalledOnce()
   expect(placeOf()?.spot.top).toBe(30)
 })
+it('says when it is at rest, and never on the way there', () => {
+  const rest = vi.fn(() => expect(mover.isMoving).toBe(false))
+  mover.onRest = rest
+  mover.push([300, 120], 40)
+  // Laid out anew on the way, it isn't at rest yet.
+  show(3)
+  mover.tell()
+  expect(rest).not.toHaveBeenCalled()
+  show(80)
+  expect(rest).toHaveBeenCalledOnce()
+  mover.tell()
+  expect(rest).toHaveBeenCalledTimes(2)
+  mover.hold()
+  mover.pinch(1.5, [400, 350])
+  mover.halt()
+  expect(rest).toHaveBeenCalledTimes(3)
+})
 it('stays where it is while the reader is on the way to the shelf', () => {
   view.room = {}
   mover.push([100, 0], 40)
