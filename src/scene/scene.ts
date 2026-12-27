@@ -217,7 +217,7 @@ export class Library {
         middleOf: (at: Way) => shelf.middleOf(at),
         /** How far there is to look, as usual and at all, and how small they have it who see
          * the board beside it. */
-        sides: () => shelf.sides(),
+        sides: () => shelf.sides,
         besideBoard: () => shelf.besideBoard(),
         /** Moves it right before the next picture, or not. */
         next: (step?: FrameRequestCallback) => drawing.after(step),

@@ -4,7 +4,7 @@ import { beside, type Edges, type Shelves } from '../bookcase/beside'
 import { place, type Matrix, type Mesh, type Point } from '../geometry'
 import { PAPER } from '../kinds'
 import type { Item, Picture, Renderer } from '../renderer'
-import { between, matters } from '../sight'
+import { between, matters, type Extent } from '../sight'
 import type { Ball } from '../snow/flurry'
 import { partOf, type InSight } from '../snow/pane'
 import { Weather } from '../snow/weather'
@@ -15,7 +15,24 @@ import type { Make, Place, Room, Thing } from './thing'
 
 const { thick, tall, wide } = albumBinding
 
-type One = { name: string; thing: Thing; places: Place[] }
+/** A spot where it is, from where to where it goes there, and how far back. */
+type Space = { spot: Place; extent: Extent; back: number }
+type One = { name: string; thing: Thing; spaces: Space[] }
+
+/** Every picture goes by that, so it is worked out once for all of them. */
+function spaceOf({ room, size }: Thing, spot: Place, k: number): Space {
+  const { at, larger = 1 } = spot
+  const [x, y, z] = at
+  const [wide, up, hangs] = room.map((n) => n * (size * larger * k))
+  const extent = {
+    left: x - wide,
+    right: x + wide,
+    low: y - hangs,
+    high: y + up,
+  }
+  // None goes further back than to either side.
+  return { spot, extent, back: z - wide }
+}
 
 /** The everyday things are in storage over Christmas. */
 const thingsNow = () => (isChristmas(new Date()) ? christmas : everyday)
@@ -88,8 +105,12 @@ export class Things {
     this.stood.clear()
     this.season = thingsNow()
     this.things = Object.entries(this.season)
-      .map(([name, thing]) => ({ name, thing, places: thing.places(room) }))
-      .filter(({ places }) => places.length)
+      .map(([name, thing]) => {
+        const spots = thing.places(room)
+        const spaces = spots.map((spot) => spaceOf(thing, spot, room.k))
+        return { name, thing, spaces }
+      })
+      .filter(({ spaces }) => spaces.length)
     this.fetch()
   }
 
@@ -154,28 +175,6 @@ export class Things {
     return this.made.get(name) ?? this.make(one)
   }
 
-  /** Whether one of them matters to the picture there, once moved by `model`. */
-  private shows(
-    thing: Thing,
-    { at, larger = 1 }: Place,
-    model: Matrix,
-    isBack: boolean,
-  ) {
-    const scale = thing.size * larger * this.room!.k
-    const [out, up, hangs] = thing.room
-    const [x, y, z] = at
-    const wide = out * scale
-    const extent = {
-      left: x - wide,
-      right: x + wide,
-      low: y - hangs * scale,
-      high: y + up * scale,
-    }
-    // None goes further back than to either side.
-    const back = isBack ? undefined : z - wide
-    return matters(this.renderer, model, this.room!, extent, back)
-  }
-
   /** Lets it snow there, for as long as it did not do so yet, on shelves that are moved by
    * `moved`. */
   private snow(model: Matrix, moved: Matrix) {
@@ -190,17 +189,15 @@ export class Things {
     this.ball = { model, free, weather, large }
   }
 
-  /** Puts one of them in its place on the shelf. From picture to picture all of it is
-   * only moved along, as there are very many things to work out for it. */
-  private stand(
-    name: string,
-    parts: Omit<Part, 'mesh'>[],
-    { at, turn, larger = 1, mirrored }: Place,
-    wood: Picture,
-  ) {
-    const { art, minute, renderer, room, things, weather } = this
-    const { size } = things.find((one) => one.name === name)!.thing
-    const scale = size * larger * room!.k
+  /** Puts one of them in its place on the shelf, if there is all of it by now. From picture
+   * to picture it is only moved along, as there are very many things to work out for it. */
+  private stand(one: One, spot: Place, wood: Picture) {
+    const parts = this.partsOf(one)
+    if (!parts) return
+    const { at, turn, larger = 1, mirrored } = spot
+    const { art, minute, renderer, room, stood, weather } = this
+    const { name, thing } = one
+    const scale = thing.size * larger * room!.k
     const beside = (by: Point) => at.map((n, i) => n + by[i] * scale) as Point
     const modelOf = ({ hand, snowsAt }: Omit<Part, 'mesh'>) => {
       if (snowsAt) return place(beside(snowsAt), scale)
@@ -212,7 +209,7 @@ export class Things {
       if (mirrored) for (let i = 0; i < 3; i++) model[i] *= -1
       return model
     }
-    return parts.map((part, i) => {
+    const all = parts.map((part, i) => {
       const { kind, colour, grainScale, snowsAt } = part
       const picture = part.art === 'wood' ? wood : art.get(part.art)
       const model = modelOf(part)
@@ -228,12 +225,14 @@ export class Things {
       }
       return { item, home: model.slice(12, 15) }
     })
+    stood.set(spot, all)
+    return all
   }
 
   /** All that matters to the picture, also of what is around the shelves for a reader who
    * `isBack` from them. */
   items(model: Matrix, wood: Picture, isBack: boolean): Item[] {
-    const { stood } = this
+    const { renderer, room, stood } = this
     const day = new Date()
     const minute = day.getHours() * 60 + day.getMinutes()
     // The clock goes on.
@@ -243,14 +242,12 @@ export class Things {
     this.hasMade = false
     const items: Item[] = []
     for (const one of this.things)
-      for (const spot of one.places) {
-        const { name, thing } = one
-        if (thing.isAround && !isBack) continue
-        if (!this.shows(thing, spot, model, isBack)) continue
-        const parts = this.partsOf(one)
-        if (!parts) continue
-        const all = stood.get(spot) ?? this.stand(name, parts, spot, wood)
-        stood.set(spot, all)
+      for (const { spot, extent, back } of one.spaces) {
+        if (one.thing.isAround && !isBack) continue
+        const far = isBack ? undefined : back
+        if (!matters(renderer, model, room!, extent, far)) continue
+        const all = stood.get(spot) ?? this.stand(one, spot, wood)
+        if (!all) continue
         for (const { item, home } of all) {
           for (let i = 0; i < 3; i++)
             item.model[12 + i] = home[i] + model[12 + i]
