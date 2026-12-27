@@ -149,6 +149,7 @@ export function HomeView({
         />
       )}
       <Board
+        isWhole={calendarReady && goalsReady && shoppingReady}
         head={<WallHead today={today} />}
         soon={
           <>

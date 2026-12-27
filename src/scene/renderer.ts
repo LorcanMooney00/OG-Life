@@ -23,6 +23,7 @@ import { SOME_ROOM, type Painter, type Plan } from './room/plan'
 import { Walls } from './room/walls'
 import * as flurry from './snow/flurry'
 import { Weather } from './snow/weather'
+import type { Inked } from './whiteboard/inked'
 import { Pens } from './whiteboard/pens'
 import { Whiteboard } from './whiteboard/whiteboard'
 import { fragment, vertex } from './shaders'
@@ -173,6 +174,8 @@ export class Renderer implements Aim {
   readonly painters: Painter[] = []
   /** What those are made of. */
   materials!: Materials
+  /** What is written on the board while its page isn't there, which `Wall` knows. */
+  inked?: Inked
 
   constructor(light: boolean) {
     this.light = light
