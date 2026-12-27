@@ -48,7 +48,7 @@ export function bringAlong(user: User) {
   try {
     moveBooks(guest, user)
     moveRows(guest.id, user.id)
-    for (const key of keysWith(draftKey(guest.id))) move(key, guest.id, user.id)
+    movePages(guest.id, user.id)
     pagesFor(user.id).catchUp()
     notesFor(user.id).flush()
     moveChoices(guest.id, user.id)
@@ -93,6 +93,13 @@ function moveRows(from: string, to: string) {
       throw new Error('There is no room for the ' + kind)
     held.drop(kind)
   }
+}
+
+/** Not what was torn out: that was thrown away, and one day a partner would find it. */
+function movePages(from: string, to: string) {
+  const { torn } = pagesFor(from).snapshot()
+  for (const { id } of torn) localStorage.removeItem(draftKey(from) + id)
+  for (const key of keysWith(draftKey(from))) move(key, from, to)
 }
 
 /** What they chose with their account counts, if they were here before. */
