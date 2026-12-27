@@ -344,13 +344,13 @@ export class Shelf {
     return items.sort((a, b) => Number(isClear(a)) - Number(isClear(b)))
   }
 
-  /** The light it is in: that of the lamp over the books, and of the one in the room
-   * for a reader who has stepped back. */
-  light(entrance = 1): Light {
+  /** The light it is in, `moved` like that: that of the lamp over the books, and of the one
+   * in the room for a reader who has stepped back. */
+  light(entrance = 1, moved = this.view()): Light {
     const { plan } = this.wall
-    const own = this.ownLight(entrance)
+    const own = this.ownLight(entrance, moved)
     const far = this.away()
-    return far && plan ? between(own, onBookcase(plan, this.view()), far) : own
+    return far && plan ? between(own, onBookcase(plan, moved), far) : own
   }
   /** How much of the way it is to where one sees all of the bookcase in that of the room. */
   private away() {
@@ -360,7 +360,7 @@ export class Shelf {
   }
 
   /** The lamp over the books, which comes up as the shelf arrives. */
-  private ownLight(entrance: number): Light {
+  private ownLight(entrance: number, [, , z]: Point): Light {
     const { k } = this.room!
     const { look, shelf, below } = this.looking()
     // A little behind the shelf itself, as a lamp takes a moment to warm.
@@ -368,7 +368,6 @@ export class Shelf {
     const [x, y, wide] = POOL.map((n, i) => mix(POOL_FIRST[i], n, up) * k)
     const across = this.renderer.width / (POOL[2] * k)
     const reach = 1 + REACH * Math.max(0, across - 1)
-    const [, , z] = this.view()
     const further = viewFrom(this.room!, this.gaze.at)[2] - z
     const wider = 1 + (WIDER * Math.max(0, further)) / this.renderer.eye
     return {
@@ -390,16 +389,17 @@ export class Shelf {
   }
 
   paint(entrance: number) {
-    const [x, y, z] = this.view()
+    const view = this.view()
+    const [x, y, z] = view
     const closer = CLOSER * this.room!.k * (1 - entrance)
     const moved: Point = [x, y, z + closer]
     const room = this.around(moved)
-    const isSeen = this.wall.follow([x, y, z], !!room)
+    const isSeen = this.wall.follow(view, !!room)
     if (!isSeen) this.things.ball = null
     this.renderer.draw(
       isSeen ? this.items(place(moved)) : [],
       this.pictures.grain,
-      this.light(entrance),
+      this.light(entrance, view),
       room,
       this.renderer,
     )
