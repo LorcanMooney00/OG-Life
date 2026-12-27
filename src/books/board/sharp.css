@@ -29,6 +29,18 @@
   --over: 1px;
 }
 
+/* The photo comes again and again behind its white edge. That ends between two dots as well,
+   and the grass at the foot of the photo would be a thin line over its sky. */
+.app-frame .board [data-painted] .photo-print {
+  background-repeat: no-repeat;
+  background-color: var(--print-edge);
+}
+/* The one at dusk takes only the hue of what is behind it. So this is the same one as usual,
+   as light as it can be. */
+.app-frame .board [data-painted] [data-wallpaper='dusk'] .photo-print {
+  background-color: #ffd1e7;
+}
+
 /* Safari would make a layer of whatever moves or fades in there, and of all that is
    written around it, and that would be blurred for as long. So it is there at once. A brick
    that was put down before isn't put down again for this. */
