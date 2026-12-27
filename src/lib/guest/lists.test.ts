@@ -1,6 +1,6 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import type { CalendarEvent } from '../../types'
-import { within } from './lists'
+import { listsOf, within } from './lists'
 
 const event = (id: string, changes: Partial<CalendarEvent>): CalendarEvent => ({
   id,
@@ -42,4 +42,13 @@ it('gives what falls on these days, and what still comes round', () => {
     'since long ago',
     'until the first',
   ])
+})
+
+it('has nobody else in it, and everything that an event can have', async () => {
+  vi.stubGlobal('localStorage', { getItem: () => null })
+  const { partners, invites, online } = await listsOf('guest-1').people()
+  expect({ partners, invites }).toEqual({ partners: [], invites: [] })
+  // Without it, an event couldn't be given a time to end.
+  expect(online).toBe(true)
+  vi.unstubAllGlobals()
 })

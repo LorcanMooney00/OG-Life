@@ -26,7 +26,7 @@ export function listsOf(userId: string): Source {
       ticks: held.version('tick'),
       people: 'nobody',
     }),
-    people: async () => ({ partners: [], invites: [], online: false }),
+    people: async () => ({ partners: [], invites: [], online: true }),
     ticks: async () => held.rows('tick').map(({ id }) => id),
     importTicks: async (ids) =>
       held.push({
