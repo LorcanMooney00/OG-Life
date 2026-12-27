@@ -3,7 +3,7 @@ import { buildBookcase, type Room } from './bookcase'
 import type { Way } from './gaze'
 import { Renderer, SEES } from './renderer'
 import { hungIn, roomMoved, shelfMoved, sizeBeside } from './size'
-import { Turn } from './turn'
+import { STRAIGHT, Turn } from './turn'
 import { viewFrom } from './view'
 import {
   BACK,
@@ -11,6 +11,7 @@ import {
   standing,
   viewAt,
   walk,
+  type Spot,
   type Standing,
   type View,
 } from './walk'
@@ -40,6 +41,14 @@ const boards = [
 const cases = screens.flatMap((size) =>
   boards.map((spot) => [size, spot] as const),
 )
+/** How large the reader may have it: from all of it in sight up to as large as it gets. */
+const zooms = [0.17, 0.2, 0.45, 0.6, 0.8, 1, 1.5, 2]
+/** Where one of them is then, if they made it that large around the middle of the screen. */
+const pinched = (spot: Spot, zoom: number, [width, height]: number[]) => ({
+  ...spot,
+  left: width / 2 + zoom * (spot.left - width / 2),
+  top: height / 2 + zoom * (spot.top - height / 2),
+})
 const FRAME = 1000 / 60
 
 /** It takes a moment to build, so there is one for each size. */
@@ -52,20 +61,22 @@ function roomOf(width: number, height: number, eye: number) {
   return room
 }
 
-function setUp(size: number[], spot = boards[0]) {
+function setUp(size: number[], usual = boards[0], zoom = 1) {
+  const spot = pinched(usual, zoom, size)
   const [width, height] = size
   const eye = 2.3 * Math.max(height, width * 0.62)
   const room = roomOf(width, height, eye)
   const larger = sizeBeside(room, spot.height)
   const hung = hungIn(room, larger)
-  const board = standing(hung, [width, height, eye], spot, ABOVE)
+  const held = { spot, zoom, above: ABOVE }
+  const board = standing(hung, [width, height, eye], held)
   /** Where a point in the room is on the screen, from the middle of that. */
   const at = ({ x, y, far }: View, point: [number, number], z: number) => {
     const near = eye / (eye * far + board.plane - z)
     return [(point[0] - x) * near, (point[1] - y) * near]
   }
   return {
-    ...{ width, height, eye, room, hung, larger, board, at },
+    ...{ width, height, eye, room, hung, larger, board, at, spot },
     from: (way: Way) =>
       viewAt(roomMoved(viewFrom(room, way), eye, larger), board.plane, eye),
     /** The bookcase, as far out as its crown goes, and down to what carries it. */
@@ -82,10 +93,10 @@ function setUp(size: number[], spot = boards[0]) {
 const ways = ({ rows }: Room): Way[] =>
   [-1, 0, 1].flatMap((aside) => rows.map((_, down): Way => [aside, down]))
 /** How far the reader has turned in each picture. */
-function pictures(from: number, to: number) {
+function pictures(from: number, to: number, isStraight = false) {
   const turn = new Turn()
   turn.rest(from)
-  turn.go(to)
+  turn.go(to, { pace: isStraight ? STRAIGHT : undefined })
   const seen = [from]
   while (turn.step(FRAME)) seen.push(turn.at)
   return [...seen, to]
@@ -223,6 +234,46 @@ describe('the way from the books to the board', () => {
     expect(bookcase(view).right).toBeLessThan(-width / 2)
   })
 
+  it.each(zooms)('ends there as well if that is %d times as large', (zoom) => {
+    for (const [size, usual] of cases) {
+      const set = setUp(size, usual, zoom)
+      const { at, board, from, height, spot, width } = set
+      const view = walk(board, from([0, 0]), 1)
+      const { left, top, plane } = board
+      const [x, y] = at(view, [left, top], plane)
+      expect(x).toBeCloseTo(spot.left - width / 2)
+      expect(y).toBeCloseTo(height / 2 - spot.top)
+      const corner = [left + spot.width, top - spot.height] as [number, number]
+      const [right, bottom] = at(view, corner, plane)
+      expect(right - x).toBeCloseTo(spot.width * zoom)
+      expect(y - bottom).toBeCloseTo(spot.height * zoom)
+    }
+  })
+
+  it.each(cases)(
+    'is the same as ever at the usual size, on %j with %j',
+    (size, spot) => {
+      const { board, height, width } = setUp(size, spot)
+      const { page, left, top } = board
+      // Not a dot of the picture may be another one, so this is not only close to it.
+      expect(page.x).toBe(left + width / 2 - spot.left)
+      expect(page.y).toBe(top + spot.top - height / 2)
+      expect(page.far).toBe(1)
+    },
+  )
+
+  it.each(zooms)('never goes back again if it is %d times as large', (zoom) => {
+    for (const [size, spot] of cases) {
+      const { board, from } = setUp(size, spot, zoom)
+      const far = pictures(0, 1).map((n) => walk(board, from([0, 0]), n).far)
+      const closer = far.findIndex((n, i) => n < far[i - 1] - 1e-6)
+      if (closer < 0) continue
+      far.slice(closer).forEach((n, i, all) => {
+        if (i) expect(n).toBeLessThan(all[i - 1] + 1e-6)
+      })
+    }
+  })
+
   it.each(cases)('takes over a step back, on %j with %j', (size, spot) => {
     const { board, from } = setUp(size, spot)
     const page = { ...board.page, far: 1 / 0.93 }
@@ -275,8 +326,11 @@ describe('the way from the books to the board', () => {
       }
   })
 
-  it.each(cases)('is unhurried, on %j with %j', (size, spot) => {
-    const { board, from, height, room, width } = setUp(size, spot)
+  const sized = cases.flatMap(([size, spot]) =>
+    zooms.map((zoom) => [size, zoom, spot] as const),
+  )
+  it.each(sized)('is unhurried, on %j at %d with %j', (size, zoom, spot) => {
+    const { board, from, height, room, width } = setUp(size, spot, zoom)
     const spots = [-0.5, 0, 0.5].flatMap((x) =>
       [-0.5, 0, 0.5].map((y) => [x * width, y * height]),
     )
@@ -285,7 +339,9 @@ describe('the way from the books to the board', () => {
         [0, 1],
         [1, 0],
       ]) {
-        const seen = pictures(begin, end).map((n) => walk(board, from(way), n))
+        const seen = pictures(begin, end, !!board.straight).map((n) =>
+          walk(board, from(way), n),
+        )
         /** How far what is on the screen goes until the next picture. */
         const steps = seen.slice(1).map((now, i) => {
           const last = seen[i]

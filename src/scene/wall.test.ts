@@ -10,8 +10,9 @@ import { Wall, type BoardPage, type Stand } from './wall'
 const FRAME = 1000 / 60
 const [WIDTH, HEIGHT] = [390, 844]
 
-/** The wall with a board on it, whose page is as good as that of a browser here. */
-function setUp() {
+/** The wall with a board on it, whose page is as good as that of a browser here. The reader
+ * has the board that many times as large, around the middle of the screen. */
+function setUp(zoom = 1) {
   const eye = 2.3 * Math.max(HEIGHT, WIDTH * 0.62)
   const plans: Plan[] = []
   const renderer = {
@@ -21,14 +22,12 @@ function setUp() {
   } as unknown as Renderer
   const room = buildBookcase(renderer)
   const stand: Stand = {
-    spot: { left: -600, top: 77, width: 2600, height: 1150 },
-    ...{
-      zoom: 1,
-      scale: 1,
-      middle: HEIGHT / 2,
-      pens: { blue: 300 },
-      above: 132,
+    spot: {
+      left: WIDTH / 2 + zoom * (-600 - WIDTH / 2),
+      top: HEIGHT / 2 + zoom * (77 - HEIGHT / 2),
+      ...{ width: 2600, height: 1150 },
     },
+    ...{ zoom, scale: 1, middle: HEIGHT / 2, pens: { blue: 300 }, above: 132 },
   }
   const stage = { dataset: {} as DOMStringMap }
   const writing = { style: { transform: '' } }
@@ -42,25 +41,43 @@ function setUp() {
   wall.furnish(room)
   const gazed: Point = viewFrom(room, [0, 0])
 
-  /** Where the upper left corner of the writing is in a picture, and how large. */
+  /** Where the upper left corner of the writing is in a picture, and how large. The page
+   * has it as large as the reader has the board, and in there it is moved. */
   function look() {
     const isSeen = wall.follow(wall.view(gazed))
     const [x, y, size] = writing.style.transform
       ? writing.style.transform.match(/-?[\d.]+(e-\d+)?/g)!.map(Number)
       : [0, 0, 1]
     const { left, top } = stand.spot
-    return { x: left + x, y: top + y, size, isSeen, drawn: stage.dataset.drawn }
+    return {
+      ...{ x: left + x * zoom, y: top + y * zoom, size: size * zoom },
+      ...{ isSeen, drawn: stage.dataset.drawn },
+    }
+  }
+  /** Where that corner of the board is drawn, and how large. */
+  function drawn() {
+    const { board } = plans.at(-1)!
+    const [x, y, z] = wall.around(wall.view(gazed))!
+    const near = eye / (eye - z - board.front)
+    return {
+      x: WIDTH / 2 + (board.left + x) * near,
+      y: HEIGHT / 2 - (board.top + y) * near,
+      size: near,
+    }
   }
   /** Goes on to the end of the way. The last picture is where the page has the board. */
   function comesToRest() {
     let [before, last] = [look(), look()]
     while (wall.step(FRAME)) [before, last] = [last, look()]
     const { left: x, top: y } = stand.spot
-    const end = goes(last, { x, y, size: 1 })
+    const end = goes(last, { x, y, size: zoom })
     expect(end).toBeLessThan(3.5)
     expect(end).toBeLessThan(goes(before, last))
   }
-  return { comesToRest, gazed, look, page, plans, stand, stage, wall, writing }
+  return {
+    ...{ comesToRest, drawn, gazed, look, page, plans, stand, stage },
+    ...{ wall, writing },
+  }
 }
 type Seen = ReturnType<ReturnType<typeof setUp>['look']>
 /** How far anything on the screen goes from one picture to the next. */
@@ -126,6 +143,53 @@ describe('the wall with the board on it', () => {
     expect(y).toBeCloseTo((spot.top - middle) * 0.95 + middle)
   })
 
+  describe.each([0.2, 0.45, 0.6, 1, 2])('at %d times its size', (zoom) => {
+    /** The same spot and size, as far as anybody can tell. */
+    const isUnder = (board: Omit<Seen, 'isSeen' | 'drawn'>, writing: Seen) => {
+      expect(board.x).toBeCloseTo(writing.x, 6)
+      expect(board.y).toBeCloseTo(writing.y, 6)
+      expect(board.size).toBeCloseTo(writing.size, 9)
+    }
+
+    it.each([1, 0.9])('is drawn under its writing, %d as large', (scale) => {
+      const { drawn, look, page, stand, wall } = setUp(zoom)
+      wall.rest(1)
+      wall.hang(page)
+      Object.assign(stand, { scale, middle: HEIGHT / 2 - 90 })
+      wall.refresh()
+      look()
+      const { x, y, size } = drawn()
+      const { middle, spot } = stand
+      expect(size).toBeCloseTo(zoom * scale, 9)
+      expect(x).toBeCloseTo(WIDTH / 2 + (spot.left - WIDTH / 2) * scale, 6)
+      expect(y).toBeCloseTo(middle + (spot.top - middle) * scale, 6)
+      // The reader turns to the books. Now the scene has the writing, and nothing jumps.
+      wall.go(0)
+      const first = look()
+      expect(first.drawn).toBe('between')
+      isUnder({ x, y, size }, first)
+      while (wall.step(FRAME)) {
+        const now = look()
+        if (wall.place === 'between') isUnder(drawn(), now)
+      }
+      expect(look().drawn).toBe('books')
+    })
+
+    it('comes to rest where the page has it', () => {
+      const { comesToRest, drawn, look, page, wall } = setUp(zoom)
+      wall.rest(0)
+      wall.hang(page)
+      wall.go(1)
+      look()
+      expect(wall.isComing).toBe(true)
+      comesToRest()
+      expect(wall.isComing).toBe(false)
+      const last = look()
+      expect(last).toMatchObject({ drawn: 'board', size: zoom })
+      isUnder(drawn(), last)
+    })
+  })
+
   it('stays as far back as the reader while only the scene goes on', () => {
     const { look, page, stand, wall } = setUp()
     wall.rest(1)
@@ -149,8 +213,10 @@ describe('the wall with the board on it', () => {
     expect(look()).toMatchObject({ drawn: 'board', size: 1 })
   })
 
-  it.each([0.3, 0.6, 0.85])('does not jump if a list grows at %d', (when) => {
-    const { comesToRest, look, page, plans, stand, wall } = setUp()
+  it.each(
+    [1, 0.3].flatMap((zoom) => [0.3, 0.6, 0.85].map((when) => [zoom, when])),
+  )('does not jump at %d if a list grows at %d', (zoom, when) => {
+    const { comesToRest, look, page, plans, stand, wall } = setUp(zoom)
     wall.rest(0)
     wall.hang(page)
     wall.go(1)
@@ -164,7 +230,7 @@ describe('the wall with the board on it', () => {
     // is, and some below that.
     const [over, all] = [100, 240]
     stand.spot.height += all
-    stand.spot.top -= over
+    stand.spot.top -= over * zoom
     wall.step(FRAME)
     const now = look()
     expect(plans.length).toBe(count + 1)

@@ -25,7 +25,8 @@ it.each([
   const spot = { left: width * 0.1, top: 84, width: width * 0.8, height: 300 }
   const size = sizeBeside(room, spot.height)
   const hung = hungIn(room, size)
-  const board = standing(hung, [width, height, eye], spot, 132)
+  const held = { spot, zoom: 1, above: 132 }
+  const board = standing(hung, [width, height, eye], held)
   const { left, plane } = board
   const [from, to] = endsOf({
     k: room.k,
