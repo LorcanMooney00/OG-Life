@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
   display,
@@ -8,17 +8,20 @@ import {
   onHomeScreen,
   setBrowserFullscreen,
 } from '../lib/fullscreen'
+import { AccountForPartner } from '../components/account/AccountForPartner'
+import { AlertsNeedAccount } from '../components/account/AlertsNeedAccount'
+import { StartsEmpty } from '../components/account/StartsEmpty'
 import { AppearancePicker } from '../components/AppearancePicker'
 import { AppHeader } from '../components/AppHeader'
 import { useInstallPrompt } from '../contexts/InstallPromptContext'
-import { signOut, updateUsername, useAuth } from '../lib/auth'
-import { notesFor } from '../lib/notes/saving/store'
-import { outboxFor } from '../lib/sync'
-import { Sheet, SheetClose } from '../components/Design'
-import { ProfilePhoto, Partners, Customize } from '../components/Personalize'
+import { useAuth } from '../lib/auth'
+import { useSpace } from '../lib/space'
+import { Partners, Customize } from '../components/Personalize'
 import { HomeScreenSteps } from '../components/HomeScreenSteps'
 import { NotebookStudio } from '../components/NotebookStudio'
 import { NotificationSettings } from '../components/NotificationSettings'
+import { ProfileSettings } from '../components/ProfileSettings'
+import { SignOut } from '../components/SignOut'
 
 function fullScreenHint() {
   if (nativeDisplay)
@@ -114,82 +117,22 @@ const sections = [
 ] as const
 
 export default function SettingsPage() {
-  const { hash, key } = useLocation()
+  const { hash, search, key } = useLocation()
   useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
-  }, [hash, key])
+    // A link from an email has it behind the `?`, and something else behind the #.
+    const [section] = [hash, search]
+      .map((place) => document.getElementById(place.slice(1)))
+      .filter(Boolean)
+    section?.scrollIntoView()
+  }, [hash, search, key])
   const { user } = useAuth()
-  const [error, setError] = useState<string | null>(null)
-  const [message, setMessage] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [signOutError, setSignOutError] = useState(false)
-  const currentUsername =
-    (user?.user_metadata?.username as string | undefined)?.trim() ?? ''
-  // SettingsPage is gated behind RequireAuth so `user` is already loaded on
-  // first render. Initialise the input from the session lazily — we don’t want
-  // to call setState in an effect just to sync with a derived value (lint
-  // rule react-hooks/set-state-in-effect would also reject that pattern).
-  const [username, setUsername] = useState(currentUsername)
-  const [savedUsernameSeed, setSavedUsernameSeed] = useState(currentUsername)
-  if (currentUsername !== savedUsernameSeed) {
-    // Auth fired USER_UPDATED (e.g. another tab saved a new name). Snap the
-    // input to the latest server value the moment we notice during render.
-    setSavedUsernameSeed(currentUsername)
-    setUsername(currentUsername)
-  }
-  const [savingUsername, setSavingUsername] = useState(false)
+  const { hasAccount } = useSpace()
   const {
     deferred: deferredInstall,
     installMessage,
     promptInstall,
     clearInstallMessage,
   } = useInstallPrompt()
-
-  const handleSaveUsername = async (e: React.FormEvent) => {
-    e.preventDefault()
-    const trimmed = username.trim()
-    setSavingUsername(true)
-    setError(null)
-    setMessage(null)
-    const result = await updateUsername(trimmed)
-    if (!result.success) {
-      setError(result.error ?? 'Couldn’t update your display name.')
-    } else {
-      setMessage('Display name updated.')
-    }
-    setSavingUsername(false)
-  }
-
-  const [unsent, setUnsent] = useState(0)
-  const handleSignOut = async (force = false) => {
-    setBusy(true)
-    setSignOutError(false)
-    try {
-      if (user && !force) {
-        const outbox = outboxFor(user.id)
-        const notes = notesFor(user.id)
-        notes.flush()
-        // Give anything still on its way a moment to arrive.
-        await Promise.race([
-          outbox.flush(true),
-          new Promise((resolve) => setTimeout(resolve, 3000)),
-        ])
-        // A page that was refused is only here, and nothing is on its way.
-        const only = notes.snapshot().unsent.filter((id) => !outbox.holds(id))
-        const left = outbox.snapshot().pending + only.length
-        if (left) {
-          setUnsent(left)
-          return
-        }
-      }
-      const { error } = await signOut()
-      if (error) setSignOutError(true)
-    } catch {
-      setSignOutError(true)
-    } finally {
-      setBusy(false)
-    }
-  }
 
   return (
     <div className="app-frame">
@@ -200,60 +143,19 @@ export default function SettingsPage() {
             <h1>Settings</h1>
           </div>
           <nav className="settings-jump" aria-label="Settings sections">
-            {sections.map(([id, label]) => (
-              <Link key={id} to={'#' + id} replace>
-                {label}
-              </Link>
-            ))}
+            {sections
+              .filter(([id]) => hasAccount || id !== 'profile')
+              .map(([id, label]) => (
+                <Link key={id} to={'#' + id} replace>
+                  {label}
+                </Link>
+              ))}
           </nav>
           <div className="settings-grid">
-            <section className="panel settings-card">
-              <h2 id="profile">Your profile</h2>
-              <div className="bookplate">
-                <ProfilePhoto />
-                <p className="belongs-to">This notebook belongs to</p>
-                <form className="form-stack" onSubmit={handleSaveUsername}>
-                  <label>
-                    Display name
-                    <input
-                      autoComplete="nickname"
-                      maxLength={40}
-                      placeholder="Your name"
-                      style={{ '--letters': username.length } as CSSProperties}
-                      value={username}
-                      onChange={(e) => {
-                        setUsername(e.target.value)
-                        setMessage(null)
-                      }}
-                    />
-                  </label>
-                  <button
-                    className="primary"
-                    disabled={
-                      savingUsername ||
-                      !username.trim() ||
-                      username.trim() === currentUsername
-                    }
-                  >
-                    {savingUsername ? 'Saving…' : 'Save name'}
-                  </button>
-                  {message && (
-                    <p className="notice" role="status">
-                      {message}
-                    </p>
-                  )}
-                  {error && (
-                    <p className="notice error" role="alert">
-                      {error}
-                    </p>
-                  )}
-                </form>
-                <p>{user?.email}</p>
-              </div>
-            </section>
+            {hasAccount && <ProfileSettings />}
             <section className="panel settings-card">
               <h2 id="partner">Your partner</h2>
-              <Partners />
+              {hasAccount ? <Partners /> : <AccountForPartner />}
             </section>
             <section className="panel settings-card studio-card">
               <h2 id="notebooks">Your notebooks</h2>
@@ -265,7 +167,16 @@ export default function SettingsPage() {
             </section>
             <AppearancePicker />
             <FullScreenSetting />
-            {user && <NotificationSettings userId={user.id} />}
+            {!hasAccount ? (
+              <section className="panel settings-card">
+                <h2 id="notifications">Notifications</h2>
+                <p>
+                  <AlertsNeedAccount />
+                </p>
+              </section>
+            ) : (
+              user && <NotificationSettings userId={user.id} />
+            )}
             {!iphoneOnly && (
               <section className="panel settings-card">
                 <h2>Home screen</h2>
@@ -283,6 +194,7 @@ export default function SettingsPage() {
                     menu.
                   </p>
                 )}
+                <StartsEmpty />
                 {installMessage && (
                   <p className="notice">
                     {installMessage}{' '}
@@ -297,41 +209,7 @@ export default function SettingsPage() {
               </section>
             )}
           </div>
-          <button
-            className="danger sign-out"
-            disabled={busy}
-            onClick={() => void handleSignOut()}
-          >
-            {busy ? 'Signing out…' : 'Sign out'}
-          </button>
-          {signOutError && (
-            <p className="notice error" role="alert">
-              Couldn’t sign out. Check your connection and try again.
-            </p>
-          )}
-          {unsent > 0 && (
-            <Sheet title="Sign out anyway?" onClose={() => setUnsent(0)}>
-              <h2>Sign out anyway?</h2>
-              <p className="empty-line">
-                {unsent === 1
-                  ? '1 change is only on this device and will be lost.'
-                  : unsent +
-                    ' changes are only on this device and will be lost.'}{' '}
-                Connect to the internet or copy {unsent === 1 ? 'it' : 'them'}{' '}
-                first.
-              </p>
-              <div className="field-pair">
-                <SheetClose className="secondary">Stay signed in</SheetClose>
-                <button
-                  className="danger"
-                  disabled={busy}
-                  onClick={() => void handleSignOut(true)}
-                >
-                  Sign out
-                </button>
-              </div>
-            </Sheet>
-          )}
+          {hasAccount && <SignOut />}
         </div>
       </main>
     </div>

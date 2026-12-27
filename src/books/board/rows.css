@@ -13,6 +13,10 @@
 .app-frame .board .overview > .chapter {
   margin-top: 18px;
 }
+/* It takes what the words before it leave. On a small phone that is two lines. */
+.app-frame .board .overview > .chapter small {
+  flex: 1 1 4em;
+}
 /* Settings is in the head of a wide page, so there it takes no line for covers and paper. */
 @media (min-width: 681px) {
   .app-frame .board .overview > .chapter[href$='#notebooks'] {

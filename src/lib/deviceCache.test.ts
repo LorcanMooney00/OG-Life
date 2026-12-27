@@ -28,3 +28,8 @@ it('forgets the lists that somebody else left behind', () => {
   clearOtherCaches('me')
   expect(Object.keys(saved)).toEqual([...mine, ...onlyHere])
 })
+
+it('leaves those of a guest who is still here', () => {
+  clearOtherCaches('me', 'you')
+  expect(Object.keys(saved)).toEqual([...mine, ...theirs, ...onlyHere])
+})

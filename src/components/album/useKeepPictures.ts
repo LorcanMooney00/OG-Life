@@ -11,13 +11,13 @@ import { supabase } from '../../lib/supabaseClient'
 /**
  * Puts finished pictures in the album for good, so that they stay as they were when
  * an old goal is changed. Once a day is enough, and only while everything that was
- * ticked here has been sent.
+ * ticked here has been sent. The album of a guest is worked out from the goals.
  */
 export function useKeepPictures(goals: Goal[], fromServer: boolean) {
-  const { partners, ready } = useSpace()
+  const { partners, ready, hasAccount } = useSpace()
   const { me, stoneOf, today, rows } = useBuilders(goals, true)
   const looked = useRef('')
-  const isReady = ready && fromServer
+  const isReady = hasAccount && ready && fromServer
   const look = useEffectEvent(async () => {
     if (looked.current === today) return
     looked.current = today

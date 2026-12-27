@@ -1,4 +1,5 @@
 import { repeats } from '../../lib/calendarLabels'
+import { LAST_YMD } from '../../lib/date'
 import { repeatsByWeek } from '../../lib/weekPlans'
 import type { CalendarEvent } from '../../types'
 import type { EventDraft } from './useEventDraft'
@@ -37,6 +38,7 @@ export function EventRepeat({ form }: { form: EventDraft }) {
           <input
             type="date"
             min={draft.eventDate}
+            max={LAST_YMD}
             value={plan.recurrenceEndDate ?? ''}
             onChange={(e) =>
               change({ recurrenceEndDate: e.target.value || null })

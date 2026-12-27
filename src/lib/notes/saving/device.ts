@@ -28,6 +28,9 @@ const LISTS = [
   'news',
 ]
 
+/** Where one person's drafts are, followed by the id of the page. */
+export const draftKey = (me: string) => 'og:draft:' + me + ':'
+
 /**
  * Where one account's pages are kept on this device. The list can be loaded again.
  * Nobody else has what is in the drafts, so each has a key of its own that is written
@@ -36,7 +39,7 @@ const LISTS = [
 export function createDevice(me: string, store: Store) {
   const listKey = cacheKey(me, 'notes')
   const newsKey = cacheKey(me, 'news')
-  const prefix = 'og:draft:' + me + ':'
+  const prefix = draftKey(me)
   /** As it was read or written here last. */
   const seen = new Map<string, string>()
 
@@ -96,14 +99,17 @@ export function createDevice(me: string, store: Store) {
     keepList: (list: List) => writeIfItFits(listKey, list),
     /** By itself, as it can change with every letter on a page that has some. */
     keepNews: (news: Record<string, News>) => writeIfItFits(newsKey, news),
+    /** Whether there was room. If not, it is only in memory, and is sent from there. */
     keepDraft(id: string, kept: Kept) {
       for (const list of ['', ...LISTS])
         try {
           if (list) remove(cacheKey(me, list))
-          return write(prefix + id, kept)
+          write(prefix + id, kept)
+          return true
         } catch {
-          /* There is no room yet. In the end it stays in memory and is sent from there. */
+          /* There is no room yet. */
         }
+      return false
     },
     forget: (id: string) => remove(prefix + id),
     clear: () => [listKey, newsKey, ...keysWith(prefix)].forEach(remove),

@@ -34,12 +34,6 @@
 .app-frame .alert-news > [role='status'] {
   color: var(--ink);
 }
-/* As tall as any other button, without taking up the room. */
-.app-frame .alert-news .ink-link {
-  display: inline-block;
-  margin-block: -11px;
-  padding-block: 11px;
-}
 /* No alert will come, in the red pen. */
 .app-frame .alert-news > [data-none] {
   color: var(--warm);

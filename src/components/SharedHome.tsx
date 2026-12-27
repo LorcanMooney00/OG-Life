@@ -4,9 +4,8 @@ import { addDays, formatShortDayLabel, toYmd } from '../lib/date'
 import { collectOccurrencesInRange } from '../lib/calendarOccurrences'
 import type { CalendarEvent } from '../types'
 import { Icon, Sheet, SheetClose } from './Design'
-import { Setup } from './Personalize'
+import { PartnerSheet } from './Personalize'
 import { EventSheet } from './EventSheet'
-import { useAuth } from '../lib/auth'
 
 type Plans = {
   today: Date
@@ -102,28 +101,20 @@ export function EveningPlanner({
   )
 }
 
-export function OverviewSetup() {
-  const { prefs, invites } = useSpace()
-  const { user } = useAuth()
-  const [setup, setSetup] = useState<number | null>(() =>
-    user &&
-    !prefs.onboarded &&
-    Date.now() - Date.parse(user.created_at) < 86400000
-      ? 0
-      : null,
-  )
+/** Says that somebody would like to plan together, for as long as they wait for an answer. */
+export function PartnerInvitation() {
+  const { invites } = useSpace()
+  const [isOpen, setIsOpen] = useState(false)
   return (
     <>
       {invites.some((i) => i.incoming) && (
-        <button className="invite-banner" onClick={() => setSetup(1)}>
+        <button className="invite-banner" onClick={() => setIsOpen(true)}>
           <Icon name="mail" />
           You have a partner invitation
           <Icon name="next" />
         </button>
       )}
-      {setup !== null && (
-        <Setup initial={setup} onClose={() => setSetup(null)} />
-      )}
+      {isOpen && <PartnerSheet onClose={() => setIsOpen(false)} />}
     </>
   )
 }

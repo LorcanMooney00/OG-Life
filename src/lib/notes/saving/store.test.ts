@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { openApp } from './fakes/fakeApp'
+import { FakeDevice, openApp } from './fakes/fakeApp'
 import { fakeServer, type FakeServer } from './fakes/fakeServer'
 
 const [alex, sam] = ['alex', 'sam']
@@ -84,6 +84,36 @@ describe('writing', () => {
     app.flush()
     await wait(0.1)
     expect(server.page('a')!.body).toBe('milk and eggs')
+  })
+
+  it('sends first what was written first, as the server dates it then', async () => {
+    // As it is for somebody who wrote without an account, and makes one.
+    const device = new FakeDevice()
+    const before = openApp(server, alex, { device, fate: () => 'lost' })
+    for (const id of ['c', 'a', 'b', 'c']) {
+      before.write(id, 'Page ' + id + before.page(id)?.body)
+      await wait(60)
+    }
+    before.close()
+    for (const key of device.rows.keys())
+      if (key.startsWith('og:outbox:')) device.rows.delete(key)
+
+    openApp(server, alex, { device })
+    await wait(5)
+    const dates = ['a', 'b', 'c'].map((id) => server.page(id)!.created_at)
+    expect(new Set(dates).size).toBe(3)
+    expect(dates).toEqual([...dates].sort())
+  })
+
+  it('asks once about each page, however many there are', async () => {
+    // As many come along when somebody makes an account. It took seconds.
+    const app = open()
+    const holds = vi.spyOn(app.outbox, 'holds')
+    for (let i = 0; i < 50; i++) app.write('page' + i, 'Page ' + i)
+    app.flush()
+    expect(holds).toHaveBeenCalledTimes(50)
+    await wait(5)
+    expect(server.page('page49')!.body).toBe('Page 49')
   })
 
   it('sends no page without words, and nothing when nothing changed', async () => {

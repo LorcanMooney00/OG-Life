@@ -1,8 +1,8 @@
 import { useState } from 'react'
+import { useAuth } from '../lib/auth'
 import { useSpace, type Person } from '../lib/space'
 import { supabase } from '../lib/supabaseClient'
-import { Icon, Sheet, SheetClose } from './Design'
-import { NotebookStudio } from './NotebookStudio'
+import { Sheet, SheetClose } from './Design'
 
 function Portrait({ person }: { person: Person }) {
   return (
@@ -12,17 +12,6 @@ function Portrait({ person }: { person: Person }) {
       ) : (
         person.name.trim().charAt(0).toUpperCase()
       )}
-    </span>
-  )
-}
-export function Pair() {
-  const { me, partners } = useSpace()
-  return (
-    <span className="pair">
-      <Portrait person={me} />
-      {partners.slice(0, 2).map((p) => (
-        <Portrait key={p.id} person={p} />
-      ))}
     </span>
   )
 }
@@ -223,8 +212,14 @@ export function Customize() {
     </div>
   )
 }
+/** What the server says when nobody has that email, and what we say. */
+const NOBODY = 'Enter the email of another confirmed OG Life account.'
+const nobodyYet =
+  'There’s no account with that email yet. Once your partner has made one and opened the link we send them, invite them again.'
+
 export function Partners() {
   const { partners, invites, refresh, online, ready } = useSpace()
+  const mine = useAuth().user?.email
   const [email, setEmail] = useState('')
   const [unlink, setUnlink] = useState<Person | null>(null)
   const [busy, setBusy] = useState(false)
@@ -242,9 +237,11 @@ export function Partners() {
       const { error } = await supabase.rpc(rpc, args)
       if (error) {
         setMessage(
-          error.code === 'P0001'
-            ? error.message
-            : 'Couldn’t update your space. Check your connection and try again.',
+          error.message === NOBODY
+            ? nobodyYet
+            : error.code === 'P0001'
+              ? error.message
+              : 'Couldn’t update your space. Check your connection and try again.',
         )
         return
       }
@@ -313,9 +310,12 @@ export function Partners() {
           className="form-stack"
           onSubmit={(e) => {
             e.preventDefault()
+            const theirs = email.trim()
+            if (theirs.toLowerCase() === mine)
+              return setMessage('That’s your own email. Enter your partner’s.')
             void action(
               'invite_to_space',
-              { email_address: email.trim() },
+              { email_address: theirs },
               'Invitation sent in OG Life. It expires in 7 days.',
             )
           }}
@@ -330,6 +330,10 @@ export function Partners() {
               onChange={(e) => setEmail(e.target.value)}
             />
           </label>
+          <p className="series-note">
+            Your partner needs an account too. They open OG Life, tap “Connect
+            with a partner” and make one.
+          </p>
           <p className="series-note">
             Once accepted, you can both see and edit each other’s calendar,
             shopping list, notes and reminders.
@@ -378,78 +382,17 @@ export function Partners() {
     </div>
   )
 }
-export function Setup({
-  onClose,
-  initial = 0,
-}: {
-  onClose: () => void
-  initial?: number
-}) {
-  const { customize, me, partners } = useSpace()
-  const [step, setStep] = useState(initial)
-  const close = () => {
-    customize({ onboarded: true })
-    onClose()
-  }
-  if (initial !== 0) {
-    const title = partners.length ? 'Your people' : 'Invite your partner'
-    return (
-      <Sheet title={title} onClose={onClose}>
-        <div className="sheet-heading">
-          <h2>{title}</h2>
-          <SheetClose>Done</SheetClose>
-        </div>
-        <Partners />
-      </Sheet>
-    )
-  }
+/** The same on a slip of paper, for the Overview. */
+export function PartnerSheet({ onClose }: { onClose: () => void }) {
+  const { partners } = useSpace()
+  const title = partners.length ? 'Your people' : 'Invite your partner'
   return (
-    <Sheet title="Set up your space" onClose={close}>
-      <div className="setup-top">
-        <Pair />
-        <span>{step + 1} of 3</span>
-        <SheetClose>Close</SheetClose>
+    <Sheet title={title} onClose={onClose}>
+      <div className="sheet-heading">
+        <h2>{title}</h2>
+        <SheetClose>Done</SheetClose>
       </div>
-      <h2>
-        {
-          [
-            'Welcome, ' + me.name,
-            partners.length ? 'Your people' : 'Invite your partner',
-            'Make these notebooks yours',
-          ][step]
-        }
-      </h2>
-      {step === 0 ? (
-        <>
-          <p className="empty-line">
-            Plan your week together, leave a note or share the next shop. Start
-            with a photo your partner will recognise.
-          </p>
-          <ProfilePhoto />
-        </>
-      ) : step === 1 ? (
-        <Partners />
-      ) : (
-        <NotebookStudio />
-      )}
-      <div className="setup-buttons">
-        {step > 0 && (
-          <button className="text-action" onClick={() => setStep(step - 1)}>
-            Back
-          </button>
-        )}
-        <button
-          className="primary"
-          onClick={() => (step === 2 ? close() : setStep(step + 1))}
-        >
-          {step === 2
-            ? 'Open Overview'
-            : step === 1 && !partners.length
-              ? 'Continue for now'
-              : 'Continue'}
-          <Icon name="arrow" size={16} />
-        </button>
-      </div>
+      <Partners />
     </Sheet>
   )
 }

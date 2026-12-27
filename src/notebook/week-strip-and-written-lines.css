@@ -110,6 +110,12 @@
   text-underline-offset: 3px;
   color: var(--pine);
 }
+/* In a sentence: as tall as any other button, without taking up the room. */
+p > .ink-link {
+  display: inline-block;
+  margin-block: -12px;
+  padding-block: 12px;
+}
 .measure {
   height: 3px;
   background: linear-gradient(var(--track) 0 0) 0 100% / 100% 1px no-repeat;

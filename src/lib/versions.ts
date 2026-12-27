@@ -8,7 +8,8 @@ export type Versions = Partial<Record<Part, string>>
 
 /**
  * Raise this when a list saved on the device gains or loses a field. Otherwise
- * an old copy would be kept, because the server's rows have not changed.
+ * an old copy would be kept, because the server's rows have not changed. The lists
+ * of a guest are never loaded again, so for them a new field has to be optional.
  */
 const SAVED_SHAPE = 5
 

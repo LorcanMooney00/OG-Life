@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import type { Answers } from '../../lib/changeGoal'
+import { LAST_YMD } from '../../lib/date'
 import { hasWeekday, rhythmsOf, type Goal, type Rhythm } from '../../lib/goals'
 import { pageChoices } from './slipWords'
 import { WhichWeekday } from './WhichWeekday'
@@ -33,6 +34,7 @@ export function GoalDates({
       <input
         type="date"
         min={start}
+        max={LAST_YMD}
         value={until ?? ''}
         data-none={!until || undefined}
         onChange={(e) => answer({ until: e.target.value || null })}
@@ -83,6 +85,7 @@ export function GoalDates({
             <input
               type="date"
               required
+              max={LAST_YMD}
               value={typing ? (picked ?? start) : start}
               onKeyDown={() => setTyping(true)}
               onBlur={() => setTyping(false)}

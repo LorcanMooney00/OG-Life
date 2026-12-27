@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { User } from '@supabase/supabase-js'
+import { fromEmailTo } from './account/goingOn'
 import { unlinkOneSignalUserForSignOut } from './onesignal'
 import { supabase } from './supabaseClient'
 import { clearCache } from './deviceCache'
@@ -8,8 +9,11 @@ import { outboxFor } from './sync'
 import { clearWidgetSession } from './widgetBridge'
 
 type AuthContextValue = {
+  /** Somebody with an account, or else the guest of this device. See `isGuest`. */
   user: User | null
   loading: boolean
+  /** For somebody who had an account here and goes on without one. */
+  stayGuest: () => void
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)
@@ -41,22 +45,22 @@ export async function signIn(email: string, password: string) {
   return supabase.auth.signInWithPassword({ email, password })
 }
 
+/** `place` is where the link in the email leads to. */
 export async function signUp(
   email: string,
   password: string,
   username: string,
+  place = '/app',
 ) {
   if (!supabase) {
     return { data: null, error: new Error('Supabase is not configured') }
   }
 
-  const redirectTo = `${siteOrigin()}/app`
-
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      emailRedirectTo: redirectTo,
+      emailRedirectTo: siteOrigin() + fromEmailTo(place),
       data: { username: username.trim() },
     },
   })
@@ -66,6 +70,18 @@ export async function signUp(
   // already creates the row as SECURITY DEFINER, using raw_user_meta_data.username.
 
   return { data, error }
+}
+
+/** The email that confirms a new account, once more. */
+export async function sendLinkAgain(email: string, place: string) {
+  if (!supabase) {
+    return { error: new Error('Supabase is not configured') }
+  }
+  return supabase.auth.resend({
+    type: 'signup',
+    email,
+    options: { emailRedirectTo: siteOrigin() + fromEmailTo(place) },
+  })
 }
 
 export async function signOut() {

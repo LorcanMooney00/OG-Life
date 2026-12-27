@@ -31,10 +31,11 @@ showNewVersion()
 // from which the router goes on by itself. Going back may lead to an address from before
 // an update, and this hears of it first.
 function settleAddress() {
-  const { pathname, search } = location
+  const { pathname, search, hash } = location
   const address = addressNow(search)
+  // Behind the # is what signs somebody in who comes from an email.
   if (['/', '/app'].includes(pathname) && address !== pathname + search)
-    history.replaceState(history.state, '', address)
+    history.replaceState(history.state, '', address + hash)
 }
 settleAddress()
 window.addEventListener('popstate', settleAddress)

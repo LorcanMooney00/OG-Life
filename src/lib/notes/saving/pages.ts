@@ -1,3 +1,4 @@
+import { isGuest } from '../../guest/guest'
 import { createDevice, type Kept, type Store } from './device'
 import { draftOf, newPage, pageOf, tidy, type Draft } from './draft'
 import { newsAfter, newsOf, stillNews } from './news'
@@ -11,11 +12,18 @@ const isSame = (a: unknown, b: unknown) =>
 const areSame = (a: Page[], b: Page[]) =>
   a.length === b.length && a.every((page, i) => page === b[i])
 
+/** A server throws away what was torn out so long ago. It never had this one. */
+const KEPT_MS = 30 * 86_400_000
+const isOver = ({ base, tornAt }: Draft) =>
+  !base.version && !!tornAt && Date.now() - Date.parse(tornAt) > KEPT_MS
+
 /**
  * The pages of one account on this device: as the server last had them, and on top of
- * that what was done here and is not there yet.
+ * that what was done here and is not there yet. For a guest that is all of it, for
+ * good, as there is no server that could have it.
  */
 export function createPages(me: string, store: Store) {
+  const isAlone = isGuest(me)
   const device = createDevice(me, store)
   const listeners = new Set<() => void>()
   let ready = false
@@ -23,6 +31,8 @@ export function createPages(me: string, store: Store) {
   let known = new Map<string, Page>()
   let news: Record<string, News> = {}
   const drafts = new Map<string, Kept>()
+  /** Drafts that found no room on a full device. */
+  const inMemory = new Set<string>()
   const made = new WeakMap<Draft, Page>()
 
   function draftOn(id: string): Draft | undefined {
@@ -41,7 +51,7 @@ export function createPages(me: string, store: Store) {
     const pages = ids.flatMap((id) => shown(id) ?? [])
     const unsent = ids.filter((id) => {
       const draft = draftOn(id)
-      return draft && isUnsent(draft)
+      return draft && (isAlone ? inMemory.has(id) : isUnsent(draft))
     })
     return {
       ready,
@@ -86,7 +96,9 @@ export function createPages(me: string, store: Store) {
   }
   function keepDraft(id: string) {
     const kept = drafts.get(id)
-    if (kept) device.keepDraft(id, kept)
+    if (!kept) return
+    if (device.keepDraft(id, kept)) inMemory.delete(id)
+    else inMemory.add(id)
   }
   /** First the news. If the app is closed in between, the list only comes again. */
   function keepList() {
@@ -154,7 +166,7 @@ export function createPages(me: string, store: Store) {
   }
   for (const [id] of drafts) {
     const [draft, page] = [draftOn(id), known.get(id)]
-    if (!draft) {
+    if (!draft || isOver(draft)) {
       drafts.delete(id)
       device.forget(id)
       continue
@@ -177,12 +189,25 @@ export function createPages(me: string, store: Store) {
     version: () => version,
     shown,
     drafts: () => [...drafts.keys()].filter(draftOn),
-    /** The ids of pages for which the server has something to do. */
-    toSend: () =>
-      [...drafts.keys()].filter((id) => {
+    /** The ids of pages for which the server has something to do. It dates them as they
+     * come, so what was written first goes first. */
+    toSend() {
+      if (isAlone) return []
+      const waiting = [...drafts.keys()].flatMap((id) => {
         const draft = draftOn(id)
-        return draft && nextStep(draft)
-      }),
+        return draft && nextStep(draft) ? { id, at: draft.writtenAt } : []
+      })
+      return waiting
+        .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+        .map(({ id }) => id)
+    },
+    /** Pages of a guest for which there still is no room, so nobody else has them. */
+    homeless() {
+      if (!isAlone || !inMemory.size) return []
+      inMemory.forEach(keepDraft)
+      tell()
+      return [...inMemory].filter(draftOn)
+    },
     /** The newest one, even if another tab wrote it just now. */
     draft(id: string) {
       takeDraft(id)
@@ -267,6 +292,7 @@ export function createPages(me: string, store: Store) {
       version = undefined
       known.clear()
       drafts.clear()
+      inMemory.clear()
       news = {}
       tell()
     },

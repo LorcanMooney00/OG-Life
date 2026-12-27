@@ -254,7 +254,7 @@
   margin-bottom: 14px;
 }
 
-/* First-time setup: photos mounted on the page, as they are in Settings. */
+/* Partners: photos mounted on the page, as they are in Settings. */
 .app-frame .sheet .portrait {
   border: 0;
   border-radius: 1px;
@@ -264,13 +264,6 @@
     0 0 0 0.5px var(--track),
     0 1px 3px #3a281633;
   font: 400 20px/1 var(--writing);
-}
-.app-frame .sheet .pair .portrait + .portrait {
-  margin-left: 6px;
-}
-.app-frame .sheet .setup-buttons {
-  border-color: transparent;
-  background: var(--pencil) 0 0 / 100% 4px no-repeat;
 }
 
 /* The next line on a page, waiting for the pen. What is for the other weeks is

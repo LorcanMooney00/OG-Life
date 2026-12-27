@@ -16,7 +16,6 @@ export type Preferences = {
   accent: 'iris' | 'forest' | 'ocean' | 'plum' | 'clay'
   wallpaper: string
   title: string
-  onboarded: boolean
   showShopping: boolean
   /** Ticks made before they could be shared. Uploaded, then removed. */
   checkedEvents?: Record<string, boolean>
@@ -35,7 +34,6 @@ export const defaults: Preferences = {
   accent: 'forest',
   wallpaper: '',
   title: '',
-  onboarded: false,
   showShopping: true,
   markedDay: '',
 }
@@ -51,6 +49,8 @@ export function localPrefs(id: string): Preferences {
 }
 export type Space = {
   me: Person
+  /** False for a guest, whose planner is only on this device. */
+  hasAccount: boolean
   partners: Person[]
   invites: Invitation[]
   ready: boolean

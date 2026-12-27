@@ -37,7 +37,8 @@ export type NotesState = {
   torn: TornNote[]
   /** By the id of the page. A torn-out page is news when someone else tore it out. */
   news: Record<string, News>
-  /** The ids of pages with something that only this device has. */
+  /** The ids of pages with something that only this device has. Of a guest, who has no
+   * more than that, those for which it has no room. */
   unsent: string[]
   /** The ones of those that the server would not have as they are. */
   refused: string[]

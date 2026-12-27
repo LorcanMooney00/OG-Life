@@ -1,7 +1,7 @@
 /* Settings: the inside cover. A printed plate says whose notebook this is, and
    the rest is a printed form that has been filled in and marked with a pen.
    Strokes and inks come from pen.css. The books, cloth, handwriting and paper
-   samples are in NotebookStudio.css, because first-time setup shows them too. */
+   samples are in NotebookStudio.css. */
 .app-frame .settings-book {
   --mount: #fffdf6;
   --frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='84' viewBox='0 0 84 84'%3E%3Cg fill='none' stroke='%234a3b2c'%3E%3Cpath stroke-width='2' d='M21 4H63A17 17 0 0 0 80 21V63A17 17 0 0 0 63 80H21A17 17 0 0 0 4 63V21A17 17 0 0 0 21 4Z'/%3E%3Cpath stroke-width='.9' d='M25.5 9H58.5A22 22 0 0 0 75 25.5V58.5A22 22 0 0 0 58.5 75H25.5A22 22 0 0 0 9 58.5V25.5A22 22 0 0 0 25.5 9Z'/%3E%3C/g%3E%3Cpath fill='%234a3b2c' d='M9.5 5.3Q10.4 8.6 13.7 9.5Q10.4 10.4 9.5 13.7Q8.6 10.4 5.3 9.5Q8.6 8.6 9.5 5.3ZM74.5 5.3Q75.4 8.6 78.7 9.5Q75.4 10.4 74.5 13.7Q73.6 10.4 70.3 9.5Q73.6 8.6 74.5 5.3ZM74.5 70.3Q75.4 73.6 78.7 74.5Q75.4 75.4 74.5 78.7Q73.6 75.4 70.3 74.5Q73.6 73.6 74.5 70.3ZM9.5 70.3Q10.4 73.6 13.7 74.5Q10.4 75.4 9.5 78.7Q8.6 75.4 5.3 74.5Q8.6 73.6 9.5 70.3Z'/%3E%3C/svg%3E");
@@ -128,7 +128,10 @@
 }
 
 /* When the second button drops to its own line it starts at the margin. */
-.app-frame .settings-book .settings-card > .secondary:has(+ .text-action) {
+.app-frame
+  .settings-book
+  .settings-card
+  > :is(.primary, .secondary):has(+ .text-action) {
   margin-right: 20px;
 }
 .app-frame .settings-book .settings-card > .secondary + .text-action {

@@ -1,6 +1,7 @@
 import type { Resource } from '../hooks/usePlannerData'
 import { useOnline } from '../hooks/useOnline'
 import type { OutboxState } from '../lib/outbox'
+import { useSpace } from '../lib/space'
 
 const changes = (n: number) => n + (n === 1 ? ' change' : ' changes')
 
@@ -21,6 +22,7 @@ export function SyncNotice({
   dismiss: () => void
 }) {
   const online = useOnline()
+  const { hasAccount } = useSpace()
   const broken = [
     (failed.agenda || failed.month) && 'your calendar',
     failed.shopping && 'your shopping list',
@@ -33,15 +35,18 @@ export function SyncNotice({
         <div className="notice error install" role="alert">
           <span>
             {sync.rejected}{' '}
-            {sync.kept
-              ? 'couldn’t be sent. It’s still here, on this device.'
-              : 'couldn’t be saved, so it was undone.'}
+            {!sync.kept
+              ? 'couldn’t be saved, so it was undone.'
+              : hasAccount
+                ? 'couldn’t be sent. It’s still here, on this device.'
+                : 'isn’t saved.'}
             {sync.reason && ' ' + sync.reason}
           </span>
           <button onClick={dismiss}>Dismiss</button>
         </div>
       )}
-      {!online ? (
+      {/* Nothing of a guest is ever sent. */}
+      {!hasAccount ? null : !online ? (
         <div className="notice quiet install" role="status">
           <span>
             <b>You’re offline.</b>{' '}

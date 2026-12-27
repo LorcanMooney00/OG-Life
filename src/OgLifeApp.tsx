@@ -33,6 +33,7 @@ import { addressOf } from './lib/addresses'
 import { onOverview } from './lib/comingSoon'
 import { addDays, parseYmd, toYmd } from './lib/date'
 import { dayToShow, type Goal } from './lib/goals'
+import { leftHere } from './lib/guest/bringAlong'
 import type { PlannerChange } from './lib/outbox'
 import { addReminder, type Reminders } from './lib/reminderList'
 import { dayOf } from './lib/reminders'
@@ -280,7 +281,8 @@ export default function OgLifeApp() {
               ready={data.remindersReady}
             />
           )}
-          {deferred && (
+          {/* Somebody who is only having a look isn't asked to keep it. */}
+          {deferred && (space.hasAccount || leftHere().length > 0) && (
             <div className="notice install">
               <span>Add OG Life to your home screen.</span>
               <button onClick={() => void promptInstall()}>Install</button>

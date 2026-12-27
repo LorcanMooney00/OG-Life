@@ -52,18 +52,28 @@ export function createNotes(
   let timer: ReturnType<typeof setTimeout> | undefined
   let since = 0
   let isUrgent = false
+  let isSending = false
   /** What was on the pages that are open. */
   const opened = new Map<string, ReturnType<typeof keepFullest>>()
 
+  function push(id: string) {
+    const name = nameOf(linesOf(pages.shown(id)!.body)).slice(0, NAME)
+    outbox.push({ kind: 'note', page: { id, name } })
+  }
   function send() {
     clearTimeout(timer)
     timer = undefined
     since = 0
-    for (const id of pages.toSend()) {
-      const name = nameOf(linesOf(pages.shown(id)!.body)).slice(0, NAME)
-      if (!outbox.holds(id)) outbox.push({ kind: 'note', page: { id, name } })
-      // It waits since there was no signal. Every change gives it another try.
-      else if (outbox.snapshot().waiting) void outbox.flush(true)
+    isSending = true
+    try {
+      for (const id of pages.toSend())
+        if (!outbox.holds(id)) push(id)
+        // It waits since there was no signal. Every change gives it another try.
+        else if (outbox.snapshot().waiting) void outbox.flush(true)
+      // A guest has to know, as these are gone with the app.
+      pages.homeless().forEach(push)
+    } finally {
+      isSending = false
     }
   }
   function sendSoon() {
@@ -78,7 +88,8 @@ export function createNotes(
   }
   /** Something can be left after a save, or because of what a list brought. */
   function goOn() {
-    if (timer || !pages.toSend().length) return
+    // Every page that is pushed leads here as well, and with many there is no end to it.
+    if (isSending || timer || !pages.toSend().length) return
     if (isUrgent) send()
     else sendSoon()
   }
