@@ -26,6 +26,10 @@ type Look = {
   /** The sun through the panes of a window, and the fairy lights on the bookcase. */
   sun: number[]
   glow: number[]
+  /** How much more of the lamp there is in the middle of its pool on the floor, and how
+   * much of it shines in the satin paint. */
+  pool: number
+  satin: number
   /** How much of the light shows on the board, which has to be easy to read. */
   lively: number
 }
@@ -38,16 +42,15 @@ const LOOKS: Record<'light' | 'dark', Look> = {
     ...{ sky: [0.282, 0.297, 0.356], higher: 0.148 },
     ...{ above: [1.13, 0.99, 0.77], floor: [0.279, 0.169, 0.093] },
     ...{ shut: 1.1, sun: [0.22, 0.2, 0.165], glow: [0.04, 0.024, 0.011] },
-    lively: 0.3,
+    ...{ pool: 0, satin: 0, lively: 0.3 },
   },
   dark: {
-    ...{ from: [3400, 2900], aim: [1050, 1300], reach: 2500 },
-    beyond: 0.34,
-    lamp: [1.12, 0.89, 0.63],
-    ...{ sky: [0.276, 0.261, 0.254], higher: 0.048 },
-    ...{ above: [-0.11, -0.08, -0.02], floor: [0.032, 0.02, 0.012] },
-    ...{ shut: 1.3, sun: [0, 0, 0], glow: [0.5, 0.29, 0.135] },
-    lively: 0.8,
+    ...{ from: [1800, 2050], aim: [1200, 1600], reach: 1900, beyond: 0.33 },
+    lamp: [1.68, 1.12, 0.68],
+    ...{ sky: [0.16, 0.122, 0.096], higher: 0.048 },
+    ...{ above: [-0.11, -0.08, -0.02], floor: [0.05, 0.03, 0.016] },
+    ...{ shut: 1.3, sun: [0, 0, 0], glow: [1.15, 0.58, 0.21] },
+    ...{ pool: 0.8, satin: 1.6, lively: 0.8 },
   },
 }
 export const lookIn = ({ isDark }: Plan) => LOOKS[isDark ? 'dark' : 'light']

@@ -31,6 +31,7 @@ uniform vec3 colour;
 uniform highp sampler2DArray sections;
 uniform sampler2D paint;
 uniform vec4 field;    // The middle of one, half of how large its opening is.
+uniform float shining;  // How much of the lamp shines in it.
 uniform vec4 measure;  // From one field to the next, the top of the rail, the floor, how large it all is.
 
 // Which way a moulding faces, how open it is and how far out, where a dot is so large.
@@ -127,6 +128,10 @@ void main(){
   vec3 v = normalize(viewer - at);
   float rough = .4 - .12 * strokes.z + .5 * (1. - even), glance = pow(1. - clamp(dot(n, v), 0., 1.), 5.);
   c += around(reflect(-v, n), at, rough) * (.045 + .3 * glance) * free * mix(.35, 1., seen);
+  // The lamp shines along every edge that is turned to it: the softer, the more of the wood
+  // a dot has in it.
+  float tight = .09 + .5 * (1. - even), high_ = max(dot(n, normalize(way + v)), 0.), wide_ = high_ * high_ * (tight - 1.) + 1.;
+  c += lampTone * (shining * lampThere(at) * seen * free * max(dot(n, way), 0.) * (.011 + .2 * glance) * tight / (wide_ * wide_));
   // Where the wood of the two walls meets, it is mitred.
   float off = aside * k - max(at.z - corner.y, 0.);
   result = shown(c * (1. - .3 * crease(abs(off), 1., fwidth(off))));
