@@ -8,6 +8,11 @@ const LAYERS = '.board-column, .board-head'
  * painted. */
 const NEAR = 1.4
 
+/** How a layer is painted: so many times as large as usual, moved by so much to begin on a
+ * dot, and with its writing beginning so far in it. */
+type Paint = { size: number; by: Point; within: Point }
+const AS_USUAL: Paint = { size: 1, by: [0, 0], within: [0, 0] }
+
 const cornerOf = (el: Element): Point => {
   const { left, top } = el.getBoundingClientRect()
   return [left, top]
@@ -65,18 +70,18 @@ export function sharpen(view: HTMLElement, mover: Mover) {
   }))
   type Layer = (typeof layers)[number]
   const inSafari = isSafari()
-  /** Those that aren't painted as usual, and how far each was moved to begin on a dot. */
-  const painted = new Map<Layer, Point>()
+  /** Those that aren't painted as usual. */
+  const painted = new Map<Layer, Paint>()
   /** How many times as large as usual that is. */
   let size = 1
 
-  const paint = (layer: Layer, by: Point, [left, top]: Point) => {
+  const paint = (layer: Layer, as: Paint) => {
     const { el, writing } = layer
-    const [x, y] = by
+    const [[x, y], [left, top]] = [as.by, as.within]
     el.style.transform = `translate(${x}px, ${y}px) scale(${1 / size})`
     writing.style.transform = `scale(${size})`
     writing.style.transformOrigin = `${-left}px ${-top}px`
-    painted.set(layer, by)
+    painted.set(layer, as)
   }
   const asUsual = (layer: Layer) => {
     const { el, writing } = layer
@@ -97,16 +102,21 @@ export function sharpen(view: HTMLElement, mover: Mover) {
     // Where all of them are, before any of them is changed.
     const found = shown.map((layer) => {
       const [at, inside] = [layer.el, layer.writing].map(cornerOf)
-      const was = painted.get(layer) ?? [0, 0]
+      const was = painted.get(layer) ?? AS_USUAL
       const by = both((i) => {
         const on = (corner[i] - wall[i]) / size
-        const from = (at[i] - corner[i]) / size - was[i]
+        const from = (at[i] - corner[i]) / size - was.by[i]
         return toDot([on, from], size, devicePixelRatio, inSafari)
       })
-      const within = both((i) => exact((inside[i] - at[i]) / size))
-      return { layer, by, within }
+      // It is still painted around where it began, and may begin elsewhere by now: an area
+      // has a margin as soon as it has a second column. That is seen so much smaller.
+      const within = both((i) => {
+        const further = (inside[i] - at[i]) / size - was.within[i]
+        return exact(was.within[i] + further * was.size)
+      })
+      return { layer, as: { size, by, within } }
     })
-    for (const { layer, by, within } of found) paint(layer, by, within)
+    for (const { layer, as } of found) paint(layer, as)
   }
   /** Told of each picture in which it moves, and how many times as large as usual the
    * reader sees it in that one. */

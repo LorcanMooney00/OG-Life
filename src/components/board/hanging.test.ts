@@ -62,6 +62,8 @@ it('gets as small as it takes to see all of it, but no smaller on a large screen
   // A board that goes down very far.
   const deep = { ...down, size: 3000 }
   expect(leastOf([wide, deep])).toBeCloseTo((1000 - 164 - 234) / 3000)
+  // A window with less room than it takes around the board.
+  expect(leastOf([across, { ...down, sight: 380 }])).toBe(0.1)
 })
 it('keeps what is at a spot of the view there when it grows', () => {
   const at: [number, number] = [1200, 2100]

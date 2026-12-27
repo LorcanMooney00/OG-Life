@@ -1,10 +1,12 @@
 import { between, type Point, type Range, type Span } from './rest'
 
 /** As large as the board gets, and as small on a large screen. On any other it gets so
- * small that all of it is in sight, with so much of the wall on either side. */
+ * small that all of it is in sight, with so much of the wall on either side, but never any
+ * smaller than the last of these. */
 export const LARGEST = 2
 const SMALLEST = 0.45
 const BESIDE = 20
+const TINIEST = 0.1
 /** From the ends of the board one can look on over the wall, so much further to either
  * side, up and down, as parts of the screen. On a phone the headings are still there
  * then. */
@@ -101,11 +103,13 @@ export function rangeOf(way: Way, zoom: number, written?: Span): Range {
 /** How small the reader can make it: until all of it is in sight. */
 export function leastOf([across, down]: [Way, Way]) {
   const { sight, before, after, size } = down
-  return Math.min(
+  const least = Math.min(
     SMALLEST,
     (across.screen - 2 * BESIDE) / across.size,
     (sight - before - after) / size,
   )
+  // A window may have no room for any of it, as with a keyboard on a phone on its side.
+  return Math.max(TINIEST, least)
 }
 
 /** Where the scroller is once the board has become `by` times as large around a spot of

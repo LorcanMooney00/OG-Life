@@ -15,8 +15,7 @@ import { lookOver } from './lookOver'
 import { Mover } from './mover'
 import { sharpen } from './sharpen'
 
-/** How large the reader had it when they went to another book. One that they only wanted to
- * see all of is as large as usual again. */
+/** How large the reader had it when they went to another book. */
 let had = 1
 
 /** Where on the board the reader looks, and the ways to look elsewhere. */
@@ -42,7 +41,7 @@ export function useBoard() {
       letPageShrink(board.current!),
     ]
     return () => {
-      had = mover.isSmall ? 1 : mover.zoom
+      had = mover.later
       view.stop()
       for (const stop of leave) stop()
       mover.stop()

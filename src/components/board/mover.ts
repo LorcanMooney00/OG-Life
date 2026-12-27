@@ -30,6 +30,9 @@ const SAME = 0.01
 const QUIET = 140
 /** Any smaller, and a finger is larger than what it means to press. */
 const SMALL = 0.6
+/** The wall ends sooner around a board that gets smaller. A finger that goes on from there
+ * never has to come back by more than this first. */
+const PAST = 100
 
 /** Whether the reader stands in front of the shelf, or is on the way there or back. The
  * scene moves the board then. */
@@ -130,6 +133,11 @@ export class Mover {
   get goal() {
     return this.glides?.size ?? this.size
   }
+  /** How large it is the next time. One that they only wanted to see all of is as large as
+   * usual again. */
+  get later() {
+    return this.goal < SMALL ? 1 : this.goal
+  }
   /** Whether nothing more is above what is in sight. From there a finger pulls the page
    * down. */
   get isAtTop() {
@@ -153,10 +161,17 @@ export class Mover {
   /** Makes it `by` times as large while it is held, around what is at that spot of the
    * screen. */
   pinch(by: number, spot: Point) {
-    if (!this.isHeld || isAway(this.view)) return
+    if (isAway(this.view)) return
+    // The fingers were there before the reader had come to the board.
+    if (!this.isHeld) this.hold(true)
     const ways = this.ways()
     this.stepIn(ways)
     this.grow(this.sized(this.size, by, ways), this.inView(spot), ways)
+    const ranges = this.ranges(ways)
+    this.at = both((i) => {
+      const [first, last] = ranges[i].wall
+      return between(this.at[i], first - PAST, last + PAST)
+    })
     this.wake()
   }
   /** Lets go of it, and it goes on as fast as the hand did, slower and slower. */
@@ -222,14 +237,18 @@ export class Mover {
   push(way: Point, slowly: number) {
     if (this.isHeld || isAway(this.view) || !way.some(Boolean)) return
     this.find()
-    const { at, size } = this
+    const { at, size, goal } = this
+    // Whoever walks up to it gets there, and as close as they were going to.
+    const isWalk = goal !== size
     // More of the same goes on from where that would have ended.
-    const from = (this.pushed && this.glides?.to) || at
-    const ranges = this.ranges()
-    const ways = (this.pushed ??= both((i) => reachFrom(at[i], ranges[i])))
+    const from = ((this.pushed || isWalk) && this.glides?.to) || at
+    const ranges = this.ranges(this.ways(), goal)
+    const begins = isWalk ? from : at
+    const ways = (this.pushed ??= both((i) => reachFrom(begins[i], ranges[i])))
     const to = both((i) => between(from[i] + way[i], ...ways[i]))
-    if (animateBooks()) this.glides = followTo(at, to, size, slowly)
-    else this.at = to
+    if (!animateBooks()) this.at = to
+    else if (isWalk) this.glides = walkTo(at, to, [size, goal], slowly)
+    else this.glides = followTo(at, to, size, slowly)
     this.wake()
   }
   /** The same for how large it is: `by` times as large, around what is at that spot of the
@@ -240,9 +259,12 @@ export class Mover {
     const ways = this.ways()
     this.stepIn(ways)
     const { at, size: was, glides } = this
-    // More of the same goes on from how large it would have got.
-    const size = this.sized(glides?.size ?? was, by, ways)
+    // More of the same goes on from how large it would have got, but what is done at once
+    // from how large it is seen.
+    const size = this.sized((slowly && glides?.size) || was, by, ways)
     this.glides = this.pushed = undefined
+    // Two fingers on a trackpad also push it, by turns. Nobody steps back from that.
+    this.isPinched = !slowly
     const grown = grownAt(at, size / was, this.inView(spot), ways)
     const ranges = this.ranges(ways, size)
     const to = both((i) => between(grown[i], ...ranges[i].wall))
@@ -264,6 +286,7 @@ export class Mover {
   /** Between two dots of the screen the writing would be blurred. */
   private settle() {
     const ranges = this.ranges()
+    this.isPinched = false
     this.stand.rest()
     this.at = both((i) => between(Math.round(this.at[i]), ...ranges[i].wall))
     this.show()
@@ -314,8 +337,11 @@ export class Mover {
   }
   /** How large it gets that is made `by` times as large, and no more than that. */
   private sized(size: number, by: number, ways: [Way, Way]) {
+    const to = size * by
     const least = Math.min(size, leastOf(ways))
-    return between(size * by, least, Math.max(size, LARGEST))
+    // As many steps back as there were forth end at the usual size, to the last digit.
+    if (Math.abs(to - 1) < 1e-6) return 1
+    return between(to, least, Math.max(size, LARGEST))
   }
   private grow(size: number, around: Point, ways: [Way, Way]) {
     this.at = grownAt(this.at, size / this.size, around, ways)

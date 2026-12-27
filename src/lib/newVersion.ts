@@ -31,7 +31,8 @@ export function showNewVersion() {
     history.replaceState({ ...history.state, hasReplaced: true }, '')
     location.reload()
   }
-  for (const touch of ['pointerdown', 'keydown', 'wheel'])
+  // The last one is all that Safari tells of two fingers on a trackpad.
+  for (const touch of ['pointerdown', 'keydown', 'wheel', 'gesturestart'])
     addEventListener(touch, () => (isTouched = true), { passive: true })
   worker.addEventListener('controllerchange', () => {
     isThere = true
