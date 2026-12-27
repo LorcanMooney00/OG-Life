@@ -1,4 +1,4 @@
-import { CORNER, lightAt } from './along'
+import { CORNER, evened, rowOf } from './along'
 import * as dots from './dots'
 import type { Dots, Size } from './dots'
 import type { Look, Piece, Screen } from './scene'
@@ -16,10 +16,13 @@ const OVER_RAIL = 24
 const GRAIN = 420
 const SHORT = GRAIN / 2
 const JOINT = 60
-/** The rails are cut from here on, and so far. That is what phones show at the start, with
- * little on the board and with much. */
-const HERE = 700
-const LONG = 2 * GRAIN
+/** The rails are cut from there on, and so far. That is what each kind of screen shows at the
+ * start, with the middle of the board in the middle, so that nobody sees the grain change.
+ * still.css has the same numbers. */
+export const CUT = {
+  narrow: { here: 426, long: 2 * GRAIN },
+  wide: { here: 19, long: 4 * GRAIN },
+}
 /** Dots for a pixel. */
 const FINE = 2
 /** How wide the frame is over the board, with the fine line of brass at the end of that,
@@ -28,29 +31,58 @@ const EDGE = 18
 const LINE = 4
 const LIP = 25
 
-/** How light each kind of thing on the rails is along them, see `lightAlong`: the wood, the
- * fine line of brass, and the underside of the ledge. */
-type Along = Record<'wood' | 'line' | 'lip', number[]>
+/** Each kind of thing on the rails: the wood of the upper one and the fine line of brass on
+ * that, the same at the foot, and the underside of the ledge. */
+export type Along = Record<
+  'top' | 'under' | 'wood' | 'line' | 'lip',
+  dots.Dot[]
+>
+
+/** The colours that they have along the board, for a reader who has each place of it that far
+ * beside the middle of the screen. */
+export function railsAlong(
+  look: Look,
+  k: number,
+  { board: [, h], tilts: { up, down } }: Screen,
+  aside: (x: number) => number,
+  without?: Piece['without'],
+): Along {
+  const row = (y: number, high: number) =>
+    rowOf(look, k, { y, high, up: y < h / 2 ? up : down, aside }, without)
+  return {
+    ...{ top: row(-4, 16), under: row(15, 2) },
+    ...{ wood: row(h - 12, 16), line: row(h - 17, 2), lip: row(h + 27, 4) },
+  }
+}
 
 /**
  * The frame of the board with its ledge. What stands and the `corners` are in nine parts, as
- * a `border-image` has them, and the two `rails` one under the other. Those are as light all
- * along as at their lightest place, and still.css has the shade that lies over them. Inside
- * is what the frame takes of the light on the enamel.
+ * a `border-image` has them. The two `rails` are one under the other, from a board that is
+ * `long` enough for them. Those are as light all along as at the lightest place of `along`,
+ * and still.css has the shade that lies over them. Inside is what the frame takes of the light
+ * on the enamel.
  */
 export function frameOf(
-  look: Look,
-  k: number,
-  { board: [w, h], tilts: { side, up, down } }: Screen,
-  { wood, line, lip }: Along,
+  { look, long, eye, k }: { look: Look; long: Look; eye: number; k: number },
+  screen: Screen,
+  along: Along,
   shade: (x: number, y: number) => dots.Dot,
+  cut: (typeof CUT)['wide'],
 ) {
+  const {
+    board: [w, h],
+    tilts: { side, up, down },
+  } = screen
+  const middle = cut.here + (cut.long - JOINT) / 2
+  const asSeen = railsAlong(long, k, screen, (x) => (x - middle) / eye, ['sun'])
   /** What there is that far down the board, or over it. */
-  const lightOf = (y: number) => {
+  const kindOf = (y: number): keyof Along | undefined => {
     const inside = Math.min(y, h - y)
     if (inside > EDGE) return
-    if (inside > EDGE - LINE) return line
-    return y > h + LIP ? lip : wood
+    const isLine = inside > EDGE - LINE
+    if (y < h / 2) return isLine ? 'under' : 'top'
+    if (isLine) return 'line'
+    return y > h + LIP ? 'lip' : 'wood'
   }
   /** A part of it, from there on. */
   const seen = (
@@ -58,25 +90,28 @@ export function frameOf(
     [wide, high]: Size,
     tilt: Piece['tilt'],
     {
-      even = () => 1,
+      of = look,
+      even = (dot) => dot,
       there = () => 1,
     }: {
-      even?: (x: number, y: number) => number
+      of?: Look
+      even?: (dot: dots.Dot, x: number, y: number) => dots.Dot
       /** How much of it is there. Where that isn't all, it has no shade. */
       there?: (x: number) => number
     } = {},
   ) => {
     const [black, white] = [0, 1].map((behind) =>
-      look({
+      of({
         ...{ from: [x, y], size: [wide, high], dots: FINE },
-        ...{ tilt, behind, parts: ['brass', 'walnut'], without: 'pens' },
+        ...{ tilt, behind, parts: ['brass', 'walnut'] },
+        without: ['pens', 'sun'],
       }),
     )
     const place = (i: number, j: number) =>
       [x + (i + 0.5) / FINE, y + (j + 0.5) / FINE] as const
     const wood = dots.each(dots.cutOut(black, white), (dot, i, j) => {
       const at = place(i, j)
-      const [r, g, b, a] = dots.lit(dot, even(...at))
+      const [r, g, b, a] = Array.from(even(dot, ...at))
       return [r, g, b, a * there(at[0])]
     })
     return dots.over(
@@ -88,11 +123,13 @@ export function frameOf(
     )
   }
   const rail = (y: number, high: number, tilt: number) => {
-    const from: Size = [HERE - JOINT, y]
-    const strip = seen(from, [LONG + JOINT, high], [0, tilt], {
-      even: (x, y) => {
-        const light = lightOf(y)
-        return light ? 1 / lightAt(light, k, x) : 1
+    const from: Size = [cut.here - JOINT, y]
+    const strip = seen(from, [cut.long + JOINT, high], [0, tilt], {
+      of: long,
+      even: (dot, x, y) => {
+        const kind = kindOf(y)
+        if (!kind) return dot
+        return evened(dot, asSeen[kind], k, x, dots.brightest(along[kind]))
       },
     })
     return dots.across(strip, JOINT * FINE)
@@ -133,7 +170,7 @@ export function frameOf(
       ],
     ),
     rails: at(
-      [LONG, high + low],
+      [cut.long, high + low],
       [
         [rail(-OVER, high, up), 0, 0],
         [rail(foot, low, down), 0, high],

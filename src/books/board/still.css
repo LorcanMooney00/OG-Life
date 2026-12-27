@@ -71,16 +71,24 @@
 }
 .still-wall::before {
   --around: calc(240px * var(--wall-is));
+  --one: calc(var(--m) * var(--wall-is));
   content: '';
   inset: calc(-1 * var(--around));
   border-image: var(--on-wall) 75 90 / calc(300px * var(--wall-is))
     calc(360px * var(--wall-is));
+  /* The plaster is as light everywhere as in the sun, and is multiplied by the light. That
+     begins in the corner of the room. */
+  --from: calc(var(--around) - 320 * var(--one));
+  --under-rail: calc(108px * var(--wall-is));
   background:
-    var(--on-paint),
-    var(--panelling) 0 100% / calc(8px * var(--wall-is))
-      calc(108px * var(--wall-is)) repeat-x,
+    var(--on-paint) 0 100% / 100% var(--under-rail) no-repeat,
+    var(--panelling) 0 100% / calc(8px * var(--wall-is)) var(--under-rail)
+      repeat-x,
+    var(--bare) left var(--from) bottom var(--from) / calc(3200 * var(--one))
+      calc(2200 * var(--one)) no-repeat,
     var(--plaster) left var(--around) bottom var(--around) /
-      calc(525 * var(--m) * var(--wall-is));
+      calc(525 * var(--one));
+  background-blend-mode: normal, normal, multiply, normal;
 }
 
 /* It fades into the rest of the wall, for nobody to see where it ends, nor the shadow of
@@ -118,17 +126,17 @@
     -5px 0 var(--wood),
     5px 0 var(--wood);
 }
-/* The two rails of its frame are one under the other in one picture. Their grain begins at
-   the left, as in the room, and over it lies how the light gets less from there on. */
+/* The two rails of its frame are one under the other in one picture, which is cut from where
+   that kind of screen shows them at the start, and over it lies the light along them. */
 .still-board::before,
 .still-board::after {
   content: '';
   inset: -8px 46px auto;
   height: 54px;
   background:
-    var(--on-wood) 0 2px / 100% 20px no-repeat,
-    var(--on-line) 0 22px / 100% 4px no-repeat,
-    var(--rails) 654px 0 / 840px 136px repeat-x;
+    var(--on-top) 0 2px / 100% 20px no-repeat,
+    var(--under-top) 0 22px / 100% 4px no-repeat,
+    var(--rails) var(--cut) 0 / var(--cut-long) 136px repeat-x;
 }
 .still-board::after {
   inset: auto 46px -36px;
@@ -137,7 +145,7 @@
     var(--on-line) 0 28px / 100% 4px no-repeat,
     var(--on-wood) 0 32px / 100% 39px no-repeat,
     var(--on-lip) 0 71px / 100% 8px no-repeat,
-    var(--rails) 654px -54px / 840px 136px repeat-x;
+    var(--rails) var(--cut) -54px / var(--cut-long) 136px repeat-x;
 }
 /* The corners go over into the rails, and between them stands what comes again and again.
    Safari shows none of that without a background. */
@@ -177,6 +185,9 @@
   --corners: url('/board/frame.webp');
   --rails: url('/board/rails.webp');
   --on-wall: url('/board/light.webp');
+  --cut: calc(426px - 46px);
+  --cut-long: 840px;
+  --bare: url('/board/bare.webp');
   --plaster: url('/board/plaster.webp');
   --panelling: url('/board/panelling.webp');
   --blue-one: url('/board/blue.webp');
@@ -184,44 +195,51 @@
   --black-one: url('/board/black.webp');
   /* All of them, for whoever needs them before there is anything to see. */
   --pictures:
-    var(--mirrored), var(--corners), var(--rails), var(--on-wall),
+    var(--mirrored), var(--corners), var(--rails), var(--on-wall), var(--bare),
     var(--plaster), var(--panelling), var(--blue-one), var(--green-one),
     var(--black-one);
   /* What its frame is made of. */
-  --wood: rgb(115 78 60);
-  /* What is further away from the board: a field of the panelling, and the light on all of
-     the wall, and on the floor from there to the reader. */
+  --wood: rgb(121 84 62);
+  /* What is further away from the board: a field of the panelling, and the light on the
+     floor from there to the reader. */
   --field: url('/board/field.webp');
-  --on-plaster: linear-gradient(rgb(20 10 20 / 0.08) 0 0);
-  --on-floor: linear-gradient(#caa887, #cba57e 8%, #c39e76 14%, #bc976f 35%);
+  --on-floor: linear-gradient(#b29373, #bc9a78 3%, #c29d77 8%, #c49e76 14%);
 }
 :root[data-appearance='dark'] .still-room {
   --mirrored: url('/board/mirrored-dark.webp');
   --corners: url('/board/frame-dark.webp');
   --rails: url('/board/rails-dark.webp');
   --on-wall: url('/board/light-dark.webp');
+  --bare: url('/board/bare-dark.webp');
   --plaster: url('/board/plaster-dark.webp');
   --panelling: url('/board/panelling-dark.webp');
   --blue-one: url('/board/blue-dark.webp');
   --green-one: url('/board/green-dark.webp');
   --black-one: url('/board/black-dark.webp');
-  --wood: rgb(108 62 34);
+  --wood: rgb(115 62 31);
   --field: url('/board/field-dark.webp');
-  --on-plaster: linear-gradient(rgb(0 0 0 / 0.08) 0 0);
-  --on-floor: linear-gradient(#45301f, #3c2c1d 4%, #332417 8%, #302013 18%);
+  --on-floor: linear-gradient(#412816, #4c301b 4%, #643f23 10%, #6c4527 16%);
 }
-/* The ends of a wide board are seen from further beside them. */
+/* On a wide screen the ends of the board, and the pens, are seen from further beside them. */
 @media (min-aspect-ratio: 1) {
   .still-room {
     --mirrored: url('/board/mirrored-wide.webp');
     --corners: url('/board/frame-wide.webp');
     --rails: url('/board/rails-wide.webp');
+    --cut: calc(19px - 46px);
+    --cut-long: 1680px;
     --on-wall: url('/board/light-wide.webp');
+    --blue-one: url('/board/blue-wide.webp');
+    --green-one: url('/board/green-wide.webp');
+    --black-one: url('/board/black-wide.webp');
   }
   :root[data-appearance='dark'] .still-room {
     --mirrored: url('/board/mirrored-wide-dark.webp');
     --corners: url('/board/frame-wide-dark.webp');
     --rails: url('/board/rails-wide-dark.webp');
     --on-wall: url('/board/light-wide-dark.webp');
+    --blue-one: url('/board/blue-wide-dark.webp');
+    --green-one: url('/board/green-wide-dark.webp');
+    --black-one: url('/board/black-wide-dark.webp');
   }
 }
