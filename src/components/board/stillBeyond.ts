@@ -9,9 +9,9 @@ export const BOARDS = 8
 const RAIL = 132
 const PANELS = 560
 const UPRIGHT = 120
-/** Whoever has the board high up would be under the floor. They look down on it by this
- * part of the screen at least. */
-const DOWN = 0.1
+/** Whoever has the board high up would be under the floor. As in the room their eyes stay
+ * over it, by this part of the screen at least, and they look down from there. */
+const DOWN = 0.32
 /** The light around the board is a picture that goes so far to each side. It fades into that
  * on the whole wall for whoever sees one of its ends by so many pixels, and has done so when
  * the board is so much smaller than usual. */

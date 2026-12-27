@@ -61,12 +61,12 @@ it('looks down on the floor, however far up that is', () => {
     const [, , , high, , eyes] = at['floor-lies'].slice(7, -1).split(', ')
     return [+high, +eyes, parseFloat(at['floor-at'])]
   }
-  const [, eyes] = eyesAt(400)
+  const [, eyes] = eyesAt(500)
   expect(eyes).toBe(422)
   const [high, above, floor] = eyesAt(-200)
   expect(floor).toBeLessThan(422)
-  expect(high).toBeCloseTo(84.4, 6)
-  expect(above).toBeCloseTo(floor - 84.4, 6)
+  expect(high).toBeCloseTo(0.32 * 844, 6)
+  expect(above).toBeCloseTo(floor - 0.32 * 844, 6)
 })
 
 it('is only there for whoever sees past the light around the board', () => {
