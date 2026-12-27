@@ -42,8 +42,11 @@ export function rangeOf({ sight, usual, whole }: Edges, size: number): Range {
 }
 
 /** How small the reader can make them: until all of the bookcase is in sight, with some of
- * the room around it. From that small on they see the board `beside` it, if there is one. */
-export function leastOf([across, down]: [Edges, Edges], beside = 0) {
+ * the room around it. From that small on they see the board `beside` it. A device that can't
+ * draw the board draws no room either, and past the wood there would be nothing at all. So
+ * there one sees no more than from the usual places. */
+export function leastOf([across, down]: [Edges, Edges], beside?: number) {
+  if (beside === undefined) return USUAL
   const [wide, high] = [across, down].map(
     ({ sight, whole: [from, to] }) => sight / (to - from),
   )
