@@ -91,6 +91,8 @@ export type Frame = ReturnType<typeof hang> & {
   eye: number
   width: number
   height: number
+  /** See `Renderer`. */
+  low: number
 }
 /** What a pass in `light` may use. */
 export type Stage = {
@@ -134,6 +136,8 @@ export const eyeAt = (width: number, height: number) =>
 /** How far one sees, in so many times the way to the page: from in front of the shelves,
  * and in the room, where the bookcase is a long way off in the units of its own. */
 export const SEES = { shelf: 9, room: 12 }
+/** The same for whoever stands even further back in the room, so far from its wall. */
+export const seesFrom = (wall: number) => Math.max(SEES.room, 1.02 * wall)
 
 export class Renderer {
   readonly canvas = document.createElement('canvas')
@@ -141,6 +145,9 @@ export class Renderer {
   height = 0
   /** Distance from the reader to the page. */
   eye = 2000
+  /** How far the reader looks down in the room, in pixels of the screen. They keep their
+   * head level for it, so nothing leans: all of the picture is only that much further up. */
+  low = 0
   private gl: WebGL2RenderingContext
   private main: Program
   private whole: Program
@@ -523,35 +530,42 @@ export class Renderer {
     gl.bindVertexArray(null)
   }
 
-  /** With a `shift` the room around it is drawn as well, moved by that. */
-  draw(items: Item[], grain: Picture, view: Light, shift?: Point) {
+  /** With a `room` that is drawn around it as well, moved by its `shift` and as far as one
+   * sees `until`. */
+  draw(
+    items: Item[],
+    grain: Picture,
+    view: Light,
+    room?: { shift: Point; until: number },
+  ) {
     if (this.lost) return
-    const frame = this.frame(items, view, shift && SEES.room)
+    const frame = this.frame(items, view, room?.until, room && this.low)
     if (items.length) {
       this.shadows.draw(frame)
       this.mirror?.draw(frame)
       this.bloom.gather(frame)
     }
-    this.paint(frame, grain, shift)
+    this.paint(frame, grain, room?.shift)
   }
 
-  /** How the reader sees the scene, as far as that. */
-  camera(until = SEES.shelf): Matrix {
+  /** How the reader sees the scene, as far as that, if they look so far down. */
+  camera(until = SEES.shelf, low = 0): Matrix {
     const { eye, width, height } = this
     const [near, far] = [eye * 0.2, eye * until]
     const a = (far + near) / (far - near)
+    const up = (2 * low) / height
     return new Float32Array([
       ...[(2 * eye) / width, 0, 0, 0],
       ...[0, (2 * eye) / height, 0, 0],
-      ...[0, 0, -a, -1],
-      ...[0, 0, a * eye - (2 * far * near) / (far - near), eye],
+      ...[0, -up, -a, -1],
+      ...[0, up * eye, a * eye - (2 * far * near) / (far - near), eye],
     ])
   }
 
-  private frame(items: Item[], view: Light, until?: number): Frame {
+  private frame(items: Item[], view: Light, until?: number, low = 0): Frame {
     const { eye, width, height } = this
-    const camera = this.camera(until)
-    return { items, view, camera, eye, width, height, ...hang(view) }
+    const camera = this.camera(until, low)
+    return { items, view, camera, eye, width, height, low, ...hang(view) }
   }
 
   /** The room, and the whiteboard on its wall. */

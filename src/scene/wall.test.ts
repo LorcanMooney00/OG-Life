@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { buildBookcase } from './bookcase'
 import type { Point } from './geometry'
-import type { Renderer } from './renderer'
+import { SEES, type Renderer } from './renderer'
 import type { Plan } from './room/plan'
 import { HIGHER } from './size'
 import { viewFrom } from './view'
@@ -57,11 +57,12 @@ function setUp(zoom = 1) {
   /** Where that corner of the board is drawn, and how large. */
   function drawn() {
     const { board } = plans.at(-1)!
-    const [x, y, z] = wall.around(wall.view(gazed))!
+    const { shift } = wall.around(wall.view(gazed))!
+    const [x, y, z] = shift
     const near = eye / (eye - z - board.front)
     return {
       x: WIDTH / 2 + (board.left + x) * near,
-      y: HEIGHT / 2 - (board.top + y) * near,
+      y: HEIGHT / 2 - (board.top + y) * near - renderer.low,
       size: near,
     }
   }
@@ -76,7 +77,7 @@ function setUp(zoom = 1) {
   }
   return {
     ...{ comesToRest, drawn, gazed, look, page, plans, stand, stage },
-    ...{ wall, writing },
+    ...{ renderer, wall, writing },
   }
 }
 type Seen = ReturnType<ReturnType<typeof setUp>['look']>
@@ -188,6 +189,60 @@ describe('the wall with the board on it', () => {
       expect(last).toMatchObject({ drawn: 'board', size: zoom })
       isUnder(drawn(), last)
     })
+  })
+
+  it('leaves the head of the reader over the floor, however far down they look', () => {
+    const set = setUp(0.25)
+    const { comesToRest, drawn, gazed, look, page } = set
+    const { plans, renderer, stand, wall } = set
+    wall.rest(1)
+    wall.hang(page)
+    // Only the foot of the board is left at the upper edge of the screen.
+    stand.spot.top = 0.25 * HEIGHT - 0.25 * stand.spot.height
+    wall.refresh()
+    look()
+    const { floor, wall: behind } = plans.at(-1)!
+    const [, y, z] = wall.around(wall.view(gazed))!.shift
+    const { eye, low } = renderer
+    /** How high up on the screen something is, from the middle. */
+    const at = (high: number, back: number) =>
+      ((high + y) * eye) / (eye - z - back) + low
+    // Their eyes are at the height that stays on the horizon.
+    expect(-y).toBeGreaterThan(floor)
+    expect(at(-y, behind)).toBeCloseTo(at(-y, behind + 2000))
+    expect(low).toBeGreaterThan(0)
+    // So the floor comes towards them, down to the lower edge.
+    expect(at(floor, behind)).toBeGreaterThan(-HEIGHT / 2)
+    expect(at(floor, behind + 2000)).toBeLessThan(at(floor, behind))
+
+    // The way to the books begins there, and ends there again.
+    const { x, y: top, size } = drawn()
+    expect(top).toBeCloseTo(stand.spot.top)
+    wall.go(0)
+    expect(goes(look(), { x, y: top, size })).toBeLessThan(1e-6)
+    while (wall.step(FRAME)) look()
+    expect(renderer.low).toBe(0)
+    wall.go(1)
+    comesToRest()
+  })
+
+  it('is seen as ever at its usual size', () => {
+    const { gazed, look, page, renderer, stand, wall } = setUp()
+    const isAsEver = () => {
+      const around = wall.around(wall.view(gazed))
+      expect(renderer.low).toBe(0)
+      if (around) expect(around.until).toBe(SEES.room)
+    }
+    // As far up as the board goes then, with its ledge over the tab.
+    stand.spot.top = 0.7 * HEIGHT - stand.spot.height
+    wall.rest(0)
+    wall.hang(page)
+    wall.go(1)
+    do {
+      look()
+      isAsEver()
+    } while (wall.step(FRAME))
+    isAsEver()
   })
 
   it('stays as far back as the reader while only the scene goes on', () => {

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { buildBookcase, type Room } from './bookcase'
 import type { Way } from './gaze'
-import { Renderer, SEES } from './renderer'
+import { Renderer, SEES, seesFrom } from './renderer'
 import { hungIn, roomMoved, shelfMoved, sizeBeside } from './size'
 import { STRAIGHT, Turn } from './turn'
 import { viewFrom } from './view'
 import {
   BACK,
+  eyesFor,
   movedFor,
   standing,
   viewAt,
@@ -189,15 +190,34 @@ describe('the way from the books to the board', () => {
   })
 
   it.each(cases)('draws all of the bookcase, on %j with %j', (size, spot) => {
-    const { board, eye, height, larger, room, width } = setUp(size, spot)
-    const there = movedFor(board.room, board.plane, eye)
-    const moved = shelfMoved(there, eye, larger)
-    const { camera } = Renderer.prototype
-    const sees = camera.call({ eye, width, height } as Renderer, SEES.room)
-    // How deep the wall behind it is, where 1 is as far as anything is drawn.
-    const z = room.rear + moved[2]
-    const deep = (sees[10] * z + sees[14]) / (sees[11] * z + sees[15])
-    expect(deep).toBeLessThan(1)
+    for (const zoom of zooms) {
+      const { board, eye, height, larger, room, width } = setUp(
+        size,
+        spot,
+        zoom,
+      )
+      for (const view of [board.room, board.page]) {
+        const there = movedFor(view, board.plane, eye)
+        const z = room.rear + shelfMoved(there, eye, larger)[2]
+        const until = seesFrom((eye - z) / eye)
+        const { camera } = Renderer.prototype
+        const sees = camera.call({ eye, width, height } as Renderer, until)
+        // How deep the wall behind it is, where 1 is as far as anything is drawn.
+        const deep = (sees[10] * z + sees[14]) / (sees[11] * z + sees[15])
+        expect(deep).toBeLessThan(1)
+        // Nobody stands any further away than ever who has the board as large.
+        if (zoom >= 1) expect(until).toBe(SEES.room)
+      }
+    }
+  })
+
+  it.each(cases)('has nobody look down, on %j with %j', (size, spot) => {
+    const { board, from, height, room } = setUp(size, spot)
+    for (const way of ways(room))
+      for (let turned = 0; turned <= 1; turned += 0.01) {
+        const view = walk(board, from(way), turned)
+        expect(eyesFor(view, board.floor, height)).toBe(view.y)
+      }
   })
 
   it.each(screens)('stays there for a moment on %i by %i', (...size) => {

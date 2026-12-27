@@ -38,6 +38,9 @@ const FURTHER = 1.7
  * more of the wall over the bookcase instead. */
 const GROUND = 160
 const LOW = 0.84
+/** Their eyes are never closer to the level of the floor than this, as a part of the height
+ * of all that they see. From where they see the room they are always a little higher. */
+const LEVEL = 0.32
 /** What is left around the board from there, as it has something at its ends. */
 const AROUND = 84
 /** The tab at the foot of the screen, which stays. */
@@ -136,8 +139,7 @@ export function standing(
       room.far * NEARER,
       (spot.width + 2 * AROUND) / width,
       (spot.height + 2 * AROUND) / (height - TAB),
-      // For a small one that may be no further away than where they go, or closer. Then it
-      // is halfway there.
+      // To a small one that could be no step at all, or one back, so it is halfway there.
       zoom < 1 ? Math.sqrt(room.far * back) : 0,
     ),
   )
@@ -181,6 +183,11 @@ export type Path = Pick<
   Standing,
   'room' | 'whole' | 'page' | 'plane' | 'straight'
 >
+
+/** How high up the eyes of the reader are. They are as high as what is in the middle of the
+ * view, but whoever looks down at the floor doesn't go down there with their head. */
+export const eyesFor = ({ y, far }: View, floor: number, height: number) =>
+  Math.max(y, floor + LEVEL * height * far)
 
 /** What one sees while everything is moved like that, and the other way round. */
 export const viewAt = ([x, y, z]: Point, plane: number, eye: number): View => ({

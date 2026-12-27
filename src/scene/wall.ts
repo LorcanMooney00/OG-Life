@@ -1,11 +1,12 @@
 import type { Room } from './bookcase'
 import { mix, smooth } from './easing'
 import type { Point } from './geometry'
-import type { Renderer } from './renderer'
+import { seesFrom, type Renderer } from './renderer'
 import { planOf, type Pens, type Plan } from './room/plan'
 import { hungIn, roomMoved, shelfMoved, sizeBeside } from './size'
 import { STRAIGHT, Turn } from './turn'
 import {
+  eyesFor,
   movedFor,
   standing,
   viewAt,
@@ -243,21 +244,29 @@ export class Wall extends Turn {
   }
 
   /** How the bookcase is moved for a reader who has turned that far from the shelves:
-   * across, up, and back. `gazed` is the same before that. */
+   * across, up, and back. `gazed` is the same before that. The renderer is told how far
+   * they look down from the height of their eyes. */
   view(gazed: Point): Point {
-    const { at, board, size } = this
+    const { at, board, renderer, size } = this
+    renderer.low = 0
     if (!at || !board) return gazed
-    const { eye } = this.renderer
-    const from = viewAt(roomMoved(gazed, eye, size), board.plane, eye)
+    const { eye, height } = renderer
+    const { plane, floor } = board
+    const from = viewAt(roomMoved(gazed, eye, size), plane, eye)
     const seen = walk(this.path(), from, at)
-    return shelfMoved(movedFor(seen, board.plane, eye), eye, size)
+    const y = eyesFor(seen, floor, height)
+    renderer.low = (y - seen.y) / seen.far
+    return shelfMoved(movedFor({ ...seen, y }, plane, eye), eye, size)
   }
 
   /** The same for the room around the bookcase, unless none of that is in sight, as from
-   * in front of the books. */
+   * in front of the books. And how far they have to see for all of it to be there. */
   around(moved: Point) {
-    if (!this.isHung || this.place === 'books') return
-    return roomMoved(moved, this.renderer.eye, this.size)
+    const { place, renderer, room, size } = this
+    if (!this.isHung || !room || place === 'books') return
+    const { eye } = renderer
+    const shift = roomMoved(moved, eye, size)
+    return { shift, until: seesFrom((eye - moved[2] - room.rear) / eye) }
   }
 
   /**
@@ -267,11 +276,11 @@ export class Wall extends Turn {
   follow(moved: Point) {
     const { page, stand, board, room, size } = this
     if (!page || !stand || !board || !room) return true
-    const { width, height, eye } = this.renderer
+    const { width, height, eye, low } = this.renderer
     const { x, y, far } = viewAt(roomMoved(moved, eye, size), board.plane, eye)
     const { spot, zoom } = stand
     const across = (board.left - x) / far + width / 2 - spot.left
-    const down = (y - board.top) / far + height / 2 - spot.top
+    const down = (y - board.top) / far + height / 2 - low - spot.top
     /** How large it is there, of what it is in front of it. */
     const large = 1 / far / zoom
     this.off =
