@@ -1,20 +1,24 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Area } from './areas'
 import { keepView } from './keepView'
 
 /** How wide a column is on that screen, and how far it is from one to the next. */
-const NOTES: Record<number, number> = { 393: 293, 852: 380 }
+const NOTES: Record<number, number> = { 393: 293, 852: 380, 1470: 290 }
 const APART = 30
 /** So much of the view is past each edge of the screen. */
 const MORE = 100
 const UPRIGHT = [393, 852]
 const SIDEWAYS = [852, 393]
+const LAPTOP = [1470, 830]
 
 let screen: number[]
 let names: Area[]
 /** Lays everything out anew, as when the phone is turned or something comes. */
 let layOut: () => void
+/** Whether they have only come to it now, or are at it. */
+let mood: string
 vi.mock('./areas', () => ({
+  PHONE: 681,
   Areas: class {
     arrange = () => false
     columns = () =>
@@ -26,7 +30,7 @@ vi.mock('./areas', () => ({
       })
   },
 }))
-vi.mock('./hands', () => ({ watchHands: () => ({ mood: () => 'calm' }) }))
+vi.mock('./hands', () => ({ watchHands: () => ({ mood: () => mood }) }))
 vi.mock('./place', () => ({ drawnOf: () => ({ pens: {} }) }))
 
 const mover = { zoom: 1, tell: () => {} }
@@ -95,6 +99,7 @@ const seen = (area: Area) => {
 
 beforeEach(() => {
   screen = UPRIGHT
+  mood = 'busy'
   names = ['soon', 'today', 'goals', 'shopping']
   vi.stubGlobal('requestAnimationFrame', () => 0)
   vi.stubGlobal('cancelAnimationFrame', () => {})
@@ -247,4 +252,60 @@ it('begins at the beginning of what is left if there is no room for all of that'
   expect(seen('shopping')[1]).toBeLessThan(0)
   have(...LESS)
   expect(seen('shopping')).toEqual([16, 602])
+})
+
+describe('where it starts', () => {
+  const ALL: Area[] = ['soon', 'today', 'goals', 'shopping']
+  beforeEach(() => {
+    mood = 'opening'
+    screen = LAPTOP
+  })
+  it('has all that is written in sight, if there is room for that', () => {
+    start(1)
+    expect(seen('soon')[0]).toBe(40)
+    expect(seen('shopping')[1]).toBeLessThan(LAPTOP[0])
+    // With as much on either side it is Goals that are in the middle.
+    names = ['today', 'goals', 'shopping']
+    start(1)
+    const [left, right] = seen('goals')
+    expect((left + right) / 2).toBeCloseTo(LAPTOP[0] / 2, 0)
+  })
+  it('has Goals in the middle if there is not, and no empty white beside the last list', () => {
+    names = ['soon', 'soon', 'today', 'goals', 'shopping', 'shopping']
+    start(1)
+    const [left, right] = seen('goals')
+    expect((left + right) / 2).toBeCloseTo(LAPTOP[0] / 2, 0)
+    names = ['soon', 'soon', 'today', 'goals', 'shopping']
+    start(1)
+    // The board itself ends here a little beside that.
+    expect(LAPTOP[0] - seen('shopping')[1]).toBeLessThanOrEqual(40)
+    expect(seen('shopping')[1]).toBeLessThan(LAPTOP[0])
+  })
+  it('has them in sight as they come, until somebody does something there', () => {
+    names = ['goals', 'shopping']
+    start(1)
+    have('today', 'goals', 'shopping')
+    have(...ALL)
+    expect(seen('soon')[0]).toBe(40)
+
+    names = ['goals', 'shopping']
+    start(1)
+    mood = 'busy'
+    const before = seen('goals')
+    have(...ALL)
+    expect(seen('goals')).toEqual(before)
+
+    mood = 'opening'
+    names = ['goals', 'shopping']
+    start(1)
+    move(30)
+    const moved = seen('goals')
+    have(...ALL)
+    expect(seen('goals')).toEqual(moved)
+  })
+  it('has Goals before anything else on a phone', () => {
+    screen = UPRIGHT
+    start(1)
+    expect(seen('goals')).toEqual([50, 343])
+  })
 })
