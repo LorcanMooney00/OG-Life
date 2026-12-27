@@ -157,7 +157,7 @@
   content: '';
   inset: 46px auto 46px -8px;
   width: 26px;
-  background: var(--sides) 0 100% / 52px 1000px repeat-y;
+  background: var(--sides) 0 100% / 52px 1100px repeat-y;
 }
 .still-sides::after {
   inset: 46px -8px 46px auto;
@@ -201,8 +201,8 @@
   --sides: url('/board/sides.webp');
   --rails: url('/board/rails.webp');
   --on-wall: url('/board/light.webp');
-  --cut: calc(240px - 46px);
-  --cut-long: 840px;
+  --cut: calc(300px - 46px);
+  --cut-long: 1260px;
   --bare: url('/board/bare.webp');
   --plaster: url('/board/plaster.webp');
   --panelling: url('/board/panelling.webp');
@@ -243,8 +243,8 @@
     --mirrored: url('/board/mirrored-wide.webp');
     --corners: url('/board/frame-wide.webp');
     --rails: url('/board/rails-wide.webp');
-    --cut: calc(19px - 46px);
-    --cut-long: 1680px;
+    --cut: calc(46px - 46px);
+    --cut-long: 1880px;
     --on-wall: url('/board/light-wide.webp');
     --blue-one: url('/board/blue-wide.webp');
     --green-one: url('/board/green-wide.webp');
