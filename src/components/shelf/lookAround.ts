@@ -33,7 +33,8 @@ const flat = (n: number) => Math.round(n) + 0
 
 /**
  * Lets the reader look around the shelves with a finger, a trackpad or the arrow
- * keys: along a shelf as far as they like, and from shelf to shelf.
+ * keys: along a shelf as far as they like, and from shelf to shelf. That is for shelves
+ * of the usual size. Larger or smaller ones are up to `lookCloser`.
  */
 export function lookAround(
   host: HTMLElement,
@@ -43,6 +44,7 @@ export function lookAround(
     whereIs,
     reach,
     arrived,
+    isFree = () => false,
   }: {
     look: (way: Way, motion?: Motion) => void
     /** Where the view is right now, which can be on its way. */
@@ -52,6 +54,8 @@ export function lookAround(
     reach: () => { across: number; down: number[] }
     /** Told which place is looked at from now on, more than any other. */
     arrived: (at: Way) => void
+    /** Whether they are of another size right now, and move in any direction. */
+    isFree?: () => boolean
   },
 ) {
   /** Where the view is, or will be. */
@@ -59,14 +63,16 @@ export function lookAround(
   let told = at
   /** Straightens the shelf once a trackpad is quiet, unless it goes elsewhere. */
   let rest: ReturnType<typeof setTimeout> | undefined
+  const tell = (near: Way) => {
+    if (near.join() === told.join()) return
+    told = near
+    arrived(near)
+  }
   const go = (way: Way, motion?: Motion) => {
     clearTimeout(rest)
     at = way
     look(at, motion)
-    const near: Way = [flat(at[0]), flat(at[1])]
-    if (near.join() === told.join()) return
-    told = near
-    arrived(near)
+    tell([flat(at[0]), flat(at[1])])
   }
   /** While a page is looked for there is a list over the shelves. */
   const covered = () => !!host.querySelector('.shelf-index')
@@ -118,7 +124,7 @@ export function lookAround(
   const spotOf = (e: PointerEvent) => [e.clientX, e.clientY]
   const down = (e: PointerEvent) => {
     // A second one, or the palm of the hand.
-    if (!e.isPrimary) return
+    if (!e.isPrimary || isFree()) return
     axis = -1
     finger = -1
     caught = false
@@ -204,6 +210,8 @@ export function lookAround(
     ...{ axis: -1, gone: [0, 0], room: [0, 0] },
   }
   const wheel = (e: WheelEvent) => {
+    // With Ctrl or Cmd it makes them larger or smaller.
+    if (e.ctrlKey || e.metaKey || isFree()) return
     const now = e.timeStamp
     const moved = [e.deltaX, e.deltaY]
     const [along, beside] = [push.axis, 1 - push.axis].map((i) =>
@@ -246,7 +254,7 @@ export function lookAround(
   }
   const key = (e: KeyboardEvent) => {
     const i = keys.indexOf(e.key)
-    if (i < 0 || covered()) return
+    if (i < 0 || covered() || isFree()) return
     e.preventDefault()
     step(i % 2, i < 2 ? -1 : 1)
   }
@@ -263,6 +271,15 @@ export function lookAround(
   window.addEventListener('keydown', key, on)
   return {
     go: (way: Way) => go(way),
+    /** Another hand has them, and nothing here moves them any more. */
+    leave: () => {
+      clearTimeout(rest)
+      finger = axis = -1
+      caught = false
+    },
+    /** They are back at one of the usual places, or as good as that. */
+    begin: (way: Way) => void (at = way),
+    tell,
     /** Looks at whatever was tapped, unless that is what is looked at. */
     tapped: (x: number, y: number) => {
       const there = whereIs(x, y)

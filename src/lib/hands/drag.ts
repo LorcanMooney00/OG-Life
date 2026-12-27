@@ -23,22 +23,26 @@ const faster = (a: number, b: number) => (Math.abs(a) > Math.abs(b) ? a : b)
 type Beginning = {
   /** What it does before that is not meant. */
   from: number
-  /** How far it goes before it moves the board. */
+  /** How far it goes before it moves anything. */
   firm: number
   /** Whether it began at the very top, from where a finger pulls the page down, which
    * refreshes it. */
   isPull?: boolean
 }
 
-/** One finger, or a mouse, that moves the board in any direction, as far as it likes. */
+/** What a hand needs of what it moves. */
+export type Held = Pick<Mover, 'at' | 'scale' | 'hold' | 'drag' | 'letGo'>
+
+/** One finger, or a mouse, that moves the board or the shelf in any direction, as far as
+ * it likes. */
 export class Drag {
-  /** Whether it moves the board by now, and is no press any more. */
+  /** Whether it moves that by now, and is no press any more. */
   isMoved = false
   private view: HTMLElement
-  private mover: Mover
+  private mover: Held
   private spot: Point
   private begins: Beginning
-  /** When it got there, and since when it moves the board. */
+  /** When it got there, and since when it moves anything. */
   private at: number
   private since = 0
   /** Which way the hand isn't meant to go, and how far it went there lately. */
@@ -49,7 +53,7 @@ export class Drag {
    * step is a standstill, until that has come after. */
   private before = this.speed
 
-  constructor(view: HTMLElement, mover: Mover, spot: Point, begins: Beginning) {
+  constructor(view: HTMLElement, mover: Held, spot: Point, begins: Beginning) {
     this.view = view
     this.mover = mover
     this.spot = spot
@@ -96,8 +100,8 @@ export class Drag {
     mover.drag(isOver ? [goes[0], top - mover.at[1]] : goes)
   }
 
-  /** Lets go of the board, which goes on as fast as the hand did, unless that has only
-   * put it down. */
+  /** Lets go of it, and it goes on as fast as the hand did, unless that has only put it
+   * down. */
   leave(at: number, isPut: boolean) {
     const isStill = isPut || at - this.at > PUT
     const { speed, before } = this

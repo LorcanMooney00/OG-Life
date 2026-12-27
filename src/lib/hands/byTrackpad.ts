@@ -1,17 +1,18 @@
 import { hasClicks, olderOf, type Turned } from './byWheel'
 import { isPageLarger } from './largerPage'
 import type { Mover } from './mover'
+import { onSlip, type IsElsewhere } from './onSlip'
 import { between } from './rest'
 
 /** Fingers on a trackpad come as a wheel with Ctrl. It turns by as much as this for each
  * time that they are e times as far apart, and never by so much at once as a real one. */
 const APART = 100
 const CLICK = 50
-/** The same for a real wheel, which is calmer: a click makes the board larger by 15
- * percent at the most, however far a browser says that it turned, and by 6 at least. */
+/** The same for a real wheel, which is calmer: a click makes it larger by 15 percent at
+ * the most, however far a browser says that it turned, and by 6 at least. */
 const TURNED = 700
 const [LEAST, MOST] = [40, 100]
-/** How slowly the board follows that: it is almost there after three times as long. */
+/** How slowly it follows that: it is almost there after three times as long. */
 const SLOWLY = 60
 /** Turned again so soon, it is still the same movement. */
 const GOES_ON = 250
@@ -21,11 +22,22 @@ const GOES_ON = 250
 type Gesture = UIEvent & { scale: number; clientX: number; clientY: number }
 
 /**
- * Makes the board larger and smaller around the pointer, with a trackpad or with a wheel
- * while Ctrl is held. The page would get larger otherwise, also where its head or the tab
- * is over the board.
+ * Makes it larger and smaller around the pointer, with a trackpad or with a wheel while
+ * Ctrl is held. The page would get larger otherwise, also where its head or the tab is
+ * over the board.
  */
-export function byTrackpad(view: HTMLElement, mover: Mover) {
+export function byTrackpad(
+  view: HTMLElement,
+  mover: Pick<Mover, 'enlarge'>,
+  {
+    isElsewhere = onSlip,
+    withCmd = false,
+  }: {
+    isElsewhere?: IsElsewhere
+    /** Whether Cmd does the same as Ctrl. */
+    withCmd?: boolean
+  } = {},
+) {
   const page = view.closest('.app-frame') ?? view
   /** Whether Ctrl is really held. */
   let isKey = false
@@ -36,11 +48,10 @@ export function byTrackpad(view: HTMLElement, mover: Mover) {
   let apart = 1
   let isTouched = false
 
-  const isOnSlip = (e: Event) => !!(e.target as Element).closest('dialog')
-
   function turn(event: Event) {
     const e = event as Turned
-    if (!e.ctrlKey || e.metaKey || isOnSlip(e)) return
+    const isHeld = e.metaKey ? withCmd : e.ctrlKey
+    if (!isHeld || isElsewhere(e.target as Element)) return
     const isNew = e.timeStamp - last > GOES_ON
     last = e.timeStamp
     if (isNew) isBrowsers = isPageLarger()
@@ -50,7 +61,7 @@ export function byTrackpad(view: HTMLElement, mover: Mover) {
     if (!deltaY) return
     // Some count in lines or pages, and a few of those are a click.
     const far = deltaMode ? MOST : Math.abs(deltaY)
-    if (!isKey && far < CLICK)
+    if (!isKey && !e.metaKey && far < CLICK)
       return mover.enlarge(Math.exp(-deltaY / APART), [clientX, clientY], 0)
     // A Mac says next to nothing for a click, if it isn't a quick one. Some wheels tell of
     // less than a whole one.
@@ -62,7 +73,7 @@ export function byTrackpad(view: HTMLElement, mover: Mover) {
 
   function spread(event: Event) {
     const e = event as Gesture
-    if (isOnSlip(e)) return
+    if (isElsewhere(e.target as Element)) return
     if (e.type === 'gesturestart') {
       isBrowsers = isPageLarger()
       apart = 1

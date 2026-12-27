@@ -1,14 +1,14 @@
-import { Mesh, type Point } from '../geometry'
+import type { Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
 import { OAK, boards } from './boards'
-import { endsOf } from './ends'
-import { Further } from './further'
+import { overRoom } from './ceiling'
+import type { Side } from './fold'
 import { paintFor, paintWith, tone } from './paint'
 import type { Painter, Plan } from './plan'
 import { varnish } from './varnish'
 
-/** How far it goes on from the wall into the room, which is behind the reader. */
-const DEEP = 16000
+/** The wall that its boards run to. It is told as that one is. */
+const SIDE: Side = 'board'
 
 /** The rest of the room, as its varnish mirrors it. */
 const WALL = tone('#d6c7ac', '#443f3c')
@@ -22,7 +22,7 @@ ${boards}
 ${varnish}
 void main(){
   // How far it is from the skirting, the one of either wall.
-  vec2 from = max(vec2(at.z - corner.y, meets.x - at.x) - 20. * laid.y, 0.) / laid.y;
+  vec2 from = max(vec2(at.z - corner.y, abs(at.x - meets.x)) - 20. * laid.y, 0.) / laid.y;
   float off = min(from.x, from.y);
   // The floor in front of the reader is there, but nothing on it is to be looked at.
   float quiet = smoothstep(900., 3600., off);
@@ -40,47 +40,41 @@ void main(){
   vec2 dot_ = fine * away(at) * (abs(at - viewer).zx / (viewer.y - at.y) + abs(ahead).xz);
   vec2 ends = clamp(from * laid.y / dot_ - .25, 0., 1.);
   float last = min(ends.x, ends.y);
-  if (last < 1.) c = mix(panelTone * steady(at, vec3(0, 0, 1), shaded(at, toLamp(at)), roomy(at)), c, last);
+  vec3 faces = from.x < from.y ? vec3(0, 0, 1) : vec3(inwards, 0, 0);
+  if (last < 1.) c = mix(panelTone * steady(at, faces, 1., roomy(at)), c, last);
   result = shown(c * (1. - .2 * quiet));
 }`
 
-const floorBetween = ({ wall, floor }: Plan, from: number, to: number) =>
-  new Mesh().grid(12, 12, (u, v) => [
-    [from + (to - from) * u, floor, wall + DEEP * (1 - v)],
-    [0, 1, 0],
-    u,
-    v,
-  ])
-
-/** The boards of the floor, from the wall to behind the reader. */
+/** The boards of the floor, from both walls to behind the reader. */
 export class Floor implements Painter {
   programs: Program[]
   private renderer: Renderer
-  private further: Further
   private plan?: Plan
 
   constructor(renderer: Renderer) {
     this.renderer = renderer
-    this.further = new Further(renderer, 'floor', 'books', floorBetween)
     this.programs = [paintFor(renderer, main)]
   }
 
   arrange(plan: Plan) {
     this.plan = plan
-    const [left] = endsOf(plan)
-    this.renderer.solid('floor', floorBetween(plan, left, plan.corner))
+    this.renderer.solid('floor', overRoom(plan, plan.floor, 1, SIDE))
   }
 
   draw(frame: Frame, shift: Point) {
     const { plan, renderer, programs } = this
     if (!plan) return
     const [program] = programs
-    const picture = { frame, shift, plan }
+    const picture = { frame, shift, plan, side: SIDE }
     const { made, draw } = paintWith(renderer, program, picture, (gl, at) => {
-      const { corner, k, rail, isDark } = plan
+      const { bookcase, corner, wall, k, rail, isDark } = plan
+      const { left, right, foot, top, front } = bookcase
       gl.uniform3fv(at('colour'), OAK(isDark))
-      // The first of them begins at the wall with the board, and lies along that.
+      // The first of them lies along the other wall.
       gl.uniform2f(at('laid'), corner, k)
+      gl.uniform1f(at('inwards'), SIDE === 'board' ? 1 : -1)
+      gl.uniform3f(at('caseFrom'), left, foot, wall)
+      gl.uniform3f(at('caseTo'), right, top, front)
       gl.uniform3fv(at('wallTone'), WALL(isDark))
       gl.uniform3fv(at('panelTone'), PANELS(isDark))
       gl.uniform3fv(at('woodTone'), WALNUT(isDark))
@@ -88,6 +82,6 @@ export class Floor implements Painter {
       gl.uniform1f(at('railAt'), rail)
     })
     made('oak', 'wear')
-    draw('floor', ...this.further.inSight(plan, frame, shift))
+    draw('floor')
   }
 }

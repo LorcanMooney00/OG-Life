@@ -1,5 +1,5 @@
 import { BOARD } from '../../scene/room/boards'
-import { between } from './rest'
+import { between } from '../../lib/hands/rest'
 
 /** After so many boards of the floor the same come again. */
 export const BOARDS = 8

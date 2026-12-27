@@ -1,6 +1,8 @@
 import { clamp, mix } from './easing'
 import { QUARTER, STRAIGHT_AHEAD, waysOf, type Aim } from './eyes'
+import { FURTHER } from './around'
 import type { Point } from './geometry'
+import type { Plan } from './room/plan'
 import type { Hung } from './size'
 
 /** Where the board is on the screen for a reader who stands in front of it, and how large
@@ -46,6 +48,8 @@ const NEAREST = 420
 const STEADY = 1500
 /** They come to a halt there on so much of the way. */
 const SOFT = 160
+/** In front of the shelf that counts from here on, as a part of how small they have it. */
+const SOONER = 4
 
 /** Halfway they stand as far from one wall as from the other, and so far that both the
  * bookcase and the board are in sight, or as much of them as there is room for. */
@@ -142,6 +146,34 @@ export function atBoard(
     at: [corner + wall - plane - eye * lens * far, up, wall + across - corner],
     ...{ turned: QUARTER, lens },
     ...{ aside: (x - across) / far, low: (up - y) / far },
+  }
+}
+
+/** The same for whoever has that in front of them on the shelves, in the measure of those.
+ * From where one looks around the shelves as usual everything is as straight as ever. In a
+ * room with a corner on their right they stay as far from the other wall. */
+export function atShelf(
+  { x, y, far }: View,
+  { height, eye }: { height: number; eye: number },
+  room?: Pick<Plan, 'corner' | 'floor' | 'ceiling' | 'k' | 'size'>,
+): Pose {
+  const lens = lensFor(1 / FURTHER / far)
+  const small = (1 - lens) / (1 - WIDE)
+  let [across, up] = [x, y]
+  if (small && room) {
+    const [corner, floor, ceiling, k] = (
+      ['corner', 'floor', 'ceiling', 'k'] as const
+    ).map((name) => room[name] / room.size)
+    // Only bit by bit, as they stand right in front of it up to there.
+    const part = clamp(small * SOONER)
+    const most = corner - NEAREST * k
+    const least = floor + LEVEL * height * far
+    across = mix(x, -later(-x, -most, SOFT * k), part)
+    up = mix(y, Math.min(ceiling - NEAREST * k, Math.max(y, least)), part)
+  }
+  return {
+    at: [across, up, eye * lens * far],
+    ...{ turned: 0, lens, aside: (x - across) / far, low: (up - y) / far },
   }
 }
 

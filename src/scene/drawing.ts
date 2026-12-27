@@ -35,6 +35,8 @@ export class Drawing {
   private shelf: Shelf
   private snowfall: Snowfall
   private watch = new ResizeObserver(() => this.fit())
+  /** Moves what the reader has in their hand, right before the next picture. */
+  private hand?: FrameRequestCallback
   /** The next picture, and when the last one was, while they follow each other. */
   private frame = 0
   private last = 0
@@ -56,6 +58,11 @@ export class Drawing {
   wake() {
     if (this.host) this.frame ||= requestAnimationFrame(this.tick)
   }
+  /** Draws one more once that is done, or not. */
+  after(hand?: FrameRequestCallback) {
+    this.hand = hand
+    if (hand) this.wake()
+  }
   /** Asks for a picture of something else. */
   ask(tick: (now: number) => void) {
     this.frame = requestAnimationFrame(tick)
@@ -74,7 +81,10 @@ export class Drawing {
     if (took) renderer.pace(took)
     this.last = now
     const { place } = shelf.wall
-    let isMoving = this.move(took || 16)
+    const { hand } = this
+    this.hand = undefined
+    hand?.(now)
+    let isMoving = this.move(took || 16) || !!this.hand
     // Whatever was out of sight is made once nothing moves, one at a time.
     if (!isMoving) {
       this.last = 0

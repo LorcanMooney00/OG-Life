@@ -1,4 +1,5 @@
 import type { Program } from '../program'
+import type { Side } from './fold'
 import { lookIn } from './looks'
 import type { Block, Plan } from './plan'
 
@@ -13,17 +14,19 @@ export const SOFTNESS = 0.21
 /** How far up the wall and out on the floor their corner is in the shade. */
 const CORNER = 38
 
-/** Hands a shader what stands before the wall, and where wall and floor meet. */
+/** Hands a shader what stands before the wall, and where that ends. */
 export function bindShade(
   gl: WebGL2RenderingContext,
   { at }: Program,
   plan: Plan,
+  side: Side,
 ) {
   const { bookcase, board, wall, corner, floor, ceiling, k } = plan
   const { left, right, top, foot, front } = board
   const across = { left: left - FRAME.out, right: right + FRAME.out }
   const boxes: Block[] = [
-    bookcase,
+    // It hangs on the other wall, and is no box before this one.
+    side === 'board' ? { ...bookcase, front: wall } : bookcase,
     {
       ...{ ...across, top: top + FRAME.out, foot: foot - FRAME.out },
       front: front + FRAME.before,
@@ -117,12 +120,24 @@ float boardLeaves(vec3 p){
   float hidden = (1. - down * inversesqrt(down * down + 784.)) * (.5 + .5 * in_ * inversesqrt(in_ * in_ + down * down));
   return min(open, max(1. - corner.w * hidden, .1));
 }
+// How much of its view something takes from a spot that is so far off it, which meets it at a
+// right angle: 1 right at it, and hardly any beyond \`reach\`.
+vec3 takes(vec3 far, float reach){ return 1. - far * inversesqrt(far * far + reach * reach); }
 // How much gets into the corner between floor and wall, into the one between the two walls,
-// and into that under the ceiling.
+// and into that under the ceiling. The last two are wide and soft, as a wall is so light
+// itself that it gives back most of what it takes.
 float nook(vec3 p){
-  vec3 far = vec3(max(max(p.y - corner.x, p.z - corner.y), 0.), abs(p.xy - meets));
-  far = .5 + .5 * far * inversesqrt(far * far + corner.z * corner.z);
-  return far.x * far.y * far.z;
+  float out_ = max(p.z - corner.y, 0.);
+  vec3 far = vec3(max(p.y - corner.x, out_), abs(p.x - meets.x), max(meets.y - p.y, out_));
+  vec3 left = (1. - vec3(.5, 0, 0) * takes(far, corner.z)) * (1. - vec3(0, .13, .16) * takes(far, 2.6 * corner.z))
+    * (1. - vec3(.08, .2, .16) * takes(far, 17. * corner.z));
+  return left.x * left.y * left.z;
+}
+// The fine dark line where two walls meet: how much of a dot it takes that is so far off that
+// corner and so large. It goes so wide to each side, for a \`k\` of 1.
+float crease(float off, float wide, float dot_){
+  wide *= corner.z / ${CORNER}.;
+  return clamp((wide + .5 * dot_ - off) / dot_, 0., min(1., 2. * wide / dot_));
 }
 // How open a spot on the wall or the floor is to the soft light of the room, and to what the
 // floor throws back. That comes from below, so it is all that is left under the bookcase.

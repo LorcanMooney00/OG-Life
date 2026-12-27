@@ -1,8 +1,17 @@
 import { describe, expect, test } from 'vitest'
 import { STRIDE, type Mesh } from '../geometry'
 import { endsOf } from './ends'
+import { SIDES } from './fold'
 import { SOME_ROOM, type Plan } from './plan'
-import { divided, FRAME, RAIL, SKIRTING, STILE, wainscot } from './wainscot'
+import {
+  CORNICE,
+  divided,
+  FRAME,
+  RAIL,
+  SKIRTING,
+  STILE,
+  wainscot,
+} from './wainscot'
 
 /** The room as it is on some screens: how large it all is, half of the bookcase, and
  * where the board and the foot of both are. */
@@ -39,11 +48,26 @@ function outAt({ data, corners }: Mesh, x: number, y: number) {
 
 describe.each(Object.entries(ROOMS))('the panelling on a %s', (_, room) => {
   const plan = planFor(room)
-  const fields = divided(plan)
-  const { k, bookcase, board, floor, rail, wall } = plan
+  const fields = divided(plan, 'board')
+  const { k, corner, ceiling, floor, rail, wall } = plan
 
-  test('has an upright in the corner between the bookcase and the board', () => {
-    expect(fields.first).toBeCloseTo((bookcase.right + board.left) / 2)
+  test('has a whole upright on each side of the corner', () => {
+    const [books, board] = SIDES.map((side) => divided(plan, side))
+    expect(board.first - corner).toBeCloseTo((STILE / 2) * k)
+    expect(corner - books.first).toBeCloseTo((STILE / 2) * k)
+    // Nothing is missing between the first field and the corner.
+    const mesh = wainscot(plan, board, [0, 2])
+    for (const part of [0.1, 0.5, 0.9])
+      for (let y = floor + 5; y < rail; y += 12 * k)
+        expect(outAt(mesh, corner + part * STILE * k, y)).toBeDefined()
+  })
+
+  test('has a cornice from the wall up to the ceiling, all the way to the corner', () => {
+    const mesh = wainscot(plan, fields, [0, 2])
+    for (const x of [corner + 1, corner + 500 * k]) {
+      expect(outAt(mesh, x, ceiling - 1)! - wall).toBeGreaterThan(50 * k)
+      expect(outAt(mesh, x, ceiling + CORNICE[0][0] * k + 1)).toBeDefined()
+    }
   })
 
   test('has fields that lie down, and are not too long', () => {
@@ -76,12 +100,12 @@ describe.each(Object.entries(ROOMS))('the panelling on a %s', (_, room) => {
 })
 
 test('the mouldings go on where the next one ends', () => {
-  // All three end on the boards that they are set in, which stand out as far everywhere.
+  // These three end on the boards that they are set in, which stand out as far everywhere.
   const face = FRAME[0][1]
   expect(RAIL[0][1]).toBe(face)
   expect(SKIRTING.at(-1)![1]).toBe(face)
   // None of them goes back under itself, or a part of it would be drawn twice.
-  for (const outline of [RAIL, SKIRTING, FRAME])
+  for (const outline of [RAIL, SKIRTING, FRAME, CORNICE])
     for (let i = 1; i < outline.length; i++)
       expect(outline[i][0]).toBeGreaterThanOrEqual(outline[i - 1][0])
 })

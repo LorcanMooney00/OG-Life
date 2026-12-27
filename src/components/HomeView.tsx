@@ -122,7 +122,8 @@ export function HomeView({
   })
   const openDay = (date: Date) => openBook('calendar', date)
   const { books, hand, paper } = space.prefs
-  // Settings is in the corner, so it is only here with something to offer.
+  // Settings is in the corner, so it is only here with something to offer. In the head of
+  // a wide page it is in sight, and rows.css only leaves the first of these two there.
   const offer = !space.partners.length
     ? { at: '#partner', words: 'Invite a partner' }
     : !(books || hand || paper) && { at: '#notebooks', words: 'Make it yours' }

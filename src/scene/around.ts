@@ -19,7 +19,7 @@ const LOWEST = 420
 const BOARD = 36
 /** Away from the books the reader stands further back, so that all of it is this
  * much smaller. */
-const FURTHER = 0.82
+export const FURTHER = 0.82
 /** What is left beside a picture that is looked at. On its other side there is
  * room for the edge of the books. */
 const MARGIN = 18
