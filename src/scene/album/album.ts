@@ -73,8 +73,9 @@ export class Album {
     return !!next
   }
 
-  /** All of it, moved by `model`, `lift` of the way out of its place. */
-  items(model: Matrix, lift: number): Item[] {
+  /** All of it, moved by `model`, `lift` of the way out of its place, with its leaves in
+   * such `bundles`. */
+  items(model: Matrix, lift: number, bundles: number): Item[] {
     if (!this.shows(model)) return []
     while (this.prepare());
     const { position, turnX } = this.standing(this.volume, 1, lift)
@@ -87,6 +88,7 @@ export class Album {
       model: place(at, 1, 0, turnX),
       ...{ kind, art, warmth: lift },
       colour: kind === EDGES ? EDGE : cloth,
+      grainScale: kind === EDGES ? bundles : undefined,
     })
     return [
       part('spine', LEATHER, spine),

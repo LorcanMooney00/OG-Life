@@ -66,6 +66,8 @@ const WIDER = 1
  * on the way to the board, or once somebody has it this large. */
 const SOONER = 2.5
 const SMALL = 0.52
+/** From this size on one can look down on the books. */
+const LEAFY = 1.35
 /** How bright it is, at first and in the end. */
 const LIGHT_FIRST = 0.4
 const SHELF_LIGHT = 1.38
@@ -164,6 +166,12 @@ export class Shelf {
     const { renderer, wall } = this
     const { at, ...aim } = atShelf(this.seen(), renderer, wall.plan)
     return wall.view(eyesFor(at, renderer.eye), aim)
+  }
+
+  /** How much the leaves of a book look like the bundles that they fall into. Nobody sees
+   * them from above but from so close by that each is on its own. */
+  get bundles() {
+    return 1 - clamp((1 / this.seen().far - 1) / (LEAFY - 1))
   }
 
   /** The edges of what there is to see of the shelves as usual, and of the bookcase. */
@@ -311,7 +319,13 @@ export class Shelf {
           shelter,
           crowd,
         })),
-        { solid: get('pages' + i), model: at, kind: EDGES, colour: EDGE },
+        {
+          solid: get('pages' + i),
+          model: at,
+          kind: EDGES,
+          colour: EDGE,
+          grainScale: this.bundles,
+        },
       )
     })
     const { wood } = this.pictures
@@ -319,7 +333,7 @@ export class Shelf {
     items.push(...this.things.items(model, wood, isBack))
     items.push(...this.gallery.items(model))
     if (skip !== ALBUM)
-      items.push(...this.album.items(model, this.raised[ALBUM]))
+      items.push(...this.album.items(model, this.raised[ALBUM], this.bundles))
     return items.sort((a, b) => Number(isClear(a)) - Number(isClear(b)))
   }
 
