@@ -1,0 +1,53 @@
+/* What `sharpen` has painted as large as the reader has it: the layer is as much smaller as
+   what is written in it is larger, or the other way round. Nothing else has these. */
+.board [data-painted] {
+  transform-origin: 0 0;
+}
+/* A layer in there would be painted as large as it is laid out, and in Safari everything
+   around it as well. */
+.board [data-painted] :is(.running-head, .date-flourish) {
+  will-change: auto;
+}
+/* When it is smaller, the layer still takes up as much of the screen as at its usual size,
+   and lies over what is written beside it. */
+.board-column[data-painted='smaller'] {
+  pointer-events: none;
+}
+.board-column[data-painted='smaller'] > .board-flow {
+  pointer-events: auto;
+}
+/* And when it is larger, it goes on past the end of that. */
+.app-frame
+  .board-surface:not([data-flat])
+  [data-columns][data-painted='larger'] {
+  overflow: visible;
+}
+
+/* Safari would make a layer of whatever moves or fades in there, and of all that is
+   written around it, and that would be blurred for as long. So it is there at once. A brick
+   that was put down before isn't put down again for this. */
+@supports (font: -apple-system-body) {
+  .board [data-painted] .goal-add svg {
+    transition: none;
+  }
+  .board [data-painted] .check-item,
+  .board [data-painted] .check-item span {
+    transition-property: background-color;
+  }
+  .board [data-painted] .tick-brick > .pen-brick {
+    animation-duration: 0s;
+    animation-delay: 0s;
+  }
+}
+
+/* The head of the page is a layer itself, and only then in one like that. */
+.board-head {
+  display: contents;
+}
+.board-head[data-painted] {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}

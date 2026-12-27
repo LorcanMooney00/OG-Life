@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
+import { staysStill } from '../components/board/sharpen'
 
 const reduced = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -38,7 +39,7 @@ export function useShoppingMotion(items: readonly unknown[]) {
   const root = useRef<HTMLElement>(null)
   const before = useRef<Map<HTMLElement, number> | null>(null)
   function capture() {
-    if (!root.current || reduced()) return
+    if (!root.current || reduced() || staysStill(root.current)) return
     const positions = new Map<HTMLElement, number>()
     for (const row of root.current.querySelectorAll<HTMLElement>(
       '[data-shop-row]',

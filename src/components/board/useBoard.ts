@@ -11,6 +11,7 @@ import { followMover, setMover } from './glide'
 import { keepView } from './keepView'
 import { lookOver } from './lookOver'
 import { Mover } from './mover'
+import { sharpen } from './sharpen'
 
 /** How large the reader had it when they went to another book. One that they only wanted to
  * see all of is as large as usual again. */
@@ -31,6 +32,7 @@ export function useBoard() {
     setMover(mover, view)
     const leave = [
       followMover(view.look),
+      sharpen(board.current!, mover),
       lookOver(board.current!, mover),
       byWheel(board.current!, mover),
     ]

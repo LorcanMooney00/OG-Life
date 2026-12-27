@@ -55,6 +55,8 @@ export class Mover {
   zoom = 1
   /** Told of each picture in which it was moved. */
   onShow = () => {}
+  /** Told when it has come to rest, and when it is laid out anew at rest. */
+  onRest = () => {}
   /** From where to where across the room there is something written. */
   written = (): Span => [-Infinity, Infinity]
   /** Where it is at its usual size with that spot of the room in front of the reader. */
@@ -264,6 +266,7 @@ export class Mover {
     this.at = both((i) => between(Math.round(this.at[i]), ...ranges[i].wall))
     this.show()
     this.shown = this.at
+    this.onRest()
   }
   stop() {
     cancelAnimationFrame(this.frame)
@@ -273,6 +276,7 @@ export class Mover {
   tell() {
     this.find()
     this.onShow()
+    if (!this.isMoving) this.onRest()
   }
 
   /** Someone else may have moved it, as when something comes or grows on it. */
