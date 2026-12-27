@@ -1,24 +1,131 @@
 import type { User } from '@supabase/supabase-js'
+import { cacheKey } from '../deviceCache'
+import { linesOf } from '../notes/lines'
+import { nameOf } from '../notes/names'
+import { draftKey } from '../notes/saving/device'
+import { pagesFor } from '../notes/saving/pages'
+import { notesFor } from '../notes/saving/store'
+import { outboxKey, type Change } from '../outbox'
+import { asTitleAndNotes } from '../reminderWords'
+import { outboxFor } from '../sync'
+import { choicesKey, farewell, guestHere, type Guest } from './guest'
+import { heldFor, kinds } from './held'
 
 // What becomes of a guest's planner when they sign in.
 
+const DAY = 86_400_000
+
+/** An account from about the same time, or later, is of whoever wrote here. */
+const isAsNew = (user: User, { since }: Guest) =>
+  Date.parse(user.created_at) > Date.parse(since) - DAY
+
+const keysWith = (start: string) =>
+  Object.keys(localStorage).filter((key) => key.startsWith(start))
+
 /** What was written here without an account, by name. */
 export function leftHere(): string[] {
-  return []
+  const guest = guestHere()
+  if (!guest) return []
+  const { rows } = heldFor(guest.id)
+  return [
+    ...rows('calendar').map(({ title }) => title),
+    ...rows('reminders').map(({ title }) => asTitleAndNotes(title).title),
+    ...rows('goals').map(({ title }) => title),
+    ...rows('shopping').map(({ name }) => name),
+    ...pagesFor(guest.id)
+      .snapshot()
+      .notes.map(({ body }) => nameOf(linesOf(body))),
+  ]
 }
 
-/** Gives it all to this account, on screen and on its way to the server. */
+/**
+ * Gives it all to this account, on screen and on its way to the server. What finds no
+ * room on a full device stays here, and is tried again the next time.
+ */
 export function bringAlong(user: User) {
-  void user
+  const guest = guestHere()
+  if (!guest) return
+  try {
+    moveBooks(guest, user)
+    moveRows(guest.id, user.id)
+    for (const key of keysWith(draftKey(guest.id))) move(key, guest.id, user.id)
+    pagesFor(user.id).catchUp()
+    notesFor(user.id).flush()
+    moveChoices(guest.id, user.id)
+    forgetGuest()
+  } catch (error) {
+    console.error('Could not bring everything along', error)
+  }
+}
+
+/** No text has a guest's id in it by chance. */
+const asTheirs = (text: string, from: string, to: string) =>
+  text.replaceAll(from, to)
+
+function move(key: string, from: string, to: string) {
+  const text = localStorage.getItem(key)!
+  localStorage.setItem(asTheirs(key, from, to), asTheirs(text, from, to))
+  localStorage.removeItem(key)
+}
+
+/**
+ * The books of a new account open as they were left, until the server has it all. An
+ * older account has more than this, and its books open once the server says what.
+ */
+function moveBooks(guest: Guest, user: User) {
+  for (const key of keysWith(cacheKey(guest.id)))
+    if (isAsNew(user, guest) && key !== cacheKey(guest.id, 'space'))
+      move(key, guest.id, user.id)
+    else localStorage.removeItem(key)
+}
+
+/** Each by itself, so that one which is refused doesn't take others with it. */
+function moveRows(from: string, to: string) {
+  const held = heldFor(from)
+  const outbox = outboxFor(to)
+  for (const kind of kinds) {
+    for (const row of held.rows(kind)) {
+      const change = JSON.stringify({ kind, prev: [], next: [row] })
+      outbox.push(JSON.parse(asTheirs(change, from, to)) as Change)
+    }
+    // What found no room is only on its way for as long as this page is open.
+    if (keysWith(outboxKey(to)).length < outbox.snapshot().pending)
+      throw new Error('There is no room for the ' + kind)
+    held.drop(kind)
+  }
+}
+
+/** What they chose with their account counts, if they were here before. */
+function moveChoices(from: string, to: string) {
+  const choices = { ...choicesOf(from), ...choicesOf(to) }
+  // There can be a photo in them, and no room for two.
+  localStorage.removeItem(choicesKey(from))
+  localStorage.setItem(choicesKey(to), JSON.stringify(choices))
+}
+function choicesOf(userId: string): object {
+  try {
+    return JSON.parse(localStorage.getItem(choicesKey(userId)) ?? '{}')
+  } catch {
+    return {}
+  }
 }
 
 /** Erases it. */
-export function forgetGuest() {}
+export function forgetGuest() {
+  const guest = guestHere()
+  if (!guest) return
+  pagesFor(guest.id).clear()
+  heldFor(guest.id).clear()
+  for (const key of Object.keys(localStorage))
+    if (key.includes(guest.id)) localStorage.removeItem(key)
+  farewell()
+}
 
 /**
- * Somebody has signed in. What is here comes along by itself if it can only be theirs,
- * because the account is no older than it. Otherwise they are asked.
+ * Somebody has signed in. What is here comes along by itself if it can only be theirs.
+ * Otherwise they are asked, see LeftHere.tsx.
  */
 export function arrive(user: User) {
-  void user
+  const guest = guestHere()
+  if (guest && (isAsNew(user, guest) || !leftHere().length)) bringAlong(user)
 }

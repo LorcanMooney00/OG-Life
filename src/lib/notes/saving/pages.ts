@@ -1,3 +1,4 @@
+import { isGuest } from '../../guest/guest'
 import { createDevice, type Kept, type Store } from './device'
 import { draftOf, newPage, pageOf, tidy, type Draft } from './draft'
 import { newsAfter, newsOf, stillNews } from './news'
@@ -11,11 +12,18 @@ const isSame = (a: unknown, b: unknown) =>
 const areSame = (a: Page[], b: Page[]) =>
   a.length === b.length && a.every((page, i) => page === b[i])
 
+/** A server throws away what was torn out so long ago. It never had this one. */
+const KEPT_MS = 30 * 86_400_000
+const isOver = ({ base, tornAt }: Draft) =>
+  !base.version && !!tornAt && Date.now() - Date.parse(tornAt) > KEPT_MS
+
 /**
  * The pages of one account on this device: as the server last had them, and on top of
- * that what was done here and is not there yet.
+ * that what was done here and is not there yet. For a guest that is all of it, for
+ * good, as there is no server that could have it.
  */
 export function createPages(me: string, store: Store) {
+  const isAlone = isGuest(me)
   const device = createDevice(me, store)
   const listeners = new Set<() => void>()
   let ready = false
@@ -41,7 +49,7 @@ export function createPages(me: string, store: Store) {
     const pages = ids.flatMap((id) => shown(id) ?? [])
     const unsent = ids.filter((id) => {
       const draft = draftOn(id)
-      return draft && isUnsent(draft)
+      return !isAlone && draft && isUnsent(draft)
     })
     return {
       ready,
@@ -154,7 +162,7 @@ export function createPages(me: string, store: Store) {
   }
   for (const [id] of drafts) {
     const [draft, page] = [draftOn(id), known.get(id)]
-    if (!draft) {
+    if (!draft || isOver(draft)) {
       drafts.delete(id)
       device.forget(id)
       continue
@@ -181,7 +189,7 @@ export function createPages(me: string, store: Store) {
     toSend: () =>
       [...drafts.keys()].filter((id) => {
         const draft = draftOn(id)
-        return draft && nextStep(draft)
+        return !isAlone && draft && nextStep(draft)
       }),
     /** The newest one, even if another tab wrote it just now. */
     draft(id: string) {

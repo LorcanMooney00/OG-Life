@@ -6,7 +6,9 @@ export type Guest = { id: string; since: string }
 
 const KEY = 'og:guest'
 const MARK = 'guest-'
-const CHOICES = 'og:home:'
+
+/** Where the look that somebody chose is kept, and more like it. See `Preferences`. */
+export const choicesKey = (userId: string) => 'og:home:' + userId
 
 /** The id tells, as it is also the writer of all that they write. */
 export const isGuest = (userId: string) => userId.startsWith(MARK)
@@ -55,7 +57,8 @@ export const asUser = ({ id, since }: Guest): User => ({
 export function hadAccount() {
   try {
     return Object.keys(localStorage).some(
-      (key) => key.startsWith(CHOICES) && !key.startsWith(CHOICES + MARK),
+      (key) =>
+        key.startsWith(choicesKey('')) && !key.startsWith(choicesKey(MARK)),
     )
   } catch {
     return false
@@ -65,8 +68,8 @@ export function hadAccount() {
 /** For those who never chose anything. */
 export function rememberAccount(userId: string) {
   try {
-    if (localStorage.getItem(CHOICES + userId) === null)
-      localStorage.setItem(CHOICES + userId, '{}')
+    if (localStorage.getItem(choicesKey(userId)) === null)
+      localStorage.setItem(choicesKey(userId), '{}')
   } catch {
     /* There is no room, and most have chosen something. */
   }

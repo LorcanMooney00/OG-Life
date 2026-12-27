@@ -1,6 +1,8 @@
-import { createOutbox, type Outbox } from './outbox'
+import { createOutbox, outboxKey, type Outbox } from './outbox'
 import { persistTicks } from './eventChecks'
 import { persistGoals } from './goalsData'
+import { isGuest } from './guest/guest'
+import { heldFor } from './guest/held'
 import { pagesFor } from './notes/saving/pages'
 import { savePage } from './notes/saving/save'
 import { persistReminders } from './remindersData'
@@ -12,9 +14,10 @@ const outboxes = new Map<string, Outbox>()
 
 /** One queue per account. It outlives the screen that made the change. */
 export function outboxFor(userId: string): Outbox {
+  if (isGuest(userId)) return heldFor(userId)
   const existing = outboxes.get(userId)
   if (existing) return existing
-  const prefix = 'og:outbox:' + userId + ':'
+  const prefix = outboxKey(userId)
   const outbox = createOutbox({
     prefix,
     store: localStorage,

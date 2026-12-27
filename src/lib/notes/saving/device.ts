@@ -28,6 +28,9 @@ const LISTS = [
   'news',
 ]
 
+/** Where one person's drafts are, followed by the id of the page. */
+export const draftKey = (me: string) => 'og:draft:' + me + ':'
+
 /**
  * Where one account's pages are kept on this device. The list can be loaded again.
  * Nobody else has what is in the drafts, so each has a key of its own that is written
@@ -36,7 +39,7 @@ const LISTS = [
 export function createDevice(me: string, store: Store) {
   const listKey = cacheKey(me, 'notes')
   const newsKey = cacheKey(me, 'news')
-  const prefix = 'og:draft:' + me + ':'
+  const prefix = draftKey(me)
   /** As it was read or written here last. */
   const seen = new Map<string, string>()
 

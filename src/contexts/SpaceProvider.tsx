@@ -8,12 +8,10 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import type { SupabaseClient, User } from '@supabase/supabase-js'
-import { supabase } from '../lib/supabaseClient'
-import { fetchTicks, importTicks } from '../lib/eventChecks'
+import type { User } from '@supabase/supabase-js'
 import { isGuest } from '../lib/guest/guest'
+import { sourceFor } from '../lib/source'
 import { outboxFor } from '../lib/sync'
-import { askVersions } from '../lib/versions'
 import { readCache, writeCache } from '../lib/deviceCache'
 import {
   SpaceContext,
@@ -34,33 +32,6 @@ const initial: SpaceData = {
   online: false,
 }
 
-async function loadPeople(client: SupabaseClient, id: string) {
-  const [profile, links, invites] = await Promise.all([
-    client.from('user_profiles').select('*'),
-    client.from('partner_links').select('partner_id').eq('user_id', id),
-    client.rpc('space_invitations'),
-  ])
-  if (profile.error || links.error) throw profile.error || links.error
-  if (invites.error && !['PGRST202', '42883'].includes(invites.error.code))
-    throw invites.error
-  const partnerIds = new Set(links.data?.map((l) => l.partner_id))
-  const mine = profile.data!.find((p) => p.id === id)
-  return {
-    partners: profile
-      .data!.filter((p) => partnerIds.has(p.id))
-      .map((p) => ({
-        id: p.id,
-        name: p.username || p.email.split('@')[0],
-        avatar: p.avatar_data,
-        stone: p.stone,
-      })),
-    avatar: mine?.avatar_data,
-    stone: mine?.stone,
-    invites: invites.data ?? [],
-    online: !invites.error,
-  }
-}
-
 export function SpaceProvider({
   user,
   children,
@@ -76,6 +47,7 @@ export function SpaceProvider({
   const latestPrefs = useRef(prefs)
   const seq = useRef(0)
   const id = user.id
+  const source = useMemo(() => sourceFor(id), [id])
   const me: Person = {
     id,
     name:
@@ -119,16 +91,16 @@ export function SpaceProvider({
   const refreshTicks = useCallback(
     async (version?: string) => {
       const outbox = outboxFor(id)
-      if (!supabase || outbox.snapshot().pending) return
+      if (outbox.snapshot().pending) return
       const revision = outbox.revision()
       const local = Object.keys(latestPrefs.current.checkedEvents ?? {})
       if (version && version === latestTicks.current?.version && !local.length)
         return
-      let rows = await fetchTicks(supabase)
+      let rows = await source.ticks()
       if (!rows) return
       if (local.length) {
-        await importTicks(supabase, local)
-        rows = (await fetchTicks(supabase)) ?? rows
+        await source.importTicks(local)
+        rows = (await source.ticks()) ?? rows
         const left = { ...latestPrefs.current.checkedEvents }
         for (const key of local) delete left[key]
         customize({ checkedEvents: left })
@@ -140,7 +112,7 @@ export function SpaceProvider({
       if (revision === outbox.revision())
         setShared({ ids: [...new Set([...rows, ...kept])], version })
     },
-    [id, customize],
+    [id, source, customize],
   )
   function setTicked(ids: string[], title: string, ticked: boolean) {
     const checkedEvents = { ...latestPrefs.current.checkedEvents }
@@ -164,12 +136,10 @@ export function SpaceProvider({
 
   const refresh = useCallback(
     async (fresh = false) => {
-      if (!supabase) return
-      const client = supabase
       const request = ++seq.current
       let loadingTicks: Promise<void> | undefined
       try {
-        const versions = await askVersions(client, fresh)
+        const versions = await source.versions(fresh)
         // Saved ticks stay on screen if this fails, and the next refresh retries.
         loadingTicks = refreshTicks(versions?.ticks).catch((e) =>
           console.error('Could not load ticked events', e),
@@ -179,7 +149,7 @@ export function SpaceProvider({
           !had.ready ||
           !versions?.people ||
           versions.people !== had.versions?.people
-        const people = changed ? await loadPeople(client, id) : null
+        const people = changed ? await source.people() : null
         if (request === seq.current) {
           latest.current = {
             ...latest.current,
@@ -197,7 +167,7 @@ export function SpaceProvider({
       }
       await loadingTicks
     },
-    [id, refreshTicks],
+    [id, source, refreshTicks],
   )
   useEffect(() => {
     const first = window.setTimeout(() => void refresh())

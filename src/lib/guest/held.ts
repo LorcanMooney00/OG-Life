@@ -1,0 +1,101 @@
+import {
+  describeChange,
+  outboxKey,
+  type Change,
+  type Outbox,
+  type OutboxState,
+} from '../outbox'
+import { applyChange } from '../planner'
+
+/** In the order in which a server takes them: a tick needs its plan. */
+export const kinds = [
+  'calendar',
+  'tick',
+  'shopping',
+  'goals',
+  'reminders',
+] as const
+export type Kind = (typeof kinds)[number]
+type RowOf<K extends Kind> = Extract<Change, { kind: K }>['next'][number]
+type List<K extends Kind> = { rows: RowOf<K>[]; version: number }
+
+const keyOf = (userId: string, kind: Kind) => outboxKey(userId) + kind
+
+/**
+ * The outbox of a guest. No server has their lists, so a change is not sent but made
+ * here, in the only copy there is. The rows are never loaded anew, so one can be from
+ * an older version of the app: whatever a row gains later has to be optional.
+ */
+export function createHeld(
+  userId: string,
+  store: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>,
+) {
+  const listeners = new Set<() => void>()
+  let state: OutboxState = { pending: 0, waiting: false, rejected: null }
+  let revision = 0
+
+  function list<K extends Kind>(kind: K): List<K> {
+    try {
+      const saved = JSON.parse(store.getItem(keyOf(userId, kind)) ?? 'null')
+      if (Array.isArray(saved?.rows)) return saved
+    } catch {
+      /* It can't be read, so there is nothing. */
+    }
+    return { rows: [], version: 0 }
+  }
+  function tell(changes: Partial<OutboxState>) {
+    state = { ...state, ...changes }
+    for (const listener of listeners) listener()
+  }
+
+  const drop = (kind: Kind) => store.removeItem(keyOf(userId, kind))
+
+  const outbox: Outbox = {
+    push(change) {
+      // The Notes book keeps its pages itself.
+      if (change.kind === 'note') return
+      const { rows, version } = list(change.kind)
+      const next = { rows: applyChange(rows, change), version: version + 1 }
+      revision++
+      try {
+        store.setItem(keyOf(userId, change.kind), JSON.stringify(next))
+      } catch {
+        const reason = 'There is no room left on this device.'
+        tell({ rejected: describeChange(change), reason })
+      }
+    },
+    flush: () => Promise.resolve(),
+    revision: () => revision,
+    holds: () => false,
+    sync: () => void revision++,
+    dismiss: () => tell({ rejected: null, reason: undefined }),
+    clear() {
+      kinds.forEach(drop)
+      revision++
+    },
+    snapshot: () => state,
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => void listeners.delete(listener)
+    },
+  }
+  return {
+    ...outbox,
+    rows: <K extends Kind>(kind: K) => list(kind).rows,
+    /** Another one after every change, also after one in another tab. */
+    version: (kind: Kind) => String(list(kind).version),
+    drop,
+  }
+}
+export type Held = ReturnType<typeof createHeld>
+
+const all = new Map<string, Held>()
+
+/** One for each guest, for as long as the page is open. */
+export function heldFor(userId: string): Held {
+  const existing = all.get(userId)
+  if (existing) return existing
+  const held = createHeld(userId, localStorage)
+  all.set(userId, held)
+  return held
+}

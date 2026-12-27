@@ -46,6 +46,9 @@ type Options = {
   exclusive?: (task: () => Promise<void>) => Promise<void>
 }
 
+/** Where one person's changes wait on the device, each under a key that starts so. */
+export const outboxKey = (userId: string) => 'og:outbox:' + userId + ':'
+
 const RETRY_MS = [3_000, 10_000, 30_000, 60_000, 120_000, 300_000]
 /** Unrecognised server errors must not hold up later changes forever. */
 const MAX_SERVER_ATTEMPTS = 5
