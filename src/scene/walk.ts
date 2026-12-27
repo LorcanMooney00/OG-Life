@@ -20,7 +20,7 @@ export type View = { x: number; y: number; far: number }
 
 /** From the bookcase to the frame of the board. The shadow of the first ends before the
  * second, so that all the writing is in clear light. */
-const APART = 240
+export const APART = 240
 /** How far the front of the board is from the wall. */
 export const HUNG = 30
 /** How high the rail on the wall is. Bookcase and board end at the same height over that,
