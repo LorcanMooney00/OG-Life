@@ -1,6 +1,7 @@
 import { scaleOf } from './bookcase'
 import type { Pens } from './room/plan'
 import type { Stand } from './wall'
+import type { Ink } from './whiteboard/ink'
 
 type Size = [width: number, height: number]
 
@@ -13,6 +14,8 @@ export type LastBoard = {
   /** How far over the rail on the wall it ended. */
   above: number
   pens: Pens
+  /** What was written on it. */
+  ink?: Ink
 }
 
 /** For somebody who has yet to go there on this device: about as large as it is with a usual

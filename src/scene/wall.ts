@@ -11,6 +11,8 @@ import { isInSight, isOn, isOnBox } from './sight'
 import { hungIn, roomMoved, shelfMoved, sizeBeside } from './size'
 import { Turn } from './turn'
 import { eyesFor, standing, wayTo, type Held, type Standing } from './walk'
+import type { Ink } from './whiteboard/ink'
+import { Inked } from './whiteboard/inked'
 import { writingAt } from './writing'
 
 /** How the reader has the board on the screen, in front of it. Where it is and how large is
@@ -36,6 +38,8 @@ export type BoardPage = {
   stand: () => Stand | undefined
   /** Has it stand still, as large as ever. */
   halt: () => void
+  /** All that is written on it, for a picture of that. */
+  read: () => Ink
   /** Tells of each picture in which the reader has moved it, until that is called. */
   follow: (moved: () => void) => () => void
 }
@@ -53,6 +57,8 @@ const CLOSE = 4
  */
 export class Wall extends Turn {
   place: 'books' | 'between' | 'board' = 'books'
+  /** What is written on the board, for whoever sees it from the shelves. */
+  readonly inked: Inked
   private renderer: Renderer
   private room?: Room
   private page?: BoardPage
@@ -68,7 +74,7 @@ export class Wall extends Turn {
   private lift = new Arrival()
   /** Whether the bookcase fills the screen, so that nobody can tell how large it is. */
   private isWithin = false
-  /** Whether any of the room was in the last picture from in front of the books. */
+  /** Whether any of the room is in this picture. */
   private isAround = false
   /** Where everything in the room is. */
   plan?: Plan
@@ -83,6 +89,7 @@ export class Wall extends Turn {
   constructor(renderer: Renderer) {
     super()
     this.renderer = renderer
+    this.inked = renderer.inked = new Inked(renderer)
   }
 
   get isHung() {
@@ -122,7 +129,9 @@ export class Wall extends Turn {
   /** Has the board hang there as it was left, while its page isn't open. */
   remember(last?: LastBoard) {
     this.last = last
-    if (!this.page) this.arrange()
+    if (this.page) return
+    this.inked.write(last?.ink)
+    this.arrange()
   }
   /** The page with the board is closed. */
   clear() {
@@ -131,6 +140,7 @@ export class Wall extends Turn {
     writing.style.transform = ''
     delete stage.dataset.drawn
     this.page = this.stand = this.board = undefined
+    this.inked.write(this.last?.ink)
     this.rest(0)
     this.arrange()
   }
@@ -275,7 +285,6 @@ export class Wall extends Turn {
   around(moved: Point) {
     const { plan, renderer, room, size } = this
     if (!plan || !room) return
-    this.isAround = true
     this.make()
     const { eye } = renderer
     const shift = roomMoved(moved, eye, size)
@@ -315,19 +324,24 @@ export class Wall extends Turn {
 
   /**
    * Moves the writing to where the board is, with the bookcase moved like that. Says
-   * whether any of that is in sight.
+   * whether any of that is in sight, and is told whether any of the room is.
    */
-  follow(moved: Point) {
-    this.isAround = false
-    const { page, place, plan, stand, board, renderer, room, size } = this
+  follow(moved: Point, isAround = false) {
+    const { inked, page, place, plan, stand, board, renderer, room, size } =
+      this
+    this.isAround = isAround
+    inked.isOn = place === 'books'
     if (!page || !stand || !board || !room || !plan) return true
     const { width, height, eye } = renderer
     const shift = roomMoved(moved, eye, size)
     const [from, to] = this.box(plan).map(
       (at) => at.map((n, i) => n + shift[i]) as Point,
     )
-    // From in front of a small bookcase one sees the near end of the board as well.
-    const isBeside = place === 'books' && isInSight(renderer, from, to)
+    // From in front of a small bookcase one sees the near end of the board as well, with the
+    // page on it until there is a picture of that.
+    if (inked.isOn && isAround && !inked.ink) inked.write(page.read())
+    const isBeside =
+      inked.isOn && !inked.isThere && isInSight(renderer, from, to)
     const drawn = isBeside ? 'beside' : place
     const { dataset } = page.stage
     if (dataset.drawn !== drawn) dataset.drawn = drawn

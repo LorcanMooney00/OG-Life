@@ -2,14 +2,16 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { clearCache, clearOtherCaches } from '../../lib/deviceCache'
 import { hangLast, keepBoard } from './keepBoard'
 
-const { dressBoard, session } = vi.hoisted(() => ({
+const { dressBoard, ink, session } = vi.hoisted(() => ({
   dressBoard: vi.fn(),
+  ink: { photo: undefined as { address: string } | undefined },
   session: { id: 'me' as string | undefined },
 }))
 vi.mock('../../scene/library', () => ({ dressBoard }))
 vi.mock('../../lib/supabaseClient', () => ({
   rememberedUser: () => (session.id ? session : null),
 }))
+vi.mock('./ink/readInk', () => ({ readInk: () => ink }))
 vi.mock('./glide', () => ({
   placeOf: () => ({
     spot: { left: -600, top: 60, width: 1633, height: 697 },
@@ -20,8 +22,9 @@ vi.mock('./glide', () => ({
 const last = {
   ...{ size: [1633, 697], screen: [393, 852], above: 132 },
   pens: { blue: 500 },
+  ink,
 }
-const view = {} as HTMLElement
+const view = { querySelector: () => null } as unknown as HTMLElement
 let saved: Record<string, string>
 
 beforeEach(() => {

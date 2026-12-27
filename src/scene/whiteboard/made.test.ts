@@ -6,6 +6,7 @@ import type { Frame, Renderer } from '../renderer'
 import { SOME_ROOM, type Plan } from '../room/plan'
 import { bindShade } from '../room/shade'
 import { LEDGE } from './ledge'
+import { Inked } from './inked'
 import { drawnApart, made } from './made'
 import { IN, OUT } from './shapes'
 import { Whiteboard } from './whiteboard'
@@ -208,6 +209,7 @@ describe.each([
       },
     },
   } as unknown as Renderer
+  renderer.inked = new Inked(renderer)
   const painter = new Whiteboard(renderer)
   painter.arrange({ ...planFor([3400, 830, 30]), isDark })
   const camera = Array.from({ length: 16 }, () => 1)

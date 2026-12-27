@@ -1,3 +1,4 @@
+import { FURTHER } from './around'
 import type { Room } from './bookcase'
 import { clamp, mix, smooth } from './easing'
 import type { Gaze, Way } from './gaze'
@@ -72,6 +73,31 @@ export function offFrom(
 export function nearestTo(shelves: Shelves, view: View, eye: number) {
   const aside = Math.max(-1, Math.min(1, view.x / shelves.across))
   return offFrom(shelves, view, [aside, downTo(shelves.rows, -view.y)], eye)
+}
+
+/** On each of the shelves something stands in the middle and on either side. */
+type Bays = Pick<Room, 'side' | 'tall'> & {
+  rows: Pick<Room['rows'][number], 'y'>[]
+}
+/** The middle of one of those places. */
+export const middleOf = (
+  { rows, side, tall }: Bays,
+  [across, down]: Way,
+): Pick<View, 'x' | 'y'> => ({ x: across * side, y: rows[down].y + tall / 2 })
+
+/** From the usual places one looks at what is a little lower than the middle of the screen,
+ * by such a part of its height, and from further away by no more than that. */
+const LOWER = 0.17
+/** Which of those places somebody looks at, more than any other. */
+export function lookedAt(
+  { rows, side, tall }: Bays,
+  { x, y, far }: View,
+  { height }: { height: number },
+): Way {
+  const low = y - LOWER * height * Math.min(far, 1 / FURTHER)
+  const offs = rows.map((row) => Math.abs(row.y + tall / 2 - low))
+  const across = Math.max(-1, Math.min(1, Math.round(x / side)))
+  return [across + 0, offs.indexOf(Math.min(...offs))]
 }
 
 /** The edges of something, from the middle of the books: across, and up. */

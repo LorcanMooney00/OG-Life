@@ -53,8 +53,9 @@ export function BookStage({ children }: { children: ReactNode }) {
   const dressed = JSON.stringify(look)
   // Before the opening below, so the book that opens is the one they made.
   useLayoutEffect(() => dressLibrary(JSON.parse(dressed)), [dressed])
-  const { me } = useSpace()
-  useLayoutEffect(() => hangLast(me.id), [me.id])
+  const { me, prefs } = useSpace()
+  const { wallpaper } = prefs
+  useLayoutEffect(() => hangLast(me.id, wallpaper), [me.id, wallpaper])
   // The Overview is no book but the board that hangs beside the bookcase.
   const isBoard = index === indexOf('home')
   const previous = useRef(index)

@@ -45,6 +45,33 @@ export function isAboveKeyboard(line: Element, large = 1) {
 
 /** The bars of a browser come and go as well, but are never this high. */
 const KEYBOARD = 120
+/** From the middle of a line on the board up to its top, with a pixel to spare, and down
+ * to where its choices end. */
+const UP = 23
+const DOWN = 66
+/** From its top down to where the words of them end. */
+const WORDS = 77
+
+/** How far a line has to go up, on a board that is so `large`, for its choices to be above
+ * the keyboard once they open. If all of the line is behind it too, the phone pushes the
+ * page up for that. On a phone on its side the line stays below the head of the page, or
+ * the browser would take it back there, and without room for the choices it stays put. */
+export function behindKeyboard(line: Element, large: number) {
+  const seen = window.visualViewport
+  const page = document.documentElement.clientHeight
+  if (!seen || page - seen.height * seen.scale < KEYBOARD) return 0
+  const board = line.closest<HTMLElement>('.board')!
+  const free = parseFloat(getComputedStyle(board).scrollPaddingTop)
+  // The board itself is drawn smaller while the reader steps back from it.
+  const { top: frame } = board.parentElement!.getBoundingClientRect()
+  const head = Math.max(frame + board.offsetTop + free, seen.offsetTop)
+  const ends = seen.offsetTop + seen.height
+  const { top, bottom } = line.getBoundingClientRect()
+  if (top > ends || ends - head < large * WORDS) return 0
+  const to = Math.max(ends - large * DOWN, head + large * UP)
+  return Math.max(0, Math.ceil((top + bottom) / 2 - to))
+}
+
 /** All there is above it when a phone lies on its side is less than this. */
 const LOW = 250
 /** A height that lasts less than this only passes by, as when the phone is turned. */

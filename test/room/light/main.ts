@@ -22,6 +22,7 @@ import {
   type Pose,
 } from '../../../src/scene/walk'
 import { price, race } from './price'
+import { shimmer } from './shimmer'
 
 // The room with nothing written on the board, from any place and in both looks, to work
 // on its light. It knows nobody and asks for no login. `view` draws one picture.
@@ -39,6 +40,8 @@ type Options = {
   dark?: boolean
   /** Another size for the picture itself, of a room for that screen. */
   as?: number[]
+  /** How far all of it is moved, across and down, in pixels. */
+  nudge?: [number, number]
   /** How long and how high the board is in there. */
   long?: number
   high?: number
@@ -131,6 +134,7 @@ function poseOf(tag: string): Pose {
 
 function view(tag: string, options: Options = {}) {
   const { width = innerWidth, height = innerHeight, as } = options
+  const [across, down] = options.nudge ?? [0, 0]
   arrange(width, height, options)
   const { at, turned, lens, aside, low } = poseOf(tag)
   if (as) {
@@ -145,7 +149,10 @@ function view(tag: string, options: Options = {}) {
     ? 0
     : Math.max(0.01, tag.startsWith('turn') ? +tag.split(':')[1] : 1)
   wall.place = isShelf ? 'books' : 'between'
-  Object.assign(renderer, { turned, lens, aside, low })
+  Object.assign(renderer, {
+    ...{ turned, lens },
+    ...{ aside: aside + across, low: low + down },
+  })
   Object.assign(wall, { view: () => moved, follow: () => true })
   Object.defineProperty(wall, 'size', { value: larger, configurable: true })
   Object.defineProperty(wall, 'isHung', { value: true, configurable: true })
@@ -190,6 +197,16 @@ async function cost(tag: string, options = {}, times = 40) {
   return took.sort((a, b) => a - b)[times >> 1]
 }
 
+/** Where the picture from there would shimmer. */
+function shimmers(tag: string, options: Options = {}) {
+  view(tag, options)
+  const { canvas, width } = renderer
+  const dots = canvas.width / width
+  return shimmer(canvas, (across, down) =>
+    view(tag, { ...options, nudge: [across / dots, down / dots] }),
+  )
+}
+
 const asked = new URLSearchParams(location.search)
 const prices = (tag: string, options = {}) =>
   price(renderer, () => view(tag, options))
@@ -204,7 +221,7 @@ const trials = (
   return race(renderer, { plan: shelf.wall.plan!, show }, name, words)
 }
 Object.assign(globalThis, {
-  ...{ view, only, cost, prices, trials, shelf, renderer },
+  ...{ view, only, cost, prices, trials, shimmers, shelf, renderer },
 })
 view(asked.get('place') ?? 'turn:0.5', { dark: asked.has('dark') })
 document.body.dataset.ready = ''

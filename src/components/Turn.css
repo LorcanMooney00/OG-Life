@@ -1,9 +1,9 @@
 /* The room with the bookcase and the whiteboard, drawn by the scene on a canvas under
    the page. `data-drawn` says that it is there, and where the reader is: at the
    `books`, `between`, or at the `board`. It is `beside` for whoever has the bookcase so
-   small that they see the near end of the board as well. The page is only the writing.
-   Until the room is there, or where it can't be drawn, pictures of it are, see
-   board/still.css. */
+   small that they see the near end of the board as well, until the scene has a picture of
+   the writing. The page is only that. Until the room is there, or where it can't be drawn,
+   pictures of it are, see board/still.css. */
 .book-stage[data-board] {
   background: var(--paint);
 }

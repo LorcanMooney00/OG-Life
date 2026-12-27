@@ -280,6 +280,7 @@ export function lookAround(
     /** They are back at one of the usual places, or as good as that. */
     begin: (way: Way) => void (at = way),
     tell,
+    told: () => told,
     /** Looks at whatever was tapped, unless that is what is looked at. */
     tapped: (x: number, y: number) => {
       const there = whereIs(x, y)
