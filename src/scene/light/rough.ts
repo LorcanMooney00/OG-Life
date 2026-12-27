@@ -53,7 +53,8 @@ void polish(inout Surface s){
     if (grainScale > 1.) s.rough *= .42;
     s.gloss = .04 * mix(.35, 1.1, shut) * grainScale;
   } else if (kind == BRICK) {
-    s.rough = ROUGH_BRICK; s.gloss = .045;
+    // Less of it is plastic that has been polished, and more is card or twine.
+    s.rough = ROUGH_BRICK * grainScale; s.gloss = .045 / (grainScale * grainScale);
   } else if (kind == BRASS) {
     // Fingers have left faint smudges.
     vec4 worn = texture(noises, st * 6.);

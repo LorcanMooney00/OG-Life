@@ -36,9 +36,9 @@ export function beside(
   const next = (side: number) => {
     const j = i + side
     if (j === bindings.length) {
-      // The row goes on with the jar, which is round and not as high.
+      // The row goes on with the jar, which is of glass, so only what is low in it counts.
       const [across, , back] = jar.at
-      return [across + x - 27 * stout, back + z, deck + y + 98 * stout, 0]
+      return [across + x - 27 * stout, back + z, deck + y + 40 * stout, 0]
     }
     if (!bindings[j]) {
       // It begins at a bookend.
