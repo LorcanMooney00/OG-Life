@@ -60,8 +60,8 @@ export class Areas {
   /** Whether what comes later is under what there is today, and not further left. */
   private isUnder = true
   private size = ''
-  /** How far down it went when it was last arranged anew. */
-  private tall = 0
+  /** How much further than the window it went down when it was last arranged anew. */
+  private further = 0
   private isWanting = false
 
   constructor(view: HTMLElement) {
@@ -118,8 +118,9 @@ export class Areas {
     for (const el of surface.querySelectorAll('[data-gap]')) el.remove()
     surface.dataset.flat = ''
     const written = this.read()
-    const goals = written[AREAS.indexOf('goals')]
-    const [from, most] = roomFor(goals, this.room())
+    const reach = this.room()
+    const [least] = reach
+    const [from, most] = roomFor(written[AREAS.indexOf('goals')], reach)
     const room = tallnessOf(written, from, most)
     const isOpening = mood === 'opening' || !had.size
     if (isOpening) gone.clear()
@@ -147,9 +148,9 @@ export class Areas {
       while (all.length < old) all.push(rows.length)
       return all
     })
-    if (isOpening) this.tall = room
+    if (isOpening) this.further = room - least
     const tall = Math.max(
-      this.tall,
+      least + this.further,
       this.isUnder ? tallPlans : 0,
       ...starts.flatMap((all, i) =>
         all.map((start, nth) =>
