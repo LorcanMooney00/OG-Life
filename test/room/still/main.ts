@@ -97,7 +97,8 @@ async function make(form: Form, isDark: boolean): Promise<Light> {
     await keepPicture(of('field'), fieldOf(look, k, screen, paint))
   }
   const far = veil(wall.lightest, brightest(paint))
-  return { enamel, along, higher, high: h, paint, far }
+  const tall: Size = [h / k / 1000, HIGHER / k / 1000]
+  return { enamel, along, higher, tall, paint, far }
 }
 
 try {
