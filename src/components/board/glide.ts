@@ -6,7 +6,12 @@ import { both, type Point } from '../../lib/hands/rest'
 
 /** What knows how the board is laid out, and makes a place that is a few pixels beside
  * a column straight. */
-type Laid = { straight: (x: number) => number; drawn: () => Drawn }
+type Laid = {
+  straight: (x: number) => number
+  drawn: () => Drawn
+  /** Where it is at its usual size, as it starts. */
+  home?: () => Point
+}
 
 /** It is almost there after three times as long, in milliseconds. */
 const GENTLY = 160
@@ -33,13 +38,13 @@ export function followMover(moved: () => void) {
 export function placeOf(): Place | undefined {
   if (!mover || !laid) return
   mover.find()
-  const { zoom, scale, seen } = mover
+  const { zoom, scale, seen, overall } = mover
   const { spot, within, ...drawn } = laid.drawn()
   // It grows from where the wall right around it begins.
   const [x, y] = both((i) => seen[i] - (zoom - 1) * within[i])
   const { left, top } = spot
   return {
-    ...{ ...drawn, zoom, scale },
+    ...{ ...drawn, zoom, scale, overall },
     spot: { ...spot, left: left - x, top: top - y },
   }
 }
@@ -74,6 +79,12 @@ export function raise(line: Element) {
 
 /** Whether the reader has it any smaller than usual. */
 export const isSmaller = () => !!mover && mover.zoom < 1
+
+/** Whoever left it to go to the shelves with both walls in sight finds it as it starts, or
+ * nothing would happen when they come back. */
+export function leaveCorner() {
+  if (mover?.overall && laid?.home) mover.goTo(laid.home())
+}
 
 /** Has the board stand still at once, and nobody step back from it any more. */
 export const halt = () => mover?.halt()

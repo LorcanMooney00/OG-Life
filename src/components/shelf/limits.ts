@@ -1,5 +1,11 @@
 import type { Hangs } from '../../lib/hands/moving'
-import { between, both, type Range, type Span } from '../../lib/hands/rest'
+import {
+  between,
+  both,
+  type Point,
+  type Range,
+  type Span,
+} from '../../lib/hands/rest'
 
 /** From this size on there is no more to see than from the usual places, and one looks from
  * end to end of that. The smaller the shelf is, the more there is of the room around it. */
@@ -41,8 +47,12 @@ export function rangeOf({ sight, usual, whole }: Edges, size: number): Range {
   }
 }
 
-/** How small the reader can make them: until all of the bookcase is in sight, with some of
- * the room around it. From that small on they see the board `beside` it. A device that can't
+/** Where they are with the middle of the bookcase in the middle of the screen. */
+export const centreOf = (ways: [Edges, Edges], size: number): Point =>
+  both((i) => (size * (ways[i].whole[0] + ways[i].whole[1])) / 2)
+
+/** How small they are for whoever looks straight at them, and has all of the bookcase in sight,
+ * with some of the room around it. In a room they can go on from there, see `partOf`. From that small on they see the board `beside` it. A device that can't
  * draw the board draws no room either, and past the wood there would be nothing at all. So
  * there one sees no more than from the usual places. */
 export function leastOf([across, down]: [Edges, Edges], beside?: number) {

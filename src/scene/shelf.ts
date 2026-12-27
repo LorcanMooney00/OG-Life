@@ -9,7 +9,7 @@ import { Gallery } from './bricks/gallery'
 import { clamp, mix, smooth } from './easing'
 import { rayOf } from './eyes'
 import { FURTHER } from './around'
-import type { Gaze, Way } from './gaze'
+import type { Free, Gaze, Way } from './gaze'
 import { BRASS, EDGES, LEATHER, PAPER, PLAIN, WOOD } from './kinds'
 import {
   besideBoard,
@@ -92,7 +92,7 @@ export class Shelf {
   private renderer: Renderer
   private pictures: Pictures
   /** What they had in front of them when that was last worked out, and for which gaze. */
-  private had?: Pick<Gaze, 'at' | 'off' | 'size'> & {
+  private had?: Free & {
     room: Room | null
     view: View
   }
@@ -146,11 +146,11 @@ export class Shelf {
    * each picture goes by that, so it is worked out once for as long as they look there. */
   seen(): Readonly<View> {
     const { had, renderer, room } = this
-    const { at, off, size } = this.gaze
+    const { at, off, size, overall } = this.gaze
     const isSame = had?.at === at && had.off === off && had.size === size
-    if (isSame && had.room === room) return had.view
+    if (isSame && had.overall === overall && had.room === room) return had.view
     const view = seenFrom(room!, this.gaze, renderer.eye)
-    this.had = { at, off, size, room, view }
+    this.had = { at, off, size, overall, room, view }
     return view
   }
   /** The same for one of the usual places. */
@@ -178,7 +178,9 @@ export class Shelf {
    * told how they look from there. */
   view(): Point {
     const { renderer, wall } = this
-    const { at, ...aim } = atShelf(this.seen(), renderer, wall.plan)
+    const { at, ...aim } = atShelf(
+      ...([this.seen(), renderer, wall.plan, wall.whole] as const),
+    )
     return wall.view(eyesFor(at, renderer.eye), aim)
   }
 
@@ -204,8 +206,9 @@ export class Shelf {
     const { side, half, tall, k, rows } = this.room!
     const { renderer } = this
     const [x, y, z] = this.view()
-    const far = renderer.eye - z + 100 * k
     const ray = rayOf(renderer, [left, top])
+    if (ray[2] >= 0) return
+    const far = (renderer.eye - z + 100 * k) / -ray[2]
     const across = ray[0] * far - x
     const up = ray[1] * far - y
     const down = rows.findIndex((row) => up > row.y - 36 * k)
@@ -213,6 +216,26 @@ export class Shelf {
     if (down > 0 && up > rows[down].y + tall) return
     const beside = Math.abs(across) > side - half - 24 * k
     return [beside ? Math.sign(across) : 0, down < 0 ? rows.length - 1 : down]
+  }
+
+  /** Where somebody who looked straight at the shelves would have what is at that spot of the
+   * screen. */
+  straight([left, top]: [number, number]): [number, number] {
+    const { renderer, wall } = this
+    if (!renderer.turned || !wall.plan) return [left, top]
+    const { eye, height, width } = renderer
+    const [across, up, back] = this.view()
+    const ray = rayOf(renderer, [left, top])
+    // Nothing of the shelves is past the corner.
+    const corner = wall.plan.corner / wall.plan.size
+    const far = ray[2] < 0 ? (eye - back) / -ray[2] : Infinity
+    const beside = ray[0] > 0 ? (corner + across) / ray[0] : Infinity
+    const by = Math.min(far, beside)
+    const { x, y, far: seen } = this.seen()
+    return [
+      width / 2 + (by * ray[0] - across - x) / seen,
+      height / 2 - (by * ray[1] - up - y) / seen,
+    ]
   }
 
   /** Stands a book on the shelf with its spine facing out, and the album not. */

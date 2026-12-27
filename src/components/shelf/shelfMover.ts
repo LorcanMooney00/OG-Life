@@ -3,13 +3,16 @@ import type { Stage } from '../../lib/hands/moving'
 import { both, type Point, type Range } from '../../lib/hands/rest'
 import type { Way } from '../../scene/gaze'
 import type { ShelfScene } from '../../scene/library'
-import { leastOf, rangeOf, type Edges } from './limits'
+import { DEEPER, lookFrom, narrowed, partOf } from '../../lib/hands/overall'
+import { centreOf, leastOf, rangeOf, type Edges } from './limits'
 
 type Hand = ShelfScene['hand']
 type Scene = Pick<ShelfScene, 'at' | 'hand' | 'hurry' | 'reach'>
 
 /** Any smaller, and a finger is larger than a book. */
 const SMALL = 0.55
+/** Whoever has them as large as this sees nothing beside them. */
+const USUAL = 0.8
 /** Off by no more than this, somebody is as good as back at one of the usual places: so many
  * pixels, and such a part of the size. Nobody would call it anything else. */
 const CLOSE = 32
@@ -53,9 +56,24 @@ class Front implements Stage<Edges> {
   enlarge(size: number) {
     this.zoom = size
   }
+  /** How small they are as a whole, from right in front of them. */
+  leastOf(ways: [Edges, Edges]) {
+    return leastOf(ways, this.hand.besideBoard())
+  }
+  /** How much of the room one sees who has them that small. Without a board there is none. */
+  partOf(ways: [Edges, Edges], size: number) {
+    if (size >= USUAL || this.hand.besideBoard() === undefined) return 0
+    return partOf(size, this.leastOf(ways))
+  }
   show(_at: Point, [x, y]: Point, size: number, scale: number) {
     this.zoom = size
-    this.hand.show({ x: x / size, y: -y / size, far: 1 / size / scale })
+    const view = { x: x / size, y: -y / size, far: 1 / size / scale }
+    const ways = this.ways()
+    const part = this.partOf(ways, size)
+    if (!part) return this.hand.show(view)
+    const sight = both((i) => ways[i].sight)
+    const look = lookFrom([x, y], centreOf(ways, size), sight)
+    this.hand.show({ ...view, overall: { part, look } })
   }
 }
 
@@ -67,12 +85,19 @@ class Front implements Stage<Edges> {
 export class ShelfMover extends Mover<Edges> {
   /** Whether it has them right now. */
   isFree = false
+  private front: Front
+  private host: HTMLElement
   private hand: Hand
   private scene: Scene
   private isCovered: () => boolean
+  /** Turns to the board, which one sees beside small ones. */
+  turn = () => {}
 
   constructor(host: HTMLElement, scene: Scene, isCovered: () => boolean) {
-    super(new Front(host, scene.hand))
+    const front = new Front(host, scene.hand)
+    super(front)
+    this.front = front
+    this.host = host
     this.hand = scene.hand
     this.scene = scene
     this.isCovered = isCovered
@@ -82,10 +107,31 @@ export class ShelfMover extends Mover<Edges> {
     return this.hand.isAway() || this.isCovered()
   }
   protected wallOf(ways: [Edges, Edges], size: number): [Range, Range] {
-    return both((i) => rangeOf(ways[i], size))
+    const part = this.partOf(ways, size)
+    const centre = centreOf(ways, size)
+    return both((i) =>
+      narrowed(rangeOf(ways[i], size), part, centre[i], ways[i].sight, i),
+    )
   }
   protected leastOf(ways: [Edges, Edges]) {
-    return leastOf(ways, this.hand.besideBoard())
+    const isRoom = this.hand.besideBoard() !== undefined
+    return this.front.leastOf(ways) / (isRoom ? DEEPER : 1)
+  }
+  protected partOf(ways: [Edges, Edges], size: number) {
+    return this.front.partOf(ways, size)
+  }
+  protected centreOf(ways: [Edges, Edges], size: number) {
+    return centreOf(ways, size)
+  }
+  protected straight([x, y]: Point): Point {
+    const { left, top } = this.host.getBoundingClientRect()
+    const to = this.hand.straight([x - left, y - top])
+    return [to[0] + left, to[1] + top]
+  }
+  protected goesAcross(spot: Point) {
+    if (!this.hand.isOnBoard(spot)) return false
+    this.turn()
+    return true
   }
   protected ask(step: FrameRequestCallback) {
     this.hand.next(step)

@@ -32,6 +32,7 @@ class View {
       ...{ offsetTop: 1500, offsetHeight: 1200 },
     },
     '.whiteboard': {
+      style: { transform: '' },
       ...{ offsetLeft: 150, offsetWidth: 2200 },
       ...{ offsetTop: 170, offsetHeight: 900 },
     },

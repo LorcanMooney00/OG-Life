@@ -1,11 +1,12 @@
 import { Arrival } from './arrival'
 import type { Room } from './bookcase'
-import { QUARTER, STRAIGHT_AHEAD, type Aim } from './eyes'
+import { QUARTER, rayOf, STRAIGHT_AHEAD, type Aim } from './eyes'
 import type { Point } from './geometry'
 import { standOf, type LastBoard } from './lastBoard'
 import { seesFrom, type Renderer } from './renderer'
 import { onWall } from './onWall'
-import { folded } from './room/fold'
+import { HALF_TURNED } from './overall'
+import { flat, folded, type Side } from './room/fold'
 import { planOf, type Pens, type Plan } from './room/plan'
 import { Route } from './route'
 import { isInSight, isOn, isOnBox } from './sight'
@@ -51,6 +52,9 @@ const PULL = 14
 const CLOSE = 4
 /** Nobody moves the board any further than this from one picture to the next. */
 const HAND = 120
+
+/** Whoever looks into the corner is turned no further from the middle of it than this. */
+const INTO_CORNER = QUARTER / 4
 
 /** The writing is there for a board that is closer to the edge of the picture than this part
  * of a screen. */
@@ -113,6 +117,10 @@ export class Wall extends Turn {
    * way is behind them, as most of a turn is done with the whole room in sight. */
   get turned() {
     return this.renderer.turned / QUARTER
+  }
+  /** How one sees all of the room at once, if there is one. */
+  get whole() {
+    return this.board?.whole
   }
   private get size() {
     return this.growth.at
@@ -312,6 +320,19 @@ export class Wall extends Turn {
     return { shift, until: seesFrom(far / eye) }
   }
 
+  /** Which wall that spot is on, for whoever looks into the corner between both. From there
+   * all of a wall counts as what hangs on it, as that is small under a finger. */
+  private wallAt(shift: Point, spot: [number, number]): Side | undefined {
+    const { plan, renderer } = this
+    const { eye, turned } = renderer
+    if (!plan || Math.abs(turned - HALF_TURNED) > INTO_CORNER) return
+    const [x, , z] = eyesFor(shift, eye)
+    const [across, , back] = rayOf(renderer, spot)
+    const board = across > 0 ? (plan.corner - x) / across : Infinity
+    const books = back < 0 ? (plan.wall - z) / back : Infinity
+    return board < books ? 'board' : 'books'
+  }
+
   /** Whether that spot of the screen is on the bookcase, for whoever sees it beside the
    * board and has it moved like that. */
   isOnBookcase(moved: Point, spot: [number, number]) {
@@ -319,6 +340,7 @@ export class Wall extends Turn {
     if (!room || place === 'books') return false
     const around = this.around(moved)
     if (!around) return false
+    if (this.wallAt(around.shift, spot) === 'books') return true
     return isOn(renderer, hungIn(room, size), around.shift, spot)
   }
 
@@ -337,7 +359,28 @@ export class Wall extends Turn {
     const { isAround, place, plan, renderer, size } = this
     if (!plan || !isAround || place !== 'books') return false
     const shift = roomMoved(moved, renderer.eye, size)
+    if (this.wallAt(shift, spot) === 'board') return true
     return isOnBox(renderer, ...this.box(plan), shift, spot)
+  }
+
+  /** Where somebody who looked straight at the board would have what is at that spot of the
+   * screen. */
+  straight(moved: Point, [left, top]: [number, number]): [number, number] {
+    const { board, renderer, size, stand } = this
+    if (!board || !stand || renderer.turned === QUARTER) return [left, top]
+    const { eye } = renderer
+    const eyes = eyesFor(roomMoved(moved, eye, size), eye)
+    const ray = rayOf(renderer, [left, top])
+    // From there it goes to the board, or to the other wall. None of the board is on that.
+    const on = flat(board, 'board', eyes)
+    const far = ray[0] > 0 ? (on[2] - board.plane) / ray[0] : Infinity
+    const beside = ray[2] < 0 ? (on[0] - board.corner) / -ray[2] : Infinity
+    const by = Math.min(far, beside)
+    const { spot, zoom } = stand
+    return [
+      spot.left + (on[0] + by * ray[2] - board.left) * zoom,
+      spot.top + (board.top - on[1] - by * ray[1]) * zoom,
+    ]
   }
 
   /** Has the writing moved like that, and tells the page what the scene draws. */
@@ -390,7 +433,8 @@ export class Wall extends Turn {
     if (inked.isOn && !inked.ink) inked.write(page.read())
     const isBeside =
       inked.isOn && !inked.isThere && isInSight(renderer, from, to)
-    const isMoved = isBeside || place === 'between'
+    const isAside = place === 'board' && renderer.turned !== QUARTER
+    const isMoved = isBeside || isAside || place === 'between'
     const isNear = isMoved && isInSight(renderer, from, to, NEAR * width)
     this.lay(
       isBeside ? 'beside' : place,

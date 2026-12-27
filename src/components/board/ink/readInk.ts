@@ -5,6 +5,7 @@ import {
   type Pen,
   type Words,
 } from '../../../scene/whiteboard/ink'
+import { asLaid } from '../asLaid'
 import { layersOf, type Look } from './layers'
 import { linesOf } from './linesOf'
 
@@ -250,13 +251,7 @@ function indexIn(list: Map<string, number>, one: string) {
 
 /** All that is written on the board right now, whether or not the reader sees it. */
 export function readInk(board: HTMLElement): Ink {
-  const { transform } = board.style
-  // On the way to the shelves it lies on the wall. Nobody sees it without that, as nothing is
-  // painted before it is put back.
-  if (transform) board.style.transform = ''
-  try {
-    return new Reader(board).read(board.querySelector('.board-surface')!)
-  } finally {
-    if (transform) board.style.transform = transform
-  }
+  return asLaid(board, () =>
+    new Reader(board).read(board.querySelector('.board-surface')!),
+  )
 }

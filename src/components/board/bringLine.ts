@@ -1,3 +1,4 @@
+import { asLaid } from './asLaid'
 import { placed, rangeOf, waysOf } from './hanging'
 import type { Mover } from './mover'
 import { between, both, type Point, type Span } from '../../lib/hands/rest'
@@ -41,8 +42,12 @@ export function bringLine(line: Element, mover: Mover) {
   const isWritten = line.matches(WRITTEN)
   // With the button at its end.
   const all = (isWritten && line.closest('form')) || line
-  const across = all.getBoundingClientRect()
-  const down = line.getBoundingClientRect()
+  const [room, board] = ['.board-room', '.whiteboard'].map((part) =>
+    view.querySelector<HTMLElement>(part)!,
+  )
+  const [across, down] = asLaid(board, () =>
+    [all, line].map((el) => el.getBoundingClientRect()),
+  )
   const middle: Point = [
     (across.left + across.right) / 2,
     (down.top + down.bottom) / 2,
@@ -61,9 +66,6 @@ export function bringLine(line: Element, mover: Mover) {
     return line.scrollIntoView({ block: 'nearest', inline })
   }
 
-  const [room, board] = ['.board-room', '.whiteboard'].map((part) =>
-    view.querySelector<HTMLElement>(part)!,
-  )
   const ways = waysOf(view, room, board)
   const free = freeOf(view, size)
   const half: Point = [(size * width) / 2, (size * height) / 2]

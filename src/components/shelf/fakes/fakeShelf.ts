@@ -33,6 +33,8 @@ export class FakeRoom {
   /** The board is there from so far across on, and in sight as well from so small on. There
    * is no room at all without that. */
   board = Infinity
+  /** Whether everything on the screen is on it. */
+  isOnBoard = false
   beside: number | undefined = 0
   private hand?: FrameRequestCallback
   private isAwake = false
@@ -96,7 +98,9 @@ export class FakeRoom {
         this.hand = step
         if (step) this.wake()
       },
-      isOnBoard: (spot: [number, number]) => this.under(spot)[0] > this.board,
+      isOnBoard: (spot: [number, number]) =>
+        this.isOnBoard || this.under(spot)[0] > this.board,
+      straight: (spot: [number, number]) => spot,
     },
   } as unknown as ShelfScene
 }

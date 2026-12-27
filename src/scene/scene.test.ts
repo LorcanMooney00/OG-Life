@@ -90,8 +90,9 @@ test('a turn is over once the graphics are lost on the way', () => {
 test('a turn that the reader has ended is not ended again', () => {
   const { library, done, stop } = turn()
   const { shelf } = library as unknown as {
-    shelf: { wall: { arrange: () => void } }
+    shelf: { wall: { arrange: ReturnType<typeof vi.fn> } }
   }
+  shelf.wall.arrange.mockClear()
   stop()
   // Something may have come on the board on the way.
   expect(shelf.wall.arrange).toHaveBeenCalledOnce()

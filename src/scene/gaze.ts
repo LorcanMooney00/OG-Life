@@ -1,7 +1,13 @@
+import type { Overall } from './overall'
+
 /** Across from the books (-1 is left, 1 is right), and how many shelves down. */
 export type Way = readonly [across: number, down: number]
 /** Under a finger, or let go of with a glide that takes about this long. */
 export type Motion = { held?: boolean; glide?: number }
+
+/** All that says what somebody has in front of them. */
+export type Free = Pick<Gaze, 'at' | 'off' | 'size'> &
+  Partial<Pick<Gaze, 'overall'>>
 
 /** How slowly the shelf glides to where the reader looks. */
 const GLIDE = 110
@@ -22,6 +28,8 @@ export class Gaze {
   /** In pixels of the shelves, to the right and up. */
   off: readonly [x: number, y: number] = [0, 0]
   size = 1
+  /** How much of the room they see who have it as small as it gets. */
+  overall?: Overall
   /** Whether a hand has it anywhere right now, or left it like that. */
   isFree = false
   /** Whether that is as good as one of the usual ways to look. */
@@ -48,15 +56,17 @@ export class Gaze {
     this.motion = {}
     this.off = [0, 0]
     this.size = 1
+    this.overall = undefined
     this.isFree = false
     this.isUsual = true
   }
 
   /** Has it like that, and stays there for as long as nobody goes anywhere. */
-  hold({ at, off, size }: Pick<Gaze, 'at' | 'off' | 'size'>, isUsual = false) {
+  hold({ at, off, size, overall }: Free, isUsual = false) {
     this.at = this.goal = at
     this.off = off
     this.size = size
+    this.overall = overall
     this.isFree = true
     this.isUsual = isUsual
   }
@@ -91,8 +101,13 @@ export class Gaze {
   private straighten(left: number) {
     const [x, y] = this.off.map((n) => n * left)
     const more = Math.log(this.size) * left
+    const { overall } = this
+    if (overall) {
+      const part = overall.part * left
+      this.overall = part < THERE ? undefined : { ...overall, part }
+    }
     this.off = Math.hypot(x, y) < DOT ? [0, 0] : [x, y]
     this.size = Math.abs(more) < SAME ? 1 : Math.exp(more)
-    return this.size === 1 && !this.off.some(Boolean)
+    return this.size === 1 && !this.overall && !this.off.some(Boolean)
   }
 }

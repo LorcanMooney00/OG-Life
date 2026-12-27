@@ -1,3 +1,4 @@
+import { asLaid } from './asLaid'
 import { followMover } from './glide'
 import { isAway, type Mover } from './mover'
 import { both, type Point } from '../../lib/hands/rest'
@@ -89,33 +90,49 @@ export function sharpen(view: HTMLElement, mover: Mover) {
     writing.style.transform = writing.style.transformOrigin = ''
     painted.delete(layer)
   }
+  /** How many times as large as it is laid out one sees it right now. At an angle that is
+   * about so much, and its near end is larger. */
+  const seenSize = () =>
+    isAway(view) || board.style.transform
+      ? board.getBoundingClientRect().width / board.offsetWidth
+      : mover.zoom
   const rest = () => {
     if (isAway(view) || mover.isMoving) return
-    if (mover.zoom === 1 && !painted.size) return
-    size = mover.zoom
+    const { zoom } = mover
+    if (zoom === 1 && !painted.size) return
+    size = seenSize()
     if (size === 1) return painted.forEach((_, layer) => asUsual(layer))
     const shown = layers.filter(({ writing }) => writing.offsetWidth)
     for (const { el } of shown)
       el.dataset.painted = size > 1 ? 'larger' : 'smaller'
-    const [wall, corner] = [room, board].map(cornerOf)
+    // No line of it lies along the dots of the screen at an angle.
+    const isAside = !!board.style.transform
     // Where all of them are, before any of them is changed.
-    const found = shown.map((layer) => {
+    const found = asLaid(board, () => {
+      const corners = [room, board].map(cornerOf)
+      return shown.map((layer) => find(layer, corners))
+    })
+    for (const { layer, as } of found) paint(layer, as)
+    // It was only measured, and is where it was.
+    if (isAside) walks.takeRecords()
+
+    function find(layer: Layer, [wall, corner]: Point[]) {
       const [at, inside] = [layer.el, layer.writing].map(cornerOf)
       const was = painted.get(layer) ?? AS_USUAL
       const by = both((i) => {
-        const on = (corner[i] - wall[i]) / size
-        const from = (at[i] - corner[i]) / size - was.by[i]
-        return toDot([on, from], size, devicePixelRatio, inSafari)
+        if (isAside) return 0
+        const on = (corner[i] - wall[i]) / zoom
+        const from = (at[i] - corner[i]) / zoom - was.by[i]
+        return toDot([on, from], zoom, devicePixelRatio, inSafari)
       })
       // It is still painted around where it began, and may begin elsewhere by now: an area
       // has a margin as soon as it has a second column. That is seen so much smaller.
       const within = both((i) => {
-        const further = (inside[i] - at[i]) / size - was.within[i]
+        const further = (inside[i] - at[i]) / zoom - was.within[i]
         return exact(was.within[i] + further * was.size)
       })
       return { layer, as: { size, by, within } }
-    })
-    for (const { layer, as } of found) paint(layer, as)
+    }
   }
   /** Told of each picture in which it moves, and how many times as large as usual the
    * reader sees it in that one. */
@@ -138,12 +155,11 @@ export function sharpen(view: HTMLElement, mover: Mover) {
   }
 
   mover.onRest = rest
-  const leave = followMover(() => moved(mover.zoom))
+  const leave = followMover(() => painted.size && moved(seenSize()))
   // On the way to the bookcase and back the scene moves it, and comes closer to it.
   const walks = new MutationObserver(() => {
     if (!isAway(view)) rest()
-    else if (painted.size)
-      moved(board.getBoundingClientRect().width / board.offsetWidth)
+    else if (painted.size) moved(seenSize())
   })
   walks.observe(board, { attributeFilter: ['style'] })
   const stage = view.closest('.book-stage')

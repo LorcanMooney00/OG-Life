@@ -150,7 +150,13 @@ export class Library {
     // Whoever turns back halfway to the board does so from there. A shelf that they have
     // made larger or smaller before they turned is as they left it.
     const isLeft =
-      isBack || (!!page && !isPicking && gaze.isFree && !gaze.isUsual)
+      isBack ||
+      (!!page &&
+        !isPicking &&
+        gaze.isFree &&
+        !gaze.isUsual &&
+        // From the corner of the room they go up to the books, or nothing would happen.
+        !gaze.overall?.part)
     if (wall.place !== 'between') shelf.raised.fill(0)
     else if (!isLeft) gaze.to([0, 0])
     if (wall.place !== 'between' && !isLeft) gaze.rest()
@@ -219,6 +225,9 @@ export class Library {
          * the board beside it. */
         sides: () => shelf.sides,
         besideBoard: () => shelf.besideBoard(),
+        /** Where that spot of the screen would be for whoever looks straight at them. */
+        straight: (spot: [number, number]) =>
+          shelf.room ? shelf.straight(spot) : spot,
         /** Moves it right before the next picture, or not. */
         next: (step?: FrameRequestCallback) => drawing.after(step),
         /** Whether that spot is on the board, which one sees beside a small bookcase. */
@@ -395,6 +404,12 @@ export class Library {
     return !!shelf.room && shelf.wall.isOnBookcase(shelf.view(), spot)
   }
 
+  /** Where somebody who looked straight at the board would have that spot of the screen. */
+  straightOnBoard(spot: [number, number]) {
+    const { shelf } = this
+    return shelf.room ? shelf.wall.straight(shelf.view(), spot) : spot
+  }
+
   /** Something may have happened to the picture, as while nobody could see it. */
   refresh() {
     this.shelf.wall.arrange()
@@ -434,6 +449,8 @@ export class Library {
       this.leaveBoard()
       wall.rest(0)
     }
+    // It may hang elsewhere for them by now.
+    if (wall.place === 'books') wall.arrange()
     if (!this.hang(page)) {
       wall.rest(1)
       done()

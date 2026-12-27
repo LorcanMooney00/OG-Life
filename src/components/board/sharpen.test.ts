@@ -93,6 +93,7 @@ const start = () => {
     '.board-room': { getBoundingClientRect: () => boxAt(WALL, [0, 0]) },
     '.whiteboard': {
       offsetWidth: 1200,
+      style: { transform: '' },
       getBoundingClientRect: () =>
         boxAt(seen([0, 0]), [1200 * mover.zoom * walked, 0]),
     },

@@ -1,7 +1,7 @@
 import { FURTHER } from './around'
 import type { Room } from './bookcase'
 import { clamp, mix, smooth } from './easing'
-import type { Gaze, Way } from './gaze'
+import type { Free, Way } from './gaze'
 import type { Point } from './geometry'
 import type { Plan } from './room/plan'
 import { lensFor, type View } from './walk'
@@ -46,28 +46,27 @@ export function viewFrom(
 /** Less than that is not in sight. */
 const DOT = 1
 
-type Free = Pick<Gaze, 'at' | 'off' | 'size'>
-
 /** What is in the middle of the view then, on the front of the shelves, and from how far
  * away it is seen: at 1 from as close as the books are. */
 export function seenFrom(
   shelves: Shelves,
-  { at, off, size }: Free,
+  { at, off, size, overall }: Free,
   eye: number,
 ): View {
   const [x, y, z] = viewFrom(shelves, at)
-  return { x: off[0] - x, y: off[1] - y, far: (eye - z) / eye / size }
+  return { x: off[0] - x, y: off[1] - y, far: (eye - z) / eye / size, overall }
 }
 
 /** What that is off by from one of the usual ways to look. */
 export function offFrom(
   shelves: Shelves,
-  { x, y, far }: View,
+  { x, y, far, overall }: View,
   at: Way,
   eye: number,
 ): Free {
   const near = seenFrom(shelves, { at, off: [0, 0], size: 1 }, eye)
-  return { at, off: [x - near.x, y - near.y], size: near.far / far }
+  const off = [x - near.x, y - near.y] as const
+  return { at, off, size: near.far / far, overall }
 }
 /** The same from the nearest of them. */
 export function nearestTo(shelves: Shelves, view: View, eye: number) {

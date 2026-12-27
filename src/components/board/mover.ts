@@ -1,6 +1,15 @@
 import { Mover as Hand } from '../../lib/hands/mover'
 import { both, type Point, type Range, type Span } from '../../lib/hands/rest'
-import { leastOf, placed, rangeOf, type Way } from './hanging'
+import {
+  DEEPER,
+  lookFrom,
+  narrowed,
+  partOf,
+  type Overall,
+} from '../../lib/hands/overall'
+import { readyLibrary } from '../../scene/library'
+import { goToBookcase, isOnBookcase } from './bookcase'
+import { centreOf, leastOf, placed, rangeOf, type Way } from './hanging'
 import { Scroller } from './scroller'
 
 /** Any smaller, and a finger is larger than what it means to press. */
@@ -35,16 +44,50 @@ export class Mover extends Hand<Way> {
   protected get isAway() {
     return isAway(this.view)
   }
+  /** Whether the room is drawn, for somebody to go back into it. */
+  private get isDrawn() {
+    return !!this.view.closest('[data-drawn]')
+  }
   protected leastOf(ways: [Way, Way]) {
-    return leastOf(ways)
+    return leastOf(ways) / (this.isDrawn ? DEEPER : 1)
+  }
+  protected partOf(ways: [Way, Way], size: number) {
+    return size < SMALL && this.isDrawn ? partOf(size, leastOf(ways)) : 0
+  }
+  protected centreOf(ways: [Way, Way], size: number) {
+    return centreOf(ways, size)
+  }
+  protected straight([x, y]: Point): Point {
+    const { left, top } = this.view.parentElement!.getBoundingClientRect()
+    const to = readyLibrary()?.straightOnBoard([x - left, y - top])
+    return to ? [to[0] + left, to[1] + top] : [x, y]
+  }
+  protected goesAcross(spot: Point) {
+    if (!isOnBookcase(this.view, spot)) return false
+    goToBookcase(this.view)
+    return true
+  }
+  /** How much of the room the reader sees, if it is more than the wall with the board. */
+  get overall(): Overall | undefined {
+    if (this.zoom >= SMALL) return
+    const ways = this.stage.ways()
+    const part = this.partOf(ways, this.zoom)
+    if (!part) return
+    const sight = both((i) => ways[i].screen)
+    return { part, look: lookFrom(this.seen, centreOf(ways, this.zoom), sight) }
   }
   protected wallOf([across, down]: [Way, Way], size: number): [Range, Range] {
     const [first, last] = this.written()
     const middle = (x: number) => placed(x, size, across) - across.sight / 2
-    return [
+    const ranges: [Range, Range] = [
       rangeOf(across, size, [middle(first), middle(last)]),
       rangeOf(down, size),
     ]
+    const part = this.partOf([across, down], size)
+    if (!part) return ranges
+    const centre = centreOf([across, down], size)
+    const sight = [across.screen, down.screen]
+    return both((i) => narrowed(ranges[i], part, centre[i], sight[i], i))
   }
   protected ends([, down]: [Range, Range]) {
     const { dataset } = this.view
@@ -79,7 +122,8 @@ export class Mover extends Hand<Way> {
     this.find()
     const ways = this.stage.ways()
     this.stepIn(ways)
-    const at = this.stage.inView(spot)
+    const isAside = this.partOf(ways, this.size)
+    const at = this.stage.inView(isAside ? this.straight(spot) : spot)
     const under = both((i) => {
       const { from } = ways[i]
       return from + (at[i] + this.at[i] - from) / this.size

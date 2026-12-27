@@ -1,4 +1,5 @@
-import { expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import type { Point } from '../../lib/hands/rest'
 import type { Way } from '../../scene/gaze'
 import { FakeHost, FakeRoom, screen, show, whole } from './fakes/fakeShelf'
 import { ShelfMover } from './shelfMover'
@@ -70,6 +71,8 @@ it('stays as large as it was left, and where', () => {
 })
 it('gets no larger than twice as large, and no smaller than all of the bookcase', () => {
   const { mover, room } = setUp()
+  // Without a board there is no room to go back into.
+  room.beside = undefined
   mover.hold(true)
   mover.pinch(9, [196, 426])
   show(1)
@@ -77,8 +80,66 @@ it('gets no larger than twice as large, and no smaller than all of the bookcase'
   mover.pinch(0.01, [196, 426])
   show(1)
   const all = size(room) * (whole.right - whole.left)
-  expect(all).toBeLessThan(screen.width)
   expect(all).toBeGreaterThan(0.7 * screen.width)
+  expect(room.seen().overall).toBeUndefined()
+})
+describe('in a room', () => {
+  /** With two fingers there, `by` so much in each picture. */
+  const pinch = (mover: ShelfMover, by: number, spot: Point, pictures = 80) => {
+    mover.hold(true)
+    for (let i = 0; i < pictures; i++) {
+      mover.pinch(by, spot)
+      show(1)
+    }
+  }
+  it('goes back into the corner, wherever the fingers are, and stays there', () => {
+    const { mover, room } = setUp([1, 2])
+    pinch(mover, 0.95, [40, 700])
+    mover.letGo([0, 0])
+    show()
+    expect(room.seen().overall!.part).toBe(1)
+    room
+      .seen()
+      .overall!.look.forEach((n) => expect(Math.abs(n)).toBeLessThan(1))
+  })
+  it('gets there without a jump', () => {
+    const { mover, room } = setUp()
+    mover.hold(true)
+    let last = 0
+    for (let i = 0; i < 80; i++) {
+      mover.pinch(0.97, [90, 500])
+      show(1)
+      const part = room.seen().overall?.part ?? 0
+      expect(part).toBeGreaterThanOrEqual(last)
+      expect(part - last).toBeLessThan(0.1)
+      last = part
+    }
+    expect(last).toBe(1)
+  })
+  it('lets them look around there, but not turn away', () => {
+    const { mover, room } = setUp()
+    pinch(mover, 0.95, [196, 426])
+    mover.drag([30, 0])
+    show(1)
+    expect(room.seen().overall!.look[0]).toBeCloseTo(30, 0)
+    mover.drag([2000, 0])
+    mover.letGo([0, 0])
+    show()
+    expect(room.seen().overall!.look[0]).toBeLessThan(0.31 * screen.width)
+  })
+  it('comes closer to what is under the hand, and goes to the board for that', () => {
+    const { mover, room } = setUp()
+    pinch(mover, 0.95, [196, 426])
+    room.isOnBoard = true
+    mover.turn = vi.fn()
+    pinch(mover, 1.05, [300, 400], 1)
+    expect(mover.turn).toHaveBeenCalledOnce()
+    expect(room.seen().overall!.part).toBe(1)
+    room.isOnBoard = false
+    pinch(mover, 1.05, [120, 400])
+    expect(mover.turn).toHaveBeenCalledOnce()
+    expect(room.seen().overall).toBeUndefined()
+  })
 })
 it('is as good as back at a usual place that is close by', () => {
   const { mover, room } = setUp([0, 1])

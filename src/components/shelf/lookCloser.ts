@@ -44,6 +44,7 @@ export function lookCloser(
   /** While a page is looked for there is a list over the shelves. */
   const covered = () => !!host.querySelector('.shelf-index')
   const mover = new ShelfMover(host, scene, covered)
+  mover.turn = turn
   const isFree = () => mover.isFree
   const usual = lookAround(host, {
     look(way, motion) {

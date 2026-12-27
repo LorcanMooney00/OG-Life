@@ -1,3 +1,4 @@
+import type { Overall } from '../../lib/hands/overall'
 import type { Area, Column } from './areas'
 
 const INKS: Record<Area, keyof Pens> = {
@@ -22,7 +23,12 @@ export type Drawn = {
 /** And where it is in this picture: that corner of it, which the reader sees `zoom` times
  * as large as it is laid out. Whoever has stepped back from that for a moment sees it
  * smaller by `scale`, around that middle, which `spot` knows nothing of. */
-export type Place = Omit<Drawn, 'within'> & { zoom: number; scale: number }
+export type Place = Omit<Drawn, 'within'> & {
+  zoom: number
+  scale: number
+  /** Whether the reader has gone back from its wall to see more of the room. */
+  overall?: Overall
+}
 
 /** Where something is in the room, however far the board is moved. */
 export function cornerOf(view: HTMLElement, el: HTMLElement): [number, number] {

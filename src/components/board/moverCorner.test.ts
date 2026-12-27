@@ -1,0 +1,90 @@
+import { beforeEach, expect, it, vi } from 'vitest'
+import { leaveCorner, placeOf, setMover } from './glide'
+import { drawn, mover, show, view } from './fakes/fakeWall'
+import { goToBookcase, isOnBookcase } from './bookcase'
+
+vi.mock('./bookcase', () => ({
+  isOnBookcase: vi.fn(() => false),
+  goToBookcase: vi.fn(),
+}))
+vi.mock('../../scene/library', () => ({ readyLibrary: () => undefined }))
+
+/** The room is drawn, and the reader is in front of the board. */
+beforeEach(() => {
+  vi.clearAllMocks()
+  view.closest = ((what: string) =>
+    what === '[data-drawn]' ? {} : null) as never
+})
+const pinch = (by: number, spot: [number, number], pictures = 90) => {
+  mover.hold(true)
+  for (let i = 0; i < pictures; i++) {
+    mover.pinch(by, spot)
+    show(1)
+  }
+}
+const overall = () => placeOf()!.overall
+
+it('goes back into the corner of a room that is drawn, wherever the fingers are', () => {
+  pinch(0.95, [700, 100])
+  mover.letGo([0, 0])
+  show(200)
+  expect(overall()!.part).toBe(1)
+  for (const n of overall()!.look) expect(Math.abs(n)).toBeLessThanOrEqual(1)
+})
+it('stays straight in front of it without one', () => {
+  view.closest = () => null
+  pinch(0.95, [700, 100])
+  expect(overall()).toBeUndefined()
+})
+it('gets there and back without a jump', () => {
+  mover.hold(true)
+  let last = 0
+  for (const by of [0.97, 1.03])
+    for (let i = 0; i < 90; i++) {
+      mover.pinch(by, [300, 300])
+      show(1)
+      const part = overall()?.part ?? 0
+      expect(Math.abs(part - last)).toBeLessThan(0.1)
+      last = part
+    }
+  expect(last).toBe(0)
+})
+it('is as deep in the corner after some steps with a key', () => {
+  for (let i = 0; i < 14; i++) {
+    mover.enlarge(0.8, [400, 350], 90)
+    show(20)
+  }
+  show(200)
+  expect(overall()!.part).toBe(1)
+})
+it('goes to the bookcase for whoever wants to be closer to that', () => {
+  pinch(0.95, [400, 350])
+  vi.mocked(isOnBookcase).mockReturnValue(true)
+  const { zoom } = mover
+  pinch(1.05, [100, 300], 1)
+  expect(goToBookcase).toHaveBeenCalledOnce()
+  expect(mover.zoom).toBe(zoom)
+  // Keys mean nothing that is anywhere.
+  mover.letGo([0, 0])
+  show(100)
+  mover.enlarge(1.25, [400, 350], 90)
+  show(100)
+  expect(goToBookcase).toHaveBeenCalledOnce()
+  expect(mover.zoom).toBeGreaterThan(zoom)
+})
+it('is as it starts for whoever comes back from the shelves', () => {
+  const home = (): [number, number] => [2100, 1500]
+  setMover(mover, { straight: (x) => x, drawn: () => drawn, home })
+  mover.goTo([2200, 1500], 0.8)
+  show(200)
+  leaveCorner()
+  show(200)
+  expect(mover.zoom).toBe(0.8)
+  pinch(0.95, [400, 350])
+  mover.letGo([0, 0])
+  show(200)
+  leaveCorner()
+  show(200)
+  expect(mover.zoom).toBe(1)
+  expect(mover.at).toEqual(home())
+})

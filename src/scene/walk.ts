@@ -3,6 +3,7 @@ import { QUARTER, STRAIGHT_AHEAD, waysOf, type Aim } from './eyes'
 import { FURTHER } from './around'
 import type { Point } from './geometry'
 import { halfway } from './halfway'
+import { aimedAt, goneBack, intoCorner, type Overall } from './overall'
 import type { Plan } from './room/plan'
 import type { Hung } from './size'
 
@@ -16,12 +17,14 @@ export type Held = {
   zoom: number
   /** How far over the rail on the wall it ends. */
   above: number
+  /** Whether they see more of the room than its wall. */
+  overall?: Overall
 }
 
 /** What is in the middle of the view for whoever looks straight at the board, as if its wall
  * were flat, and from how far away it is seen. At 1 the reader is as close to the board as
  * to the page, so a pixel of that is one there. */
-export type View = { x: number; y: number; far: number }
+export type View = { x: number; y: number; far: number; overall?: Overall }
 /** Where the eyes of the reader are in the room, and how they look from there. */
 export type Pose = Aim & { at: Point }
 
@@ -83,7 +86,7 @@ export const along = (turned: number) => {
 export function standing(
   { k, end, crown, foot, rear, wide }: Omit<Hung, 'size' | 'front' | 'ahead'>,
   [width, height, eye]: number[],
-  { spot, zoom, above }: Held,
+  { spot, zoom, above, overall }: Held,
   higher = 0,
 ) {
   const corner = end + APART * k
@@ -99,16 +102,25 @@ export function standing(
     x: left + (width / 2) * back - spot.left * back,
     y: top + spot.top * back - (height / 2) * back,
     far: back,
+    overall,
   }
 
+  const both: [number, number] = [
+    corner + wide + AROUND * k,
+    left - corner + spot.width + AROUND * k,
+  ]
+  const long = eye * WIDE
   const { away, turned } = halfway(
-    [corner + wide + AROUND * k, left - corner + spot.width + AROUND * k],
-    width / 2 / (eye * WIDE),
+    both,
+    width / 2 / long,
     FROM.map((n) => n * k),
   )
+  const room = { k, floor, ceiling, corner, wall: rear }
   return {
-    ...{ k, left, top, floor, ceiling, rail, corner, wall: rear },
+    ...{ ...room, left, top, rail },
     ...{ width: spot.width, height: spot.height },
+    /** The room for whoever has gone back as far as one can. */
+    whole: intoCorner(room, both, width, long, WIDE),
     /** How far back the front of the board is. */
     plane: rear + HUNG * k,
     /** The page, once the reader stands in front of it. */
@@ -123,10 +135,11 @@ export function standing(
 }
 export type Standing = ReturnType<typeof standing>
 
-/** Where the reader stands who has that in front of them on the wall with the board. */
+/** Where the reader stands who has that in front of them on the wall with the board, or who
+ * has gone back from there to see the whole room. */
 export function atBoard(
-  { corner, floor, ceiling, k, plane, wall }: Standing,
-  { x, y, far }: View,
+  { corner, floor, ceiling, k, plane, wall, whole }: Standing,
+  { x, y, far, overall }: View,
   [, height, eye]: number[],
 ): Pose {
   const lens = lensFor(1 / far)
@@ -137,20 +150,23 @@ export function atBoard(
     ceiling - NEAREST * k,
     Math.max(y, floor + LEVEL * height * far),
   )
-  return {
+  const pose: Pose = {
     at: [corner + wall - plane - eye * lens * far, up, wall + across - corner],
     ...{ turned: QUARTER, lens },
     ...{ aside: (x - across) / far, low: (up - y) / far },
   }
+  if (!overall) return pose
+  return goneBack(pose, whole, overall, { corner, wall }, eye)
 }
 
 /** The same for whoever has that in front of them on the shelves, in the measure of those.
  * From where one looks around the shelves as usual everything is as straight as ever. In a
  * room with a corner on their right they stay as far from the other wall. */
 export function atShelf(
-  { x, y, far }: View,
+  { x, y, far, overall }: View,
   { height, eye }: { height: number; eye: number },
-  room?: Pick<Plan, 'corner' | 'floor' | 'ceiling' | 'k' | 'size'>,
+  room?: Pick<Plan, 'corner' | 'floor' | 'ceiling' | 'k' | 'size' | 'wall'>,
+  whole?: Pose,
 ): Pose {
   const lens = lensFor(1 / FURTHER / far)
   const small = (1 - lens) / (1 - WIDE)
@@ -166,10 +182,14 @@ export function atShelf(
     across = mix(x, -later(-x, -most, SOFT * k), part)
     up = mix(y, Math.min(ceiling - NEAREST * k, Math.max(y, least)), part)
   }
-  return {
+  const pose: Pose = {
     at: [across, up, eye * lens * far],
     ...{ turned: 0, lens, aside: (x - across) / far, low: (up - y) / far },
   }
+  if (!overall || !room || !whole) return pose
+  const there = whole.at.map((n) => n / room.size) as Point
+  const walls = { corner: room.corner / room.size, wall: room.wall / room.size }
+  return goneBack(pose, { ...whole, at: there }, overall, walls, eye)
 }
 
 /** Where the eyes are for whoever sees everything moved like that, and the other way round:
@@ -226,7 +246,7 @@ const curve = (from: number, by: number, to: number, t: number) => {
  * last.
  */
 export function walk(path: Path, from: Pose, gone: number): Pose {
-  const { middle, page, corner, wall } = path
+  const { middle, page } = path
   const t = clamp(gone)
   if (!t) return from
   if (t === 1) return page
@@ -238,16 +258,18 @@ export function walk(path: Path, from: Pose, gone: number): Pose {
    * there. */
   const [x, , z] = waysOf(middle).ahead
   const [across, up, back] = middle.at
+  // Where they look straight at first, and in the end.
+  const [first, last] = [from, page].map((pose) => aimedAt(pose, path))
   const off =
-    ((from.at[0] + 3 * corner) / 4 - across) * x +
-    ((page.at[2] + 3 * wall) / 4 - back) * z
-  const far = grown(from.at[2] - wall, off, corner - page.at[0], t)
+    ((first.across + 3 * path.corner) / 4 - across) * x +
+    ((last.back + 3 * path.wall) / 4 - back) * z
+  const far = grown(first.far, off, last.far, t)
   return {
     ...looks,
     at: [
-      curve(from.at[0], across + off * x, corner, t) - far * ahead[0],
+      curve(first.across, across + off * x, last.across, t) - far * ahead[0],
       through(from.at[1], up, page.at[1], t),
-      curve(wall, back + off * z, page.at[2], t) - far * ahead[2],
+      curve(first.back, back + off * z, last.back, t) - far * ahead[2],
     ],
     lens: grown(from.lens, middle.lens, page.lens, t),
   }

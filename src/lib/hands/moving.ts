@@ -77,6 +77,10 @@ export abstract class Moving<Way extends Hangs = Hangs> {
   protected abstract wallOf(ways: [Way, Way], size: number): [Range, Range]
   /** How small the reader can make it. */
   protected abstract leastOf(ways: [Way, Way]): number
+  /** How much of the whole room they see who have it that small, see `Overall`. */
+  protected partOf(_ways: [Way, Way], _size: number) {
+    return 0
+  }
   /** Told how far it can be moved by now, with each picture. */
   protected ends?(ranges: [Range, Range]): void
 

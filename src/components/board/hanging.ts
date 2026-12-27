@@ -1,5 +1,11 @@
 import type { Hangs } from '../../lib/hands/moving'
-import { between, type Range, type Span } from '../../lib/hands/rest'
+import {
+  both,
+  between,
+  type Point,
+  type Range,
+  type Span,
+} from '../../lib/hands/rest'
 
 /** As small as the board gets on a large screen. */
 const SMALLEST = 0.3
@@ -102,8 +108,15 @@ export function rangeOf(way: Way, zoom: number, written?: Span): Range {
   }
 }
 
-/** How small the reader can make it: until all of it is in sight, and beside it the
- * bookcase. */
+/** Where it is with the middle of the board in the middle of the view. */
+export const centreOf = (ways: [Way, Way], zoom: number): Point =>
+  both((i) => {
+    const { before, size, sight } = ways[i]
+    return placed(ways[i].from + before + size / 2, zoom, ways[i]) - sight / 2
+  })
+
+/** How small it is for whoever looks straight at it, and has all of it in sight, and beside it
+ * the bookcase. In a room that is drawn they can go on from there, see `partOf`. */
 export function leastOf([{ screen, size: wide }, down]: [Way, Way]) {
   const { sight, before, after, size } = down
   const least = Math.min(
