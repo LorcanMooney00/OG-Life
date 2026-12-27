@@ -1,12 +1,15 @@
 import '../../../src/styles/fonts.css'
+import { cameraOf, QUARTER, seenAt } from '../../../src/scene/eyes'
 import type { Point } from '../../../src/scene/geometry'
 import { image } from '../../../src/scene/image'
-import { Renderer, type Frame } from '../../../src/scene/renderer'
+import { Renderer, SEES, type Frame } from '../../../src/scene/renderer'
+import { folded } from '../../../src/scene/room/fold'
 import {
   fetchMaterials,
   makeMaterials,
 } from '../../../src/scene/room/materials'
 import type { Plan } from '../../../src/scene/room/plan'
+import { eyesFor } from '../../../src/scene/walk'
 import { lyingOn, type Name } from '../../../src/scene/whiteboard/lying'
 import { sheets, type Shot } from './shots'
 import { steady } from './steady'
@@ -31,9 +34,10 @@ const { eye } = renderer
 
 const k = 1
 const front = -270 * k
-const [left, foot] = [1010, -262]
+const [left, foot] = [1420, -262]
 export const plan: Plan = {
-  ...{ k, size: 0.35, wall: -300 * k, floor: -960, rail: -400 },
+  ...{ k, size: 0.35, wall: -300 * k, corner: left - 330 },
+  ...{ floor: -954, rail: -394, ceiling: 1126 },
   bookcase: { left: -760, right: 760, top: 560, foot: -560, front: 40 },
   board: { left, right: left + 1714, top: 200, foot, front },
   pens: { blue: left + 430, green: left + 978, black: left + 1280 },
@@ -71,28 +75,26 @@ function draw(
   canvas.width = Math.round(wide * dots)
   canvas.height = Math.round(high * dots)
   const spot = spotOf(of)
-  const shift: Point = [
-    -(spot[0] + aside / size),
-    of === 'end' ? -spot[1] : -(foot + (down ?? 300) / size),
-    eye - front - eye / size,
+  const eyes: Point = [
+    spot[0] + aside / size,
+    of === 'end' ? spot[1] : foot + (down ?? 300) / size,
+    front + eye / size,
   ]
-  const at = spot.map((n, axis) => n + shift[axis])
-  const near = eye / (eye - at[2])
-  const middle = [at[0] * near + nudge, at[1] * near + up + nudge * 0.6]
-  const camera = renderer.camera()
-  for (const [row, long, part] of [
-    [0, WIDE, wide],
-    [1, HIGH, high],
-  ])
-    for (let i = 0; i < 16; i += 4)
-      camera[i + row] =
-        (long / part) *
-        (camera[i + row] - ((2 * middle[row]) / long) * camera[i + 3])
+  const shift = eyesFor(folded(plan, 'board', eyes), eye)
+  const at = folded(plan, 'board', spot).map((n, axis) => n + shift[axis])
+  const aim = { turned: QUARTER, lens: 1, aside: 0, low: 0 }
+  const seen = seenAt({ eye, width: 0, height: 0, ...aim }, at as Point)
+  // Of all that they see, only the part around it is on the canvas.
+  const screen = {
+    ...{ ...aim, eye, width: wide, height: high },
+    ...{ aside: seen.left + nudge, low: seen.top - up - nudge * 0.6 },
+  }
+  const camera = cameraOf(screen, SEES.room)
   gl.bindFramebuffer(gl.FRAMEBUFFER, null)
   gl.viewport(0, 0, canvas.width, canvas.height)
   gl.clearColor(0, 0, 0, 1)
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-  const frame = { camera, eye, width: wide, height: high } as Frame
+  const frame = { ...screen, camera } as Frame
   for (const painter of painters) painter.draw(frame, shift)
   return canvas
 }
