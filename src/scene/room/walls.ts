@@ -42,10 +42,15 @@ void main(){
   vec3 n = normalize(vec3(slope, 1));
   vec2 seen = vec2(1);
   if (byBoard(at)) seen = vec2(pastBoard(at, toLamp(at)), boardLeaves(at));
+  float off = abs(at.x - meets.x);
   vec3 room = softOn(n, soft_.xy * vec2(seen.y, 1));
+  // Close to the corner some of it comes from the other wall, and has the colour of that.
+  room *= mix(vec3(1), vec3(1.05, 1., .88), takes(vec3(off), 8. * corner.z).x);
   vec3 light = lampOn(n, lamp_.xyz, lamp_.w * seen.x) + room + glowOn(n, soft_.zw) + sunny(at, n);
   // It is dull, but not quite: even in the shade it shows a little of the warm room.
-  result = shown(colour * (1. + .12 * cloud) * light + vec3(.017, .0145, .012) * room);
+  vec3 c = colour * (1. + .12 * cloud) * light + vec3(.017, .0145, .012) * room;
+  // The two walls meet in a fine dark line.
+  result = shown(c * (1. - .3 * crease(off, 1.2, fwidth(at.x))));
 }`
 
 /** It goes on a little way behind the bookcase, or one could see past the edges of that.
