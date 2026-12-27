@@ -90,39 +90,6 @@ export function divide(rows: Row[], room: number): number[] {
 }
 
 /**
- * How far down the writing goes, at the least and at the most, so that these rows go on
- * below each other before they go on beside, up to `furthest`. Everything else on the
- * board has as much room then.
- */
-export function roomFor(
-  rows: Row[],
-  [least, most, furthest]: [least: number, most: number, furthest: number],
-) {
-  const tall = rows.length && tallOf(rows, 0, rows.length)
-  const from = Math.max(least, Math.min(tall, furthest))
-  return [from, Math.max(most, from)]
-}
-
-/**
- * How tall the writing on the board is: as little as `least`, unless there are fewer
- * columns if it goes on a bit further down, up to `most`.
- */
-export function tallnessOf(areas: Row[][], least: number, most: number) {
-  const countAt = (room: number) =>
-    areas.reduce((sum, rows) => sum + divide(rows, room).length, 0)
-  // Only whole pixels, or what is looked for between two of them is never found.
-  let [low, high] = [least, Math.floor(most)]
-  const fewest = countAt(high)
-  if (countAt(low) === fewest) return low
-  while (high - low > 1) {
-    const middle = Math.floor((low + high) / 2)
-    if (countAt(middle) === fewest) high = middle
-    else low = middle
-  }
-  return high
-}
-
-/**
  * The same columns as before for whoever is there, and as many, also if nothing is left
  * in one of them. `was` has the column that each row was in. What is new, or has come from
  * further up or down, is in the one of the row before it.
