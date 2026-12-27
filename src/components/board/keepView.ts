@@ -28,6 +28,8 @@ export function keepView(
   /** How far the board is moved for each of them to be in front of the reader, and for
    * its top to be where it belongs, when it is that large. */
   let stops: number[] = []
+  /** The same for each of them to be in the middle, whether the board goes that far. */
+  let middles: number[] = []
   let top = 0
   let zoom = 1
   let drawn: Drawn
@@ -45,14 +47,15 @@ export function keepView(
 
   const ways = () => waysOf(view, room, board)
   /** The ends of the board may not let a column get quite in front of the reader. */
-  const stopOf = ({ left, right }: Box, [across] = ways(), size = 1) => {
-    const middle = placed((left + right) / 2, size, across)
-    return between(middle - across.sight / 2, ...rangeOf(across, size).board)
-  }
+  const middleOf = ({ left, right }: Box, [across] = ways(), size = 1) =>
+    placed((left + right) / 2, size, across) - across.sight / 2
+  const stopOf = (column: Box, now = ways(), size = 1) =>
+    between(middleOf(column, now, size), ...rangeOf(now[0], size).board)
   const measure = () => {
     const now = ways()
     ;({ zoom } = mover)
     stops = columns.map((column) => stopOf(column, now, zoom))
+    middles = columns.map((column) => middleOf(column, now, zoom))
     top = nearEnd(now[1], zoom)
   }
   const home = () => columns.findIndex(({ area }) => area === 'goals')
@@ -64,9 +67,12 @@ export function keepView(
     const column = same.find(({ nth }) => nth === looking.nth) ?? same.at(-1)
     return column ? columns.indexOf(column) : home()
   }
-  /** Which column is the nearest. Where all of them are in sight, it is Goals. */
+  /** Which column is the nearest. Where all of them are in sight, it is Goals. A smaller
+   * board has more of them in sight, but can't be moved as far: several have the same stop
+   * at its end then, and only what is in the middle is looked at. */
   const nearest = () => {
-    const away = stops.map((stop) => Math.abs(view.scrollLeft - stop))
+    const spots = zoom < 1 ? middles : stops
+    const away = spots.map((spot) => Math.abs(view.scrollLeft - spot))
     const least = Math.min(...away)
     return away[home()] === least ? home() : away.indexOf(least)
   }
