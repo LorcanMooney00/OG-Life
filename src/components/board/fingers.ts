@@ -26,6 +26,11 @@ const spotOf = (touch: Touch): Point => [touch.clientX, touch.clientY]
 const isAtSide = ([x]: Point) => x < SIDE || x > innerWidth - SIDE
 const isGone = ({ from, spot }: Finger) =>
   Math.hypot(spot[0] - from[0], spot[1] - from[1]) >= FIRM
+/** All but those that have just come or left: Safari may still count one of them. */
+function othersOf({ touches, changedTouches }: TouchEvent) {
+  const changed = Array.from(changedTouches, ({ identifier }) => identifier)
+  return Array.from(touches).filter((one) => !changed.includes(one.identifier))
+}
 
 /**
  * What several fingers do on the board: two of them move it, and make it larger and
@@ -100,12 +105,9 @@ export function byFingers(view: HTMLElement, mover: Mover, take: () => void) {
       forget()
       return mover.letGo([0, 0])
     }
-    const newly = Array.from(e.changedTouches)
-    const isNew = ({ identifier: id }: Touch) =>
-      newly.some(({ identifier }) => identifier === id)
-    see(touches.filter((touch) => !isNew(touch)))
+    see(othersOf(e))
     const last = fingers.at(-1)
-    for (const touch of newly) come(touch, at)
+    for (const touch of Array.from(e.changedTouches)) come(touch, at)
     if (isAlone) return
     if (e.cancelable) e.preventDefault()
     // The window hears of a finger, unless the row that it came down on has left the
@@ -121,7 +123,8 @@ export function byFingers(view: HTMLElement, mover: Mover, take: () => void) {
     const e = event as TouchEvent
     const { timeStamp: at } = e
     const before = fingers.length
-    const isNew = see(Array.from(e.touches))
+    const isMove = e.type === 'touchmove'
+    const isNew = see(isMove ? Array.from(e.touches) : othersOf(e))
     const waking = resting.find(isGone)
     if (waking) {
       resting = resting.filter((finger) => finger !== waking)
