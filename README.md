@@ -42,6 +42,12 @@ A note is kept on the device with every letter (`src/lib/notes/saving`) and sent
 
 Partner settings can be read offline but need a connection to save.
 
+### Without an account
+
+Nobody has to sign in before they want to connect with a partner or get alerts. Until then they are a guest (`src/lib/guest`), whose planner is on their device only and asks the server for nothing. Each kind of list has one full copy (`held.ts`) in the place where an account has its queue, and the pages of the Notes book stay drafts. `src/lib/source.ts` says where the lists of a person come from.
+
+When somebody signs in, everything written here goes into the queue of their account (`bringAlong.ts`). The app asks first if that account is older than what is here, as it could be somebody else's. A device where somebody with an account has signed out opens the sign-in page, because an empty planner would look like a loss.
+
 ## Android App with Widgets
 
 The Android app wraps the same web app but adds **home screen widgets** for Calendar and Shopping that work even when the app is closed.
