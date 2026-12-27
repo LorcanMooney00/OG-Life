@@ -42,3 +42,9 @@ export async function setBrowserFullscreen(enabled: boolean) {
     await document.documentElement.requestFullscreen({ navigationUI: 'hide' })
   if (!enabled && document.fullscreenElement) await document.exitFullscreen()
 }
+
+type Say = (isRefused: boolean) => void
+let notice: Say | undefined
+/** On the Overview it is one of the notices that says whether the browser has refused. */
+export const setRefusalNotice = (say?: Say) => void (notice = say)
+export const refusalNotice = () => notice

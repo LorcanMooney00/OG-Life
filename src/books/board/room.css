@@ -56,6 +56,10 @@
   background: var(--color-surface);
   box-shadow: 0 2px 8px #24150459;
 }
+/* One after the other, or the next one would lie over the first lines. */
+.workspace:has(.board) > .notice ~ .notice {
+  display: none;
+}
 /* The ring of the scroller would be out of sight. */
 .app-scroll:has(.board:focus-visible)::after {
   content: '';
@@ -87,10 +91,14 @@
   .board .running-head {
     display: none;
   }
-  /* The board hangs lower then, or its first lines would be under the notice. */
-  .workspace:has(> .notice) .board {
-    --over: 138px;
-    --under: calc(var(--tab) - 8px);
+  /* It fits between the head of the page and the first lines, for the board to stay where
+     it is. A button in it is still as high as a thumb. */
+  .workspace:has(.board) > .notice {
+    margin-top: -2px;
+    padding-block: 6px;
+  }
+  .workspace:has(.board) > .notice button {
+    margin-block: -11px;
   }
   /* A wide screen has the names of all the books there, and the wall fades out
      under them. */

@@ -7,6 +7,7 @@ import {
   nativeDisplay,
   observeFullscreen,
   onHomeScreen,
+  refusalNotice,
   setBrowserFullscreen,
 } from '../lib/fullscreen'
 
@@ -26,8 +27,11 @@ export function FullscreenShortcut() {
         title="Open full screen"
         onClick={() => {
           if (explain) return setSteps(true)
-          setFailed(false)
-          void setBrowserFullscreen(true).catch(() => setFailed(true))
+          // On the Overview `NoFullscreen` says it: on a phone this hangs on the wall there,
+          // and is as small or as large as the reader has that.
+          const say = refusalNotice() ?? setFailed
+          say(false)
+          void setBrowserFullscreen(true).catch(() => say(true))
         }}
       >
         <svg
