@@ -1,15 +1,26 @@
 import { lookOf } from '../../../src/lib/notebooks'
+import { QUARTER } from '../../../src/scene/eyes'
+import type { Point } from '../../../src/scene/geometry'
 import { dressLibrary, prepareLibrary } from '../../../src/scene/library'
 import { planOf } from '../../../src/scene/room/plan'
 import { fragment, vertex } from '../../../src/scene/shaders'
 import type { Shelf } from '../../../src/scene/shelf'
-import { hungIn, shelfMoved, sizeBeside } from '../../../src/scene/size'
 import {
-  movedFor,
+  hungIn,
+  roomMoved,
+  shelfMoved,
+  sizeBeside,
+} from '../../../src/scene/size'
+import { viewFrom } from '../../../src/scene/view'
+import {
+  atBoard,
+  eyesFor,
   standing,
-  type Standing,
-  type View,
+  walk,
+  type Held,
+  type Pose,
 } from '../../../src/scene/walk'
+import { STRAIGHT_AHEAD } from '../../../src/scene/eyes'
 import { price, race } from './price'
 
 // The room with nothing written on the board, from any place and in both looks, to work
@@ -22,105 +33,107 @@ const { renderer } = library
 const { shelf } = library as unknown as { shelf: Shelf }
 document.body.append(renderer.canvas)
 
-/** The board as it is on the page at these widths, with some things on it. */
-const boardAt = (wide: number, high: number) =>
-  wide < 700
-    ? { width: 1810, height: 754, above: 131.5, left: -155, top: 36 }
-    : {
-        width: wide * 1.77,
-        height: high * 0.75,
-        above: 132,
-        left: -665,
-        top: 84,
-      }
+type Options = {
+  width?: number
+  height?: number
+  dark?: boolean
+  /** Another size for the picture itself, of a room for that screen. */
+  as?: number[]
+  /** How long and how high the board is in there. */
+  long?: number
+  high?: number
+}
 
-let board: Standing
+/** The board as it is on the page at these widths, with some things on it. */
+const boardAt = (wide: number, { long, high }: Options) =>
+  wide < 700
+    ? { width: long ?? 1500, height: high ?? 900, left: -555, top: 64 }
+    : { width: long ?? 2050, height: high ?? 860, left: -300, top: 84 }
+
 /** How large the bookcase is beside it. */
 let larger = 1
+let held: Held
+let board: ReturnType<typeof standing>
 let known = ''
-function arrange(width: number, height: number, dark: boolean, long?: number) {
+function arrange(width: number, height: number, options: Options) {
+  const { dark = false } = options
   document.documentElement.dataset.appearance = dark ? 'dark' : 'light'
-  const key = [width, height, dark, long].join()
+  const key = [width, height, dark, options.long, options.high].join()
   if (key === known) return
   known = key
   renderer.resize(width, height)
   renderer.canvas.style.width = width + 'px'
   shelf.build()
   while (shelf.prepare());
-  const { above, ...spot } = boardAt(width, height)
-  if (long) spot.width = long
+  const spot = boardAt(width, options)
+  held = { spot, zoom: 1, above: 132 }
   larger = sizeBeside(shelf.room!, spot.height)
-  const bookcase = hungIn(shelf.room!, larger)
-  board = standing(bookcase, [width, height, renderer.eye], spot, above)
+  hold(1)
   const x = (part: number) => board.left + part * spot.width
   const pens = { blue: x(0.2), green: x(0.55), black: x(0.75) }
-  const plan = planOf(bookcase, board, pens)
+  const plan = planOf(hungIn(shelf.room!, larger), board, pens)
   shelf.wall.plan = plan
   for (const painter of renderer.painters) painter.arrange(plan)
 }
-
-/** From where one looks at it: what is in the middle, and how large a unit is. */
-function placeOf(tag: string): number[] {
-  const { page, whole, room, left, top, width, height, floor } = board
-  const { end, crown, foot } = hungIn(shelf.room!, larger)
-  const of = ({ x, y, far }: View) => [x, y, 1 / far]
-  const [right, low, middle] = [left + width, top - height, (crown + foot) / 2]
-  const [from, to] = [of(room), of(whole)]
-  const px = page.x
-  const places: Record<string, number[]> = {
-    // As the app begins, half of the way to the board, and before all of that.
-    shelf: from,
-    between: from.map((n, i) => (n + to[i]) / 2),
-    board: to,
-    rest: of(page),
-    all: [
-      (right - end) / 2,
-      middle - 100,
-      renderer.width / (right + end + 600),
-    ],
-    gap: [(end + left) / 2, (top + low) / 2, 0.8],
-    ledge: [px, low + 40, 1],
-    corner: [right - 60, low + 60, 1],
-    rail: [px, low - 260, 0.7],
-    floor: [px, low - 620, 0.6],
-    // Each surface all over the screen of a phone.
-    wall: [px, top + 500, 1],
-    enamel: [left + 700, (top + low) / 2, 1.3],
-    panels: [px, floor + 270, 1.55],
-  }
-  return places[tag] ?? tag.split(':').map(Number)
+/** Has the board so many times as large as usual, in the middle of the screen. */
+function hold(zoom: number) {
+  const { width, height, eye } = renderer
+  const { spot } = held
+  const there =
+    zoom === 1
+      ? spot
+      : {
+          ...spot,
+          left: (width - spot.width * zoom) / 2,
+          top: height * (width < 700 ? 0.42 : 0.45) - (spot.height * zoom) / 2,
+        }
+  board = standing(hungIn(shelf.room!, larger), [width, height, eye], {
+    ...{ ...held, zoom, spot: there },
+  })
 }
 
-/** `as` is another size for the picture itself, of a room for that screen, and `long` is
- * how long the board is in there. */
-function view(
-  tag: string,
-  {
-    width = innerWidth,
-    height = innerHeight,
-    dark = false,
-    as,
-    long,
-  }: {
-    width?: number
-    height?: number
-    dark?: boolean
-    as?: number[]
-    long?: number
-  } = {},
-) {
-  arrange(width, height, dark, long)
+/** From where one looks, and how: in front of the board as large as usual (`rest`), or so
+ * many times as large (`small:0.4`), so far on the way from the shelves to that
+ * (`turn:0.5`), or from anywhere (`look:x:y:z:turned:lens`), across from the corner, up from
+ * the floor and out from the wall for a \`k\` of 1, with the turn in degrees. */
+function poseOf(tag: string): Pose {
+  const { width, height, eye } = renderer
+  const screen = [width, height, eye]
+  const [name, ...rest] = tag.split(':')
+  const [a = 1, b = 0, c = 0, d = 0, lens = 1] = rest.map(Number)
+  hold(name === 'small' ? a : 1)
+  const page = atBoard(board, board.page, screen)
+  if (name === 'rest' || name === 'small') return page
+  if (name === 'look') {
+    const { corner, floor, wall, k } = board
+    return {
+      at: [corner + a * k, floor + b * k, wall + c * k],
+      ...{ ...STRAIGHT_AHEAD, turned: (d / 90) * QUARTER, lens },
+    }
+  }
+  const from: Pose = {
+    ...STRAIGHT_AHEAD,
+    at: eyesFor(roomMoved(viewFrom(shelf.room!, [0, 0]), eye, larger), eye),
+  }
+  return walk({ ...board, page }, from, name === 'turn' ? a : 0)
+}
+
+function view(tag: string, options: Options = {}) {
+  const { width = innerWidth, height = innerHeight, as } = options
+  arrange(width, height, options)
+  const { at, turned, lens, aside, low } = poseOf(tag)
   if (as) {
     renderer.resize(as[0], as[1])
     known = ''
   }
-  const [x, y, size] = placeOf(tag)
-  const shift = movedFor({ x, y, far: 1 / size }, board.plane, renderer.eye)
   const { wall } = shelf
-  const moved = shelfMoved(shift, renderer.eye, larger)
-  wall.at = 0.5
+  const { eye } = renderer
+  const moved = shelfMoved(eyesFor(at as Point, eye), eye, larger)
+  wall.at = Math.max(0.01, tag.startsWith('turn') ? +tag.split(':')[1] : 1)
   wall.place = 'between'
-  Object.assign(wall, { view: () => moved, size: larger, follow: () => true })
+  Object.assign(renderer, { turned, lens, aside, low })
+  Object.assign(wall, { view: () => moved, follow: () => true })
+  Object.defineProperty(wall, 'size', { value: larger, configurable: true })
   Object.defineProperty(wall, 'isHung', { value: true, configurable: true })
   shelf.paint(1)
 }
@@ -168,7 +181,7 @@ const prices = (tag: string, options = {}) =>
   price(renderer, () => view(tag, options))
 const trials = (
   tag: string,
-  options: Parameters<typeof view>[1],
+  options: Options,
   name: string,
   words: Parameters<typeof race>[3],
 ) => {
@@ -179,5 +192,5 @@ const trials = (
 Object.assign(globalThis, {
   ...{ view, only, cost, prices, trials, shelf, renderer },
 })
-view(asked.get('place') ?? 'shelf', { dark: asked.has('dark') })
+view(asked.get('place') ?? 'turn:0.5', { dark: asked.has('dark') })
 document.body.dataset.ready = ''
