@@ -20,7 +20,8 @@ export type Aim = {
 export const STRAIGHT_AHEAD: Aim = { turned: 0, lens: 1, aside: 0, low: 0 }
 export const QUARTER = Math.PI / 2
 
-/** The screen, and how far in front of the page the eyes are. */
+/** The screen, and how far in front of the page the eyes are. What follows is asked about in
+ * each picture, often with all that there is to know about one, so it takes no copy of that. */
 export type Screen = { width: number; height: number; eye: number } & Aim
 
 /** Which way is ahead, and which to the right. Up is always up. */
@@ -44,45 +45,42 @@ export function waysOf({ turned }: Pick<Aim, 'turned'>) {
 const CLOSEST = 0.2
 
 /** How the scene lands on the screen, for whoever sees that far. */
-export function cameraOf(
-  { eye, width, height, lens, aside, low, ...aim }: Screen,
-  until: number,
-): Matrix {
-  const { ahead, right } = waysOf(aim)
+export function cameraOf(screen: Screen, until: number): Matrix {
+  const { eye, width, height, lens, aside, low } = screen
+  const { ahead, right } = waysOf(screen)
   const [near, far] = [eye * CLOSEST * lens, eye * until]
   const deep = (far + near) / (far - near)
   const [wide, high] = [(2 * eye * lens) / width, (2 * eye * lens) / height]
   const [over, up] = [(2 * aside) / width, (2 * low) / height]
-  /** Along one of the ways of the scene. */
-  const column = (i: number, y = 0) => [
-    wide * right[i] - over * ahead[i],
-    high * y + up * ahead[i],
-    deep * ahead[i],
-    ahead[i],
-  ]
-  const [x, y, z] = [column(0), column(1, 1), column(2)]
-  const from = z.map((n) => -eye * n)
-  from[2] -= (2 * far * near) / (far - near)
-  return new Float32Array([...x, ...y, ...z, ...from])
+  const camera = new Float32Array(16)
+  /** Along one of the ways of the scene, `by` so much. */
+  const go = (at: number, i: number, by = 1, less = 0) => {
+    camera[at] = by * (wide * right[i] - over * ahead[i])
+    camera[at + 1] = by * (high * Number(i === 1) + up * ahead[i])
+    camera[at + 2] = by * (deep * ahead[i]) - less
+    camera[at + 3] = by * ahead[i]
+  }
+  for (let i = 0; i < 3; i++) go(4 * i, i)
+  go(12, 2, -eye, (2 * far * near) / (far - near))
+  return camera
 }
 
 /** Which way a spot of the screen is from the eyes: as far ahead as one is long. */
 export function rayOf(
-  { eye, width, height, lens, aside, low, ...aim }: Screen,
+  screen: Screen,
   [left, top]: [left: number, top: number],
 ): Point {
-  const { ahead, right } = waysOf(aim)
+  const { eye, width, height, lens, aside, low } = screen
+  const { ahead, right } = waysOf(screen)
   const across = (left - width / 2 + aside) / (eye * lens)
   const up = (height / 2 - low - top) / (eye * lens)
   return [ahead[0] + across * right[0], up, ahead[2] + across * right[2]]
 }
 
 /** Where a spot of the scene lands on the screen, and how far ahead it is. */
-export function seenAt(
-  { eye, width, height, lens, aside, low, ...aim }: Screen,
-  [x, y, z]: Point,
-) {
-  const { ahead, right } = waysOf(aim)
+export function seenAt(screen: Screen, [x, y, z]: Point) {
+  const { eye, width, height, lens, aside, low } = screen
+  const { ahead, right } = waysOf(screen)
   const far = ahead[0] * x + ahead[2] * (z - eye)
   const near = (eye * lens) / far
   return {

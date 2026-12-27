@@ -7,8 +7,10 @@ import { eyeAt, type Renderer } from './renderer'
 import { SOME_ROOM } from './room/plan'
 import { onBookcase } from './room/shelfLight'
 import { SHELF } from './shelf'
-import { isInSight, isOnBox, matters } from './sight'
+import { isInSight, isOn, isOnBox, matters } from './sight'
 import { hungIn } from './size'
+import { seenFrom, seesPast } from './view'
+import { atShelf, eyesFor } from './walk'
 
 describe.each([
   [390, 844],
@@ -77,6 +79,30 @@ describe.each([
       // On the other side its shadow falls into the picture.
       expect(isTaken(-x, -y, shelf, 0)).toBe(true)
     }
+  })
+
+  it('is all of the screen for a bookcase that nobody sees past', () => {
+    const { end, crown, foot } = room
+    const whole = { left: -end, right: end, top: crown, foot }
+    const ways = [-1, -0.5, 0, 0.5, 1].flatMap((across) =>
+      room.rows.flatMap((_, down) =>
+        [1, 1.4, 2].map((size) => ({ at: [across, down] as const, size })),
+      ),
+    )
+    let count = 0
+    for (const way of ways) {
+      const seen = seenFrom(room, { ...way, off: [0, 0] }, eye)
+      if (seesPast(whole, seen, screen)) continue
+      count++
+      const { at, ...aim } = atShelf(seen, screen)
+      const [looks, shift] = [{ ...screen, ...aim }, eyesFor(at, eye)]
+      for (const left of [0, width])
+        expect(isOn(looks, hungIn(room, 1), shift, [left, height / 2])).toBe(
+          true,
+        )
+    }
+    // They hardly ever do, from the usual places.
+    expect(count).toBeGreaterThan(ways.length / 2)
   })
 
   it('is whatever throws its shadow into it as well, but nothing further away', () => {

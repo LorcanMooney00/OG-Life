@@ -86,9 +86,16 @@ export class Shelf {
   readonly things: Things
   readonly album: Album
   readonly wall: Wall
+  /** The edges of what there is to see of the shelves as usual, and of the bookcase. */
+  sides!: Record<'usual' | 'whole', Sides>
   private parts: Parts
   private renderer: Renderer
   private pictures: Pictures
+  /** What they had in front of them when that was last worked out, and for which gaze. */
+  private had?: Pick<Gaze, 'at' | 'off' | 'size'> & {
+    room: Room | null
+    view: View
+  }
 
   constructor(renderer: Renderer, pictures: Pictures, gaze: Gaze) {
     this.gaze = gaze
@@ -104,6 +111,9 @@ export class Shelf {
 
   build() {
     this.room = buildBookcase(this.renderer)
+    const { end, crown, foot } = this.room
+    const whole = { left: -end, right: end, top: crown, foot }
+    this.sides = { usual: usualOf(this.room, this.renderer), whole }
     this.gaze.fit(this.room.k)
     this.parts.arrange(this.room)
     this.gallery.arrange(this.room)
@@ -132,9 +142,16 @@ export class Shelf {
     return { ...rest, look: look - off[1] * left }
   }
 
-  /** What the reader has in front of them on the shelves, and from how far away. */
-  seen(): View {
-    return seenFrom(this.room!, this.gaze, this.renderer.eye)
+  /** What the reader has in front of them on the shelves, and from how far away. Much of
+   * each picture goes by that, so it is worked out once for as long as they look there. */
+  seen(): Readonly<View> {
+    const { had, renderer, room } = this
+    const { at, off, size } = this.gaze
+    const isSame = had?.at === at && had.off === off && had.size === size
+    if (isSame && had.room === room) return had.view
+    const view = seenFrom(room!, this.gaze, renderer.eye)
+    this.had = { at, off, size, room, view }
+    return view
   }
   /** The same for one of the usual places. */
   from(at: Way) {
@@ -171,13 +188,6 @@ export class Shelf {
     return 1 - clamp((1 / this.seen().far - 1) / (LEAFY - 1))
   }
 
-  /** The edges of what there is to see of the shelves as usual, and of the bookcase. */
-  sides(): Record<'usual' | 'whole', Sides> {
-    const { renderer, room } = this
-    const { end, crown, foot } = room!
-    const whole = { left: -end, right: end, top: crown, foot }
-    return { usual: usualOf(room!, renderer), whole }
-  }
   /** How small somebody has it who sees the board beside it, if there is one. */
   besideBoard() {
     const { plan } = this.wall
@@ -186,7 +196,7 @@ export class Shelf {
   /** Whether the reader sees anything past those. */
   private seesPast(which: 'usual' | 'whole') {
     if (this.wall.place !== 'books') return true
-    return seesPast(this.sides()[which], this.seen(), this.renderer)
+    return seesPast(this.sides[which], this.seen(), this.renderer)
   }
 
   /** The column and the shelf that a spot on the screen belongs to, if any. */
@@ -334,13 +344,13 @@ export class Shelf {
     return items.sort((a, b) => Number(isClear(a)) - Number(isClear(b)))
   }
 
-  /** The light it is in: that of the lamp over the books, and of the one in the room
-   * for a reader who has stepped back. */
-  light(entrance = 1): Light {
+  /** The light it is in, `moved` like that: that of the lamp over the books, and of the one
+   * in the room for a reader who has stepped back. */
+  light(entrance = 1, moved = this.view()): Light {
     const { plan } = this.wall
-    const own = this.ownLight(entrance)
+    const own = this.ownLight(entrance, moved)
     const far = this.away()
-    return far && plan ? between(own, onBookcase(plan, this.view()), far) : own
+    return far && plan ? between(own, onBookcase(plan, moved), far) : own
   }
   /** How much of the way it is to where one sees all of the bookcase in that of the room. */
   private away() {
@@ -350,7 +360,7 @@ export class Shelf {
   }
 
   /** The lamp over the books, which comes up as the shelf arrives. */
-  private ownLight(entrance: number): Light {
+  private ownLight(entrance: number, [, , z]: Point): Light {
     const { k } = this.room!
     const { look, shelf, below } = this.looking()
     // A little behind the shelf itself, as a lamp takes a moment to warm.
@@ -358,7 +368,6 @@ export class Shelf {
     const [x, y, wide] = POOL.map((n, i) => mix(POOL_FIRST[i], n, up) * k)
     const across = this.renderer.width / (POOL[2] * k)
     const reach = 1 + REACH * Math.max(0, across - 1)
-    const [, , z] = this.view()
     const further = viewFrom(this.room!, this.gaze.at)[2] - z
     const wider = 1 + (WIDER * Math.max(0, further)) / this.renderer.eye
     return {
@@ -380,16 +389,17 @@ export class Shelf {
   }
 
   paint(entrance: number) {
-    const [x, y, z] = this.view()
+    const view = this.view()
+    const [x, y, z] = view
     const closer = CLOSER * this.room!.k * (1 - entrance)
     const moved: Point = [x, y, z + closer]
     const room = this.around(moved)
-    const isSeen = this.wall.follow([x, y, z], !!room)
+    const isSeen = this.wall.follow(view, !!room)
     if (!isSeen) this.things.ball = null
     this.renderer.draw(
       isSeen ? this.items(place(moved)) : [],
       this.pictures.grain,
-      this.light(entrance),
+      this.light(entrance, view),
       room,
       this.renderer,
     )

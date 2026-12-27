@@ -80,12 +80,13 @@ export class Album {
     while (this.prepare());
     const { position, turnX } = this.standing(this.volume, 1, lift)
     const at = position.map((n, axis) => n + model[12 + axis]) as Point
+    const there = place(at, 1, 0, turnX)
     const { cloth } = this.pictures.look.covers[ALBUM]
     const { spine, cover } = this.leather()
     const photo = this.photo()
     const part = (name: string, kind: number, art?: Picture): Item => ({
       solid: this.renderer.saved(name + ALBUM),
-      model: place(at, 1, 0, turnX),
+      model: there,
       ...{ kind, art, warmth: lift },
       colour: kind === EDGES ? EDGE : cloth,
       grainScale: kind === EDGES ? bundles : undefined,
