@@ -21,6 +21,16 @@ export type On = keyof typeof SCREENS
 export type Corners = (readonly [left: number, top: number])[]
 const cornersOf = (width: number, height: number) =>
   [0, height].flatMap((y) => [0, width].map((x) => [x, y] as const))
+/** Where a transform takes a spot of the page, and how far before the reader that is. */
+export function takenBy(moves: string, x: number, y: number) {
+  const [, inside = '1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1'] =
+    /\((.*)\)/.exec(moves) ?? []
+  const n = inside.split(',').map(Number)
+  const [across, down, far] = [0, 1, 3].map(
+    (i) => x * n[i] + y * n[i + 4] + n[i + 12],
+  )
+  return { across: across / far, down: down / far, far }
+}
 /** How far anything of it is from there at the most. */
 export const apart = (a: Corners, b: Corners) =>
   Math.max(...a.map(([x, y], i) => Math.hypot(b[i][0] - x, b[i][1] - y)))
@@ -66,27 +76,13 @@ export function hangBoard(on: On, zoom = 1, moved: readonly number[] = [0, 0]) {
   function look(lower = 0, high = stand.spot.height) {
     const isSeen = wall.follow(wall.view(gazed))
     const { spot, zoom } = stand
-    const [, moves] = /\((.*)\)/.exec(writing.style.transform) ?? []
-    const [a, b, c] = moves
-      ? [0, 4, 12].map((i) => {
-          const column = moves.split(',').slice(i, i + 4)
-          return column.map(Number)
-        })
-      : [
-          [1, 0, 0, 0],
-          [0, 1, 0, 0],
-          [0, 0, 0, 1],
-        ]
     /** Whether all of it is before the reader, and none behind them. */
     let isAhead = true
-    const written = cornersOf(spot.width, high).map(([x, down]) => {
-      const y = down + lower
-      const [across, up, , far] = c.map((n, i) => x * a[i] + y * b[i] + n)
+    const written = cornersOf(spot.width, high).map(([x, y]) => {
+      const { transform } = writing.style
+      const { across, down, far } = takenBy(transform, x, y + lower)
       isAhead &&= far > 0
-      return [
-        spot.left + (zoom * across) / far,
-        spot.top + (zoom * up) / far,
-      ] as const
+      return [spot.left + zoom * across, spot.top + zoom * down] as const
     })
     return { written, isAhead, isSeen, drawn: stage.dataset.drawn }
   }
