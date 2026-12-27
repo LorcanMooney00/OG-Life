@@ -95,11 +95,11 @@ export function glimmer(): Part {
       ({ at, radius }) => Math.hypot(at[0] - x, at[1] - y) > radius + 4,
     ),
   )
-  return lights(free, { size: 18 })
+  return lights(free, { size: 18, before: BEFORE })
 }
 
 /** The star shines, too. */
 export function starlight(): Part {
   const [x, y, z] = STAR
-  return lights([[x, y, z + 12]], { size: 46, heart: 0 })
+  return lights([[x, y, z + 12]], { size: 46, heart: 0, before: 12 })
 }

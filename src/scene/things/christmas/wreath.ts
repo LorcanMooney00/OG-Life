@@ -71,7 +71,7 @@ export function trimming(): Part[] {
   const spots = shining.map((spot) => onRing(...spot))
   return [
     { mesh, kind: BRICK, art: 'tones' },
-    lights(spots, { size: 17, heart: 0.1 }),
+    lights(spots, { size: 17, heart: 0.1, before: 20 }),
   ]
 }
 

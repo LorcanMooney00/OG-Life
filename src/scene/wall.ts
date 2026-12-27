@@ -4,9 +4,10 @@ import { QUARTER, STRAIGHT_AHEAD, type Aim } from './eyes'
 import type { Point } from './geometry'
 import { standOf, type LastBoard } from './lastBoard'
 import { seesFrom, type Renderer } from './renderer'
+import { folded } from './room/fold'
 import { planOf, type Pens, type Plan } from './room/plan'
 import { Route } from './route'
-import { isInSight, isOn } from './sight'
+import { isInSight, isOn, isOnBox } from './sight'
 import { hungIn, roomMoved, shelfMoved, sizeBeside } from './size'
 import { Turn } from './turn'
 import { eyesFor, standing, wayTo, type Held, type Standing } from './walk'
@@ -294,21 +295,45 @@ export class Wall extends Turn {
     return isOn(renderer, hungIn(room, size), around.shift, spot)
   }
 
+  /** The board, as a box that goes from one of its corners to another. */
+  private box({ board, wall, corner }: Plan): [Point, Point] {
+    const at = (across: number, up: number, back: number) =>
+      folded({ corner, wall }, 'board', [across, up, back])
+    return [
+      at(board.left, board.foot, wall),
+      at(board.right, board.top, board.front),
+    ]
+  }
+  /** Whether that spot is on the board, for whoever sees that from in front of a small
+   * bookcase and has it moved like that. */
+  isOnBoard(moved: Point, spot: [number, number]) {
+    const { isAround, place, plan, renderer, size } = this
+    if (!plan || !isAround || place !== 'books') return false
+    const shift = roomMoved(moved, renderer.eye, size)
+    return isOnBox(renderer, ...this.box(plan), shift, spot)
+  }
+
   /**
    * Moves the writing to where the board is, with the bookcase moved like that. Says
    * whether any of that is in sight.
    */
   follow(moved: Point) {
     this.isAround = false
-    const { page, stand, board, renderer, room, size } = this
-    if (!page || !stand || !board || !room) return true
+    const { page, place, plan, stand, board, renderer, room, size } = this
+    if (!page || !stand || !board || !room || !plan) return true
     const { width, height, eye } = renderer
-    const { dataset } = page.stage
-    if (dataset.drawn !== this.place) dataset.drawn = this.place
     const shift = roomMoved(moved, eye, size)
+    const [from, to] = this.box(plan).map(
+      (at) => at.map((n, i) => n + shift[i]) as Point,
+    )
+    // From in front of a small bookcase one sees the near end of the board as well.
+    const isBeside = place === 'books' && isInSight(renderer, from, to)
+    const drawn = isBeside ? 'beside' : place
+    const { dataset } = page.stage
+    if (dataset.drawn !== drawn) dataset.drawn = drawn
     const { off, moves } = writingAt(renderer, shift, board, stand)
     this.off = off
-    page.writing.style.transform = this.place === 'between' ? moves : ''
+    page.writing.style.transform = isBeside || place === 'between' ? moves : ''
     const hung = hungIn(room, size)
     const isThere = (left: number) =>
       isOn(renderer, hung, shift, [left, height / 2])

@@ -82,26 +82,31 @@ export function matters(
   )
 }
 
-/** Whether a spot on the screen is on the bookcase, once that is moved by `shift`: on its
- * front, as far as its top sticks out, or on the side that one sees of it. */
-export function isOn(
+/** Whether a spot on the screen is on a box that goes from there to there, or on any side of
+ * it that one sees, once it is moved by `shift`. */
+export function isOnBox(
   screen: Screen,
-  { crown, foot, front, rear, wide }: Hung,
+  from: Point,
+  to: Point,
   shift: Point,
   spot: [left: number, top: number],
 ) {
   const ray = rayOf(screen, spot)
   const eyes: Point = [-shift[0], -shift[1], screen.eye - shift[2]]
-  const box = [
-    [-wide, wide],
-    [foot, crown],
-    [rear, front],
-  ]
   let [enters, leaves] = [0, Infinity]
-  for (const [i, ends] of box.entries()) {
-    const [a, b] = ends.map((end) => (end - eyes[i]) / (ray[i] || 1e-9))
+  for (const i of [0, 1, 2]) {
+    const [a, b] = [from, to].map((at) => (at[i] - eyes[i]) / (ray[i] || 1e-9))
     enters = Math.max(enters, Math.min(a, b))
     leaves = Math.min(leaves, Math.max(a, b))
   }
   return enters < leaves
 }
+
+/** The same for the bookcase: on its front, as far as its top sticks out, or on the side that
+ * one sees of it. */
+export const isOn = (
+  screen: Screen,
+  { crown, foot, front, rear, wide }: Hung,
+  shift: Point,
+  spot: [left: number, top: number],
+) => isOnBox(screen, [-wide, foot, rear], [wide, crown, front], shift, spot)

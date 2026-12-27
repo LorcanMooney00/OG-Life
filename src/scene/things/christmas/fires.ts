@@ -27,34 +27,35 @@ export const fireOn = ([x, y, z]: Point): Point => [x, y + FIRE, z]
 
 /** The light around one flame: on the wall and on the shelf, and in the air. */
 const lightOf = (
-  [x, y, z]: Point,
+  about: Point,
   { wall, onWall, onShelf }: Light,
+  [x, y, z] = about,
 ): Halo[] => [
   { at: [x, y, wall], size: [300, 270], bright: onWall },
   { at: [x, y, wall], size: [140, 140], bright: onWall / 2 },
   { at: [x, 0.8, z + 8], size: [230, 130], bright: onShelf, form: 'lying' },
-  { at: [x, y, z - 1], size: [34, 46], bright: 0.8 },
-  { at: [x, y - 6, z - 0.5], size: [17, 66], bright: 1, form: 'flame' },
-  { at: [x, y, z + 50], size: [110, 110], bright: 0.22 },
+  { at: [x, y, z - 1], size: [34, 46], bright: 0.8, about },
+  { at: [x, y - 6, z - 0.5], size: [17, 66], bright: 1, form: 'flame', about },
+  { at: [x, y, z + 50], size: [110, 110], bright: 0.22, about },
 ]
 
 /** What of it comes out again through the front of thick wax. */
-const through = ([x, y, z]: Point, thick: number): Halo => ({
+const through = (about: Point, thick: number, [x, y, z] = about): Halo => ({
   at: [x + thick * 0.27, y - FIRE - 9, z + thick + 1],
   size: [thick * 1.25, 24],
-  bright: 0.8,
+  ...{ bright: 0.8, about },
 })
 
 /** The flames of candles that stand together, and their light on what is around them.
  * The top of the wax of each is at one of these spots. */
 export function fires(tops: Point[], light: Light): Part[] {
   const look = { colour: BRIGHT, heart: 0.8 }
-  const [first, ...rest] = tops.map(([x, y, z], i) =>
+  const [first, ...rest] = tops.map(([x, y, z], i, all) =>
     // They don't all lean the same way, nor are they all as high.
     flame(
       [x, y + FOOT, z],
       [i % 2 ? -SIZE[0] : SIZE[0], SIZE[1] - (i % 3) * 2],
-      look,
+      { ...look, about: all[i] },
     ),
   )
   for (const { mesh } of rest) first.mesh.join(mesh)

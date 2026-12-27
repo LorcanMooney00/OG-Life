@@ -3,24 +3,18 @@
    writes this file. */
 .still-room {
   --enamel:
+    var(--mirrored) calc(50% + var(--mirror-across)) var(--mirror-down) /
+      var(--mirror-wide) no-repeat,
     linear-gradient(
       180deg,
       rgb(0 0 0 / 0) calc(46px + 0 * (100% - 92px)),
-      rgb(19 13 0 / 0.011) calc(46px + 1 * (100% - 92px))
+      rgb(11 0 2 / 0.005) calc(46px + 0.5 * (100% - 92px)),
+      rgb(10 0 1 / 0.014) calc(46px + 1 * (100% - 92px))
     ),
     linear-gradient(
       90deg,
-      rgb(255 254 249 / 0.153) calc(50% + -2500px),
-      rgb(255 254 248 / 0.135) calc(50% + -1800px),
-      rgb(255 254 248 / 0.117) calc(50% + -700px),
-      rgb(255 253 248 / 0.112) calc(50% + 0px),
-      rgb(255 254 249 / 0.112) calc(50% + 1300px),
-      rgb(255 254 249 / 0.117) calc(50% + 2500px)
-    ),
-    linear-gradient(
-      90deg,
-      rgb(242 241 236) calc(46px + 0 * var(--m)),
-      rgb(226 225 220) calc(46px + 5500 * var(--m))
+      rgb(234 235 237) calc(46px + 0 * var(--m)),
+      rgb(219 220 222) calc(46px + 5500 * var(--m))
     );
   --on-wood: linear-gradient(
     90deg,
@@ -42,37 +36,29 @@
   --on-paint: linear-gradient(
     90deg,
     rgb(0 0 0 / 0) calc((240px + 0 * var(--m)) * var(--wall-is)),
-    rgb(13 0 15 / 0.012) calc((240px + 500 * var(--m)) * var(--wall-is)),
-    rgb(13 0 3 / 0.083) calc((240px + 2500 * var(--m)) * var(--wall-is)),
-    rgb(14 0 2 / 0.205) calc((240px + 5500 * var(--m)) * var(--wall-is))
+    rgb(10 0 21 / 0.011) calc((240px + 500 * var(--m)) * var(--wall-is)),
+    rgb(12 0 3 / 0.081) calc((240px + 2500 * var(--m)) * var(--wall-is)),
+    rgb(14 0 2 / 0.203) calc((240px + 5500 * var(--m)) * var(--wall-is))
   );
 }
 :root[data-appearance='dark'] .still-room {
   --enamel:
+    var(--mirrored) calc(50% + var(--mirror-across)) var(--mirror-down) /
+      var(--mirror-wide) no-repeat,
     linear-gradient(
       180deg,
       rgb(0 0 0 / 0) calc(46px + 0 * (100% - 92px)),
-      rgb(0 4 9 / 0.071) calc(46px + 0.25 * (100% - 92px)),
-      rgb(0 4 9 / 0.128) calc(46px + 0.5 * (100% - 92px)),
-      rgb(0 4 9 / 0.161) calc(46px + 0.75 * (100% - 92px)),
-      rgb(0 3 8 / 0.179) calc(46px + 1 * (100% - 92px))
+      rgb(0 3 10 / 0.053) calc(46px + 0.25 * (100% - 92px)),
+      rgb(0 4 9 / 0.139) calc(46px + 0.5 * (100% - 92px)),
+      rgb(0 4 9 / 0.236) calc(46px + 0.75 * (100% - 92px)),
+      rgb(0 4 9 / 0.306) calc(46px + 1 * (100% - 92px))
     ),
     linear-gradient(
       90deg,
-      rgb(255 204 137 / 0.023) calc(50% + -2500px),
-      rgb(255 201 134 / 0.03) calc(50% + -1300px),
-      rgb(255 201 131 / 0.027) calc(50% + -200px),
-      rgb(255 198 127 / 0.02) calc(50% + 200px),
-      rgb(255 197 127 / 0.02) calc(50% + 1300px),
-      rgb(255 198 129 / 0.027) calc(50% + 2500px)
-    ),
-    linear-gradient(
-      90deg,
-      rgb(18 20 23) calc(46px + 0 * var(--m)),
-      rgb(15 17 19) calc(46px + 750 * var(--m)),
-      rgb(10 11 13) calc(46px + 1750 * var(--m)),
-      rgb(9 10 12) calc(46px + 2000 * var(--m)),
-      rgb(9 10 12) calc(46px + 5500 * var(--m))
+      rgb(19 20 21) calc(46px + 0 * var(--m)),
+      rgb(16 17 17) calc(46px + 1000 * var(--m)),
+      rgb(13 13 13) calc(46px + 2000 * var(--m)),
+      rgb(13 13 13) calc(46px + 5500 * var(--m))
     );
   --on-wood: linear-gradient(
     90deg,
@@ -107,41 +93,32 @@
   --on-paint: linear-gradient(
     90deg,
     rgb(0 0 0 / 0) calc((240px + 0 * var(--m)) * var(--wall-is)),
-    rgb(0 5 9 / 0.025) calc((240px + 250 * var(--m)) * var(--wall-is)),
-    rgb(0 3 7 / 0.062) calc((240px + 500 * var(--m)) * var(--wall-is)),
-    rgb(0 3 6 / 0.107) calc((240px + 750 * var(--m)) * var(--wall-is)),
-    rgb(0 2 6 / 0.16) calc((240px + 1000 * var(--m)) * var(--wall-is)),
-    rgb(0 2 6 / 0.221) calc((240px + 1250 * var(--m)) * var(--wall-is)),
-    rgb(0 2 6 / 0.285) calc((240px + 1500 * var(--m)) * var(--wall-is)),
-    rgb(0 2 7 / 0.344) calc((240px + 1750 * var(--m)) * var(--wall-is)),
-    rgb(0 2 7 / 0.392) calc((240px + 2000 * var(--m)) * var(--wall-is)),
-    rgb(0 2 7 / 0.417) calc((240px + 2500 * var(--m)) * var(--wall-is)),
-    rgb(0 2 7 / 0.417) calc((240px + 5500 * var(--m)) * var(--wall-is))
+    rgb(0 2 9 / 0.024) calc((240px + 250 * var(--m)) * var(--wall-is)),
+    rgb(0 2 7 / 0.059) calc((240px + 500 * var(--m)) * var(--wall-is)),
+    rgb(0 2 6 / 0.104) calc((240px + 750 * var(--m)) * var(--wall-is)),
+    rgb(0 2 6 / 0.158) calc((240px + 1000 * var(--m)) * var(--wall-is)),
+    rgb(0 2 7 / 0.283) calc((240px + 1500 * var(--m)) * var(--wall-is)),
+    rgb(0 2 7 / 0.343) calc((240px + 1750 * var(--m)) * var(--wall-is)),
+    rgb(0 2 7 / 0.393) calc((240px + 2000 * var(--m)) * var(--wall-is)),
+    rgb(0 2 7 / 0.416) calc((240px + 2500 * var(--m)) * var(--wall-is)),
+    rgb(0 2 7 / 0.416) calc((240px + 5500 * var(--m)) * var(--wall-is))
   );
 }
 @media (min-aspect-ratio: 1) {
   .still-room {
     --enamel:
+      var(--mirrored) calc(50% + var(--mirror-across)) var(--mirror-down) /
+        var(--mirror-wide) no-repeat,
       linear-gradient(
         180deg,
         rgb(0 0 0 / 0) calc(46px + 0 * (100% - 92px)),
-        rgb(28 15 0 / 0.009) calc(46px + 1 * (100% - 92px))
+        rgb(10 0 10 / 0.004) calc(46px + 0.5 * (100% - 92px)),
+        rgb(10 0 3 / 0.012) calc(46px + 1 * (100% - 92px))
       ),
       linear-gradient(
         90deg,
-        rgb(255 254 249 / 0.162) calc(50% + -2500px),
-        rgb(255 254 249 / 0.123) calc(50% + -700px),
-        rgb(255 254 249 / 0.11) calc(50% + -450px),
-        rgb(255 254 249 / 0.104) calc(50% + -200px),
-        rgb(255 254 249 / 0.102) calc(50% + 200px),
-        rgb(255 254 250 / 0.113) calc(50% + 1000px),
-        rgb(255 254 250 / 0.124) calc(50% + 2500px)
-      ),
-      linear-gradient(
-        90deg,
-        rgb(241 240 235) calc(46px + 0 * var(--m)),
-        rgb(231 230 225) calc(46px + 4000 * var(--m)),
-        rgb(228 227 222) calc(46px + 5500 * var(--m))
+        rgb(234 235 237) calc(46px + 0 * var(--m)),
+        rgb(221 222 223) calc(46px + 5500 * var(--m))
       );
     --on-wood: linear-gradient(
       90deg,
@@ -170,28 +147,21 @@
   }
   :root[data-appearance='dark'] .still-room {
     --enamel:
+      var(--mirrored) calc(50% + var(--mirror-across)) var(--mirror-down) /
+        var(--mirror-wide) no-repeat,
       linear-gradient(
         180deg,
         rgb(0 0 0 / 0) calc(46px + 0 * (100% - 92px)),
-        rgb(0 4 11 / 0.059) calc(46px + 0.25 * (100% - 92px)),
-        rgb(0 4 10 / 0.107) calc(46px + 0.5 * (100% - 92px)),
-        rgb(0 4 10 / 0.137) calc(46px + 0.75 * (100% - 92px)),
-        rgb(0 3 9 / 0.155) calc(46px + 1 * (100% - 92px))
+        rgb(0 4 10 / 0.041) calc(46px + 0.25 * (100% - 92px)),
+        rgb(0 4 9 / 0.109) calc(46px + 0.5 * (100% - 92px)),
+        rgb(0 4 9 / 0.184) calc(46px + 0.75 * (100% - 92px)),
+        rgb(0 4 9 / 0.254) calc(46px + 1 * (100% - 92px))
       ),
       linear-gradient(
         90deg,
-        rgb(255 201 138 / 0.018) calc(50% + -2500px),
-        rgb(255 201 132 / 0.029) calc(50% + -450px),
-        rgb(255 197 124 / 0.02) calc(50% + 200px),
-        rgb(255 197 124 / 0.019) calc(50% + 450px),
-        rgb(255 201 132 / 0.036) calc(50% + 2500px)
-      ),
-      linear-gradient(
-        90deg,
-        rgb(17 19 22) calc(46px + 0 * var(--m)),
-        rgb(9 11 13) calc(46px + 2500 * var(--m)),
-        rgb(9 10 12) calc(46px + 3000 * var(--m)),
-        rgb(9 10 12) calc(46px + 5500 * var(--m))
+        rgb(19 19 20) calc(46px + 0 * var(--m)),
+        rgb(13 13 13) calc(46px + 2500 * var(--m)),
+        rgb(13 13 13) calc(46px + 5500 * var(--m))
       );
     --on-wood: linear-gradient(
       90deg,

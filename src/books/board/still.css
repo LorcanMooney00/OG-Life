@@ -173,6 +173,7 @@
 }
 
 .still-room {
+  --mirrored: url('/board/mirrored.webp');
   --corners: url('/board/frame.webp');
   --rails: url('/board/rails.webp');
   --on-wall: url('/board/light.webp');
@@ -183,8 +184,9 @@
   --black-one: url('/board/black.webp');
   /* All of them, for whoever needs them before there is anything to see. */
   --pictures:
-    var(--corners), var(--rails), var(--on-wall), var(--plaster),
-    var(--panelling), var(--blue-one), var(--green-one), var(--black-one);
+    var(--mirrored), var(--corners), var(--rails), var(--on-wall),
+    var(--plaster), var(--panelling), var(--blue-one), var(--green-one),
+    var(--black-one);
   /* What its frame is made of. */
   --wood: rgb(115 78 60);
   /* What is further away from the board: a field of the panelling, and the light on all of
@@ -194,6 +196,7 @@
   --on-floor: linear-gradient(#caa887, #cba57e 8%, #c39e76 14%, #bc976f 35%);
 }
 :root[data-appearance='dark'] .still-room {
+  --mirrored: url('/board/mirrored-dark.webp');
   --corners: url('/board/frame-dark.webp');
   --rails: url('/board/rails-dark.webp');
   --on-wall: url('/board/light-dark.webp');
@@ -210,11 +213,13 @@
 /* The ends of a wide board are seen from further beside them. */
 @media (min-aspect-ratio: 1) {
   .still-room {
+    --mirrored: url('/board/mirrored-wide.webp');
     --corners: url('/board/frame-wide.webp');
     --rails: url('/board/rails-wide.webp');
     --on-wall: url('/board/light-wide.webp');
   }
   :root[data-appearance='dark'] .still-room {
+    --mirrored: url('/board/mirrored-wide-dark.webp');
     --corners: url('/board/frame-wide-dark.webp');
     --rails: url('/board/rails-wide-dark.webp');
     --on-wall: url('/board/light-wide-dark.webp');

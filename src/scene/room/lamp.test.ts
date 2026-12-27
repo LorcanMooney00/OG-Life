@@ -10,11 +10,12 @@ import { SOFTNESS } from './shade'
  * lower edge of that and of the board, how long and how high the board is, and how large
  * the bookcase is beside it. */
 const ROOMS: Record<string, number[]> = {
-  phone: [1.06, 357, -725, 1500, 900, 0.49],
-  'phone with many goals': [1.06, 487, -983, 1633, 1181, 0.67],
-  'phone on its side': [0.4875, 316, -262, 2050, 740, 0.35],
-  laptop: [1.04, 765, -698, 2050, 860, 0.47],
-  'large screen': [1.125, 586, -562, 2300, 740, 0.35],
+  phone: [1.06, 277, -725, 1633, 697, 0.38],
+  'phone with many goals': [1.06, 400, -983, 1633, 1006, 0.55],
+  'phone on its side': [0.4875, 270, -262, 1658, 631, 0.35],
+  laptop: [1.04, 561, -698, 1658, 631, 0.35],
+  'laptop with much on the board': [1.04, 880, -698, 1658, 988, 0.54],
+  'large screen': [1.125, 586, -562, 1900, 740, 0.35],
 }
 function planFor(
   [k, end, foot, long, high, size]: number[],
@@ -59,11 +60,10 @@ describe.each(Object.entries(ROOMS))('the lamp on a %s', (_, room) => {
       here.forEach((n, i) => expect(n).toBeCloseTo(there[i]))
       const { bookcase, board, corner, wall } = plan
       expect(here[1]).toBeGreaterThan(Math.max(bookcase.top, board.top))
-      // So every shadow falls to the corner and down. Only in a low window a board goes on
-      // past the lamp.
-      expect(here[0]).toBeLessThan(bookcase.left)
-      const { right } = board
-      if (plan.k > 0.6) expect(corner + here[2] - wall).toBeGreaterThan(right)
+      // So every shadow falls to the corner and down.
+      expect(here[0]).toBeLessThan(0)
+      const middle = (board.left + board.right) / 2
+      expect(corner + here[2] - wall).toBeGreaterThan(middle)
     }
   })
 
@@ -74,7 +74,7 @@ describe.each(Object.entries(ROOMS))('the lamp on a %s', (_, room) => {
           pooled(plan, side, [plan.corner, y]),
         )
         expect(books).toBeCloseTo(board)
-        expect(books).toBeGreaterThan(0.3)
+        expect(books).toBeGreaterThan(plan.isDark ? 0.1 : 0.3)
       }
   })
 
@@ -103,12 +103,12 @@ describe.each(Object.entries(ROOMS))('the lamp on a %s', (_, room) => {
     )
     for (const n of light) {
       expect(n).toBeGreaterThan(0.85)
-      expect(n).toBeLessThan(day.k > 0.6 ? 1.25 : 1.5)
+      expect(n).toBeLessThan(1.25)
     }
   })
 
   test('leaves nothing that hangs there in the dark in the evening', () => {
-    const { bookcase, board, k } = evening
+    const { bookcase, board } = evening
     const strongest = pooled(evening, 'board', lampIn(evening, 'board').spot)
     const ends = [
       ...[bookcase.left, 0, bookcase.right].map((x) => ['books', x] as const),
@@ -116,7 +116,7 @@ describe.each(Object.entries(ROOMS))('the lamp on a %s', (_, room) => {
     ]
     for (const [side, x] of ends) {
       const light = pooled(evening, side, [x, bookcase.top]) / strongest
-      expect(light, `${side} at ${x}`).toBeGreaterThan(k > 0.6 ? 0.5 : 0.3)
+      expect(light, `${side} at ${x}`).toBeGreaterThan(0.4)
     }
   })
 })

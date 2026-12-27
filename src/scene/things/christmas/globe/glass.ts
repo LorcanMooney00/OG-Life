@@ -1,6 +1,7 @@
 import { Mesh, type Point } from '../../../geometry'
 
-/** How large the glass is, and where the foot holds it, from its middle. */
+/** How large the glass is, and where the foot holds it, from its middle. Each spot of it has
+ * that with it, as a ball turns to whoever looks at it, see `toReader`. */
 const RADIUS = 95
 export const HELD = -56
 const LOW = Math.asin(HELD / RADIUS)
@@ -19,7 +20,7 @@ function half(
     const n: Point = [Math.sin(a) * flat, Math.sin(up), Math.cos(a) * flat]
     const [p, q, r] = n
     const spot: Point = [x + p * RADIUS, y + q * RADIUS, z + r * RADIUS]
-    return [spot, n, 0, 0, open(n)]
+    return [spot, n, RADIUS, 0, open(n)]
   })
 }
 

@@ -2,7 +2,8 @@ import type { Room } from './bookcase'
 import { clamp, mix, smooth } from './easing'
 import type { Gaze, Way } from './gaze'
 import type { Point } from './geometry'
-import type { View } from './walk'
+import type { Plan } from './room/plan'
+import { lensFor, type View } from './walk'
 
 /** What it takes to know how the bookcase is seen. */
 export type Shelves = Pick<Room, 'across' | 'back'> & {
@@ -101,4 +102,20 @@ export function seesPast(
   return (
     x - wide < left || x + wide > right || y + high > top || y - high < foot
   )
+}
+
+/** How far from the middle of the screen the near end of the board is then, as a part of all
+ * its width. */
+const BESIDE = 0.43
+
+/** How small the bookcase has to be for the near end of the board to be in sight as well,
+ * beside it, for somebody who has the middle of the bookcase in front of them. */
+export function besideBoard(
+  { board, corner, size, wall }: Plan,
+  { width, eye }: Record<'width' | 'eye', number>,
+) {
+  const across = corner / size
+  /** How far it is before the front of the shelves. */
+  const ahead = (wall + board.left - corner) / size
+  return 1 / (across / (BESIDE * width) + ahead / (eye * lensFor(0)))
 }
