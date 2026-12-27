@@ -330,6 +330,8 @@ export function AppHeader({
         onPointerCancel={() => {
           clearTimeout(hold.current)
           dragging.current = false
+          // The thumb may still move, with another finger that is on the board.
+          pressedAt.current = -Infinity
         }}
         onContextMenu={(e) => e.preventDefault()}
         onClick={(e) => {

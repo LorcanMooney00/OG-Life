@@ -20,6 +20,8 @@ type Finger = {
   from: Point
   came: number
   spot: Point
+  /** What it presses beside the board, until it has a part in moving that. */
+  presses?: EventTarget
 }
 
 const spotOf = (touch: Touch): Point => [touch.clientX, touch.clientY]
@@ -35,7 +37,8 @@ function othersOf({ touches, changedTouches }: TouchEvent) {
 /**
  * What several fingers do on the board: two of them move it, and make it larger and
  * smaller. One alone is up to `lookOver`, until another one comes. Then these `take` the
- * board from there and have it until the last of them has left.
+ * board from there and have it until the last of them has left. One of the two may be
+ * beside the board: a thumb is soon on the tab at the foot of a phone.
  */
 export function byFingers(view: HTMLElement, mover: Mover, take: () => void) {
   /** Those that count, two at the most, and those that only hold the phone. */
@@ -46,9 +49,15 @@ export function byFingers(view: HTMLElement, mover: Mover, take: () => void) {
 
   /** Takes the board for those that count by now, from where they are. */
   function begin(at: number) {
+    if (fingers.every(({ presses }) => presses)) return
     const [first, second] = fingers.map(({ spot }) => spot)
     take()
     mover.hold(!!second)
+    for (const finger of fingers) {
+      const lost = new PointerEvent('pointercancel', { bubbles: true })
+      finger.presses?.dispatchEvent(lost)
+      finger.presses = undefined
+    }
     dropPress()
     hand = second
       ? new Pinch(mover, [first, second])
@@ -81,8 +90,10 @@ export function byFingers(view: HTMLElement, mover: Mover, take: () => void) {
 
   /** One more has come, and a third one changes nothing. */
   function come(touch: Touch, at: number) {
+    const { identifier: id, target } = touch
     const spot = spotOf(touch)
-    const finger = { id: touch.identifier, from: spot, came: at, spot }
+    const presses = view.contains(target as Node) ? undefined : target
+    const finger: Finger = { id, from: spot, came: at, spot, presses }
     const [first] = fingers
     const isLater = first && at - first.came > TOGETHER
     if (isLater && isAtSide(spot)) resting.push(finger)
@@ -109,7 +120,6 @@ export function byFingers(view: HTMLElement, mover: Mover, take: () => void) {
     const last = fingers.at(-1)
     for (const touch of Array.from(e.changedTouches)) come(touch, at)
     if (isAlone) return
-    if (e.cancelable) e.preventDefault()
     // The window hears of a finger, unless the row that it came down on has left the
     // board since. Then only that row does.
     const on = { signal: over.signal, capture: true, passive: false }
@@ -117,6 +127,8 @@ export function byFingers(view: HTMLElement, mover: Mover, take: () => void) {
       for (const type of ['touchmove', 'touchend', 'touchcancel'])
         one.addEventListener(type, follow, on)
     if (fingers.at(-1) !== last) begin(at)
+    const isOurs = hand || view.contains(e.target as Node)
+    if (isOurs && e.cancelable) e.preventDefault()
   }
 
   function follow(event: Event) {
@@ -151,7 +163,8 @@ export function byFingers(view: HTMLElement, mover: Mover, take: () => void) {
 
   const life = new AbortController()
   const { signal } = life
-  view.addEventListener('touchstart', start, { signal, passive: false })
+  const first = { signal, capture: true, passive: false }
+  window.addEventListener('touchstart', start, first)
   for (const type of ['blur', 'visibilitychange'])
     window.addEventListener(type, forget, { signal })
   return {

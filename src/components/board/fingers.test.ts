@@ -38,38 +38,59 @@ let board: EventTarget
 /** What each finger came down on, and where it is by now. */
 let under: Record<number, EventTarget>
 let down: Spots
+/** Something on the board, or else beside it or on a slip, that hears when a finger is
+ * taken from it. */
+const lost = vi.fn()
+const beside = new Set<unknown>()
+const thing = (where: 'board' | 'beside' | 'slip' = 'board') => {
+  const closest = () => (where === 'slip' ? {} : null)
+  const one = Object.assign(new EventTarget(), { closest })
+  if (where === 'beside') beside.add(one)
+  one.addEventListener('pointercancel', lost)
+  return one
+}
 let first: string | undefined
 let now = 0
 
-const tell = (on: EventTarget[], type: string, more: object) => {
+const tell = (
+  on: EventTarget[],
+  type: string,
+  more: object,
+  target?: EventTarget,
+) => {
   const event = Object.assign(new Event(type, { cancelable: true }), more)
   Object.defineProperty(event, 'timeStamp', { value: now })
+  if (target) Object.defineProperty(event, 'target', { value: target })
   for (const one of on) one.dispatchEvent(event)
   return event
 }
-const point = (type: string, id: string, [x, y]: number[]) =>
-  tell([page, board], type, {
+const point = (type: string, id: string, [x, y]: number[]) => {
+  const target = under[+id]
+  const more = {
     ...{ clientX: x, clientY: y, button: 0, buttons: 1, detail: 1 },
     ...{ pointerId: +id, pointerType: 'touch', width: 20, pressure: 0.5 },
     isPrimary: id === first,
-  })
+  }
+  return tell(beside.has(target) ? [page] : [page, board], type, more, target)
+}
 const touchOf = (id: string, [clientX, clientY]: number[]) => ({
   ...{ identifier: +id, target: under[+id], clientX, clientY },
 })
 
 /** Has the fingers there from now on, `ms` later, and gives the touches that were told.
  * As on a phone each pointer comes first, and then the touches, once for each thing that
- * is under one. Only what comes down is told to the board, as a row may have left it
+ * is under one. Only what comes down is told to the page, as a row may have left it
  * before the finger does. */
 function set(to: Spots, ms = 16, ends: 'end' | 'cancel' = 'end') {
   now += ms
   const was = down
   const told: Event[] = []
   const touch = (type: string, id: string, spot: number[]) => {
-    const on = type === 'touchstart' ? board : under[+id]
+    const target = under[+id]
+    const on = type === 'touchstart' ? page : target
     const touches = Object.entries(down).map((one) => touchOf(...one))
     const changedTouches = [touchOf(id, spot)]
-    told.push(tell([on], type, { touches, changedTouches }))
+    told.push(tell([on], type, { touches, changedTouches }, target))
   }
   const gone = Object.keys(was).filter((id) => !(id in to))
   const come = Object.keys(to).filter((id) => !(id in was))
@@ -87,7 +108,7 @@ function set(to: Spots, ms = 16, ends: 'end' | 'cancel' = 'end') {
   for (const id of come) {
     if (!Object.keys(down).length) first = id
     down[+id] = to[+id]
-    under[+id] ??= new EventTarget()
+    under[+id] ??= thing()
     point('pointerdown', id, to[+id])
     touch('touchstart', id, to[+id])
   }
@@ -119,8 +140,10 @@ beforeEach(() => {
   vi.stubGlobal('innerWidth', 390)
   board = Object.assign(new EventTarget(), {
     ...{ closest: () => null, dataset: {}, toggleAttribute: () => false },
+    contains: (one: unknown) => !beside.has(one),
   })
   hung = new Hung()
+  lost.mockClear()
   under = {}
   down = {}
   first = undefined
@@ -213,7 +236,9 @@ it('is not disturbed by a thumb that comes to rest there', () => {
   set({ 1: [300, 400] })
   go({ 1: [-50, 0] })
   const { at } = hung
-  set({ ...down, 2: [384, 600] }, 400)
+  const [resting] = set({ ...down, 2: [384, 600] }, 400)
+  // The browser does nothing of its own with the two either.
+  expect(resting.defaultPrevented).toBe(true)
   go({ 1: [-50, 0] })
   expect(hung.at[0]).toBeCloseTo(at[0] + 50)
   expect(hung.zoom).toBe(1)
@@ -322,8 +347,65 @@ it('lets them make the page small again, if that was made larger elsewhere', () 
   expect(hung.zoom).toBeLessThan(0.6)
 })
 it('leaves a slip on top of the board alone', () => {
-  Object.assign(board, { closest: () => ({}) })
+  under = { 1: thing('slip'), 2: thing('slip') }
   set(two)
   go({ 1: [40, -50], 2: [-40, 50] })
   expect(hung).toMatchObject({ at: [0, 0], zoom: 1, isHeld: false })
+  set({})
+  // Nor does one on a slip count together with one on the tab or on the board.
+  for (const where of ['beside', 'board'] as const) {
+    under = { 1: thing(where), 2: thing('slip') }
+    set(two)
+    go({ 2: [-40, 50] })
+    expect(hung).toMatchObject({ at: [0, 0], zoom: 1 })
+    set({})
+  }
+  expect(lost).not.toHaveBeenCalled()
+})
+/** A thumb on the tab at the foot of the phone or on a button beside it, and a finger on
+ * the board. */
+const low: Spots = { 1: [195, 790], 2: [300, 420] }
+it('counts a thumb on the tab or a button beside it, whichever of them comes first', () => {
+  for (const [first, then] of [
+    [1, 2],
+    [2, 1],
+  ]) {
+    Object.assign(hung, { at: [0, 0], zoom: 1 })
+    under = { 1: thing('beside'), 2: thing() }
+    set({ [first]: low[first] })
+    expect(lost).not.toHaveBeenCalled()
+    const [other] = set({ ...down, [then]: low[then] }, 90)
+    // The bookcase doesn't open, and nothing else is pressed there either.
+    expect(lost).toHaveBeenCalledOnce()
+    expect(other.defaultPrevented).toBe(true)
+    go({ 1: [0, -60], 2: [-40, 120] })
+    expect(hung.zoom).toBeLessThan(0.65)
+    // Whichever of them is left goes on moving the board.
+    const { at, zoom } = hung
+    set(only(first))
+    set(down, 200)
+    go({ [first]: [-60, 0] })
+    expect(hung.at[0]).toBeGreaterThan(at[0] + 40)
+    expect(hung.zoom).toBe(zoom)
+    set({}, 200)
+    expect(click()).toBe(true)
+    expect(hung.isHeld).toBe(false)
+    lost.mockClear()
+    vi.runAllTimers()
+  }
+})
+it('leaves a finger alone on the tab, and two that are both beside the board', () => {
+  hung.isGliding = true
+  under = { 1: thing('beside'), 2: thing('beside') }
+  const [one] = set({ 1: low[1] })
+  go({ 1: [0, -40] })
+  set({}, 300)
+  const [first, second] = set({ 1: low[1], 2: [360, 800] })
+  go({ 1: [0, -40] })
+  set({})
+  for (const { defaultPrevented } of [one, first, second])
+    expect(defaultPrevented).toBe(false)
+  expect(lost).not.toHaveBeenCalled()
+  expect(click()).toBe(false)
+  expect(hung).toMatchObject({ isGliding: true, isHeld: false, left: 0 })
 })
