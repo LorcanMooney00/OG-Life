@@ -6,6 +6,7 @@ import { enamelOf, shadeOn } from './enamel'
 import {
   cornersOf,
   CUT,
+  HIGHER,
   lightestOf,
   railsAlong,
   railsOf,
@@ -42,9 +43,10 @@ async function make(form: Form, isDark: boolean): Promise<Light> {
   const { look, plan, eye } = hang(screen)
   const { k } = plan
   const [w, h] = screen.board
-  /** The same with a board of another size. */
+  /** The same with a board of another size. The bookcase, which the lamp hangs over, goes no
+   * further up than it does beside most boards. */
   const withBoard = (...board: Size): Part => {
-    const other = { ...screen, board }
+    const other = { ...screen, board, beside: Math.min(board[1], HIGHER) }
     return { look: hang(other).look, screen: other }
   }
   const longer = withBoard(LONG * k, h)
@@ -61,10 +63,10 @@ async function make(form: Form, isDark: boolean): Promise<Light> {
   const aside = (x: number) => (x - w / 2) / eye
   const along = railsAlong(longer, k, aside)
   // The upper rail of a higher one is further up in the room, and closer to the lamp.
-  const { top, under } = railsAlong(withBoard(LONG * k, TALL), k, aside)
+  const { top, under } = railsAlong(withBoard(LONG * k, HIGHER), k, aside)
   const higher = { top, under }
   const lightest = lightestOf(along, higher)
-  const shade = shadeOn(look, screen, enamel.middle[2])
+  const shade = shadeOn(long, longer.screen, enamel.middle[2])
   const rails = railsOf(longer, shade, { k, eye }, lightest, CUT[form])
   await keepPicture(of('rails'), rails)
   // On most boards one sees no more of the frame at the start. Its ends are from one that has
