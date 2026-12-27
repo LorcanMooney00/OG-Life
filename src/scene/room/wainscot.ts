@@ -91,10 +91,12 @@ export const CORNICE: Spot[] = [
 ]
 
 /** An outline as one sees it from in front: of two spots right behind each other there is
- * only the first one, as the wood between them has no height from there. */
+ * only the first one, as the wood between them has no height from there. But the boards are
+ * flat right up to what is on them, or their joints would look bent from the side. */
 const front = (spots: Spot[]) =>
   spots.filter(
     ([across, out], i) =>
+      out === FACE ||
       ![spots[i - 1], spots[i + 1]].some(
         (next) => next?.[0] === across && next[1] > out,
       ),

@@ -97,6 +97,21 @@ describe.each(Object.entries(ROOMS))('the panelling on a %s', (_, room) => {
         expect(out! - wall).toBeLessThan(26 * k)
       }
   })
+
+  test('has flat boards over and under a field, or their joints would look bent', () => {
+    const mesh = wainscot(plan, fields, [0, 2])
+    const [face, bead] = [FRAME[0][1], FRAME[1][0]]
+    const joint = fields.first + (STILE / 2) * k
+    const boards = [
+      [fields.high - bead * k, rail + RAIL[1][0] * k],
+      [floor + SKIRTING.at(-2)![0] * k, fields.low + bead * k],
+    ]
+    for (const [from, to] of boards)
+      for (const part of [0.01, 0.1, 0.5, 0.9, 0.99]) {
+        const out = outAt(mesh, joint, from + part * (to - from))
+        expect((out! - wall) / k).toBeCloseTo(face)
+      }
+  })
 })
 
 test('the mouldings go on where the next one ends', () => {
