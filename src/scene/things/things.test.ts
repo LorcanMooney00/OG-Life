@@ -115,3 +115,18 @@ it('has nothing that goes further back than to either side', async () => {
       }
   }
 })
+
+it('lifts the jar, and leaves its light and its shade on the shelf', () => {
+  const { things } = setUp(1440, 900)
+  while (things.prepare());
+  const ahead = place([0, 0, 0])
+  const highs = () =>
+    things
+      .items(ahead, {} as Picture, false)
+      .filter(({ solid }) => String(solid).startsWith('markers'))
+      .map(({ model }) => model[13])
+  const before = highs()
+  things.lifted = 1
+  const moved = highs().map((high, i) => high > before[i])
+  expect(moved).toEqual([true, true, false, false, true, true])
+})

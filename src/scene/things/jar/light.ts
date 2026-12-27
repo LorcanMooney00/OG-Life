@@ -7,6 +7,7 @@ import { FLOOR } from './glass'
  * its light goes back, and about half as far to the right. This is that way as seen from
  * above, one long. */
 const AWAY = [0.45, -0.89]
+const LAMP = '#ffc27c'
 /** Right before the bookend, which stops what comes through. */
 const BOOKEND = 39
 /** Just over the wood, so that neither hides the other. */
@@ -59,16 +60,6 @@ export function shine(): Part {
     const edge = rise(0, 0.2, u) * (1 - rise(0.7, 1, u))
     return [[BOOKEND, high, -back], 0.95 * lines * ends * edge]
   })
-  // In its floor, along the side that is away from the lamp.
-  lay(mesh, [20, 4], (u, v) => {
-    const a = Math.atan2(AWAY[0], AWAY[1]) + (2 * u - 1) * 1.9
-    const r = 14 + 15 * v
-    const bright = 0.7 * (1 - (2 * u - 1) ** 2) * rise(0, 0.7, v)
-    return [
-      [r * Math.sin(a), FLOOR + 0.4, r * Math.cos(a)],
-      bright * (1 - rise(0.8, 1, v)),
-    ]
-  })
   // And a thin line of it before the jar, on the right, past the shade at its foot.
   lay(mesh, [24, 8], (u, v) => {
     const a = 0.42 + (2 * u - 1) * 1.05
@@ -81,7 +72,22 @@ export function shine(): Part {
       lines * ends * (1 - rise(30, BOOKEND, x)),
     ]
   })
-  return { mesh, kind: GLOW, colour: '#ffc27c', grainScale: 0 }
+  return { mesh, kind: GLOW, colour: LAMP, grainScale: 0, stays: true }
+}
+
+/** What gathers in its floor, along the side that is away from the lamp. */
+export function gathered(): Part {
+  const mesh = new Mesh()
+  lay(mesh, [20, 4], (u, v) => {
+    const a = Math.atan2(AWAY[0], AWAY[1]) + (2 * u - 1) * 1.9
+    const r = 14 + 15 * v
+    const bright = 0.7 * (1 - (2 * u - 1) ** 2) * rise(0, 0.7, v)
+    return [
+      [r * Math.sin(a), FLOOR + 0.4, r * Math.cos(a)],
+      bright * (1 - rise(0.8, 1, v)),
+    ]
+  })
+  return { mesh, kind: GLOW, colour: LAMP, grainScale: 0 }
 }
 
 /** From the middle of the jar out: how dark the wood is under it. It is most so in the thin
@@ -108,5 +114,5 @@ export function shade(): Part {
     const x = Math.min(r * Math.sin(a), BOOKEND)
     return [[x, UNDER, r * Math.cos(a)], [0, 0.3, 0.954], 0, 0, 1 - dark]
   })
-  return { mesh, kind: GLASS, grainScale: 0 }
+  return { mesh, kind: GLASS, grainScale: 0, stays: true }
 }

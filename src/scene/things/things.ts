@@ -89,7 +89,10 @@ export class Things {
   private things: One[] = []
   private made = new Map<string, Omit<Part, 'mesh'>[]>()
   /** Those that were in sight already, as they are drawn, and where they are. */
-  private stood = new Map<Place, { item: Item; home: Float32Array }[]>()
+  private stood = new Map<
+    Place,
+    { item: Item; home: Float32Array; stays?: boolean }[]
+  >()
   /** What time it is on the clock, in minutes. */
   private minute = 0
   /** Whether a part of a set was made for this picture already. */
@@ -228,7 +231,7 @@ export class Things {
               back: kind === PAPER ? picture : undefined,
             }),
       }
-      return { item, home: model.slice(12, 15) }
+      return { item, home: model.slice(12, 15), stays: part.stays }
     })
     stood.set(spot, all)
     return all
@@ -254,10 +257,10 @@ export class Things {
         const all = stood.get(spot) ?? this.stand(one, spot, wood)
         if (!all) continue
         const up = one.thing.lifts ? LIFT * room!.k * this.lifted : 0
-        for (const { item, home } of all) {
+        for (const { item, home, stays } of all) {
           for (let i = 0; i < 3; i++)
             item.model[12 + i] = home[i] + model[12 + i]
-          item.model[13] += up
+          if (!stays) item.model[13] += up
           if (item.weather) this.snow(item.model, model)
           if (!item.weather || !this.isApart) items.push(item)
         }

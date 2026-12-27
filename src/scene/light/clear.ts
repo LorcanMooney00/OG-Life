@@ -68,7 +68,7 @@ vec4 jar(vec3 v, vec3 n, bool behind){
   float tall = smoothstep(.12, .14, up) * (1. - smoothstep(.76, .8, up)) * steep;
   float window = step(round_.x, 0.) * strip(over, 0., .38, .05) * bars * tall * (.3 + .75 * smoothstep(.1, .75, up)) * (.8 - 1.1 * over);
   float other = step(0., round_.x) * strip(round_.y, -.46, .1, .05) * tall;
-  float spark = 1.5 * lamp16 * lamp16 * lamp16 * lamp16 * lamp16 + .3 * lamp16 + .1 * lamp4 * (1. - steep);
+  float spark = .85 * lamp16 * lamp16 * lamp16 * lamp16 * lamp16 + .3 * lamp16 + .1 * lamp4 * (1. - steep);
 
   float line = smoothstep(.962, .988, out_), dark = smoothstep(.84, .93, out_) * (1. - smoothstep(.955, .975, out_));
   float again = strip(out_, .905, .022, .018);

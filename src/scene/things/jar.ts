@@ -2,7 +2,7 @@ import { BRICK } from '../kinds'
 import { jarArt } from './jar/art'
 import { glass, GLASS_JAR } from './jar/glass'
 import { label } from './jar/label'
-import { shade, shine } from './jar/light'
+import { gathered, shade, shine } from './jar/light'
 import { penSet } from './jar/pens'
 import type { Part } from './shapes'
 import type { Thing } from './thing'
@@ -18,6 +18,7 @@ export function jar(): Part[] {
     { mesh: label(), kind: BRICK, art: jarArt, grainScale: 1.7 },
     shade(),
     shine(),
+    gathered(),
     glass(),
   ]
 }

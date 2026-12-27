@@ -13,6 +13,8 @@ export type Part = {
   hand?: { at: Point; turnsADay: number }
   /** The middle of the ball that it snows in, if it is that snow. */
   snowsAt?: Point
+  /** Light or shade that lies on the shelf, and stays there when the thing is lifted. */
+  stays?: boolean
 }
 
 /** Adds what `draw` makes, in one tone and moved by `to`. */
