@@ -1,6 +1,7 @@
 import type { Mesh } from '../geometry'
 import { buffers, build, type Program } from '../program'
 import type { Renderer } from '../renderer'
+import type { Pair } from '../room/outline'
 import { seenAt, type Screen } from '../eyes'
 import { ROOM } from './drift'
 import { blow, fragment, vertex, type Ball } from './flurry'
@@ -8,29 +9,33 @@ import { blow, fragment, vertex, type Ball } from './flurry'
 /** Any less of the ball than this at the edge of the screen shows no snow. */
 const LEAST = 6
 
+/** Where the ball is, and from where to where across the screen nothing stands before it, as
+ * the pane knows nothing of that. */
+export type InSight = Pick<Ball, 'model'> & { free?: Pair }
+
 /** The part of the picture that the ball is in, in its dots from the upper left. */
 export function partOf(
-  { model }: Pick<Ball, 'model'>,
+  { model, free = [-Infinity, Infinity] }: InSight,
   screen: Screen,
   ratio: number,
 ) {
-  const { width, height } = screen
-  const size = model[0] * ROOM
+  const { aside, eye, height, lens, low, width } = screen
   const at = seenAt(screen, [model[12], model[13], model[14]])
-  if (at.far < size) return
-  // The side of it that is next to the reader looks the largest.
-  const near = at.far / (at.far - size)
-  const wide = size * at.near * near
-  const across = (at.left - width / 2 + screen.aside) * near
-  const up = (at.top - height / 2 + screen.low) * near
-  const [x, y] = [
-    width / 2 - screen.aside + across,
-    height / 2 - screen.low + up,
-  ]
-  const [left, right] = [x - wide, x + wide].map((n) =>
-    Math.min(width, Math.max(0, n)),
+  const size = (model[0] * ROOM) / at.far
+  if (at.far < 0 || size >= 1) return
+  const deep = 1 - size * size
+  /** From where to where it goes, with its middle there and what is straight ahead `from`
+   * there. The further it is from that, the wider it looks. */
+  const ends = (from: number, middle: number) => {
+    const off = (middle - from) / (eye * lens)
+    const wide = size * Math.sqrt(off * off + deep)
+    return [off - wide, off + wide].map((n) => from + (n / deep) * eye * lens)
+  }
+  const [first, last] = free
+  const [left, right] = ends(width / 2 - aside, at.left).map((n) =>
+    Math.min(width, last, Math.max(0, first, n)),
   )
-  const [top, bottom] = [y - wide, y + wide].map((n) =>
+  const [top, bottom] = ends(height / 2 - low, at.top).map((n) =>
     Math.min(height, Math.max(0, n)),
   )
   if (right - left < LEAST || bottom - top < LEAST) return
@@ -76,7 +81,7 @@ export class Pane {
   }
 
   /** Goes where the ball is in the picture, and stays there until `hide`. */
-  show(ball: Ball) {
+  show(ball: Ball & InSight) {
     const { canvas, gl, renderer } = this
     const { canvas: shelf, width } = renderer
     const ratio = shelf.width / width

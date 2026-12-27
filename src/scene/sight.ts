@@ -1,5 +1,7 @@
-import { rayOf, waysOf, type Screen } from './eyes'
+import type { Edges } from './bookcase/beside'
+import { rayOf, seenAt, waysOf, type Screen } from './eyes'
 import type { Matrix, Point } from './geometry'
+import type { Pair } from './room/outline'
 import type { Hung } from './size'
 
 export type { Screen }
@@ -80,6 +82,24 @@ export function matters(
     right + x > (aside - w) * wall - REACH * k &&
     low + y < (h - down) * wall + REACH * k
   )
+}
+
+/**
+ * From where to where across the screen one sees what is further back between two edges, once
+ * those are moved by `model`. Nobody tilts their head here, so on the screen they go straight
+ * up as well. Each of them only hides something from eyes that are further out than it is.
+ */
+export function between(
+  screen: Screen,
+  [left, right]: Edges,
+  model: Matrix,
+): Pair {
+  const [aside, back] = [model[12], model[14]]
+  const seen = ([x, z]: Pair) => seenAt(screen, [x + aside, 0, z + back]).left
+  return [
+    left[0] + aside > 0 ? seen(left) : -Infinity,
+    right[0] + aside < 0 ? seen(right) : Infinity,
+  ]
 }
 
 /** Whether a spot on the screen is on a box that goes from there to there, or on any side of
