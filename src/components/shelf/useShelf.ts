@@ -21,27 +21,34 @@ import {
 import type { Library } from '../../scene/scene'
 import { takePhotos } from '../album/photos'
 import { useAlbum } from '../album/useAlbum'
+import { followMover, isSmaller } from '../board/glide'
 import { boardBeside } from './board'
 import { lookAround } from './lookAround'
 import { stopAt, ways, type Stop } from './places'
 import { useBricks } from './useBricks'
 
 const books: Way = [0, 0]
-/** So long after the page with the board has come, it is there to read. */
-const LATER = 600
+/** So long after the page with the board has come, whatever the start took is given back.
+ * An iPhone would have to find room for the pictures on top of that. */
+const LATER = 3000
 
-/** Whether that has been so for a moment. */
-function useLater(is: boolean) {
-  const [isLater, setLater] = useState(false)
+/** Whether a bookcase beside the board has to look right: in a while, or as soon as the
+ * reader has the board any smaller, and is about to see both. */
+function useSoon(isBeside: boolean) {
+  const [isSoon, setSoon] = useState(false)
   useEffect(() => {
-    if (!is) return
-    const later = setTimeout(() => setLater(true), LATER)
+    if (!isBeside) return
+    const now = () => setSoon(true)
+    // It may have been left like that.
+    const later = setTimeout(now, isSmaller() ? 0 : LATER)
+    const stop = followMover(() => isSmaller() && now())
     return () => {
       clearTimeout(later)
-      setLater(false)
+      stop()
+      setSoon(false)
     }
-  }, [is])
-  return isLater
+  }, [isBeside])
+  return isSoon
 }
 
 /**
@@ -57,7 +64,7 @@ export function useShelf(
   /** Told whenever the shelves move under whatever points at them. */
   moved: () => void,
 ) {
-  const isSeen = useLater(isBeside) || open
+  const isSeen = useSoon(isBeside) || open
   const { pictures, keep } = useBricks(goals, isSeen)
   const { pages, stone } = useAlbum(goals, isSeen)
   const [spots, setSpots] = useState<ShelfSpots | null>(null)

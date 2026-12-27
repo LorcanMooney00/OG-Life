@@ -59,6 +59,9 @@ export function glide(board: HTMLElement, go: () => void) {
 /** Brings a line of the board into sight, with room for the choices under it. */
 export const showLine = (line: Element) => mover && bringLine(line, mover)
 
+/** Whether the reader has it any smaller than usual. */
+export const isSmaller = () => !!mover && mover.zoom < 1
+
 /** Has the board stand still at once, and nobody step back from it any more. */
 export const halt = () => mover?.halt()
 
