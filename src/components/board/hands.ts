@@ -1,11 +1,13 @@
 import { OPENING_MS } from '../../hooks/useLeftFirst'
 import { AWAY_MS } from '../../hooks/useReopened'
-import type { Mood } from './areas'
+import { PHONE, type Mood } from './areas'
 
-/** Whether the pen is in a line of the board. */
-export const isWriting = (view: HTMLElement) =>
-  view.contains(document.activeElement) &&
-  document.activeElement!.matches('input, textarea, select')
+/** Which window the board is arranged for. On a phone only the width counts, as the
+ * keyboard takes some of the height for a while. */
+const windowNow = () => {
+  const { clientWidth, clientHeight } = document.documentElement
+  return [clientWidth, clientWidth < PHONE || clientHeight].join()
+}
 
 /** Knows whether somebody is at the board, or comes to it only now. */
 export function watchHands(view: HTMLElement) {
@@ -13,6 +15,7 @@ export function watchHands(view: HTMLElement) {
   let opened = Date.now()
   /** When they were last there. */
   let last = opened
+  let size = windowNow()
   const isLong = () => Date.now() - last > AWAY_MS
   const over = new AbortController()
   const on = { capture: true, passive: true, signal: over.signal }
@@ -31,7 +34,13 @@ export function watchHands(view: HTMLElement) {
   document.addEventListener('visibilitychange', look, on)
   return {
     mood(): Mood {
-      if (isWriting(view)) return 'busy'
+      const isWriting =
+        view.contains(document.activeElement) &&
+        document.activeElement!.matches('input, textarea, select')
+      if (isWriting) return 'busy'
+      // In another window nothing is where it was anyway.
+      const now = windowNow()
+      if (now !== size) [size, opened] = [now, Date.now()]
       return isLong() || Date.now() - opened < OPENING_MS ? 'opening' : 'busy'
     },
     stop: () => over.abort(),

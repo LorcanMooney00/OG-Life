@@ -6,7 +6,6 @@ import {
   tallOf,
   under,
 } from './divide'
-import { isWriting } from './hands'
 import { cornerOf } from './place'
 import type { Box } from './rest'
 import { rowsOf, type Written } from './rowsOf'
@@ -29,7 +28,7 @@ const LOW = 380
  * list that would need another column, and for Goals, which matter most. */
 const FURTHER = 0.5
 const GOALS_FURTHER = 1.5
-const PHONE = 681
+export const PHONE = 681
 
 const pixels = (words: string) => parseFloat(words) || 0
 /** Without the room that is left over it at the top of a column. */
@@ -60,8 +59,8 @@ export class Areas {
   private starts: number[][] = []
   /** Whether what comes later is under what there is today, and not further left. */
   private isUnder = true
-  /** For which window it was last arranged anew, and how far down it went then. */
   private size = ''
+  /** How far down it went when it was last arranged anew. */
   private tall = 0
   private isWanting = false
 
@@ -122,10 +121,7 @@ export class Areas {
     const goals = written[AREAS.indexOf('goals')]
     const [from, most] = roomFor(goals, this.room())
     const room = tallnessOf(written, from, most)
-    const isOpening =
-      mood === 'opening' ||
-      !had.size ||
-      (size !== this.size && !isWriting(view))
+    const isOpening = mood === 'opening' || !had.size
     if (isOpening) gone.clear()
     else
       for (const [el, { nth }] of had)
@@ -151,7 +147,7 @@ export class Areas {
       while (all.length < old) all.push(rows.length)
       return all
     })
-    if (isOpening) [this.size, this.tall] = [size, room]
+    if (isOpening) this.tall = room
     const tall = Math.max(
       this.tall,
       this.isUnder ? tallPlans : 0,
@@ -162,6 +158,7 @@ export class Areas {
       ),
     )
 
+    this.size = size
     had.clear()
     for (const el of surface.querySelectorAll('[data-starts]'))
       el.removeAttribute('data-starts')
