@@ -8,6 +8,8 @@ import { move } from '../things/shapes'
  * for a 390-wide shelf, from the middle of the books.
  */
 export type Case = {
+  /** How far from the middle the bookends are. */
+  books: number
   /** How far it goes to either side, and back to the wall. */
   end: number
   rear: number

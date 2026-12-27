@@ -4,6 +4,7 @@ import type { Making } from '../light/nestle'
 import type { Item, Picture, Renderer } from '../renderer'
 import { matters, type Extent } from '../sight'
 import { base } from './base'
+import { HIGH, plates } from './bookends'
 import { brackets, DOWN } from './brackets'
 import { crown, crownOf, edge, frieze, friezeEnd } from './crown'
 import { drawers, drawersOf, FRONT } from './drawers'
@@ -20,6 +21,8 @@ type Part = Pick<Item, 'kind' | 'colour' | 'grainScale'> & {
   spans: (body: Case) => Pick<Extent, 'low' | 'high'>
   /** None of it is in sight from in front of the shelves. */
   isAround?: boolean
+  /** Some of it is, so it comes bit by bit, over something plainer. */
+  fades?: boolean
 }
 
 const parts: Record<string, Part> = {
@@ -45,6 +48,13 @@ const parts: Record<string, Part> = {
     spans: (body) => ({ low: body.low, high: topOn(drawersOf(body)[0]) }),
     kind: BRASS,
     colour: '#c9b396',
+  },
+  bookends: {
+    make: [plates],
+    spans: ({ shelves: [deck] }) => ({ low: deck, high: deck + HIGH }),
+    ...{ isAround: true, fades: true },
+    kind: BRASS,
+    colour: '#a8927a',
   },
 }
 
@@ -122,13 +132,13 @@ export class Parts {
   }
 
   /** What matters of it to the picture, for a reader who `isBack` from the shelves or for
-   * one who isn't. */
-  private shown(model: Matrix, isBack: boolean) {
+   * one who isn't, and who has come so much of the way away from them. */
+  private shown(model: Matrix, isBack: boolean, away: number) {
     const { k, body } = this.room!
     const wall = { k, rear: body.rear * k }
     const side = (body.end + crownOf(body).reach) * k
-    return Object.entries(parts).filter(([, { spans, isAround }]) => {
-      if (isAround && !isBack) return false
+    return Object.entries(parts).filter(([, { spans, isAround, fades }]) => {
+      if ((isAround && !isBack) || (fades && !away)) return false
       const { low, high } = spans(body)
       const extent = { left: -side, right: side, low: low * k, high: high * k }
       return matters(this.renderer, model, wall, extent)
@@ -145,14 +155,15 @@ export class Parts {
     )
   }
 
-  items(model: Matrix, wood: Picture, isBack: boolean): Item[] {
+  items(model: Matrix, wood: Picture, isBack: boolean, away: number): Item[] {
     const at = place([model[12], model[13], model[14]], this.room!.k)
-    return this.shown(model, isBack).map(
-      ([name, { kind, colour, grainScale }]) => ({
+    return this.shown(model, isBack, away).map(
+      ([name, { kind, colour, grainScale, fades }]) => ({
         solid: this.get(name),
         model: at,
         art: kind === WOOD ? wood : undefined,
         ...{ kind, colour, grainScale },
+        faint: fades && away < 1 ? away : undefined,
       }),
     )
   }

@@ -300,8 +300,9 @@ export class Shelf {
         { solid: get('pages' + i), model: at, kind: EDGES, colour: EDGE },
       )
     })
-    items.push(...this.parts.items(model, this.pictures.wood, isBack))
-    items.push(...this.things.items(model, this.pictures.wood, isBack))
+    const { wood } = this.pictures
+    items.push(...this.parts.items(model, wood, isBack, this.away()))
+    items.push(...this.things.items(model, wood, isBack))
     items.push(...this.gallery.items(model))
     if (skip !== ALBUM)
       items.push(...this.album.items(model, this.raised[ALBUM]))
@@ -311,14 +312,16 @@ export class Shelf {
   /** The light it is in: that of the lamp over the books, and of the one in the room
    * for a reader who has stepped back. */
   light(entrance = 1): Light {
-    const { plan, turned } = this.wall
+    const { plan } = this.wall
     const own = this.ownLight(entrance)
-    const small = (FURTHER - 1 / this.seen().far) / (FURTHER - SMALL)
-    const far = Math.max(
-      smooth(clamp(small)),
-      Math.min(1, along(turned) * SOONER),
-    )
+    const far = this.away()
     return far && plan ? between(own, onBookcase(plan, this.view()), far) : own
+  }
+  /** How much of the way it is to where one sees all of the bookcase in that of the room. */
+  private away() {
+    const small = (FURTHER - 1 / this.seen().far) / (FURTHER - SMALL)
+    const turned = along(this.wall.turned) * SOONER
+    return Math.max(smooth(clamp(small)), Math.min(1, turned))
   }
 
   /** The lamp over the books, which comes up as the shelf arrives. */

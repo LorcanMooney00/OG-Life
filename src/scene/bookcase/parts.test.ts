@@ -27,7 +27,7 @@ function setUp(width: number, height: number) {
   parts.arrange(room)
   /** What is drawn of them for a reader who has moved everything like that. */
   const listed = (moved: Point, isBack = false) => {
-    const items = parts.items(place(moved), wood, isBack)
+    const items = parts.items(place(moved), wood, isBack, isBack ? 1 : 0)
     const names = items.map(({ solid }) => solid)
     return [...parts.boards(isBack), ...names] as unknown as string[]
   }
@@ -116,8 +116,33 @@ describe.each([
     const all = new Map(made)
     expect(back()).toEqual([
       ...['boards', 'planks', 'crown', 'case', 'drawers', 'handles'],
+      'bookends',
     ])
     expect(new Map(made)).toEqual(all)
+  })
+
+  it('gives the bookends their plates bit by bit, and both the same', () => {
+    const { eye, made, parts } = setUp(width, height)
+    const away = place([0, 0, -6 * eye])
+    const plates = (part: number) =>
+      parts
+        .items(away, wood, true, part)
+        .filter(({ solid }) => String(solid) === 'bookends')
+        .map(({ faint }) => faint)
+    expect(plates(0)).toEqual([])
+    expect(plates(0.4)).toEqual([0.4])
+    expect(plates(1)).toEqual([undefined])
+    const { data } = made.get('bookends')!
+    const half = data.length / 2
+    for (let i = 0; i < half; i += STRIDE) {
+      const [right, left] = [i, half + i].map((n) => data.subarray(n, n + 9))
+      expect(left[0]).toBe(-right[0])
+      expect([...left.subarray(1, 3)]).toEqual([...right.subarray(1, 3)])
+      // Away from the books, but for a hair at the foot of the bead.
+      expect(right[0]).toBeGreaterThan(0)
+      expect(right[3]).toBeGreaterThan(-0.1)
+      expect(left[3]).toBeCloseTo(-right[3])
+    }
   })
 
   it('is as large as the way to the board reckons with', () => {
