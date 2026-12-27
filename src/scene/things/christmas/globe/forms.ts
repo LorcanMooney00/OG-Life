@@ -145,8 +145,9 @@ export function bar(mesh: Mesh, a: Point, b: Point, thick: number) {
   return mesh
 }
 
-/** Adds only what faces the reader, wherever they look from, to `into`. */
-export function seen({ data, corners }: Mesh, into: Mesh) {
+/** Adds only what faces a reader before the shelves, wherever they look from, to `into`. Or
+ * only the rest of it, which one can see on the way past them. */
+export function seen({ data, corners }: Mesh, into: Mesh, isRest = false) {
   /** Where each corner is in there by now, or 0 if nothing needs it so far. */
   const moved = new Uint32Array(data.length / STRIDE)
   for (let i = 0; i < corners.length; i += 3) {
@@ -160,7 +161,7 @@ export function seen({ data, corners }: Mesh, into: Mesh) {
     // The furthest to either side, and up and down, that the globe is seen from.
     const most =
       z + Math.max(-0.05 * x, 0.5 * x) + Math.max(-0.25 * y, 0.45 * y)
-    if (most <= 0) continue
+    if (most > 0 === isRest) continue
     for (let j = 0; j < 3; j++) {
       const old = corners[i + j]
       // Counted from 1.

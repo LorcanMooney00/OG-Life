@@ -1,6 +1,6 @@
 // Every surface is lit by the same lamp, so covers, pages and wood agree. Each
 // kind of light has its own file in `light`; this puts them together.
-import { head, LEATHER } from './kinds'
+import { GLASS, GLOW, head, LEATHER } from './kinds'
 import { aloft } from './light/aloft'
 import { apart } from './light/apart'
 import { bloom } from './light/bloom'
@@ -18,6 +18,7 @@ import { shadow } from './light/shadow'
 import { sheet } from './light/sheet'
 import { along, surface } from './light/surface'
 import { tone } from './light/tone'
+import { toReader } from './light/toReader'
 
 export const vertex = `#version 300 es
 ${along}
@@ -29,13 +30,21 @@ uniform vec4 model[4], camera[4];
 uniform mediump int kind;
 uniform float shelter;
 ${row}
+${toReader}
 out vec3 at, facing;
 out vec2 st;
 out float open;
 void main(){
   vec4 world = ALONG(model, position) + model[3];
-  at = world.xyz;
   facing = ALONG(model, normal).xyz;
+  // What shines says how far it is from its middle, as it faces nothing by itself. A ball of
+  // glass was only made to be seen from the front, and tells how large it is.
+  if (kind == ${GLOW}) world.xyz += toReader(facing);
+  else if (kind == ${GLASS} && uv.x > 1.) {
+    world.xyz += toReader(facing) * uv.x;
+    facing += toReader(facing);
+  }
+  at = world.xyz;
   st = uv;
   open = occlusion;
   if (kind == ${LEATHER}) open *= row(at, normalize(facing), shelter);

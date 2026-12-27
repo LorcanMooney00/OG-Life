@@ -62,7 +62,7 @@ export function swag(seed: number, size = whole): Part[] {
   })
   return [
     { mesh: fir, kind: BRICK, art: 'tones' },
-    lights(spots, { size: 19, heart: 0.1 }),
+    lights(spots, { size: 19, heart: 0.1, before: NEEDLES }),
   ]
 }
 export const shortSwag = () => swag(1.1, [SHORT, DROP_SHORT])
