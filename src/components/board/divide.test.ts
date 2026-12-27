@@ -1,31 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  divide,
-  keepColumns,
-  roomFor,
-  tallnessOf,
-  tallOf,
-  under,
-  type Row,
-} from './divide'
-
-/** Sections of so many lines each, with a heading, 20px apart. */
-const write = (...sections: number[]) => {
-  const rows: Row[] = []
-  let top = 0
-  const add = (tall: number, begins: Row['begins'], isHeading: boolean) => {
-    rows.push({ top, bottom: top + tall, begins, isHeading })
-    top += tall
-  }
-  for (const lines of sections) {
-    if (top) top += 20
-    add(48, 'section', true)
-    for (let i = 0; i < lines; i++) add(44, 'row', false)
-  }
-  return rows
-}
-const talls = (rows: Row[], starts: number[]) =>
-  starts.map((from, i) => tallOf(rows, from, starts[i + 1] ?? rows.length))
+import { divide, keepColumns, under } from './divide'
+import { talls, write } from './forTests'
 
 describe('an area of the board', () => {
   it('is one column if there is room for it', () => {
@@ -97,41 +72,6 @@ it('has one list under another as if both had been written there', () => {
   expect(under(write(4, 2), write(7), 20)).toEqual(write(4, 2, 7))
   expect(under([], write(7), 20)).toEqual(write(7))
   expect(under(write(4), [], 20)).toEqual(write(4))
-})
-
-describe('the height of the board', () => {
-  it('goes down with Goals, which do not go on beside before that is too far', () => {
-    const phone: [number, number, number] = [616, 1042, 1894]
-    const columnsOf = (...goals: number[]) => {
-      const rows = write(...goals)
-      const [from, most] = roomFor(rows, phone)
-      const room = tallnessOf([rows, write(24)], from, most)
-      return divide(rows, room).length
-    }
-    expect(columnsOf(5, 3, 2)).toBe(1)
-    expect(columnsOf(12, 8, 6)).toBe(1)
-    expect(columnsOf(30, 20)).toBe(2)
-    // A list that is shorter than that changes nothing, and neither does none at all.
-    expect(roomFor(write(4), phone)).toEqual([616, 1042])
-    expect(roomFor([], phone)).toEqual([616, 1042])
-    // On a wide screen all of it is as tall as the window.
-    expect(roomFor(write(20), [616, 616, 616])).toEqual([616, 616])
-  })
-  it('is what there is room for', () => {
-    expect(tallnessOf([write(4), write(3, 2)], 576, 990)).toBe(576)
-  })
-  it('is only more if that saves a column, and no more than it takes', () => {
-    const rows = write(13)
-    expect(tallnessOf([rows, write(2)], 576, 990)).toBe(48 + 13 * 44)
-    expect(tallnessOf([rows], 576, 576)).toBe(576)
-  })
-  it('is found in a window of any height, also an odd one', () => {
-    const rows = write(13)
-    const tall = 48 + 13 * 44
-    for (const most of [tall, tall + 0.5, tall + 1, tall + 1.5])
-      expect(tallnessOf([rows], 576, most)).toBe(tall)
-    expect(tallnessOf([rows], 576, tall - 0.5)).toBe(576)
-  })
 })
 
 describe('the columns while somebody is there', () => {

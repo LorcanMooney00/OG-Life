@@ -1,7 +1,6 @@
 import { followMover } from './glide'
-import type { Mover } from './mover'
-import { isAway } from './moving'
-import { both, type Point } from './rest'
+import { isAway, type Mover } from './mover'
+import { both, type Point } from '../../lib/hands/rest'
 
 /** What is a layer of its own, with one element that all of its writing is in. */
 const LAYERS = '.board-column, .board-head'

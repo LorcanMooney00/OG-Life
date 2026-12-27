@@ -7,6 +7,7 @@ import { painted } from '../lib/pause'
 import { handFont } from './art'
 import { image } from './image'
 import { keepShown } from './keepShown'
+import type { LastBoard } from './lastBoard'
 import { Renderer } from './renderer'
 import { fetchMaterials, makeMaterials } from './room/materials'
 import { Library } from './scene'
@@ -16,6 +17,7 @@ import type { BoardPage } from './wall'
 // once, and starts again if the device has lost its graphics. `scene` takes
 // over from there.
 
+export type { LastBoard } from './lastBoard'
 export type { ShelfSpots } from './shelf'
 export type { BoardPage } from './wall'
 export type ShelfScene = ReturnType<Library['showShelf']>
@@ -29,6 +31,7 @@ const waiting: (() => void)[] = []
 let look: Look | null = null
 let onAlbum: Subject | undefined
 let inFrames: Pictures | undefined
+let onWall: LastBoard | undefined
 
 /** Binds the books with someone's own names, cloth, handwriting and paper. */
 export function dressLibrary(next: Look) {
@@ -47,6 +50,12 @@ export function dressAlbum(subject?: Subject) {
 export function dressFrames(pictures: Pictures) {
   inFrames = pictures
   readyLibrary()?.dressFrames(pictures)
+}
+
+/** Has the whiteboard hang beside the books as somebody left it, while it isn't open. */
+export function dressBoard(last?: LastBoard) {
+  onWall = last
+  readyLibrary()?.dressBoard(last)
 }
 
 /** Shaders take a while to build, so they start before the artwork is here, but after
@@ -99,6 +108,7 @@ export function prepareLibrary() {
       made.dress(look!)
       made.dressAlbum(onAlbum)
       if (inFrames) made.dressFrames(inFrames)
+      if (onWall) made.dressBoard(onWall)
       library = made
       waiting.splice(0).forEach((go) => go())
       return made

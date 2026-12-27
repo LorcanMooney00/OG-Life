@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { grownAt, leastOf, nearEnd, placed, rangeOf, type Way } from './hanging'
+import { grownAt } from '../../lib/hands/gliding'
+import { leastOf, nearEnd, placed, rangeOf, type Way } from './hanging'
 
 /** A phone of 400 by 800, with a board of three columns, and 100 pixels of the scroller past
  * each of its edges. */

@@ -2,20 +2,14 @@ import { Arrival } from './arrival'
 import type { Room } from './bookcase'
 import { QUARTER, STRAIGHT_AHEAD, type Aim } from './eyes'
 import type { Point } from './geometry'
+import { standOf, type LastBoard } from './lastBoard'
 import { seesFrom, type Renderer } from './renderer'
 import { planOf, type Pens, type Plan } from './room/plan'
 import { Route } from './route'
 import { isInSight, isOn } from './sight'
 import { hungIn, roomMoved, shelfMoved, sizeBeside } from './size'
 import { Turn } from './turn'
-import {
-  eyesFor,
-  standing,
-  wayTo,
-  type Held,
-  type Pose,
-  type Standing,
-} from './walk'
+import { eyesFor, standing, wayTo, type Held, type Standing } from './walk'
 import { writingAt } from './writing'
 
 /** How the reader has the board on the screen, in front of it. Where it is and how large is
@@ -52,15 +46,16 @@ const PULL = 14
 const CLOSE = 4
 
 /**
- * The walls that the bookcase and the whiteboard hang on, and where the reader is. The
- * board is there for as long as its page is open. The scene draws it, and the page,
- * which is the writing on it, goes along.
+ * The walls that the bookcase and the whiteboard hang on, and where the reader is. The scene
+ * draws the board, and its page, which is the writing on it, goes along for as long as it is
+ * open. After that the board hangs there as it was left.
  */
 export class Wall extends Turn {
   place: 'books' | 'between' | 'board' = 'books'
   private renderer: Renderer
   private room?: Room
   private page?: BoardPage
+  private last?: LastBoard
   private stand?: Stand
   private board?: Standing
   /** How large the bookcase is beside it, and how large it has to be for a board that is as
@@ -72,11 +67,13 @@ export class Wall extends Turn {
   private lift = new Arrival()
   /** Whether the bookcase fills the screen, so that nobody can tell how large it is. */
   private isWithin = false
-  /** Where everything in the room is, while the board is there. */
+  /** Whether any of the room was in the last picture from in front of the books. */
+  private isAround = false
+  /** Where everything in the room is. */
   plan?: Plan
   /** The way to it. */
   private route = new Route()
-  /** What the room was arranged for. */
+  /** What everything in the room was made for. */
   private arranged = ''
   private isSeen = true
   /** How far the writing is from its place at the most, in pixels. */
@@ -121,6 +118,11 @@ export class Wall extends Turn {
     this.page = page
     this.arrange()
   }
+  /** Has the board hang there as it was left, while its page isn't open. */
+  remember(last?: LastBoard) {
+    this.last = last
+    if (!this.page) this.arrange()
+  }
   /** The page with the board is closed. */
   clear() {
     if (!this.page) return
@@ -128,9 +130,8 @@ export class Wall extends Turn {
     writing.style.transform = ''
     delete stage.dataset.drawn
     this.page = this.stand = this.board = undefined
-    this.plan = undefined
-    this.arranged = ''
     this.rest(0)
+    this.arrange()
   }
 
   rest(at: number) {
@@ -186,7 +187,10 @@ export class Wall extends Turn {
 
   /** Puts everything in its place again, as when it gets dark. */
   arrange(isSoft = false) {
-    const stand = this.page?.stand()
+    const { last, page, renderer, room } = this
+    // A room that this device can't draw is better left out.
+    const isThere = room && !renderer.lacksBoard
+    const stand = page ? page.stand() : isThere && standOf(room.k, last)
     if (stand) this.look(stand, isSoft)
   }
 
@@ -196,14 +200,16 @@ export class Wall extends Turn {
     const { width, height, eye } = renderer
     const { spot, scale, middle, pens } = stand
     // When a list on the board grows, the bookcase only does so at once while nobody sees
-    // both of them. On the way it stays as it is, as the first lists may come then. From
-    // in front of a small board one sees it stay where it was, and go after that.
+    // both of them. On the way it stays as it is, as the first lists may come then, and so it
+    // does for whoever sets off with the room in sight. From in front of a small board one
+    // sees it stay where it was, and go after that.
     this.due = sizeBeside(room, spot.height)
     const whole = room.crown - room.foot
-    const stays =
-      place === 'between'
-        ? !this.isWithin
-        : place === 'board' && isSoft && this.isSeen
+    const stays = {
+      books: this.isAround,
+      between: !this.isWithin,
+      board: isSoft && this.isSeen,
+    }[place]
     if (!had || !was || !stays) {
       this.growth.rest(this.due)
       this.lift.rest(0)
@@ -216,11 +222,8 @@ export class Wall extends Turn {
     this.board = board
     const lie = Object.entries(pens).map(([pen, at]) => [pen, board.left + at])
     this.plan = planOf(bookcase, board, Object.fromEntries(lie))
-    const says = JSON.stringify(this.plan)
-    if (says !== this.arranged) {
-      this.arranged = says
-      renderer.arrange(this.plan)
-    }
+    // Without the page nobody may ever see it, so it waits for that.
+    if (this.page) this.make()
 
     const size = [width, height, eye]
     const way = wayTo(board, size)
@@ -241,16 +244,23 @@ export class Wall extends Turn {
     route.begin(way, wayTo(board, size, { ...page, y, far }))
   }
 
+  /** Makes everything in the room for how that is by now. */
+  private make() {
+    const says = JSON.stringify(this.plan)
+    if (says === this.arranged) return
+    this.arranged = says
+    this.renderer.arrange(this.plan!)
+  }
+
   /** How the bookcase is moved for a reader who has gone that far from the shelves: across,
-   * up, and back. `gazed` is the same before that. The renderer is told how they look from
-   * there. */
-  view(gazed: Point): Point {
+   * up, and back. `gazed` is the same before that, and `aim` how they look then. The renderer
+   * is told how they look from there. */
+  view(gazed: Point, aim: Aim = STRAIGHT_AHEAD): Point {
     const { at, board, renderer, route, size } = this
     const { width, height, eye } = renderer
-    this.aim(STRAIGHT_AHEAD)
+    this.aim(aim)
     if (!at || !board) return gazed
-    const eyes = eyesFor(roomMoved(gazed, eye, size), eye)
-    const from: Pose = { ...STRAIGHT_AHEAD, at: eyes }
+    const from = { ...aim, at: eyesFor(roomMoved(gazed, eye, size), eye) }
     const pose = route.at(at, from, [width, height, eye])
     this.aim(pose)
     return shelfMoved(eyesFor(pose.at, eye), eye, size)
@@ -259,11 +269,13 @@ export class Wall extends Turn {
     Object.assign(this.renderer, { turned, lens, aside, low })
   }
 
-  /** The same for the room around the bookcase, unless none of that is in sight, as from
-   * in front of the books. And how far they have to see for all of it to be there. */
+  /** The same for the room around the bookcase, for whoever has any of that in sight. And how
+   * far they have to see for all of it to be there. */
   around(moved: Point) {
-    const { place, renderer, room, size } = this
-    if (!this.isHung || !room || place === 'books') return
+    const { plan, renderer, room, size } = this
+    if (!plan || !room) return
+    this.isAround = true
+    this.make()
     const { eye } = renderer
     const shift = roomMoved(moved, eye, size)
     const [x, , z] = eyesFor(moved, eye)
@@ -275,9 +287,10 @@ export class Wall extends Turn {
   /** Whether that spot of the screen is on the bookcase, for whoever sees it beside the
    * board and has it moved like that. */
   isOnBookcase(moved: Point, spot: [number, number]) {
-    const { renderer, room, size } = this
+    const { place, renderer, room, size } = this
+    if (!room || place === 'books') return false
     const around = this.around(moved)
-    if (!around || !room) return false
+    if (!around) return false
     return isOn(renderer, hungIn(room, size), around.shift, spot)
   }
 
@@ -286,6 +299,7 @@ export class Wall extends Turn {
    * whether any of that is in sight.
    */
   follow(moved: Point) {
+    this.isAround = false
     const { page, stand, board, renderer, room, size } = this
     if (!page || !stand || !board || !room) return true
     const { width, height, eye } = renderer

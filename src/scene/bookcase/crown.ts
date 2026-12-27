@@ -6,6 +6,7 @@ import {
   face,
   FASCIA,
   mark,
+  mirrored,
   panel,
   toEnd,
   wrap,
@@ -107,12 +108,13 @@ export function frieze(mesh: Mesh, body: Case) {
   const panels = drawersOf(body).flatMap(([left, , to]) => [left, to])
   framed(mesh, body, [-right, ...panels, right], FRONT)
 }
-/** The same at its right end. The other end is never in sight. */
+/** The same at either end. */
 export function friezeEnd(mesh: Mesh, body: Case) {
-  const [from] = mark(mesh)
+  const from = mark(mesh)
   const [near, far] = [-FRONT, -body.rear]
   framed(mesh, body, [near, near + STILE, far - STILE, far], 0)
-  toEnd(mesh, from, [body.end + OUT, 0, 0])
+  toEnd(mesh, from[0], [body.end + OUT, 0, 0])
+  mirrored(mesh, from)
 }
 
 /** Plain wood from the first of the `stops` to the second, then a panel, and so on. */

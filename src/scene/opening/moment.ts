@@ -32,12 +32,18 @@ export function paintMoment(shot: Shot, t: number) {
     ...inside(shot, now, volume, model),
   ]
   leaveRow(shot, now, book, desk, row.crowd)
-  renderer.draw([...row.items, desk, ...book], pictures.grain, view)
+  renderer.draw(
+    [...row.items, ...(row.isStill ? [] : [desk]), ...book],
+    pictures.grain,
+    view,
+    row.around,
+    renderer,
+  )
 }
 
 /**
- * The shelf it came off, how the row crowds it while it is still there, and the
- * shade of it all on the desk.
+ * The shelf it came off, with the room around a small one, how the row crowds it while
+ * it is still there, and the shade of it all on the desk.
  */
 function shelfBehind(
   { renderer, shelf, index, times, eye, vh, k }: Shot,
@@ -48,20 +54,25 @@ function shelfBehind(
   const items: Item[] = []
   let crowd: number[] | undefined
   let shade = gone
+  let around: ReturnType<typeof shelf.around>
+  // Until the camera leaves it the desk is out of sight, or would come through a small one.
+  let isStill = false
   // The shelf is long out of sight before the desk starts to take shadows.
   // Drawn any later, it would throw one across the desk and then vanish.
   if (fromShelf && t < land - 120) {
     // The camera drops from the shelf to the desk below it.
     const drop = smooth(clamp((t - start - 330) / 500))
+    isStill = !drop
     const [x, y, z] = shelf.view()
     const shift: Point = [x, y + drop * vh * 2.6, z + CLOSER * k * behind]
     items.push(...shelf.items(place(shift), index, pull))
+    around = shelf.around(shift)
     if (index !== ALBUM) crowd = beside(shelf.room!, shelf.raised, index, shift)
     // Gone by the time the shelf is, or it would go out all at once.
     const { box } = renderer.saved('frame')
     shade = beneath(box, shift, desk, eye, 1 - drop * drop)
   }
-  return { items, crowd, shade }
+  return { items, crowd, shade, around, isStill }
 }
 
 /** The desk, with the book still this far `above` where it comes to rest. */

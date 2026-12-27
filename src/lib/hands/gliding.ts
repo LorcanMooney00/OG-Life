@@ -1,7 +1,8 @@
+import type { Hangs } from './moving'
 import { both, glideAt, goneAfter, timeOf, type Point } from './rest'
 
-/** Where the board goes by itself, how large it is there, and how it gets there: where it
- * is after so many milliseconds, across and down, and how large. */
+/** Where it goes by itself, how large it is there, and how it gets there: where it is after
+ * so many milliseconds, across and down, and how large. */
 export type Gliding = {
   to: Point
   size: number
@@ -12,7 +13,7 @@ export type Gliding = {
   isToPen?: boolean
 }
 
-/** How long it takes to walk up to the board from further away, or back. Whoever is moved
+/** How long it takes to walk up to it from further away, or back. Whoever is moved
  * aside on the way walks on about as fast: they are almost there after three times the
  * second of these. */
 const WALK = 520
@@ -76,3 +77,16 @@ export function reached({ to, size, began, is, grown }: Gliding, now: number) {
     Math.abs(large / size - 1) < AS_LARGE
   return isThere ? { at: to, size, isThere } : { at, size: large, isThere }
 }
+
+/** Where it is once it has become `by` times as large around a spot of the view, with what
+ * was under that still there. */
+export const grownAt = (
+  at: Point,
+  by: number,
+  spot: Point,
+  ways: [across: Pick<Hangs, 'from'>, down: Pick<Hangs, 'from'>],
+): Point =>
+  both((i) => {
+    const { from } = ways[i]
+    return from + by * (spot[i] + at[i] - from) - spot[i]
+  })

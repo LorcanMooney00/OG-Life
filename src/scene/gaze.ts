@@ -5,15 +5,30 @@ export type Motion = { held?: boolean; glide?: number }
 
 /** How slowly the shelf glides to where the reader looks. */
 const GLIDE = 110
+/** Nobody can tell this from being there: a part of the way, a pixel, and a size. */
+const THERE = 0.002
+const DOT = 0.5
+const SAME = 0.0005
 
-/** Where in the bookcase the reader is looking. It starts at the books. */
+/**
+ * Where in the bookcase the reader is looking. It starts at the books. Usually that is one
+ * of the ways there are to look, as large as it is from there. Whoever has made it larger or
+ * smaller has it anywhere: `off` the nearest of those by so much, and `size` times as large.
+ */
 export class Gaze {
   at: Way = [0, 0]
+  /** In pixels of the shelves, to the right and up. */
+  off: readonly [x: number, y: number] = [0, 0]
+  size = 1
+  /** Whether a hand has it anywhere right now, or left it like that. */
+  isFree = false
   private goal: Way = [0, 0]
   private motion: Motion = {}
 
-  /** Goes there, or is there at once when it is `held`. */
+  /** Goes there, or is there at once when it is `held`. Whatever it was off by before, or
+   * larger, is made up for on the way, so that nothing jumps. */
   to(way: Way, motion: Motion = {}) {
+    this.isFree = false
     this.goal = way
     this.motion = motion
     if (motion.held) this.at = way
@@ -23,21 +38,43 @@ export class Gaze {
   rest(at: Way = [0, 0]) {
     this.at = this.goal = at
     this.motion = {}
+    this.off = [0, 0]
+    this.size = 1
+    this.isFree = false
+  }
+
+  /** Has it like that, and stays there for as long as nobody goes anywhere. */
+  hold({ at, off, size }: Pick<Gaze, 'at' | 'off' | 'size'>) {
+    this.at = this.goal = at
+    this.off = off
+    this.size = size
+    this.isFree = true
   }
 
   /** Whether it has further to go. */
   step(ms: number, still: boolean) {
+    if (this.isFree) return false
     const { held, glide } = this.motion
-    const away = this.at.map((n, i) => n - this.goal[i])
-    if (held || !away.some(Boolean)) return false
     // What a finger has set going runs out by itself, as on any page.
     const left = still && !glide ? 0 : Math.exp(-ms / (glide ?? GLIDE))
-    if (away.every((n) => Math.abs(n * left) < 0.002)) this.at = this.goal
+    const isStraight = this.straighten(left)
+    const away = this.at.map((n, i) => n - this.goal[i])
+    if (held || !away.some(Boolean)) return !isStraight
+    if (away.every((n) => Math.abs(n * left) < THERE)) this.at = this.goal
     else
       this.at = [0, 1].map((i) => this.goal[i] + away[i] * left) as [
         number,
         number,
       ]
-    return this.at !== this.goal
+    return this.at !== this.goal || !isStraight
+  }
+
+  /** Makes up for more of what it is off by, and says whether that is all. */
+  private straighten(left: number) {
+    const [x, y] = this.off.map((n) => n * left)
+    const more = Math.log(this.size) * left
+    this.off = Math.hypot(x, y) < DOT ? [0, 0] : [x, y]
+    this.size = Math.abs(more) < SAME ? 1 : Math.exp(more)
+    return this.size === 1 && !this.off.some(Boolean)
   }
 }

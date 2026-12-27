@@ -1,8 +1,6 @@
-import { animateBooks } from '../../lib/bookAnimation'
+import { animateBooks } from '../bookAnimation'
 import { reached, type Gliding } from './gliding'
-import { leastOf, placed, rangeOf, type Way } from './hanging'
 import { between, both, type Point, type Range, type Span } from './rest'
-import { Scroller } from './scroller'
 import { StepBack } from './stepBack'
 
 /** Past its end the wall gives so much at the most, and less and less on the way. */
@@ -13,20 +11,32 @@ const STILL = 4
 const SAME = 0.01
 /** Without any movement for so long, a wheel or a key has done its work. */
 const QUIET = 140
-/** Any smaller, and a finger is larger than what it means to press. */
-const SMALL = 0.6
 
-/** Whether the reader stands in front of the shelf, or is on the way there or back. The
- * scene moves the board then. */
-export const isAway = (view: HTMLElement) =>
-  !!view.closest('[data-drawn]:not([data-drawn="board"])')
+/** How it hangs in the view, across or down: from where in there it grows, and how much of
+ * it the view shows. */
+export type Hangs = { from: number; sight: number }
+
+/** Shows it where it is, and says what the layout of the page has to do with that. */
+export type Stage<Way extends Hangs = Hangs> = {
+  /** How large it is shown. */
+  zoom: number
+  ways: () => [across: Way, down: Way]
+  /** Where a spot of the screen is in the view. */
+  inView: (spot: Point) => Point
+  /** Where it is, and how far someone else has moved it there. */
+  find: () => { is: Point; slip: Point }
+  enlarge: (size: number) => void
+  /** It may be `seen` a little further on than it goes, and so much smaller for whoever
+   * has stepped back. */
+  show: (at: Point, seen: Point, size: number, scale: number) => void
+}
 
 /**
- * The board from one picture to the next, until it has come to rest: where it is, how large,
- * and how far the reader has stepped back from it on the way. What there is to do with it is
- * in `Mover`.
+ * What is moved by hand, from one picture to the next until it has come to rest: where it
+ * is, how large, and how far the reader has stepped back from it on the way. What there is
+ * to do with it is in `Mover`. The whiteboard is one of those, and the bookcase.
  */
-export class Moving {
+export abstract class Moving<Way extends Hangs = Hangs> {
   /** Where it is, to less than a pixel, and past the end if it is held there. */
   at: Point = [0, 0]
   /** Where that is on the screen, as the wall gives less and less past its end. */
@@ -35,10 +45,7 @@ export class Moving {
   onShow = () => {}
   /** Told when it has come to rest, and when it is laid out anew at rest. */
   onRest = () => {}
-  /** From where to where across the room there is something written. */
-  written = (): Span => [-Infinity, Infinity]
-  protected view: HTMLElement
-  protected scroller: Scroller
+  protected stage: Stage<Way>
   protected stand = new StepBack()
   /** How large it is by now where it is `at`. The next picture shows both. */
   protected size: number
@@ -50,27 +57,32 @@ export class Moving {
   /** From where to where a wheel or a key moves it, until that has done its work. */
   protected pushed?: [Span, Span]
   /** Where it was in the last picture. */
-  private shown: Point = [0, 0]
+  protected shown: Point = [0, 0]
   /** The same without what was past the end, and how large it was. */
   protected had: { at: Point; size: number }
-  private over = new AbortController()
   private frame = 0
   private last = 0
   private quiet = 0
 
-  constructor(view: HTMLElement, size = 1) {
-    this.view = view
-    this.scroller = new Scroller(view)
+  constructor(stage: Stage<Way>, size = 1) {
+    this.stage = stage
     this.size = size
-    this.scroller.enlarge(size)
+    stage.enlarge(size)
     this.had = { at: [0, 0], size }
-    const { signal } = this.over
-    view.addEventListener('scroll', this.wake, { passive: true, signal })
   }
+
+  /** Whether something else moves it right now, and no hand does. */
+  protected abstract get isAway(): boolean
+  /** How far it can be moved, across and down, when it is that large. */
+  protected abstract wallOf(ways: [Way, Way], size: number): [Range, Range]
+  /** How small the reader can make it. */
+  protected abstract leastOf(ways: [Way, Way]): number
+  /** Told how far it can be moved by now, with each picture. */
+  protected ends?(ranges: [Range, Range]): void
 
   /** How many times as large as usual the reader has it there. It stays like that. */
   get zoom() {
-    return this.scroller.zoom
+    return this.stage.zoom
   }
   get scale() {
     return this.stand.scale
@@ -85,33 +97,18 @@ export class Moving {
   get isMoving() {
     return !!(this.frame || this.isHeld || this.glides)
   }
-  /** Whether there is more of the board above or below what is in sight. */
+  /** Whether there may be more of it above or below what is in sight. */
   get isTall() {
-    const [, { before, size, after, sight }] = this.scroller.ways()
-    return before + size * this.zoom + after - sight > 1
-  }
-  /** Whether it is so small that a finger can't press what it means to. */
-  get isSmall() {
-    return this.zoom < SMALL
+    return true
   }
   /** How large it is once it has got to where it goes by itself. */
   get goal() {
     return this.glides?.size ?? this.size
   }
-  /** How large it is the next time. One that they only wanted to see all of is as large as
-   * usual again. */
-  get later() {
-    return this.goal < SMALL ? 1 : this.goal
-  }
-  /** Whether nothing more is above what is in sight. From there a finger pulls the page
-   * down. */
-  get isAtTop() {
-    return this.at[1] < this.ranges()[1].wall[0] + 1
-  }
   /** How far it can be moved, across and down. That ends sooner once lines are ticked off,
    * but never sooner than where it is, or the next touch would take it back from there. */
   protected ranges(
-    ways = this.scroller.ways(),
+    ways: [Way, Way] = this.stage.ways(),
     size = this.size,
   ): [Range, Range] {
     const { had } = this
@@ -128,24 +125,19 @@ export class Moving {
       return { ...all[i], wall }
     })
   }
-  private wallOf([across, down]: [Way, Way], size: number): [Range, Range] {
-    const [first, last] = this.written()
-    const middle = (x: number) => placed(x, size, across) - across.sight / 2
-    return [
-      rangeOf(across, size, [middle(first), middle(last)]),
-      rangeOf(down, size),
-    ]
-  }
 
   /** It stands still where it is, and nobody has stepped back from it. */
   halt() {
     this.find()
-    this.pushed = undefined
-    cancelAnimationFrame(this.frame)
+    this.leave()
+    this.settle()
+  }
+  /** Nothing here moves it any more. */
+  protected leave() {
+    this.pushed = this.glides = undefined
+    this.drop(this.frame)
     this.frame = this.last = 0
     this.isHeld = this.isPinched = false
-    this.glides = undefined
-    this.settle()
   }
   /** Between two dots of the screen the writing would be blurred. */
   private settle() {
@@ -158,8 +150,7 @@ export class Moving {
     this.onRest()
   }
   stop() {
-    cancelAnimationFrame(this.frame)
-    this.over.abort()
+    this.drop(this.frame)
   }
   /** Tells where it is by now, as when it has been laid out anew. */
   tell() {
@@ -170,7 +161,7 @@ export class Moving {
 
   /** Someone else may have moved it, as when something comes or grows on it. */
   find() {
-    const { is, slip } = this.scroller.find()
+    const { is, slip } = this.stage.find()
     // Once its keyboard is there, a phone looks for the pen as well, wherever that is on
     // the way.
     if (this.glides?.isToPen) slip[0] = 0
@@ -193,10 +184,10 @@ export class Moving {
   }
 
   private show() {
-    const { scroller, stand, view, size } = this
-    const ways = scroller.ways()
+    const { stage, stand, size } = this
+    const ways = stage.ways()
     // All of the step back is for whoever has it as large as usual.
-    const least = leastOf(ways)
+    const least = this.leastOf(ways)
     stand.length = between((size - least) / (1 - least), 0, 1)
     const ranges = this.ranges(ways)
     const at = both((i) => between(this.at[i], ...ranges[i].wall))
@@ -205,14 +196,20 @@ export class Moving {
       return at[i] + past / (STIFF + Math.abs(past) / GIVES)
     })
     this.had = { at, size }
-    scroller.show(at, this.seen, size, stand.scale)
-    // `usePullToRefresh` asks for it.
-    const top = String(ranges[1].wall[0])
-    if (view.dataset.top !== top) view.dataset.top = top
+    stage.show(at, this.seen, size, stand.scale)
+    this.ends?.(ranges)
     this.onShow()
   }
+
+  /** Has that done with the next picture, or not any more. */
+  protected ask(step: FrameRequestCallback) {
+    return requestAnimationFrame(step)
+  }
+  protected drop(frame: number) {
+    cancelAnimationFrame(frame)
+  }
   protected wake = () => {
-    if (!this.frame) this.frame = requestAnimationFrame(this.step)
+    if (!this.frame) this.frame = this.ask(this.step)
   }
   /** Has it as it is seen, also past the end, and the wall goes on up to there. */
   protected take() {
@@ -222,8 +219,7 @@ export class Moving {
   }
   private step = (now: number) => {
     this.frame = 0
-    // The scene has it now.
-    if (isAway(this.view)) return void this.halt()
+    if (this.isAway) return void this.halt()
     const ms = this.last ? between(now - this.last, 1, 50) : 16
     this.last = now
     this.find()

@@ -1,13 +1,14 @@
 import { SPAN } from './sections'
-import { BEAD, FRAME, NOSE, RAIL, SKIRTING } from './wainscot'
+import { BEAD, CORNICE, FRAME, NOSE, RAIL, SKIRTING, STILE } from './wainscot'
 
 const n = (value: number) => value.toFixed(3)
 
-/** Where each row of the picture of its sections begins: rail, skirting, frame. */
+/** Where each row of the picture of its sections begins: rail, skirting, frame, cornice. */
 export const ROWS = [
   { outline: RAIL, from: -100 },
   { outline: SKIRTING, from: 60 },
   { outline: FRAME, from: -52 },
+  { outline: CORNICE, from: -110 },
 ]
 /** Where the bead around a field begins, and where the flat of the field does. */
 const OUTSIDE = n(FRAME[1][0])
@@ -55,18 +56,26 @@ vec3 brushed(vec2 p, float dot_){
 `
 
 export const shader = `
-const float from[3] = float[](${ROWS.map(({ from }) => n(from)).join(', ')});
+const float from[${ROWS.length}] = float[](${ROWS.map(({ from }) => n(from)).join(', ')});
 ${satin}
 void main(){
   float k = measure.w, dot_ = fine * away(at) / k;
   // Everything from here on is in the joiner's own measure.
   vec2 q = vec2(mod(at.x - field.x + .5 * measure.x, measure.x) - .5 * measure.x, at.y - field.y) / k;
-  vec2 half_ = field.zw / k, inside = half_ - abs(q);
-  float up = (at.y - measure.y) / k, low = (at.y - measure.z) / k;
+  vec2 half_ = field.zw / k;
+  // There is no field before the first one, only the upright in the corner.
+  float aside = abs(at.x - meets.x) / k;
+  q.x = max(abs(q.x), half_.x + ${n(STILE)} - aside) * sign(q.x);
+  vec2 inside = half_ - abs(q);
+  float up = (at.y - measure.y) / k, low = (at.y - measure.z) / k, top = (at.y - meets.y) / k;
 
   vec4 wood;
   vec3 n;
-  if (up > ${n(RAIL[0][0])}) {
+  if (top > ${n(CORNICE[0][0] - 20)}) {
+    // It is so light under a white ceiling that its hollow never gets dark.
+    wood = section(top, 3, dot_) * vec4(.55, 1, .5, 1) + vec4(0, 0, .5, 0);
+    n = vec3(0, wood.xy);
+  } else if (up > ${n(RAIL[0][0])}) {
     wood = section(up, 0, dot_);
     n = vec3(0, wood.xy);
   } else if (low < ${n(SKIRTING.at(-1)![0])}) {
@@ -118,5 +127,7 @@ void main(){
   vec3 v = normalize(viewer - at);
   float rough = .4 - .12 * strokes.z + .5 * (1. - even), glance = pow(1. - clamp(dot(n, v), 0., 1.), 5.);
   c += around(reflect(-v, n), at, rough) * (.045 + .3 * glance) * free * mix(.35, 1., seen);
-  result = shown(c);
+  // Where the wood of the two walls meets, it is mitred.
+  float off = aside * k - max(at.z - corner.y, 0.);
+  result = shown(c * (1. - .3 * crease(abs(off), 1., fwidth(off))));
 }`

@@ -1,5 +1,6 @@
 import { Mesh, rectangle, STRIDE } from '../geometry'
 import type { Pair, Spot } from './outline'
+import type { Side } from './fold'
 import type { Plan } from './plan'
 
 // The panelling as a joiner would build it. All sizes are for a `k` of 1, as in
@@ -73,6 +74,22 @@ export const FRAME: Spot[] = [
 /** The top of the bead. */
 export const BEAD = [-3.4, 14]
 
+/** The cornice under the ceiling, from its foot on the wall up to there: a fillet, a hollow, and
+ * a round nose. `across` is how far under the ceiling. */
+export const CORNICE: Spot[] = [
+  [-88, 0],
+  [-88, 7],
+  [-81, 7, 0.3],
+  [-76, 10],
+  [-76, 12.5, -0.36],
+  [-24, 55],
+  [-20, 55],
+  [-20, 59, 0.4],
+  [-6, 70],
+  [-6, 72],
+  [0, 72],
+]
+
 /** An outline as one sees it from in front: of two spots right behind each other there is
  * only the first one, as the wood between them has no height from there. */
 const front = (spots: Spot[]) =>
@@ -95,19 +112,21 @@ export type Fields = {
   high: number
 }
 
-/** One upright stands in the corner, with half of it on each wall. The fields go by the room,
- * and not by how wide the bookcase is: under a small one they got far too long. */
-export function divided({
-  k,
-  corner,
-  floor,
-  rail,
-}: Pick<Plan, 'k' | 'corner' | 'floor' | 'rail'>): Fields {
+/** Each wall has a whole upright in the corner. The fields go by the room, and not by how wide
+ * the bookcase is: under a small one they got far too long. */
+export function divided(
+  { k, corner, floor, rail }: Pick<Plan, 'k' | 'corner' | 'floor' | 'rail'>,
+  side: Side,
+): Fields {
+  const half = ((side === 'books' ? -1 : 1) * STILE) / 2
   return {
-    ...{ first: corner, pitch: PITCH * k },
+    ...{ first: corner + half * k, pitch: PITCH * k },
     ...{ low: floor + LOW * k, high: rail - HIGH * k },
   }
 }
+
+/** What goes all along the walls goes by. */
+type Lines = Pick<Plan, 'k' | 'wall' | 'corner' | 'floor' | 'rail' | 'ceiling'>
 
 /** The same again, moved across. */
 function again(all: Mesh, one: Mesh, across: number) {
@@ -121,10 +140,11 @@ function again(all: Mesh, one: Mesh, across: number) {
  * All of it, with the fields from one number to another, where 0 is the first one on the wall
  * with the board. It is only made of flat strips, from each spot of
  * an outline to the next. What is round or worn on them is left to `sections`: as shapes
- * that is thinner than a dot from most places, and took twice as long to draw.
+ * that is thinner than a dot from most places, and took twice as long to draw. What goes along
+ * the wall ends at the corner, right where that of the other wall is before it.
  */
 export function wainscot(
-  { k, wall, floor, rail }: Pick<Plan, 'k' | 'wall' | 'floor' | 'rail'>,
+  { k, wall, corner, floor, rail, ceiling }: Lines,
   { first, pitch, low, high }: Fields,
   [from, to]: number[],
 ) {
@@ -135,11 +155,13 @@ export function wainscot(
       return [[...ends(across * k)[side], wall + out * k], [0, 0, 1], 0, 0]
     })
   const all = new Mesh()
+  const ends = [from, to].map((i) => (i ? first + i * pitch : corner))
   const along = (y: number) => (across: number) =>
-    [from, to].map((i): Pair => [first + i * pitch, y + across])
+    ends.map((x): Pair => [x, y + across])
   // One looks down on the top of the rail, which goes back to the wall.
   strips(all, [...front(RAIL), RAIL.at(-1)!], along(rail))
   strips(all, front(SKIRTING), along(floor))
+  strips(all, front(CORNICE), along(ceiling))
 
   const field = new Mesh()
   const half = (STILE / 2) * k
@@ -155,6 +177,12 @@ export function wainscot(
       const corners = inwards(across)
       return [corners[i], corners[(i + 1) % 4]]
     })
+  // The other half of the upright in the corner.
+  if (!from || !to)
+    all.sheet(
+      ...([first, low - half, corner, high + half] as const),
+      ...([wall + FACE * k, 1] as const),
+    )
   const [inside, out] = FRAME.at(-1)!
   const [[a, b], , [c, d]] = inwards(inside * k)
   field.sheet(a, b, c, d, wall + out * k, 1)

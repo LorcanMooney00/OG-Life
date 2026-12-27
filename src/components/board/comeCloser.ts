@@ -1,6 +1,6 @@
 import { ignoreSecondTap, isSamePlace, type Tap } from '../../lib/onePress'
 import { goToBookcase, isOnBookcase } from './bookcase'
-import { dropPress, isByHand } from './dropPress'
+import { dropPress, isByHand } from '../../lib/hands/dropPress'
 import type { Mover } from './mover'
 
 /** The reader has walked up to the board by then, and has seen what is there. */

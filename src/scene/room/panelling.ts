@@ -18,14 +18,13 @@ const numbers = ({ first, pitch }: Fields, from: number, to: number) => [
   Math.ceil((to - first) / pitch),
 ]
 
-/** The painted wood from the rail down to the floor. */
+/** The painted wood from the rail down to the floor, and the cornice under the ceiling. */
 export class Panelling implements Painter {
   programs: Program[]
   private renderer: Renderer
   private further: Record<Side, Further>
   private sections: WebGLTexture
   private plan?: Plan
-  private fields?: Fields
   /** What it was built for, and up to which field. */
   private built: Record<Side, string> = { books: '', board: '' }
   private to = 0
@@ -33,14 +32,12 @@ export class Panelling implements Painter {
   constructor(renderer: Renderer) {
     this.renderer = renderer
     // Where the last field is there twice, both look the same.
-    const make = (plan: Plan, from: number, to: number) => {
-      const fields = divided(plan)
-      return wainscot(plan, fields, numbers(fields, from, to))
-    }
-    this.further = {
-      books: new Further(renderer, 'panelling', 'books', make),
-      board: new Further(renderer, 'panelling', 'board', make),
-    }
+    const further = (side: Side) =>
+      new Further(renderer, 'panelling', side, (plan, from, to) => {
+        const fields = divided(plan, side)
+        return wainscot(plan, fields, numbers(fields, from, to))
+      })
+    this.further = { books: further('books'), board: further('board') }
     this.programs = [paintFor(renderer, shader)]
     this.sections = sectionsOf(
       renderer.stage,
@@ -50,25 +47,29 @@ export class Panelling implements Painter {
 
   arrange(plan: Plan) {
     this.plan = plan
-    const fields = (this.fields = divided(plan))
     const [left, right] = endsOf(plan)
-    const [from, to] = numbers(fields, left, right)
-    const key = [plan.k, plan.wall, from, ...Object.values(fields)].join()
     const { built, renderer } = this
+    const { k, wall, ceiling } = plan
+    const books = divided(plan, 'books')
+    const [from] = numbers(books, left, books.first)
+    const board = divided(plan, 'board')
+    const [, to] = numbers(board, board.first, right)
+    const same = [k, wall, ceiling, ...Object.values(books)]
+    const key = [from, ...same].join()
     if (key !== built.books) {
       built.books = key
-      renderer.solid('panelling books', wainscot(plan, fields, [from, 0]))
+      renderer.solid('panelling books', wainscot(plan, books, [from, 0]))
     }
     // What is there may go on further than it has to, if the board was wider before.
-    if (key === built.board && to <= this.to) return
-    built.board = key
+    if (same.join() === built.board && to <= this.to) return
+    built.board = same.join()
     this.to = to
-    renderer.solid('panelling board', wainscot(plan, fields, [0, to]))
+    renderer.solid('panelling board', wainscot(plan, board, [0, to]))
   }
 
   draw(frame: Frame, shift: Point) {
-    const { plan, fields, renderer, programs, sections } = this
-    if (!plan || !fields) return
+    const { plan, renderer, programs, sections } = this
+    if (!plan) return
     const [program] = programs
     for (const side of SIDES) {
       const { made, draw } = paintWith(
@@ -77,7 +78,7 @@ export class Panelling implements Painter {
         { frame, shift, plan, side },
         (gl, at) => {
           const { k, rail, floor, isDark } = plan
-          const { first, pitch, low, high } = fields
+          const { first, pitch, low, high } = divided(plan, side)
           gl.uniform3fv(at('colour'), PAINT(isDark))
           gl.uniform4f(
             at('field'),
