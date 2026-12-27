@@ -1,6 +1,8 @@
 import { animateBooks } from '../bookAnimation'
 import { followTo, grownAt, swingTo, WALKS_ON, walkTo } from './gliding'
 import { Moving, type Hangs } from './moving'
+import { goneAcross } from './across'
+import { seesBoth } from './overall'
 import { between, both, reachFrom, restOf, type Point } from './rest'
 
 /** As large as anything gets. */
@@ -9,20 +11,24 @@ export const LARGEST = 2
  * there never has to come back by more than this first. */
 const PAST = 100
 
-/** So much of the room they see who have both walls before them. */
-const ACROSS = 0.5
+/** Fingers that only tremble, or let go a little, don't mean to be any closer. */
+const CLOSER = Math.log(1.2)
 
 /**
  * Moves something that hangs on a wall, and makes it larger and smaller. Hands, wheels and
  * keys all come through here, for all that is drawn of it to go along in the same picture.
  */
 export abstract class Mover<Way extends Hangs = Hangs> extends Moving<Way> {
-  /** Where it is when all of it is in the middle, and that large. */
-  protected abstract centreOf(ways: [Way, Way], size: number): Point
   /** Where somebody who looked straight at it would have what is at that spot of the screen. */
   protected abstract straight(spot: Point): Point
-  /** Goes to what hangs on the other wall, if that spot is on it. Says whether it is. */
-  protected abstract goesAcross(spot: Point): boolean
+  /** Whether that spot is on the other wall, and goes to what hangs there. */
+  protected abstract isOther(spot: Point): boolean
+  protected abstract goAcross(): void
+
+  /** How much closer the hand has gone since it was furthest away, and whether it has gone to
+   * the other wall with that. */
+  private closer = 0
+  private isGone = false
 
   /** Takes hold of it wherever it is, with one finger or two. */
   hold(isPinched = false) {
@@ -30,6 +36,8 @@ export abstract class Mover<Way extends Hangs = Hangs> extends Moving<Way> {
     this.glides = undefined
     this.isHeld = true
     this.isPinched = isPinched
+    this.closer = 0
+    this.isGone = false
     if (isPinched) {
       this.stand.stay()
       this.take()
@@ -126,7 +134,7 @@ export abstract class Mover<Way extends Hangs = Hangs> extends Moving<Way> {
     this.find()
     const ways = this.stage.ways()
     this.stepIn(ways)
-    if (this.isAcross(by, spot, ways)) return
+    if (this.isAcross(by, spot, ways, !!slowly)) return
     const { at, size: was, glides } = this
     // More of the same goes on from how large it would have got, but what is done at once
     // from how large it is seen.
@@ -151,10 +159,27 @@ export abstract class Mover<Way extends Hangs = Hangs> extends Moving<Way> {
     if (Math.abs(to - 1) < 1e-6) return 1
     return between(to, least, Math.max(size, LARGEST))
   }
-  /** Whoever sees both walls and wants to be closer to what is on the other one goes there. */
-  private isAcross(by: number, spot: Point, ways: [Way, Way]) {
-    if (by <= 1 || this.partOf(ways, this.size) < ACROSS) return false
-    return !this.isMiddle(spot, ways) && this.goesAcross(spot)
+  /** Whoever sees both walls and wants to be closer to what is on the other one goes there,
+   * once. One click of a wheel is enough for that, but fingers have to mean it. */
+  private isAcross(by: number, spot: Point, ways: [Way, Way], isClick = false) {
+    // What a trackpad still does after that never gets here.
+    if (!this.isHeld) this.isGone = false
+    if (by <= 1) {
+      this.closer = 0
+      return false
+    }
+    const part = this.partOf(ways, this.size)
+    if (!seesBoth({ part, look: [0, 0] }) || this.isMiddle(spot, ways))
+      return false
+    if (this.isGone) return true
+    if (!this.isOther(spot)) return false
+    this.closer += Math.log(by)
+    if (!isClick && this.closer < CLOSER) return true
+    this.isGone = true
+    this.goAcross()
+    // On a phone the fingers are only told of there once they are put down again.
+    if (!this.isHeld) goneAcross()
+    return true
   }
   /** Keys mean no spot, but whatever is there. */
   private isMiddle(spot: Point, ways: [Way, Way]) {

@@ -128,10 +128,11 @@ export class ShelfMover extends Mover<Edges> {
     const to = this.hand.straight([x - left, y - top])
     return [to[0] + left, to[1] + top]
   }
-  protected goesAcross(spot: Point) {
-    if (!this.hand.isOnBoard(spot)) return false
+  protected isOther(spot: Point) {
+    return this.hand.isOnBoard(spot)
+  }
+  protected goAcross() {
     this.turn()
-    return true
   }
   protected ask(step: FrameRequestCallback) {
     this.hand.next(step)

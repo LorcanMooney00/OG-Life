@@ -7,6 +7,7 @@ import type { Stock } from './art'
 import { Drawing, nothing } from './drawing'
 import type { Gaze, Motion, Way } from './gaze'
 import type { LastBoard } from './lastBoard'
+import { seesBoth } from './overall'
 import { playOpening } from './opening/play'
 import { planShot } from './opening/shot'
 import { Pictures as Artwork } from './pictures'
@@ -156,7 +157,7 @@ export class Library {
         gaze.isFree &&
         !gaze.isUsual &&
         // From the corner of the room they go up to the books, or nothing would happen.
-        !gaze.overall?.part)
+        !seesBoth(gaze.overall))
     if (wall.place !== 'between') shelf.raised.fill(0)
     else if (!isLeft) gaze.to([0, 0])
     if (wall.place !== 'between' && !isLeft) gaze.rest()

@@ -1,4 +1,5 @@
 import { hasClicks, olderOf, type Turned } from './byWheel'
+import { isGoingAcross } from './across'
 import { isPageLarger } from './largerPage'
 import type { Mover } from './mover'
 import { onSlip, type IsElsewhere } from './onSlip'
@@ -58,7 +59,7 @@ export function byTrackpad(
     if (isBrowsers || !e.cancelable) return
     e.preventDefault()
     const { deltaY, deltaMode, clientX, clientY } = e
-    if (!deltaY) return
+    if (!deltaY || isGoingAcross(e)) return
     // Some count in lines or pages, and a few of those are a click.
     const far = deltaMode ? MOST : Math.abs(deltaY)
     if (!isKey && !e.metaKey && far < CLICK)
@@ -83,7 +84,8 @@ export function byTrackpad(
     const by = e.scale / apart
     apart = e.scale
     // Those on the screen are up to `byFingers`.
-    if (!isTouched && by !== 1) mover.enlarge(by, [e.clientX, e.clientY], 0)
+    if (!isTouched && by !== 1 && !isGoingAcross(e))
+      mover.enlarge(by, [e.clientX, e.clientY], 0)
   }
 
   const over = new AbortController()

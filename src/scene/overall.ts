@@ -9,6 +9,10 @@ import type { Pose, Walls } from './walk'
  * how far they look beside that by hand, in pixels to the right and down. */
 export type Overall = { part: number; look: readonly [number, number] }
 
+/** From so much on they have both walls before them, and are in front of neither. */
+const BOTH = 0.5
+export const seesBoth = (overall?: Overall) => !!overall && overall.part >= BOTH
+
 /** Right into the corner, halfway between both walls. */
 export const HALF_TURNED = QUARTER / 2
 

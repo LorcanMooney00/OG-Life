@@ -62,10 +62,11 @@ export class Mover extends Hand<Way> {
     const to = readyLibrary()?.straightOnBoard([x - left, y - top])
     return to ? [to[0] + left, to[1] + top] : [x, y]
   }
-  protected goesAcross(spot: Point) {
-    if (!isOnBookcase(this.view, spot)) return false
+  protected isOther(spot: Point) {
+    return isOnBookcase(this.view, spot)
+  }
+  protected goAcross() {
     goToBookcase(this.view)
-    return true
   }
   /** How much of the room the reader sees, if it is more than the wall with the board. */
   get overall(): Overall | undefined {

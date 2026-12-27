@@ -1,4 +1,5 @@
 import { behindKeyboard } from '../../lib/keyboard'
+import { seesBoth } from '../../lib/hands/overall'
 import { bringLine } from './bringLine'
 import type { Mover } from './mover'
 import type { Drawn, Place } from './place'
@@ -83,7 +84,7 @@ export const isSmaller = () => !!mover && mover.zoom < 1
 /** Whoever left it to go to the shelves with both walls in sight finds it as it starts, or
  * nothing would happen when they come back. */
 export function leaveCorner() {
-  if (mover?.overall && laid?.home) mover.goTo(laid.home())
+  if (seesBoth(mover?.overall) && laid?.home) mover!.goTo(laid.home())
 }
 
 /** Has the board stand still at once, and nobody step back from it any more. */

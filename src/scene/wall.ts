@@ -53,8 +53,9 @@ const CLOSE = 4
 /** Nobody moves the board any further than this from one picture to the next. */
 const HAND = 120
 
-/** Whoever looks into the corner is turned no further from the middle of it than this. */
-const INTO_CORNER = QUARTER / 4
+/** Whoever looks into the corner is turned no further from the middle of it than this, also
+ * once they look to one side by hand. */
+const INTO_CORNER = QUARTER / 3
 
 /** The writing is there for a board that is closer to the edge of the picture than this part
  * of a screen. */
@@ -227,6 +228,7 @@ export class Wall extends Turn {
 
   private look(stand: Stand, isSoft: boolean) {
     const { room, renderer, route, board: had, size: was, place } = this
+    const before = this.stand
     if (!room) return
     const { width, height, eye } = renderer
     const { spot, scale, middle, pens } = stand
@@ -265,7 +267,12 @@ export class Wall extends Turn {
       )
       // It goes along with the hand of a reader who moves it on the way.
       const by = Math.hypot(across, up) * stand.zoom
-      if (!hasGrown && this.at < 1 && by < HAND) return route.move(way)
+      // Nor any larger, or out of the corner.
+      const isAlike =
+        before?.zoom === stand.zoom &&
+        before.overall?.part === stand.overall?.part
+      if (!hasGrown && isAlike && this.at < 1 && by < HAND)
+        return route.move(way)
       // Whatever comes on the board moves what was written there. Whoever has gone past
       // the bookcase stays in front of that, and before it is the bookcase that stays.
       const goes = hasGrown && !this.isSeen

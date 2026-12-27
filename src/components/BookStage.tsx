@@ -9,6 +9,7 @@ import { useLocation } from 'react-router-dom'
 import { bookAt, indexOf } from '../lib/addresses'
 import { animateBooks } from '../lib/bookAnimation'
 import { hasReplaced } from '../lib/newVersion'
+import { isGoingAcross } from '../lib/hands/across'
 import { ONE_PRESS } from '../lib/onePress'
 import { useSpace } from '../lib/space'
 import {
@@ -101,7 +102,7 @@ export function BookStage({ children }: { children: ReactNode }) {
     }
     /** Two fingers on a trackpad want to be at the board, as they do on a phone. */
     function hurry(e: WheelEvent) {
-      if (!isBoard || !e.ctrlKey) return
+      if (!isBoard || !e.ctrlKey || isGoingAcross(e)) return
       stop?.(true)
       finish()
     }

@@ -9,6 +9,8 @@ const STIFF = 3
 /** Nobody can tell this from standing still, nor this much from being as large. */
 const STILL = 4
 const SAME = 0.01
+/** As large as before, but for how numbers are rounded. */
+const ALIKE = 1e-6
 /** Without any movement for so long, a wheel or a key has done its work. */
 const QUIET = 140
 
@@ -60,6 +62,9 @@ export abstract class Moving<Way extends Hangs = Hangs> {
   protected shown: Point = [0, 0]
   /** The same without what was past the end, and how large it was. */
   protected had: { at: Point; size: number }
+  /** The same for somebody who had gone back into the room: how small it can get there, and
+   * how far beside the middle it was. */
+  private back?: { size: number; least: number; beside: Point }
   private frame = 0
   private last = 0
   private quiet = 0
@@ -79,6 +84,8 @@ export abstract class Moving<Way extends Hangs = Hangs> {
   protected abstract leastOf(ways: [Way, Way]): number
   /** How much of the whole room they see who have it that small, see `Overall`. */
   protected abstract partOf(ways: [Way, Way], size: number): number
+  /** Where it is when all of it is in the middle, and that large. */
+  protected abstract centreOf(ways: [Way, Way], size: number): Point
   /** Told how far it can be moved by now, with each picture. */
   protected ends?(ranges: [Range, Range]): void
 
@@ -143,6 +150,7 @@ export abstract class Moving<Way extends Hangs = Hangs> {
   }
   /** Between two dots of the screen the writing would be blurred. */
   private settle() {
+    this.goBackAsFar()
     const ranges = this.ranges()
     this.isPinched = false
     this.stand.rest()
@@ -154,9 +162,28 @@ export abstract class Moving<Way extends Hangs = Hangs> {
   stop() {
     this.drop(this.frame)
   }
+  /** Once a phone is turned, or the board has got wider, the room begins at another size.
+   * Whoever had gone back into it is as far back as before. Says whether that takes any
+   * change. */
+  private goBackAsFar() {
+    const { back, stage, size } = this
+    if (!back || Math.abs(size / back.size - 1) > ALIKE) return false
+    const ways = stage.ways()
+    const least = this.leastOf(ways)
+    if (least === back.least) return false
+    this.size = (size * least) / back.least
+    const centre = this.centreOf(ways, this.size)
+    this.at = both((i) => centre[i] + back.beside[i])
+    this.shown = this.seen = this.at
+    this.had = { at: this.at, size: this.size }
+    this.back = { size: this.size, least, beside: back.beside }
+    stage.enlarge(this.size)
+    return true
+  }
   /** Tells where it is by now, as when it has been laid out anew. */
   tell() {
     this.find()
+    if (!this.isMoving && !this.isAway && this.goBackAsFar()) return this.halt()
     this.onShow()
     if (!this.isMoving) this.onRest()
   }
@@ -198,6 +225,11 @@ export abstract class Moving<Way extends Hangs = Hangs> {
       return at[i] + past / (STIFF + Math.abs(past) / GIVES)
     })
     this.had = { at, size }
+    this.back = undefined
+    if (this.partOf(ways, size)) {
+      const centre = this.centreOf(ways, size)
+      this.back = { size, least, beside: both((i) => at[i] - centre[i]) }
+    }
     stage.show(at, this.seen, size, stand.scale)
     this.ends?.(ranges)
     this.onShow()

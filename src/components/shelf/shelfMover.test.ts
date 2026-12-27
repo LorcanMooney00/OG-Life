@@ -133,6 +133,9 @@ describe('in a room', () => {
     room.isOnBoard = true
     mover.turn = vi.fn()
     pinch(mover, 1.05, [300, 400], 1)
+    expect(mover.turn).not.toHaveBeenCalled()
+    // Once, however long it takes for the other page to come.
+    pinch(mover, 1.05, [300, 400], 20)
     expect(mover.turn).toHaveBeenCalledOnce()
     expect(room.seen().overall!.part).toBe(1)
     room.isOnBoard = false

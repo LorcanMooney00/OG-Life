@@ -143,6 +143,40 @@ describe.each(ALL)('right in the corner on a %s', (on, zoom) => {
     }
   })
 
+  it('a wall is still one for whoever looks to one side by hand', () => {
+    const beside = 0.3 * setUp(on, zoom).renderer.width
+    const hung = setUp(on, zoom, { part: 1, look: [beside, 0] })
+    const { gazed, renderer, wall } = hung
+    const spot: [number, number] = [1, renderer.height / 2]
+    expect(wall.isOnBookcase(wall.view(gazed), spot)).toBe(true)
+  })
+
+  it('nothing jumps for whoever turns back on the way to the shelves', () => {
+    const hung = setUp(on, zoom, inCorner)
+    const { next, renderer, stand, wall } = hung
+    wall.go(0)
+    for (let i = 0; i < 25; i++) next()
+    const { turned } = renderer
+    // The board is as it starts by then.
+    Object.assign(stand, { zoom: 1, overall: undefined })
+    stand.spot.left = (renderer.width - stand.spot.width) / 2
+    stand.spot.top = (renderer.height - stand.spot.height) / 2
+    wall.go(1)
+    let last = turned
+    let before = 0
+    let isMoving = true
+    for (let i = 0; isMoving && i < 400; i++) {
+      isMoving = next()
+      // It goes faster and slower bit by bit.
+      const step = renderer.turned - last
+      expect(Math.abs(step)).toBeLessThan(0.08)
+      expect(Math.abs(step - before)).toBeLessThan(0.03)
+      before = step
+      last = renderer.turned
+    }
+    expect(last).toBe(QUARTER)
+  })
+
   it('a spot of the screen is where one would have it straight ahead', () => {
     const hung = setUp(on, zoom, { part: 0.8, look: [10, 5] })
     const { drawn, had, wall, gazed } = hung

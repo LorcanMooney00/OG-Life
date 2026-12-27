@@ -1,7 +1,7 @@
-import { DEEPER, partOf, type Overall } from '../../scene/overall'
+import { DEEPER, partOf, seesBoth, type Overall } from '../../scene/overall'
 import { between, both, type Point, type Range, type Span } from './rest'
 
-export { DEEPER, partOf, type Overall }
+export { DEEPER, partOf, seesBoth, type Overall }
 
 /** From where they see both walls they can look so much further to either side, up and down, as
  * parts of the screen. */
