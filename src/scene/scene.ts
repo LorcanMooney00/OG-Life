@@ -14,6 +14,7 @@ import { Shelf, type ShelfSpots } from './shelf'
 import { Pane } from './snow/pane'
 import { Snowfall } from './snow/snowfall'
 import { HURRY } from './turn'
+import type { View } from './walk'
 import type { BoardPage } from './wall'
 
 /** How quickly the room takes the place of a page that was open, or of the pictures that
@@ -128,12 +129,12 @@ export class Library {
       wall.rest(1)
       this.hang(page)
     }
-    // Whoever turns back halfway to the board does so from there.
-    if (wall.place === 'between') gaze.to([0, 0])
-    else {
-      shelf.raised.fill(0)
-      gaze.rest()
-    }
+    // Whoever turns back halfway to the board does so from there. A shelf that they have
+    // made larger or smaller before they turned is as they left it.
+    const isLeft = !!page && gaze.isFree
+    if (wall.place !== 'between') shelf.raised.fill(0)
+    else if (!isLeft) gaze.to([0, 0])
+    if (wall.place !== 'between' && !isLeft) gaze.rest()
     drawing.arrival.rest(animate && !isAgain && !page ? 0 : 1)
     gallery.show(pictures)
     things.weather.isStill = !animate
@@ -169,8 +170,28 @@ export class Library {
         gaze.to(way, motion)
         drawing.wake()
       },
-      /** Where the view is right now. */
+      /** Where the view is right now, or which of the usual ones is next to it. */
       at: () => gaze.at,
+      /** For whoever makes the shelf larger or smaller: what is in front of the reader, on
+       * the front of the shelves, and from how far away, and to have it like that. */
+      hand: {
+        /** Whether it was left like that, and not in one of the usual places. */
+        isFree: () => gaze.isFree,
+        /** Whether they are still on their way from the board. */
+        isAway: () => wall.place !== 'books',
+        seen: () => shelf.seen(),
+        show: (view: View) => {
+          shelf.hold(view)
+          drawing.wake()
+        },
+        /** What it is like from one of the usual places, and to go on from there next. */
+        from: (at: Way) => shelf.from(at),
+        begin: (at: Way) => shelf.hold(shelf.seen(), at),
+        /** How far there is to look, as usual and at all. */
+        sides: () => shelf.sides(),
+        /** Moves it right before the next picture, or not. */
+        next: (step?: FrameRequestCallback) => drawing.after(step),
+      },
       whereIs: (x: number, y: number) =>
         shelf.room ? shelf.whereIs(x, y) : undefined,
       /** How far there is to look across, and down to each shelf. */

@@ -283,17 +283,14 @@ export class Wall extends Turn {
   }
 
   /** How the bookcase is moved for a reader who has turned that far from the shelves:
-   * across, up, and back. `gazed` is the same before that. The renderer is told how they
-   * look from there. */
-  view(gazed: Point): Point {
+   * across, up, and back. `gazed` is the same before that, and `aim` how they look then.
+   * The renderer is told how they look from there. */
+  view(gazed: Point, aim: Aim = STRAIGHT_AHEAD): Point {
     const { at, board, renderer, size } = this
-    this.aim(STRAIGHT_AHEAD)
+    this.aim(aim)
     if (!at || !board) return gazed
     const { eye } = renderer
-    const from = {
-      ...STRAIGHT_AHEAD,
-      at: eyesFor(roomMoved(gazed, eye, size), eye),
-    }
+    const from = { ...aim, at: eyesFor(roomMoved(gazed, eye, size), eye) }
     const pose = walk(this.path(), from, at)
     this.aim(pose)
     return shelfMoved(eyesFor(pose.at, eye), eye, size)
@@ -302,11 +299,11 @@ export class Wall extends Turn {
     Object.assign(this.renderer, { turned, lens, aside, low })
   }
 
-  /** The same for the room around the bookcase, unless none of that is in sight, as from
-   * in front of the books. And how far they have to see for all of it to be there. */
+  /** The same for the room around the bookcase. And how far they have to see for all of it
+   * to be there. */
   around(moved: Point) {
-    const { place, renderer, room, size } = this
-    if (!this.isHung || !room || place === 'books') return
+    const { plan, renderer, room, size } = this
+    if (!plan || !room) return
     const { eye } = renderer
     const shift = roomMoved(moved, eye, size)
     const [x, , z] = eyesFor(moved, eye)
@@ -318,9 +315,9 @@ export class Wall extends Turn {
   /** Whether that spot of the screen is on the bookcase, for whoever sees it beside the
    * board and has it moved like that. */
   isOnBookcase(moved: Point, spot: [number, number]) {
-    const { renderer, room, size } = this
+    const { place, renderer, room, size } = this
     const around = this.around(moved)
-    if (!around || !room) return false
+    if (!around || !room || place === 'books') return false
     return isOn(renderer, hungIn(room, size), around.shift, spot)
   }
 

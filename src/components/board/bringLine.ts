@@ -1,6 +1,6 @@
 import { placed, rangeOf, waysOf } from './hanging'
 import type { Mover } from './mover'
-import { between, both, type Point, type Span } from './rest'
+import { between, both, type Point, type Span } from '../../lib/hands/rest'
 
 /** What takes words, and not only a tick or a pick. */
 const WRITTEN = 'input:not([type="checkbox"], [type="radio"]), textarea'

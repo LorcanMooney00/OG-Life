@@ -535,15 +535,16 @@ export class Renderer implements Aim {
   }
 
   /** With a `room` that is drawn around it as well, moved by its `shift` and as far as one
-   * sees `until`. */
+   * sees `until`, and seen by somebody who looks at it like that. */
   draw(
     items: Item[],
     grain: Picture,
     view: Light,
     room?: { shift: Point; until: number },
+    aim?: Aim,
   ) {
     if (this.lost) return
-    const frame = this.frame(items, view, room?.until, room && this)
+    const frame = this.frame(items, view, room?.until, aim)
     if (items.length) {
       this.shadows.draw(frame)
       this.mirror?.draw(frame)

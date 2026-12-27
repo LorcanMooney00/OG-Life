@@ -6,8 +6,8 @@ const LARGER = 1.05
 export const isPageLarger = () => (window.visualViewport?.scale ?? 1) > LARGER
 
 /**
- * Leaves two fingers on the board to the browser for as long as the page is larger, or
- * nobody could make it small again there. The rest is in `moving.css`.
+ * Leaves two fingers on it to the browser for as long as the page is larger, or nobody
+ * could make it small again there. The rest is in `moving.css`.
  */
 export function letPageShrink(view: HTMLElement) {
   const look = () => view.toggleAttribute('data-larger-page', isPageLarger())
