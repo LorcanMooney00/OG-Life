@@ -1,3 +1,4 @@
+import { comeCloser } from './comeCloser'
 import { Drag } from './drag'
 import { dropPress, isByHand } from './dropPress'
 import { byFingers, FIRM } from './fingers'
@@ -20,12 +21,14 @@ export function lookOver(view: HTMLElement, mover: Mover) {
    * it from there. */
   let one: { letGo: () => void; take: () => void } | undefined
   const several = byFingers(view, mover, () => one?.take())
+  const closer = comeCloser(view, mover)
 
   function press(down: PointerEvent) {
     const target = down.target as Element
     const isMouse = down.pointerType === 'mouse'
     const isOther = down.button !== 0 || down.ctrlKey || !down.isPrimary
-    const isWriting = isMouse && target.closest(FIELDS)
+    // Nobody writes on a board that is as small as that.
+    const isWriting = isMouse && !mover.isSmall && target.closest(FIELDS)
     const isTaken = isMouse && several.have()
     if (isOther || isWriting || isTaken || target.closest('dialog')) return
     // Nobody told that the one before has left.
@@ -39,11 +42,10 @@ export function lookOver(view: HTMLElement, mover: Mover) {
       isPull: !isMouse && mover.isAtTop,
     })
     // One that still glides stops under the hand, and nothing is pressed on it.
-    const isCaught = mover.isGliding
-    if (isCaught) {
-      mover.hold()
-      if (isByHand(down)) dropPress()
-    }
+    const { isGliding } = mover
+    if (isGliding && isByHand(down)) dropPress()
+    const isCaught = isGliding && !closer.isComing(down)
+    if (isCaught) mover.hold()
 
     const take = () => {
       one = undefined
@@ -91,6 +93,7 @@ export function lookOver(view: HTMLElement, mover: Mover) {
   return () => {
     view.removeEventListener('pointerdown', press)
     several.stop()
+    closer.stop()
     one?.take()
   }
 }
