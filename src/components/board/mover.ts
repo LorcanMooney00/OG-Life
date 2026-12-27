@@ -1,4 +1,5 @@
 import { animateBooks } from '../../lib/bookAnimation'
+import { haptic } from '../../lib/haptics'
 import {
   grownAt,
   LARGEST,
@@ -152,7 +153,10 @@ export class Mover {
     const ways = this.ways()
     this.stepIn(ways)
     this.isPinched = true
-    this.grow(this.sized(this.size, by, ways), this.inView(spot), ways)
+    const size = this.sized(this.size, by, ways)
+    // A finger can feel that this is the usual size again.
+    if (size === 1 && this.size !== 1) haptic('light')
+    this.grow(size, this.inView(spot), ways)
     this.wake()
   }
   /** Lets go of it, and it goes on as fast as the hand did, slower and slower. */
