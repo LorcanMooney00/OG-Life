@@ -18,6 +18,7 @@ import type { BoardPage } from './wall'
 // over from there.
 
 export type { LastBoard } from './lastBoard'
+export type { Ink } from './whiteboard/ink'
 export type { ShelfSpots } from './shelf'
 export type { BoardPage } from './wall'
 export type ShelfScene = ReturnType<Library['showShelf']>

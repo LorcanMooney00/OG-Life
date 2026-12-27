@@ -128,10 +128,13 @@ export class ShelfMover extends Mover<Edges> {
     if (this.isHeld) super.letGo(speed)
   }
 
-  /** Goes to one of the usual places, and has it at least `as` large there. */
+  /** Goes to one of the usual places. Whoever has them larger than from there, or `as`
+   * large, stays that close, and has what stands there in the middle. */
   goToPlace(way: Way, as = 0) {
-    const { x, y, far } = this.hand.from(way)
-    const size = Math.max(as, 1 / far)
+    const { hand } = this
+    const usual = hand.from(way)
+    const size = Math.max(as, 1 / usual.far)
+    const { x, y } = size === as ? hand.middleOf(way) : usual
     this.goTo([x * size, -y * size], size)
   }
   /** Which of the usual places they are as good as back at, if any. */

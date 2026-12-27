@@ -20,13 +20,13 @@ import { useKeptBoard } from './useKeptBoard'
 let had = 1
 
 /** Where on the board the reader looks, and the ways to look elsewhere. */
-export function useBoard() {
+export function useBoard(isWhole: boolean) {
   const board = useRef<HTMLDivElement>(null)
   const kept = useRef<ReturnType<typeof keepView>>(null)
   const moves = useRef<Mover>(null)
 
   // Before anything below stops, as it is still there then.
-  useKeptBoard(board)
+  useKeptBoard(board, isWhole)
   useLayoutEffect(() => {
     const mover = new Mover(board.current!, had)
     const view = keepView(board.current!, mover)

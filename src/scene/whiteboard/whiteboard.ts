@@ -75,6 +75,8 @@ export class Whiteboard implements Painter {
         bindLaminate(gl, program, plan)
       })
       if (name !== 'brass') made(name)
+      if (name === 'enamel')
+        renderer.inked?.show(program, plan.board, plan.isDark)
       renderer.stage.texture(program, 1, 'noises', renderer.noises)
       draw('board-' + name)
     }

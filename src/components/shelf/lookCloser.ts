@@ -61,8 +61,9 @@ export function lookCloser(
   mover.onShow = moved
   mover.onRest = () => {
     const near = mover.nearly()
-    // All of them are looked at from further away, and none of the pictures.
-    usual.tell(mover.isSmall ? [0, 0] : flat(near ?? scene.at()))
+    const is = near ? flat(near) : hand.lookedAt()
+    // From further away one looks at all of them, and at none of the pictures.
+    usual.tell(mover.isSmall ? [0, 0] : is)
     if (!near) return
     mover.letBe()
     hand.begin(near)
@@ -77,12 +78,20 @@ export function lookCloser(
     usual.tell(way)
     mover.goToPlace(way, as)
   }
-  /** Which place is there, or is next to that. */
-  const placeAt = (x: number, y: number) => whereIs(x, y) ?? flat(scene.at())
+  /** Which place is there, if any, or else what is looked at. */
+  const placeAt = (x: number, y: number) => whereIs(x, y) ?? hand.lookedAt()
 
   /** Every finger that is down, for none of them to press what it is on any more. */
   const fingers = new Set<number>()
-  const hold = () => fingers.forEach((id) => host.setPointerCapture(id))
+  const hold = () => {
+    for (const id of fingers)
+      try {
+        host.setPointerCapture(id)
+      } catch {
+        // It has left, and nobody told.
+        fingers.delete(id)
+      }
+  }
   const stops = [
     byHands(host, mover, {
       isElsewhere: covered,
@@ -151,7 +160,7 @@ export function lookCloser(
     if (e.defaultPrevented || covered()) return
     if (isSize(e)) {
       e.preventDefault()
-      const come = () => isFree() && go(flat(scene.at()))
+      const come = () => isFree() && go(hand.lookedAt())
       const { enlarge } = mover
       return sizeBy(e, host.getBoundingClientRect(), {
         enlarge: enlarge.bind(mover),
@@ -170,12 +179,18 @@ export function lookCloser(
   return {
     go,
     isFree,
+    /** Everything on the shelves has another place, as once a phone is turned round. */
+    arranged() {
+      if (!isFree()) return
+      mover.letBe()
+      mover.halt()
+    },
     /** Looks at whatever was tapped, unless that is what is looked at. A larger shelf stays
      * that large for it. */
     tapped(x: number, y: number) {
       if (!isFree()) return usual.tapped(x, y)
       const there = placeAt(x, y)
-      if (there.join() === flat(scene.at()).join()) return false
+      if (there.join() === usual.told().join()) return false
       go(there, mover.zoom)
       return true
     },

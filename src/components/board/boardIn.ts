@@ -1,5 +1,6 @@
 import { readyLibrary, type BoardPage } from '../../scene/library'
 import { followMover, halt, placeOf } from './glide'
+import { readInk } from './ink/readInk'
 import { railUnder } from './place'
 import { stillShown } from './stillShown'
 
@@ -12,6 +13,7 @@ export function boardIn(stage: HTMLElement): BoardPage | null {
   return {
     ...{ stage, writing, halt, follow: followMover },
     shown: () => stillShown(stage.querySelector('.still-room')),
+    read: () => readInk(writing),
     stand() {
       const place = placeOf()
       if (!place) return

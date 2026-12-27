@@ -11,10 +11,14 @@ import { useBoard } from './useBoard'
  * the page that hangs there. Two fingers make it larger and smaller. Each area is as many
  * columns wide as it takes, with Goals in the middle, see `Areas`, and nothing on the
  * board scrolls by itself. This is only the writing: the board and the wall are drawn
- * under that.
+ * under that. It `isWhole` once all that goes on it is here.
  */
-export function Board({ head, ...areas }: Record<Area | 'head', ReactNode>) {
-  const { board, press } = useBoard()
+export function Board({
+  head,
+  isWhole,
+  ...areas
+}: Record<Area | 'head', ReactNode> & { isWhole: boolean }) {
+  const { board, press } = useBoard(isWhole)
   const { hand } = useCovers()
   // Before the page is measured for the first time, which asks for all the others.
   useInsertionEffect(() => askForLetters(hand), [hand])

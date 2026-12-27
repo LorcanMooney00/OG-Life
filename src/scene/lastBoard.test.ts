@@ -37,12 +37,13 @@ function setUp([width, height] = PHONE, high = last.size[1]) {
       spot: { left: -600, top: 60, width: wide, height: high },
     }),
     halt: () => {},
+    read: () => ({}),
   } as unknown as BoardPage
   const gazed: Point = viewFrom(room, [0, 0])
   /** Draws it for somebody in front of the books, who may have some of the room in sight. */
   const paint = (isAround: boolean) => {
     const moved = wall.view(gazed)
-    wall.follow(moved)
+    wall.follow(moved, isAround)
     return isAround ? wall.around(moved) : undefined
   }
   const higher = ({ bookcase, board } = wall.plan!) =>

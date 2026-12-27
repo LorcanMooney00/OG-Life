@@ -1,4 +1,5 @@
 import { gloss } from './gloss'
+import { withInk } from './inked'
 import { laminate } from './laminate'
 
 /** It hangs in clear light, which hardly changes from one end to the other. So it is
@@ -16,6 +17,7 @@ uniform vec3 colour, edging;
 in vec3 light;
 ${gloss}
 ${laminate}
+${withInk}
 const float STRAIGHT = .04; // How much it throws back of what is straight before it.
 
 void main(){
@@ -31,7 +33,7 @@ void main(){
   // scatters that, and shows best there.
   vec3 r = reflect(-v, normalize(vec3(made.xy, 1)));
   float back = thrown(vec3(0, 0, 1), v, STRAIGHT);
-  vec3 c = colour * (1. - .05 * made.z) * light * left * ((1. - back) / (1. - STRAIGHT));
+  vec3 c = withInk(colour, at.xy) * (1. - .05 * made.z) * light * left * ((1. - back) / (1. - STRAIGHT));
   c += mirrored(spot, vec2(at.x - edge.x, edge.z - at.x), r) * (1. - .9 * made.z) * room * (back / STRAIGHT);
 
   // The laminate is rounded where it ends, and that catches the light before the brass.
