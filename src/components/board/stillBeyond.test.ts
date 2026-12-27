@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest'
 import { scaleOf } from '../../scene/bookcase'
+import { seenAt } from '../../scene/eyes'
 import { eyeAt } from '../../scene/renderer'
 import { BOARD } from '../../scene/room/boards'
+import { folded } from '../../scene/room/fold'
 import { divided } from '../../scene/room/wainscot'
 import type { Hung } from '../../scene/size'
-import { HUNG, standing } from '../../scene/walk'
+import { atBoard, standing } from '../../scene/walk'
 import { stillAt } from './still'
 import { BOARDS } from './stillBeyond'
 
@@ -12,41 +14,45 @@ const SCREENS: [number, number][] = [
   [390, 844],
   [1470, 830],
 ]
-const spot = { left: -100, top: 200, width: 2000, height: 700 }
+const spot = { left: -700, top: 200, width: 2000, height: 700 }
 const placed = (zoom: number, top = spot.top) => ({
   ...{ spot: { ...spot, top }, zoom, scale: 1, middle: 0, pens: {} },
 })
 
-it('has rail, fields and floor where the room has them, from anywhere', () => {
+it('has rail, fields and floor where the scene has them', () => {
   for (const [width, height] of SCREENS)
-    for (const zoom of [0.2, 0.7, 1, 2]) {
+    // As small as one can start with, and larger.
+    for (const zoom of [0.6, 0.8, 1, 2]) {
       const { k } = scaleOf(width, height)
       const eye = eyeAt(width, height)
       const hung = { ...{ k, end: 500, wide: 520, crown: 300, foot: -300 } }
-      const room = { ...hung, ...{ ahead: 0, rear: -100 } } as Hung
       const size = [width, height, eye]
+      const room = { ...hung, ...{ ahead: 0, rear: -100 } } as Hung
       const held = { spot, zoom, above: 132 }
-      const { left, top, corner, rail, floor } = standing(room, size, held)
-      // Whoever has the board there, and how large everything on the wall is for them.
-      const x = left + (width / 2 - spot.left) / zoom
-      const y = top - (height / 2 - spot.top) / zoom
-      const is = 1 / (1 / zoom + (HUNG * k) / eye)
-      const down = (at: number) => height / 2 + (y - at) * is
+      const board = standing(room, size, held)
+      const { corner, floor, rail, wall } = board
+      const { at: eyes, ...aim } = atBoard(board, board.page, size)
+      /** Where a spot of the wall is on the screen. */
+      const seen = (across: number, up: number) => {
+        const spot = folded(board, 'board', [across, up, wall])
+        const [x, y, z] = spot.map((n, i) => n - eyes[i])
+        return seenAt({ width, height, eye, ...aim }, [x, y, z + eye])
+      }
+      const { first } = divided({ k, corner, floor, rail }, 'board')
+      const { left: upright, top: foot, near: is } = seen(first, floor)
 
       const at = stillAt(placed(zoom), [width, height])
-      expect(parseFloat(at['rail-at'])).toBeCloseTo(down(rail), 6)
-      expect(parseFloat(at['floor-at'])).toBeCloseTo(down(floor), 6)
-
-      const { first } = divided({ k, corner, floor, rail }, 'board')
-      const upright = width / 2 + (first - x) * is
+      expect(parseFloat(at['rail-at'])).toBeCloseTo(seen(first, rail).top, 6)
+      expect(parseFloat(at['floor-at'])).toBeCloseTo(foot, 6)
       expect(parseFloat(at['wall-left']) - 288 * k * is).toBeCloseTo(upright, 6)
-      // Under that two of the boards meet, or the same two of the next ones.
-      const [board, , aside, high, middle, eyes] = at['floor-lies']
+      // In the corner two boards of the floor meet, or the same two of the next ones.
+      const [wide, , aside, high, middle, level] = at['floor-lies']
         .match(/-?[\d.]+(e-?\d+)?/g)!
         .map(Number)
-      expect(board).toBeCloseTo(BOARD * k * is, 6)
-      expect(eyes + high).toBeCloseTo(down(floor), 6)
-      const rounds = (upright - middle - aside) / board / BOARDS
+      expect(wide).toBeCloseTo(BOARD * k * is, 6)
+      expect(level + high).toBeCloseTo(foot, 6)
+      const meet = seen(corner, floor).left
+      const rounds = (meet - middle - aside) / wide / BOARDS
       expect(rounds).toBeCloseTo(Math.round(rounds), 6)
     }
 })

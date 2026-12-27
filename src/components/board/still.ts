@@ -1,6 +1,6 @@
 import { scaleOf } from '../../scene/bookcase'
 import { eyeAt } from '../../scene/renderer'
-import { HUNG } from '../../scene/walk'
+import { HUNG, lensFor } from '../../scene/walk'
 import { REACH, seenThere } from '../../scene/whiteboard/opposite'
 import { OUT } from '../../scene/whiteboard/shapes'
 import { followMover, placeOf } from './glide'
@@ -9,6 +9,10 @@ import { beyond } from './stillBeyond'
 
 /** How far before the board its pens lie. */
 export const PENS = 24
+
+/** How far before the board the reader stands who sees it that many times as large. */
+const farFrom = (width: number, height: number, size: number) =>
+  (eyeAt(width, height) * lensFor(size)) / size
 
 /**
  * Where the pictures go on a screen of that size, for each of them to be where the scene
@@ -22,8 +26,9 @@ export function stillAt(
   [width, height]: [number, number],
 ) {
   const { k } = scaleOf(width, height)
-  const eye = eyeAt(width, height)
-  const seen = (before: number) => 1 / (1 / (scale * zoom) - before / eye)
+  const size = scale * zoom
+  const far = farFrom(width, height, size)
+  const seen = (before: number) => size / (1 - before / far)
   const px = (n?: number) => (n === undefined ? '' : n + 'px')
   const [x, y] = [width / 2, height / 2]
   const [left, top] = [x + (spot.left - x) / zoom, y + (spot.top - y) / zoom]
@@ -43,7 +48,7 @@ export function stillAt(
     m: px(k),
     /** How large each of them looks. */
     'wall-is': is + '',
-    'board-is': scale * zoom + '',
+    'board-is': size + '',
     'pens-are': seen(PENS) + '',
     ...{ blue: px(pens.blue), green: px(pens.green), black: px(pens.black) },
     ...{ 'wall-left': px(wall.left), 'wall-top': px(wall.top) },
@@ -61,7 +66,7 @@ export function mirrorAt(
   [width, height]: [number, number],
 ) {
   const { k } = scaleOf(width, height)
-  const is = seenThere(k, eyeAt(width, height) / (scale * zoom))
+  const is = seenThere(k, farFrom(width, height, scale * zoom))
   /** What of the board is in the middle of the screen. */
   const across = (width / 2 - spot.left) / zoom - spot.width / 2
   const down = (height / 2 - spot.top) / zoom + OUT

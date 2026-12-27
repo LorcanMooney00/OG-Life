@@ -4,11 +4,11 @@ import { between } from '../../lib/hands/rest'
 /** After so many boards of the floor the same come again. */
 export const BOARDS = 8
 /** The rail on the wall is so many pixels under the board, and the floor so far under that
- * for each `k`. So far beside the board stands an upright of the panelling, and under that
- * two boards of the floor meet. */
+ * for each `k`. So far beside the board is the corner of the room, where two boards of the
+ * floor meet. */
 const RAIL = 132
 const PANELS = 560
-const UPRIGHT = 288
+const CORNER = 330
 /** Whoever has the board high up would be under the floor. As in the room their eyes stay
  * over it, by this part of the screen at least, and they look down from there. */
 const DOWN = 0.32
@@ -35,7 +35,7 @@ export function beyond(
   // All the edges of its boards come from one spot, as high as the eyes of the reader.
   const eyes = Math.min(height / 2, floor - DOWN * height)
   const board = BOARD * k * is
-  const edge = (left - UPRIGHT * k * is - width / 2) / board
+  const edge = (left - CORNER * k * is - width / 2) / board
   const aside = (edge % BOARDS) * board
   const ends = Math.max(left, top, width - right, height - foot) - AROUND * is
   return {

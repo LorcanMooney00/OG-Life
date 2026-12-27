@@ -3,6 +3,7 @@ import { followMover, placeOf } from './glide'
 import type { Place } from './place'
 import { ACROSS, REACH } from '../../scene/whiteboard/opposite'
 import { OUT } from '../../scene/whiteboard/shapes'
+import { lensFor } from '../../scene/walk'
 import { hangStill, mirrorAt, stillAt } from './still'
 
 vi.mock('./glide', () => ({ followMover: vi.fn(), placeOf: vi.fn() }))
@@ -19,6 +20,8 @@ const SCREEN: [number, number] = [390, 844]
 /** How large something looks, by how far it is from the eye. */
 const eye = 2.3 * 844
 const k = 390 / 372
+/** The same for the board when it is that large, seen through the lens for that. */
+const farFor = (size: number) => (eye * lensFor(size)) / size
 
 it('puts all of it around the middle of the screen, where the reader looks', () => {
   const at = stillAt(place(1), SCREEN)
@@ -35,7 +38,8 @@ it('has the wall go past a little slower than the board, and the pens faster', (
 it('makes all of it smaller for whoever steps back', () => {
   const at = stillAt(place(0.93), SCREEN)
   expect(at['board-is']).toBe('0.93')
-  expect(+at['wall-is']).toBeCloseTo(eye / (eye / 0.93 + 30 * k), 6)
+  const far = farFor(0.93)
+  expect(+at['wall-is']).toBeCloseTo((0.93 * far) / (far + 30 * k), 6)
 })
 it('lies right under the writing, however large that is and from anywhere', () => {
   for (const zoom of [0.2, 0.7, 1, 2])
@@ -65,8 +69,10 @@ it('lies right under the writing, however large that is and from anywhere', () =
 it('has the wall closer for whoever has the board larger, as the room has it', () => {
   const wallIs = (zoom: number) =>
     +stillAt({ ...place(0.9), zoom }, SCREEN)['wall-is']
-  for (const zoom of [0.2, 2])
-    expect(wallIs(zoom)).toBeCloseTo(eye / (eye / (0.9 * zoom) + 30 * k), 6)
+  for (const zoom of [0.2, 0.7, 2]) {
+    const far = farFor(0.9 * zoom)
+    expect(wallIs(zoom)).toBeCloseTo((0.9 * zoom * far) / (far + 30 * k), 6)
+  }
 })
 it('has the other side of the room where one would see it in the laminate', () => {
   for (const zoom of [0.4, 1, 2])
@@ -86,7 +92,7 @@ it('has the other side of the room where one would see it in the laminate', () =
       ]
       // It looks as if it were as far behind the board as it is before it.
       const [x0, y0] = [(195 - left) / zoom, (422 - top) / zoom]
-      const far = eye / (0.9 * zoom)
+      const far = farFor(0.9 * zoom)
       const seen = (x: number, y: number) =>
         [
           [x0, 1829 / 2 + x],
