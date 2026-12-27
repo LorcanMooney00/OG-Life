@@ -9,7 +9,7 @@ const [ROUND, HIGH] = [-46, 57]
 const [WIDE, TALL, BAR] = [9, 9, 9.4]
 
 /** The window of the room in the glaze of the pot. It is soft, as that is not as smooth as
- * glass, and high on the side of the lamp. */
+ * glass, and high on the side of the lamp. It goes round the pot with the reader. */
 export function shine(): Part {
   const mesh = new Mesh()
   const rows = belly.filter(([, high]) => Math.abs(high - HIGH) < TALL + 1)
@@ -23,7 +23,7 @@ export function shine(): Part {
       const far = (s ** 4 + t ** 4) ** 0.25
       const less = far ** 1.2
       const [x, z] = [Math.sin(a) * (wide + 0.4), Math.cos(a) * (wide + 0.4)]
-      return [[x, high, z], [0, 0, 1], s * less, t * less]
+      return [[x, high, z], [x, 0, z], s * less, t * less]
     })
   return { mesh, kind: GLOW, colour: '#8d8874', grainScale: 0 }
 }

@@ -10,7 +10,13 @@ type Halo = {
   bright: number
   /** Whether it lies on the shelf, or is drawn out to a tip like the flame. */
   form?: 'lying' | 'flame'
+  /** What it turns about for a reader who goes past, see `toReader`. Without that it stays
+   * as it is, like what falls on the wall. */
+  about?: Point
 }
+/** How far a spot is from there. */
+const from = ([x, , z]: Point, about?: Point): Point =>
+  about ? [x - about[0], 0, z - about[2]] : [0, 0, 0]
 /** How far up the brightest spot of a flame is, which is where it is widest. */
 const LOWER = 0.34
 
@@ -25,7 +31,7 @@ function outline(a: number): [x: number, y: number] {
 /** Soft glows of one colour, which can each be as bright as they need to be. */
 export function halos(all: Halo[], colour: string): Part {
   const mesh = new Mesh()
-  for (const { at, size, bright, form } of all) {
+  for (const { at, size, bright, form, about } of all) {
     // The light fades by the third power towards the edge of a glow.
     const start = 1 - bright ** (1 / 3)
     mesh.grid(32, 1, (u, v) => {
@@ -38,22 +44,23 @@ export function halos(all: Halo[], colour: string): Part {
         flame: [v * out * size[0], v * (up - LOWER) * size[1], 0],
       }[form ?? 'round']
       const spot = at.map((n, axis) => n + by[axis]) as Point
-      return [spot, [0, 0, 1], start + (1 - start) * v, 0]
+      return [spot, from(spot, about), start + (1 - start) * v, 0]
     })
   }
   return { mesh, kind: GLOW, colour, grainScale: 0 }
 }
 
-/** A flame that stands on `foot`. */
+/** A flame that stands there, above what it turns `about`. */
 export function flame(
   [x, y, z]: Point,
   [wide, high]: [number, number],
-  { colour, heart }: { colour: string; heart: number },
+  { colour, heart, about }: { colour: string; heart: number; about: Point },
 ): Part {
   const mesh = new Mesh().grid(28, 1, (u, v) => {
     const [out, up] = outline(u * Math.PI * 2)
     const tall = LOWER + (up - LOWER) * v
-    return [[x + v * out * wide, y + high * tall, z], [0, 0, 1], v, 0]
+    const spot: Point = [x + v * out * wide, y + high * tall, z]
+    return [spot, from(spot, about), v, 0]
   })
   return { mesh, kind: GLOW, colour, grainScale: heart }
 }
