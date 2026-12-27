@@ -39,7 +39,8 @@ export class Panelling implements Painter {
         return wainscot(plan, fields, numbers(fields, from, to))
       })
     this.further = { books: further('books'), board: further('board') }
-    this.programs = [paintFor(renderer, shader)]
+    // The strips that its mouldings are made of are thin.
+    this.programs = [paintFor(renderer, shader, '', true)]
     this.sections = sectionsOf(
       renderer.stage,
       ROWS.map((row) => ({ ...row, soft: SOFT })),
