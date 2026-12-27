@@ -69,6 +69,21 @@ it('is gone with the rest of what is kept here for them', () => {
   expect(saved).toEqual({})
 })
 
+it('has the photo that they have on it now, and keeps none twice', () => {
+  const [own, ours] = ['data:image/jpeg;base64,abcd', '/wall/dusk.webp']
+  ink.photo = { address: own }
+  keepBoard('me', view)
+  expect(dressBoard).toHaveBeenLastCalledWith(last)
+  expect(Object.values(saved).join()).not.toContain(own)
+  hangLast('me', own)
+  expect(dressBoard.mock.lastCall![0].ink.photo).toEqual({ address: own })
+  ink.photo = { address: ours }
+  keepBoard('me', view)
+  hangLast('me')
+  expect(dressBoard.mock.lastCall![0].ink.photo).toEqual({ address: ours })
+  ink.photo = undefined
+})
+
 it.each([undefined, 'you'])(
   'is not kept once they have signed out, and %s is here',
   (id) => {

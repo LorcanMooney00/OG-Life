@@ -33,7 +33,7 @@ it('knows each stroke that there is', () => {
     const found = layersOf([urlOf(name), '100% 100%', '0px 0px'], 110, 10)
     // That one is no stroke, it only thins the ink.
     expect(found, name).toHaveLength(name === 'dry' ? 0 : 1)
-    if (found[0]) expect(found[0].path).toMatch(/^M[\d.-]+ [\d.-]+Q.*Z$/)
+    if (found[0]) expect(found[0].outline[0]).toMatch(/^M[\d.-]+ [\d.-]+Q.*Z$/)
   }
 })
 

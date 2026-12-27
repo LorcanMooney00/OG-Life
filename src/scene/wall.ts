@@ -126,6 +126,8 @@ export class Wall extends Turn {
   }
   hang(page: BoardPage) {
     this.page = page
+    // Whoever has seen it from the shelves isn't shown how any of it is written.
+    if (this.inked.isThere) page.stage.dataset.seen = ''
     this.arrange()
   }
   /** Has the board hang there as it was left, while its page isn't open. */
@@ -141,6 +143,7 @@ export class Wall extends Turn {
     const { stage, writing } = this.page
     writing.style.transform = ''
     delete stage.dataset.drawn
+    delete stage.dataset.seen
     this.page = this.stand = this.board = undefined
     this.inked.write(this.last?.ink)
     this.rest(0)
@@ -339,6 +342,7 @@ export class Wall extends Turn {
       this
     this.isAround = isAround
     inked.isOn = place === 'books'
+    inked.isCovered = !!page
     if (!page || !stand || !board || !room || !plan) return true
     const { width, height, eye } = renderer
     const shift = roomMoved(moved, eye, size)

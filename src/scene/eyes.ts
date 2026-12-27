@@ -24,11 +24,19 @@ export const QUARTER = Math.PI / 2
 export type Screen = { width: number; height: number; eye: number } & Aim
 
 /** Which way is ahead, and which to the right. Up is always up. */
-export const waysOf = ({ turned }: Pick<Aim, 'turned'>) => {
+export type Ways = Record<'ahead' | 'right', Readonly<Point>>
+
+const waysFor = (turned: number): Ways => {
   // To the last digit where they look straight at a wall.
   const [side, on] =
     turned === QUARTER ? [1, 0] : [Math.sin(turned), Math.cos(turned)]
-  return { ahead: [side, 0, -on] as Point, right: [on, 0, side] as Point }
+  return { ahead: [side, 0, -on], right: [on, 0, side] }
+}
+/** Everything in a picture of the room is seen the same way, so that is worked out once. */
+let last = { turned: 0, ways: waysFor(0) }
+export function waysOf({ turned }: Pick<Aim, 'turned'>) {
+  if (turned !== last.turned) last = { turned, ways: waysFor(turned) }
+  return last.ways
 }
 
 /** Nothing is drawn that is closer to the eyes than this, in so many times the way to the

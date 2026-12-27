@@ -4,21 +4,22 @@ import type { Block } from '../room/plan'
 import { drawInk } from './drawInk'
 import type { Ink } from './ink'
 
-/** The white of the board with the picture on it, laid over that as a browser lays the page
- * over it. It is under what the laminate shows of the room. */
+/** The board with the picture on it. That lies over all that one sees there, and no light
+ * changes it, as a browser lays the page over it. Or it would look different when the two
+ * take turns. */
 export const withInk = `
 uniform sampler2D ink;
 uniform vec4 written; // The board: left, top, how wide and how high.
 uniform float clear;  // How much of the picture one sees.
-vec3 withInk(vec3 white, vec2 p){
-  if (clear == 0.) return white;
+vec3 withInk(vec3 board, vec2 p){
+  if (clear == 0.) return board;
   vec4 pen = clear * texture(ink, vec2(p.x - written.x, written.y - p.y) / written.zw);
-  return linear(pen.rgb + screen(white) * (1. - pen.a));
+  return pen.rgb + board * (1. - pen.a);
 }
 `
 
-/** The picture and the page take turns in so many milliseconds. For half of that time both
- * of them are there, or the board would be empty while a browser paints the page. */
+/** It comes and goes in so many milliseconds. When the page takes over, both of them are
+ * there for half of that, or the board would be empty while a browser paints the page. */
 const TAKES = 320
 /** The first unit that nothing else on the enamel needs. */
 const UNIT = 7
@@ -33,6 +34,9 @@ export class Inked {
   ink?: Ink
   /** Whether that is to be seen, for whoever draws the room. */
   isOn = false
+  /** Whether the page lies over it until it is there. It comes all at once then, as with
+   * both of them the writing would look bold. */
+  isCovered = false
   /** Has the room drawn once more. */
   come = () => {}
   private renderer: Renderer
@@ -79,9 +83,9 @@ export class Inked {
 
   /** Goes on with it from the last picture of the room to this one. */
   private move(isDark: boolean) {
-    const { ink, isOn, there } = this
+    const { ink, isCovered, isOn, there } = this
     const now = performance.now()
-    const step = Math.min(40, now - this.last) / TAKES
+    const step = isOn && isCovered ? 1 : Math.min(40, now - this.last) / TAKES
     this.last = now
     if (isOn && ink && this.made?.isDark !== isDark) void this.make(ink, isDark)
     if (isOn ? !this.picture || there === 1 : !there) {
@@ -97,10 +101,9 @@ export class Inked {
     this.wipe()
     const made = (this.made = { isDark })
     const { renderer } = this
-    const { gl, phone: isPhone } = renderer.stage
-    const isOver = () => this.made !== made
-    const canvas = await drawInk(ink, { isDark, isPhone }, isOver)
+    const canvas = await drawInk(ink, isDark, () => this.made !== made)
     if (!canvas || renderer.lost) return
+    const { gl } = renderer.stage
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
     this.picture = renderer.picture(canvas)
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)

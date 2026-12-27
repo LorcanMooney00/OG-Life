@@ -33,7 +33,7 @@ export const flat = (
 
 /** How one of the walls is moved and turned in the picture, and where the reader is then and
  * which way they look, all in its own flat measure. */
-export type Faced = { model: Matrix; viewer: Point; ahead: Point }
+export type Faced = { model: Matrix; viewer: Point; ahead: Readonly<Point> }
 
 export function facing(
   corner: Corner,

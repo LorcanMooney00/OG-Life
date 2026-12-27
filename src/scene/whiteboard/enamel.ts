@@ -33,7 +33,7 @@ void main(){
   // scatters that, and shows best there.
   vec3 r = reflect(-v, normalize(vec3(made.xy, 1)));
   float back = thrown(vec3(0, 0, 1), v, STRAIGHT);
-  vec3 c = withInk(colour, at.xy) * (1. - .05 * made.z) * light * left * ((1. - back) / (1. - STRAIGHT));
+  vec3 c = colour * (1. - .05 * made.z) * light * left * ((1. - back) / (1. - STRAIGHT));
   c += mirrored(spot, vec2(at.x - edge.x, edge.z - at.x), r) * (1. - .9 * made.z) * room * (back / STRAIGHT);
 
   // The laminate is rounded where it ends, and that catches the light before the brass.
@@ -41,4 +41,5 @@ void main(){
   // A dot that is partly over the line of brass shows some of that.
   c = mix(beside_[1], c, across(in_, dot_));
   result = shown(c);
+  result.rgb = withInk(result.rgb, at.xy);
 }`

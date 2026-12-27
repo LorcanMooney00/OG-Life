@@ -1,6 +1,8 @@
+import type { Outline } from '../../../scene/whiteboard/ink'
+
 /** A stroke that a style brings along as a picture, and where it goes in its box. */
 export type Layer = {
-  path: string
+  outline: Outline
   left: number
   top: number
   /** How much larger it is there. */
@@ -33,7 +35,9 @@ function drawnIn(image: string) {
   const svg = image.startsWith('url("data:') ? decodeURIComponent(image) : ''
   const size = svg.match(/viewBox='0 0 ([\d.]+) ([\d.]+)'/)
   const path = [...svg.matchAll(/ d='([^']+)'/g)].map(([, d]) => d).join('')
-  return size && path ? { path, wide: +size[1], high: +size[2] } : undefined
+  if (!size || !path) return
+  const outline: Outline = svg.includes('evenodd') ? [path, 'evenodd'] : [path]
+  return { outline, wide: +size[1], high: +size[2] }
 }
 /** The same few come again on every line. */
 const known = new Map<string, ReturnType<typeof drawnIn>>()
@@ -56,7 +60,7 @@ export function layersOf(
     const down = lengthOf(high, height)
     if (across <= 0 || down <= 0) return []
     return {
-      path: drawn.path,
+      outline: drawn.outline,
       left: lengthOf(x, width - across),
       top: lengthOf(y, height - down),
       ...{ across: across / drawn.wide, down: down / drawn.high },
