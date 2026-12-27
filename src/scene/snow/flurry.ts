@@ -1,5 +1,7 @@
 import type { Matrix } from '../geometry'
+import { FULL } from '../light/clear'
 import type { Program } from '../program'
+import type { Frame } from '../renderer'
 import { drift } from './drift'
 import type { Weather } from './weather'
 
@@ -72,16 +74,16 @@ void main(){
 /** The ball it is in, as it stands before the reader. */
 export type Ball = { model: Matrix; weather: Weather }
 
-/** Says where all of it is by now, in a picture that is so many dots wide. `on` is
- * how far the lamp is up. */
+/** Says where all of it is by now, in a picture that is so many dots wide. */
 export function blow(
   gl: WebGL2RenderingContext,
   { program, at }: Program,
-  camera: Matrix,
+  { camera, view }: Pick<Frame, 'camera' | 'view'>,
   { model, weather }: Ball,
   wide: number,
-  on = 1,
 ) {
+  /** How far the lamp is up. */
+  const on = Math.min(view.dim / FULL, 1) * (1 - view.settle)
   gl.useProgram(program)
   gl.uniform4fv(at('camera'), camera)
   gl.uniform4f(at('ball'), model[12], model[13], model[14], model[0])

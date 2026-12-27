@@ -49,8 +49,9 @@ function albumFoot({ k, album: [x, y, z] }: Room) {
 /** Draws them, wherever they are in sight. */
 export class Things {
   readonly weather = new Weather()
-  /** Where it snows, if that is in sight, and all of the snow. */
-  ball: Ball | null = null
+  /** Where it snows, if that is in sight, and how large that is on the screen. */
+  ball: (Ball & { large: number }) | null = null
+  /** All of the snow. */
   flakes?: Mesh
   /** Leaves the snow out of the picture, as it falls on a pane before it. */
   isApart = false
@@ -171,10 +172,11 @@ export class Things {
   /** Lets it snow there, for as long as it did not do so yet. */
   private snow(model: Matrix) {
     // One that is only near throws its shadow, but nobody sees it snow in there.
-    if (!partOf({ model }, this.renderer, 1)) return
+    const part = partOf({ model }, this.renderer, 1)
+    if (!part) return
     const { weather } = this
     weather.step(performance.now(), [model[12], model[13], model[14]])
-    this.ball = { model, weather }
+    this.ball = { model, weather, large: Math.max(part.width, part.height) }
   }
 
   /** Puts one of them in its place on the shelf. From picture to picture all of it is

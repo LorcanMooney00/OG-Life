@@ -113,11 +113,22 @@ export class Drawing {
     this.shelf.paint(this.arrival.at)
     this.moved()
   }
+  /** Nothing moves any more but the snow, if that is in sight. */
   private settle() {
-    if (this.shelf.wall.place !== 'board') {
-      if (!this.isLeaving) this.snowfall.start()
-    } else if (this.renderer.isCoarse)
-      this.calm = window.setTimeout(() => this.paint(true), CALM)
+    const { isLeaving, renderer, shelf, snowfall } = this
+    if (shelf.wall.place !== 'board') {
+      if (!isLeaving) snowfall.start()
+      return
+    }
+    // From the board one only sees the globe if that is small, and often never again.
+    const rest = () => {
+      if (!snowfall.start()) snowfall.close()
+    }
+    if (!renderer.isCoarse) return rest()
+    this.calm = window.setTimeout(() => {
+      this.paint(true)
+      rest()
+    }, CALM)
   }
 
   /** The reader has moved the board. It is drawn in the same picture as that. */
