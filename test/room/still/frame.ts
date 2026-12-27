@@ -17,7 +17,8 @@ const ON_WOOD = 24
  * numbers. */
 export const CUT = {
   narrow: { here: 300, long: 1260 },
-  wide: { here: CORNER, long: 1880 },
+  // The ring at the end of the corner stands out a little further.
+  wide: { here: CORNER + 2, long: 1880 },
 }
 /** The sides are cut from the corner at the foot up, and so far. The highest board that has
  * one of them in sight at the start is no longer than that. */

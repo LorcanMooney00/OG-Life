@@ -22,6 +22,14 @@ it('puts all of it around the middle of the screen, where the reader looks', () 
   expect(at.middle).toBe('895px 358px')
   expect(at['board-is']).toBe('1')
 })
+it('has the lamp shine further along beside a wide board, as in the room', () => {
+  const beside = (width: number) => {
+    const { spot, ...rest } = place(1)
+    return +stillAt({ ...rest, spot: { ...spot, width } }, SCREEN).pool
+  }
+  expect(beside(1829)).toBe(1)
+  expect(beside(2310)).toBeGreaterThan(1.1)
+})
 it('leaves out a pen that nothing is written with', () => {
   const { green, blue } = stillAt(place(1), SCREEN)
   expect([green, blue]).toEqual(['914px', ''])

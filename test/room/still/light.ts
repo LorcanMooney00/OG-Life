@@ -134,14 +134,18 @@ const block = (
 }`
 
 const DARK = `:root[data-appearance='dark'] .still-room`
+/** In the evening all of it goes by the lamp, which shines further along beside a wide
+ * board. */
+const byLamp = (css: string) =>
+  css.replaceAll('* var(--m)', '* var(--lit) + var(--lit-from)')
 export const lightCss = (of: (form: Form, isDark: boolean) => Light) => `
 /* How light it is on the enamel, and how much darker the rails of the board and the wall
    are further from the lamp and out of the sun. test/room/still measures it in the scene,
    and writes this file. */
 ${block('.still-room', of('narrow', false))}
-${block(DARK, of('narrow', true))}
+${byLamp(block(DARK, of('narrow', true)))}
 @media (min-aspect-ratio: 1) {
 ${block('.still-room', of('wide', false))}
-${block(DARK, of('wide', true))}
+${byLamp(block(DARK, of('wide', true)))}
 }
 `

@@ -1,9 +1,10 @@
+import { poolFor } from '../../scene/room/pool'
 import { HUNG } from '../../scene/walk'
 import { REACH, seenThere } from '../../scene/whiteboard/opposite'
 import { OUT } from '../../scene/whiteboard/shapes'
 import { followMover, placeOf } from './glide'
 import type { Place } from './place'
-import { beyond } from './stillBeyond'
+import { beyond, CORNER } from './stillBeyond'
 import { seenFrom, type Screen } from './stillSeen'
 
 /** How far before the board its pens lie. */
@@ -37,6 +38,8 @@ export function stillAt(place: Place, screen: Screen) {
     middle: on.map(px).join(' '),
     /** How long something in the room is here that measures 1. */
     m: px(k),
+    /** How much further from the corner than usual the lamp shines beside a wide board. */
+    pool: poolFor(CORNER * k + spot.width, k) / k + '',
     /** How large each of them looks. */
     'wall-is': is + '',
     'board-is': scale * zoom + '',
