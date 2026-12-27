@@ -78,6 +78,10 @@
 .opening-book .app-frame .overview .date-flourish path {
   animation-play-state: paused;
 }
+/* From small shelves they have seen it, and it stays there. */
+[data-seen] .app-frame .overview .date-flourish path {
+  animation: none;
+}
 @media (prefers-reduced-motion: no-preference) {
   .app-frame:has(.board) > .corner,
   .app-frame:has(.board) .running-head {

@@ -177,7 +177,7 @@ class Reader {
     for (const one of layersOf(look, width, height)) {
       const by = [one.left, one.top].map((n) => n * this.size)
       const at = { left: left + by[0], top: top + by[1] }
-      this.stroke([one.path], at, [one.across, one.down], pen, clear)
+      this.stroke(one.outline, at, [one.across, one.down], pen, clear)
     }
   }
 
@@ -187,7 +187,8 @@ class Reader {
     if (!box.width || !box.height) return
     for (const path of svg.querySelectorAll('path')) {
       const style = getComputedStyle(path)
-      const { fill, fillOpacity, opacity, stroke, strokeWidth } = style
+      const { fill, fillOpacity, fillRule, opacity } = style
+      const { stroke, strokeWidth } = style
       const { parentElement: group } = path
       const all =
         group === (svg as Element) ? '1' : getComputedStyle(group!).opacity
@@ -201,7 +202,8 @@ class Reader {
       const d = path.getAttribute('d')!
       const draw = (as: Outline, colour: string, of = 1) =>
         this.stroke(as, at, [to.a, to.d], penOf(colour), strength * of)
-      if (fill !== 'none') draw([d], fill, Number(fillOpacity))
+      const whole: Outline = fillRule === 'evenodd' ? [d, fillRule] : [d]
+      if (fill !== 'none') draw(whole, fill, Number(fillOpacity))
       if (stroke !== 'none') draw([d, pixels(strokeWidth)], stroke)
     }
   }

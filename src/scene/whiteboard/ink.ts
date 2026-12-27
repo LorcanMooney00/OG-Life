@@ -13,8 +13,9 @@ export type Pen = keyof typeof PENS | (string & {})
 export const colourOf = (pen: Pen, isDark: boolean) =>
   pen in PENS ? PENS[pen as keyof typeof PENS][+isDark] : pen
 
-/** A path that is filled, or as thick a line along it. */
-export type Outline = [path: string, thick?: number]
+/** A path that is filled, or as thick a line along it. Where a marker was dry, it goes
+ * around the same spot twice, and `evenodd` leaves that out. */
+export type Outline = [path: string, how?: number | 'evenodd']
 /** A line of text. `middle` is how far down that is, halfway between its highest and its
  * lowest letters. */
 export type Words = [
