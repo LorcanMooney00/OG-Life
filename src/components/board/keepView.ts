@@ -7,6 +7,9 @@ import { between, type Box, type Point, type Span } from './rest'
 
 /** A line begins further in than its column. */
 const BESIDE = 24
+/** So far from the edge of the screen a column begins that there isn't room for. It is the
+ * same as in `scroll-padding`. */
+const EDGE = 16
 /** So often it is asked whether the reader is still busy, if anything waits for that. */
 const AGAIN = 500
 /** What comes later may be under what there is today by now, or all that is left there. */
@@ -30,13 +33,18 @@ export function keepView(
   let stops: number[] = []
   /** The same for each of them to be in the middle, whether the board goes that far. */
   let middles: number[] = []
+  /** And how much of the screen is on either side of each of them then. */
+  let spare: number[] = []
   let top = 0
   let zoom = 1
   let drawn: Drawn
   /** Which one is looked at, how far beside it, and how far up or down. */
-  let looking: { area: Area; nth: number } = { area: 'goals', nth: 0 }
-  let beside = 0
-  let below = 0
+  type Looking = { area: Area; nth: number; beside: number; below: number }
+  let looking: Looking = { area: 'goals', nth: 0, beside: 0, below: 0 }
+  /** What was looked at when the phone was turned, and how wide the view was. It is there
+   * again once that is turned back, if nobody has moved it from where it was put. */
+  let unturned: { width: number; looking: Looking } | undefined
+  let put: Point = [0, 0]
   /** Where that column stood at the time, how wide the view was, and how far down in it
    * the board begins. */
   let stood = 0
@@ -56,6 +64,9 @@ export function keepView(
     ;({ zoom } = mover)
     stops = columns.map((column) => stopOf(column, now, zoom))
     middles = columns.map((column) => middleOf(column, now, zoom))
+    spare = columns.map(
+      ({ left, right }) => (now[0].screen - zoom * (right - left)) / 2,
+    )
     top = nearEnd(now[1], zoom)
   }
   const home = () => columns.findIndex(({ area }) => area === 'goals')
@@ -79,13 +90,14 @@ export function keepView(
   const look = () => {
     // It has another size, which moved it before `settle` heard of it.
     if (view.clientWidth !== width || room.offsetTop !== hung) return
+    const { scrollLeft: x, scrollTop: y } = view
+    const isPut = Math.hypot(x - put[0], y - put[1]) < 1
+    if (!isPut || mover.zoom !== zoom) unturned = undefined
     if (mover.zoom !== zoom) measure()
     const at = nearest()
     const { area, nth } = columns[at]
-    looking = { area, nth }
     stood = stops[at]
-    beside = view.scrollLeft - stood
-    below = view.scrollTop - top
+    looking = { area, nth, beside: x - stood, below: y - top }
   }
   /** Lays the board out, and puts it back to where it was looked at. */
   const settle = () => {
@@ -93,6 +105,8 @@ export function keepView(
     changes.takeRecords()
     clearTimeout(later)
     if (isWanting) later = window.setTimeout(tidy, AGAIN)
+    // Whether they had gone further along in that column than where it begins.
+    const isFurther = looking.beside > spare[find()]
     columns = areas.columns()
     const was = top
     measure()
@@ -102,21 +116,31 @@ export function keepView(
     cancelAnimationFrame(soon)
     soon = requestAnimationFrame(watchRows)
 
+    const isTurned = view.clientWidth !== width
+    if (isTurned && width) unturned ??= { width, looking }
+    const isBack = isTurned && unturned?.width === view.clientWidth
+    if (isBack) ({ looking } = unturned!)
     const at = find()
     const { area, nth } = columns[at]
-    const isWide = view.clientWidth === width
-    const isSame = isWide && area === looking.area && nth === looking.nth
+    const isSame = area === looking.area && nth === looking.nth
     // Nothing has moved it but the reader, which Safari only tells later.
-    if (isSame && stops[at] === stood && top === was) look()
+    if (!isTurned && isSame && stops[at] === stood && top === was) look()
     else {
-      if (!isSame) beside = 0
-      if (!isWide && zoom === 1) below = 0
+      let { beside, below } = looking
+      if (!isSame || (isTurned && !isBack)) {
+        // Without room for all of it, it is read from its beginning.
+        const begins = Math.min(0, spare[at] - EDGE)
+        beside = isSame && isFurther ? between(beside, begins, -begins) : begins
+      }
+      if (isTurned && !isBack && zoom === 1) below = 0
       width = view.clientWidth
       hung = room.offsetTop
       stood = stops[at]
-      looking = { area, nth }
-      view.scrollLeft = stood + beside
-      view.scrollTop = top + below
+      const [across, down] = ways().map((way) => rangeOf(way, zoom).wall)
+      view.scrollLeft = between(stood + beside, ...across)
+      view.scrollTop = between(top + below, ...down)
+      const [x, y] = (put = [view.scrollLeft, view.scrollTop])
+      looking = { area, nth, beside: x - stood, below: y - top }
     }
     if (!isAway(view)) mover.tell()
   }
