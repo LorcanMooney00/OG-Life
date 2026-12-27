@@ -241,6 +241,13 @@ it('never stays held when something is lost', () => {
     expect(hung).toMatchObject({ isHeld: false, speed: [0, 0] })
     set({})
   }
+  // The last one that has left is still counted.
+  pinch()
+  set(only(1))
+  const [touches, changedTouches] = [1, 2].map(() => [touchOf('1', down[1])])
+  tell([under[1]], 'touchend', { touches, changedTouches })
+  expect(hung).toMatchObject({ isHeld: false, speed: [0, 0] })
+  down = {}
   // Something else was told that they have left than what they came down on.
   pinch()
   down = {}
