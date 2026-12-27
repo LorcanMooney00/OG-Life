@@ -80,10 +80,12 @@ export class Mover {
   private last = 0
   private quiet = 0
 
-  constructor(view: HTMLElement) {
+  constructor(view: HTMLElement, size = 1) {
     this.view = view
     this.room = view.querySelector('.board-room')!
     this.board = view.querySelector('.whiteboard')!
+    this.size = size
+    this.enlarged()
     const { signal } = this.over
     view.addEventListener('scroll', this.wake, { passive: true, signal })
   }
@@ -171,8 +173,11 @@ export class Mover {
       this.at = to
       return this.halt()
     }
-    this.pushed = undefined
-    this.glides = swingTo(this.at, to, this.size, speed)
+    this.pushed = this.glides = undefined
+    // One that is only put down is at rest right away.
+    const isThere = to.every((n, i) => Math.abs(n - this.at[i]) < 1)
+    if (isThere && !speed.some(Boolean)) this.at = to
+    else this.glides = swingTo(this.at, to, this.size, speed)
     this.wake()
   }
   /** Goes there, and is that large then. */
@@ -313,6 +318,12 @@ export class Mover {
     this.grow(this.size * scale, middle, ways)
     this.stand.rest()
   }
+  private enlarged() {
+    const { size, room } = this
+    if (size === this.zoom) return
+    room.style.transform = size === 1 ? '' : `scale(${size})`
+    this.zoom = size
+  }
   private show() {
     const { view, size } = this
     const ways = this.ways()
@@ -322,10 +333,7 @@ export class Mover {
     this.stand.length = between((size - least) / (1 - least), 0, 1)
     const { scale } = this
     // First, for the scroller to have room for where it goes.
-    if (size !== this.zoom) {
-      this.room.style.transform = size === 1 ? '' : `scale(${size})`
-      this.zoom = size
-    }
+    this.enlarged()
     const inside = both((i) => between(this.at[i], ...ranges[i].wall))
     this.put = both((i) => Math.round(inside[i]))
     if (view.scrollLeft !== this.put[0]) view.scrollLeft = this.put[0]
