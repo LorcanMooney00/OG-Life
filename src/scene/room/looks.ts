@@ -50,7 +50,7 @@ const LOOKS: Record<'light' | 'dark', Look> = {
     ...{ sky: [0.16, 0.122, 0.096], higher: 0.048 },
     ...{ above: [-0.11, -0.08, -0.02], floor: [0.05, 0.03, 0.016] },
     ...{ shut: 1.3, sun: [0, 0, 0], glow: [1.15, 0.58, 0.21] },
-    ...{ pool: 0.8, satin: 1.6, lively: 0.8 },
+    ...{ pool: 0.8, satin: 2.3, lively: 0.8 },
   },
 }
 export const lookIn = ({ isDark }: Plan) => LOOKS[isDark ? 'dark' : 'light']

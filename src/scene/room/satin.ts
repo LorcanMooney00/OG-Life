@@ -128,10 +128,15 @@ void main(){
   vec3 v = normalize(viewer - at);
   float rough = .4 - .12 * strokes.z + .5 * (1. - even), glance = pow(1. - clamp(dot(n, v), 0., 1.), 5.);
   c += around(reflect(-v, n), at, rough) * (.045 + .3 * glance) * free * mix(.35, 1., seen);
-  // The lamp shines along every edge that is turned to it: the softer, the more of the wood
-  // a dot has in it.
-  float tight = .09 + .5 * (1. - even), high_ = max(dot(n, normalize(way + v)), 0.), wide_ = high_ * high_ * (tight - 1.) + 1.;
-  c += lampTone * (shining * lampThere(at) * seen * free * max(dot(n, way), 0.) * (.011 + .2 * glance) * tight / (wide_ * wide_));
+  // In the evening the lamp shines along every edge that is turned to it, and the softer, the
+  // more of the wood a dot has in it.
+  if (shining > 0.) {
+    float tight = .09 + .5 * (1. - even), turned = max(dot(n, normalize(way + v)), 0.);
+    float wide = turned * turned * (tight - 1.) + 1., there = lampThere(at) * seen * free * max(dot(n, way), 0.);
+    // All of the hollow under the ceiling is, so there it is less.
+    there *= top > ${n(CORNICE[0][0] - 20)} ? .6 : 1.;
+    c += lampTone * (shining * there * (.011 + .2 * glance) * tight / (wide * wide));
+  }
   // Where the wood of the two walls meets, it is mitred.
   float off = aside * k - max(at.z - corner.y, 0.);
   result = shown(c * (1. - .3 * crease(abs(off), 1., fwidth(off))));

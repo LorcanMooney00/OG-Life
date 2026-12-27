@@ -1,5 +1,5 @@
 import { lookOf } from '../../../src/lib/notebooks'
-import { QUARTER } from '../../../src/scene/eyes'
+import { QUARTER, STRAIGHT_AHEAD } from '../../../src/scene/eyes'
 import type { Point } from '../../../src/scene/geometry'
 import { dressLibrary, prepareLibrary } from '../../../src/scene/library'
 import { planOf } from '../../../src/scene/room/plan'
@@ -14,13 +14,13 @@ import {
 import { viewFrom } from '../../../src/scene/view'
 import {
   atBoard,
+  atShelf,
   eyesFor,
   standing,
   walk,
   type Held,
   type Pose,
 } from '../../../src/scene/walk'
-import { STRAIGHT_AHEAD } from '../../../src/scene/eyes'
 import { price, race } from './price'
 
 // The room with nothing written on the board, from any place and in both looks, to work
@@ -47,8 +47,8 @@ type Options = {
 /** The board as it is on the page at these widths, with some things on it. */
 const boardAt = (wide: number, { long, high }: Options) =>
   wide < 700
-    ? { width: long ?? 1500, height: high ?? 900, left: -555, top: 64 }
-    : { width: long ?? 2050, height: high ?? 860, left: -300, top: 84 }
+    ? { width: long ?? 1633, height: high ?? 900, left: -620, top: 64 }
+    : { width: long ?? 1658, height: high ?? 860, left: -94, top: 90 }
 
 /** How large the bookcase is beside it. */
 let larger = 1
@@ -94,8 +94,9 @@ function hold(zoom: number) {
 
 /** From where one looks, and how: in front of the board as large as usual (`rest`), or so
  * many times as large (`small:0.4`), so far on the way from the shelves to that
- * (`turn:0.5`), or from anywhere (`look:x:y:z:turned:lens`), across from the corner, up from
- * the floor and out from the wall for a \`k\` of 1, with the turn in degrees. */
+ * (`turn:0.5`), in front of the shelves, so many times as large (`shelf:0.5`), or from
+ * anywhere (`look:x:y:z:turned:lens`), across from the corner, up from the floor and out from
+ * the wall for a `k` of 1, with the turn in degrees. */
 function poseOf(tag: string): Pose {
   const { width, height, eye } = renderer
   const screen = [width, height, eye]
@@ -103,6 +104,16 @@ function poseOf(tag: string): Pose {
   const [a = 1, b = 0, c = 0, d = 0, lens = 1] = rest.map(Number)
   hold(name === 'small' ? a : 1)
   const page = atBoard(board, board.page, screen)
+  shelf.gaze.rest()
+  if (name === 'shelf') {
+    const { crown, foot } = shelf.room!
+    // The smaller it is, the more of the bookcase is in the middle of the screen.
+    const middle = Math.min(1, 2 * (1 - a)) * ((crown + foot) / 2)
+    shelf.hold({ x: 0, y: middle, far: 1 / a })
+    const pose = atShelf(shelf.seen(), renderer, shelf.wall.plan)
+    const moved = roomMoved(eyesFor(pose.at, eye), eye, larger)
+    return { ...pose, at: eyesFor(moved, eye) }
+  }
   if (name === 'rest' || name === 'small') return page
   if (name === 'look') {
     const { corner, floor, wall, k } = board
@@ -129,8 +140,11 @@ function view(tag: string, options: Options = {}) {
   const { wall } = shelf
   const { eye } = renderer
   const moved = shelfMoved(eyesFor(at as Point, eye), eye, larger)
-  wall.at = Math.max(0.01, tag.startsWith('turn') ? +tag.split(':')[1] : 1)
-  wall.place = 'between'
+  const isShelf = tag.startsWith('shelf')
+  wall.at = isShelf
+    ? 0
+    : Math.max(0.01, tag.startsWith('turn') ? +tag.split(':')[1] : 1)
+  wall.place = isShelf ? 'books' : 'between'
   Object.assign(renderer, { turned, lens, aside, low })
   Object.assign(wall, { view: () => moved, follow: () => true })
   Object.defineProperty(wall, 'size', { value: larger, configurable: true })

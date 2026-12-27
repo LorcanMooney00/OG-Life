@@ -3,6 +3,7 @@ import type { Frame, Program, Renderer } from '../renderer'
 import { OAK, boards } from './boards'
 import { overRoom } from './ceiling'
 import { flat, type Side } from './fold'
+import { lampIn } from './lamp'
 import { lookIn } from './looks'
 import { paintFor, paintWith, tone } from './paint'
 import type { Painter, Plan } from './plan'
@@ -91,8 +92,8 @@ export class Floor implements Painter {
       gl.uniform1f(at('inwards'), SIDE === 'board' ? 1 : -1)
       gl.uniform3f(at('caseFrom'), left, foot, wall)
       gl.uniform3f(at('caseTo'), right, top, front)
-      const { aim, pool } = lookIn(plan)
-      const middle = aim[0] * k
+      const { pool } = lookIn(plan)
+      const middle = lampIn(plan, SIDE).spot[0] - corner
       gl.uniform4f(
         at('pool'),
         ...([corner + middle, wall + middle, 1 / (POOL * k), pool] as const),
