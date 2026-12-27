@@ -402,7 +402,7 @@ describe('made larger and smaller', () => {
     show(8)
     mover.push([0, 1], 60)
     expect(mover.goal).toBe(1)
-    show(60)
+    show(80)
     expect(mover.zoom).toBe(1)
     // And where it was going to, but for that one pixel.
     expect(scrolled()).toEqual([300, 101])

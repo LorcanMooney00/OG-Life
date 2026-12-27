@@ -8,7 +8,14 @@ import {
   waysOf,
   type Way,
 } from './hanging'
-import { followTo, reached, swingTo, walkTo, type Gliding } from './gliding'
+import {
+  followTo,
+  reached,
+  swingTo,
+  WALKS_ON,
+  walkTo,
+  type Gliding,
+} from './gliding'
 import {
   between,
   both,
@@ -247,7 +254,7 @@ export class Mover {
     const ways = (this.pushed ??= both((i) => reachFrom(begins[i], ranges[i])))
     const to = both((i) => between(from[i] + way[i], ...ways[i]))
     if (!animateBooks()) this.at = to
-    else if (isWalk) this.glides = walkTo(at, to, [size, goal], slowly)
+    else if (isWalk) this.glides = walkTo(at, to, [size, goal], WALKS_ON)
     else this.glides = followTo(at, to, size, slowly)
     this.wake()
   }
