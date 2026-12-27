@@ -22,6 +22,8 @@ export class Gaze {
   size = 1
   /** Whether a hand has it anywhere right now, or left it like that. */
   isFree = false
+  /** Whether that is as good as one of the usual ways to look. */
+  isUsual = true
   private goal: Way = [0, 0]
   private motion: Motion = {}
 
@@ -29,6 +31,7 @@ export class Gaze {
    * larger, is made up for on the way, so that nothing jumps. */
   to(way: Way, motion: Motion = {}) {
     this.isFree = false
+    this.isUsual = true
     this.goal = way
     this.motion = motion
     if (motion.held) this.at = way
@@ -41,14 +44,16 @@ export class Gaze {
     this.off = [0, 0]
     this.size = 1
     this.isFree = false
+    this.isUsual = true
   }
 
   /** Has it like that, and stays there for as long as nobody goes anywhere. */
-  hold({ at, off, size }: Pick<Gaze, 'at' | 'off' | 'size'>) {
+  hold({ at, off, size }: Pick<Gaze, 'at' | 'off' | 'size'>, isUsual = false) {
     this.at = this.goal = at
     this.off = off
     this.size = size
     this.isFree = true
+    this.isUsual = isUsual
   }
 
   /** Whether it has further to go. */

@@ -65,11 +65,14 @@ export function useShelf(
   open: boolean,
   {
     isBeside,
+    isPicking,
     moved,
     toBoard,
   }: {
     /** Whether it stands beside the board, where one sees it from further away too. */
     isBeside: boolean
+    /** Whether the finger that opens it goes along the books already. */
+    isPicking: () => boolean
     /** Told whenever the shelves move under whatever points at them. */
     moved: () => void
     /** Goes to the board, which one sees beside a small bookcase. */
@@ -93,8 +96,12 @@ export function useShelf(
   const turn = useEffectEvent(toBoard)
   const show = useEffectEvent((library: Library, isAgain: boolean) => {
     const element = host.current!
-    const drawn = library.showShelf(element, pictures!, setSpots, {
-      ...{ isAgain, animate: animateBooks() },
+    const placed = (spots: ShelfSpots) => {
+      setSpots(spots)
+      around.current?.arranged()
+    }
+    const drawn = library.showShelf(element, pictures!, placed, {
+      ...{ isAgain, isPicking: isPicking(), animate: animateBooks() },
       page: boardBeside(element),
     })
     scene.current = drawn

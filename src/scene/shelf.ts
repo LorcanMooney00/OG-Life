@@ -13,7 +13,9 @@ import { Gaze, type Way } from './gaze'
 import { BRASS, EDGES, LEATHER, PAPER, PLAIN, WOOD } from './kinds'
 import {
   besideBoard,
+  lookedAt,
   lookingDown,
+  middleOf,
   nearestTo,
   offFrom,
   seenFrom,
@@ -96,7 +98,12 @@ export class Shelf {
   }
 
   build() {
-    this.room = buildBookcase(this.renderer)
+    const had = this.room
+    const room = (this.room = buildBookcase(this.renderer))
+    const { gaze } = this
+    // The screen may have been turned round while somebody had it larger or smaller.
+    if (had)
+      gaze.off = gaze.off.map((n) => (n * room.k) / had.k) as [number, number]
     this.parts.arrange(this.room)
     this.gallery.arrange(this.room)
     this.things.arrange(this.room)
@@ -133,15 +140,20 @@ export class Shelf {
     const usual = { at, off: [0, 0], size: 1 } as const
     return seenFrom(this.room!, usual, this.renderer.eye)
   }
+  /** What stands in the middle of the view, more or less, and the middle of any place. */
+  lookedAt() {
+    return lookedAt(this.room!, this.seen(), this.renderer)
+  }
+  middleOf(at: Way) {
+    return middleOf(this.room!, at)
+  }
   /** Has it like that, until somebody goes somewhere on the shelves. That may begin at one
-   * of the usual places close by. */
+   * of the usual places close by, which it is as good as at. */
   hold(view: View, near?: Way) {
     const { gaze, renderer, room } = this
-    gaze.hold(
-      near
-        ? offFrom(room!, view, near, renderer.eye)
-        : nearestTo(room!, view, renderer.eye),
-    )
+    const { eye } = renderer
+    if (near) gaze.hold(offFrom(room!, view, near, eye), true)
+    else gaze.hold(nearestTo(room!, view, eye))
   }
 
   /** How all of it is moved by where the reader looks: across, up, and back. The renderer is
@@ -353,11 +365,12 @@ export class Shelf {
     const isSeen = this.wall.follow([x, y, z])
     if (!isSeen) this.things.ball = null
     const closer = CLOSER * this.room!.k * (1 - entrance)
+    const moved: Point = [x, y, z + closer]
     this.renderer.draw(
-      isSeen ? this.items(place([x, y, z + closer])) : [],
+      isSeen ? this.items(place(moved)) : [],
       this.pictures.grain,
       this.light(entrance),
-      this.around([x, y, z]),
+      this.around(moved),
       this.renderer,
     )
   }
