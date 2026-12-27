@@ -159,11 +159,14 @@ export class Things {
     isBack: boolean,
   ) {
     const scale = thing.size * larger * this.room!.k
-    const [wide, high, hangs] = thing.room.map((n) => n * scale)
+    const [out, up, hangs] = thing.room
     const [x, y, z] = at
+    const wide = out * scale
     const extent = {
-      ...{ left: x - wide, right: x + wide },
-      ...{ low: y - hangs, high: y + high },
+      left: x - wide,
+      right: x + wide,
+      low: y - hangs * scale,
+      high: y + up * scale,
     }
     // None goes further back than to either side.
     const back = isBack ? undefined : z - wide

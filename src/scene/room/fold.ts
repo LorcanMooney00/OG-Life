@@ -1,4 +1,4 @@
-import { waysOf, type Screen } from '../eyes'
+import { seenAt, waysOf, type Screen } from '../eyes'
 import { place, type Matrix, type Point } from '../geometry'
 import type { Plan } from './plan'
 
@@ -13,6 +13,9 @@ export const SIDES: Side[] = ['books', 'board']
 
 /** Where the two walls meet: how far across, and how far back. */
 export type Corner = Pick<Plan, 'corner' | 'wall'>
+
+/** The line where they meet goes so many pixels to either side at the most. */
+const BESIDE = 4
 
 /** A spot of the flat room where it really is, if it is on that wall or before it. */
 export const folded = (
@@ -31,11 +34,23 @@ export const flat = (
 ): Point =>
   side === 'books' ? [x, y, z] : [corner + z - wall, y, wall + corner - x]
 
+/** The walls that are in the picture. Each of them ends where the other one begins, and that
+ * is always before the reader. */
+export function wallsSeen(
+  { corner, wall }: Corner,
+  screen: Screen,
+  [across, , back]: Point,
+): Side[] {
+  const { left } = seenAt(screen, [corner + across, 0, wall + back])
+  if (left < -BESIDE) return ['board']
+  return left > screen.width + BESIDE ? ['books'] : SIDES
+}
+
 /** How one of the walls is moved and turned in the picture, and where the reader is then and
  * which way they look, all in its own flat measure. */
 export type Faced = { model: Matrix; viewer: Point; ahead: Readonly<Point> }
 
-export function facing(
+function facedAnew(
   corner: Corner,
   side: Side,
   screen: Screen,
@@ -57,4 +72,19 @@ export function facing(
     viewer,
     ahead: [ahead[2], 0, -ahead[0]],
   }
+}
+
+type Asked = Parameters<typeof facedAnew>
+/** What was asked about each of them last, and the answer. */
+const last = new Map<Side, { asked: Asked; is: Faced }>()
+
+/** Everything on a wall asks for this in each picture of the room, so it is worked out once
+ * for all of them. */
+export function facing(...asked: Asked): Faced {
+  const [, side] = asked
+  const had = last.get(side)
+  if (had && asked.every((one, i) => one === had.asked[i])) return had.is
+  const is = facedAnew(...asked)
+  last.set(side, { asked, is })
+  return is
 }
