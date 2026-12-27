@@ -29,19 +29,21 @@ describe('made larger and smaller', () => {
     expect(zoom).toBeCloseTo(1.04 ** 12)
     close([at.left, at.top], [before.spot.left, before.spot.top], 0)
   })
-  it('gets no larger than twice, and no smaller than all of it on the screen', () => {
+  it('gets no larger than twice, and no smaller than it is beside the bookcase', () => {
     mover.hold()
     mover.pinch(9, spot)
     show(1)
     expect(mover.zoom).toBe(2)
     mover.pinch(0.01, spot)
     show(1)
-    // The screen is 800 wide, and the board is 2200.
-    expect(mover.zoom).toBeCloseTo(760 / 2200)
+    // The screen is 800 wide, and the board is 2200. That leaves this much on either side.
+    const { zoom: least } = mover
+    expect(400 - least * 1100).toBeGreaterThan(200)
+    expect(400 - least * 1100).toBeLessThan(250)
     // The fingers turn, and it goes along at once.
     mover.pinch(1.1, spot)
     show(1)
-    expect(mover.zoom).toBeCloseTo((1.1 * 760) / 2200)
+    expect(mover.zoom).toBeCloseTo(1.1 * least)
   })
   it('takes the step back that there was as a part of that, and nothing jumps', () => {
     mover.hold()

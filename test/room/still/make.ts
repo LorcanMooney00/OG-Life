@@ -21,6 +21,7 @@ const QUALITY: Record<string, string[]> = {
   plaster: ['-q', '60'],
   panelling: ['-lossless'],
   field: ['-q', '70'],
+  mirrored: ['-q', '70', '-alpha_q', '100'],
 }
 const USUAL = ['-q', '78', '-alpha_q', '90', '-sharp_yuv']
 

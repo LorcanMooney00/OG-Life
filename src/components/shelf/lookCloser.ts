@@ -14,6 +14,8 @@ import { ShelfMover } from './shelfMover'
 const PRESSED = 'button, a, input'
 /** The tab at the foot has a drag of its own. */
 const TAB = '.hold-notch'
+/** What a tap opens, however small it is. */
+const BOOKS = '.book-slot > button:first-child, .shelf-album'
 
 const flat = ([across, down]: Way): Way => [
   Math.round(across) + 0,
@@ -32,9 +34,12 @@ export function lookCloser(
   {
     moved,
     arrived,
+    turn,
   }: {
     /** Told whenever the shelves move under whatever points at them. */
     moved: () => void
+    /** Turns to the board, which one sees beside small ones. */
+    turn: () => void
     /** Told which place is looked at from now on, more than any other. */
     arrived: (at: Way) => void
   },
@@ -107,26 +112,36 @@ export function lookCloser(
   for (const type of ['pointerdown', 'pointerup', 'pointercancel'] as const)
     host.addEventListener(type, count, on)
 
-  /** Whether a press is on shelves that are too small for it. It comes closer to what it is
-   * on then, and presses nothing. */
+  /** Whether the press that goes on now is on the board beside the shelves, or on small
+   * shelves away from a book. It goes there then, or walks up to what it is on, and presses
+   * nothing. */
+  let isBeside = false
   let isFar = false
+  const isShelf = (e: Event) =>
+    isFree() && !covered() && !(e.target as Element).closest(TAB)
   const isSmall = (e: Event) =>
-    mover.isSmall && !covered() && !(e.target as Element).closest(TAB)
+    isShelf(e) && mover.isSmall && !(e.target as Element).closest(BOOKS)
+  const isBoard = (e: MouseEvent) =>
+    isShelf(e) && hand.isOnBoard([e.clientX, e.clientY])
   const press = (e: PointerEvent) => {
-    isFar = isByHand(e) && isSmall(e)
+    isBeside = isByHand(e) && isBoard(e)
+    isFar = isBeside || (isByHand(e) && isSmall(e))
   }
   const drop = (e: MouseEvent) => {
     if (!isFar || !e.detail || e.button) return
     isFar = false
     e.preventDefault()
     e.stopPropagation()
-    // Or it would open the book that comes to stand there.
+    // Or it would open the book that comes to stand there, or press what is on the board.
     ignoreSecondTap(e)
-    go(placeAt(e.clientX, e.clientY))
+    if (isBeside) turn()
+    else go(placeAt(e.clientX, e.clientY))
   }
+  /** The mouse shows what a click does there. */
   const show = (e: PointerEvent) => {
     host.toggleAttribute('data-small', isSmall(e))
     host.toggleAttribute('data-free', isFree())
+    host.toggleAttribute('data-whiteboard', isBoard(e))
   }
   host.addEventListener('pointerdown', press, on)
   host.addEventListener('click', drop, on)
