@@ -5,7 +5,7 @@ import {
   type KeyboardEvent,
 } from 'react'
 import { useArrival } from '../../hooks/useArrival'
-import { pressKey } from './byKeys'
+import { pressKey, takeKeys } from './byKeys'
 import { byTrackpad } from './byTrackpad'
 import { byWheel } from './byWheel'
 import { followMover, setMover } from './glide'
@@ -36,6 +36,7 @@ export function useBoard() {
       lookOver(board.current!, mover),
       byWheel(board.current!, mover),
       byTrackpad(board.current!, mover),
+      takeKeys(board.current!, mover),
       letPageShrink(board.current!),
     ]
     return () => {
