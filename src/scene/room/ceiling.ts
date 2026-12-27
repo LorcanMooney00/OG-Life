@@ -1,7 +1,7 @@
 import { Mesh, type Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
-import { paintFor, paintWith, tone } from './paint'
 import type { Side } from './fold'
+import { paintFor, paintWith, tone } from './paint'
 import type { Painter, Plan } from './plan'
 
 /** How far it goes on from each wall into the room, out of everyone's sight. */
@@ -9,7 +9,7 @@ export const DEEP = 30000
 const PAINT = tone('#ece6da', '#443b33')
 
 /** What it gets all over, and how much more right over the lamp, or beside the windows by day.
- * How far that goes, for a \`k\` of 1. */
+ * How far that goes, for a `k` of 1. */
 const LIGHT = {
   light: { low: [0.85, 0.828, 0.822], more: [0.28, 0.285, 0.3], wide: 5200 },
   dark: { low: [0.2, 0.155, 0.12], more: [1.7, 1.13, 0.66], wide: 1500 },
