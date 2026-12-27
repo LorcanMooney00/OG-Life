@@ -57,7 +57,8 @@
   );
   margin-bottom: calc(-1 * var(--spare));
 }
-.board-column:not([data-area='goals']):not(:has(section)) {
+/* One with nothing on it is only there if somebody has just seen what was. */
+.board-column:not([data-area='goals'], [data-kept]):not(:has(section)) {
   display: none;
 }
 .app-frame [data-under] .board-column:has(+ .board-column section) {
@@ -96,6 +97,11 @@
   /* Safari leaves out a margin there. */
   box-sizing: content-box;
   border-top: var(--lead) solid transparent;
+}
+/* Holds the place of an empty column. Safari takes no notice of one without height. */
+.board-flow [data-gap] {
+  display: block;
+  height: 1px;
 }
 /* Or Safari leaves its words for screen readers where one long column would be. */
 .app-frame .board-flow .event-line {
