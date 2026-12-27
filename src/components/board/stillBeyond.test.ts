@@ -32,7 +32,7 @@ it('has rail, fields and floor where the room has them, from anywhere', () => {
       const is = 1 / (1 / zoom + (HUNG * k) / eye)
       const down = (at: number) => height / 2 + (y - at) * is
 
-      const { at } = stillAt(placed(zoom), [width, height])
+      const at = stillAt(placed(zoom), [width, height])
       expect(parseFloat(at['rail-at'])).toBeCloseTo(down(rail), 6)
       expect(parseFloat(at['floor-at'])).toBeCloseTo(down(floor), 6)
 
@@ -57,7 +57,7 @@ it('has rail, fields and floor where the room has them, from anywhere', () => {
 it('looks down on the floor, however far up that is', () => {
   const [size] = SCREENS
   const eyesAt = (top: number) => {
-    const { at } = stillAt(placed(0.2, top), size)
+    const at = stillAt(placed(0.2, top), size)
     const [, , , high, , eyes] = at['floor-lies'].slice(7, -1).split(', ')
     return [+high, +eyes, parseFloat(at['floor-at'])]
   }
@@ -71,23 +71,20 @@ it('looks down on the floor, however far up that is', () => {
 
 it('is only there for whoever sees past the light around the board', () => {
   const [phone, laptop] = SCREENS
-  const isSeen = (left: number, size = phone, zoom = 1) => {
+  const fadedAt = (left: number, zoom = 1, size = phone) => {
     const at = { ...placed(zoom, 64), spot: { ...spot, left, top: 64 } }
-    return stillAt(at, size).isBeyond
+    return +stillAt(at, size).faded
   }
   // As far as a phone goes over the wall on either side.
-  expect([-700, 200, 390 - 200 - 2000].map((left) => isSeen(left))).toEqual(
-    Array(3).fill(false),
-  )
-  expect(isSeen(250)).toBe(true)
-  expect(isSeen(1470 - 250 - 2000, laptop)).toBe(true)
-  // It is there before it is needed, as the light begins to fade.
-  expect(isSeen(-700, phone, 0.99)).toBe(true)
-})
-
-it('leaves the light around the board as it is, until that gets smaller', () => {
-  const faded = (zoom: number) => +stillAt(placed(zoom), SCREENS[0]).at.faded
-  expect([2, 1].map(faded)).toEqual([0, 0])
-  expect(faded(0.95)).toBeCloseTo(0.5, 6)
-  expect(faded(0.89)).toBe(1)
+  for (const left of [-700, 200, 390 - 200 - 2000]) {
+    expect(fadedAt(left)).toBe(0)
+    expect(fadedAt(left, 2)).toBe(0)
+  }
+  // One sees a little of what is beyond, and then more.
+  expect(fadedAt(250)).toBeGreaterThan(0)
+  expect(fadedAt(250)).toBeLessThan(0.5)
+  expect(fadedAt(1470 - 320 - 2000, 1, laptop)).toBe(1)
+  // It is there before it is needed.
+  expect(fadedAt(-700, 0.95)).toBeCloseTo(0.5, 6)
+  expect(fadedAt(-700, 0.89)).toBe(1)
 })

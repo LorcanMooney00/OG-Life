@@ -12,10 +12,12 @@ const UPRIGHT = 120
 /** Whoever has the board high up would be under the floor. They look down on it by this
  * part of the screen at least. */
 const DOWN = 0.1
-/** The light around the board is a picture that goes so far to each side. It has faded into
- * that on the whole wall when the board is so much smaller than usual. */
+/** The light around the board is a picture that goes so far to each side. It fades into that
+ * on the whole wall for whoever sees one of its ends by so many pixels, and has done so when
+ * the board is so much smaller than usual. */
 const AROUND = 240
-const FADED = 0.1
+const SEEN = 60
+const SMALLER = 0.1
 
 /** How the board is seen on the wall: from where to where it goes, how large it looks, and
  * `k`. */
@@ -35,14 +37,11 @@ export function beyond(
   const board = BOARD * k * is
   const edge = (left - UPRIGHT * k * is - width / 2) / board
   const aside = (edge % BOARDS) * board
-  const around = Math.max(left, top, width - right, height - foot)
+  const ends = Math.max(left, top, width - right, height - foot) - AROUND * is
   return {
-    /** Whether they do. A smaller one always counts, as it fades then. */
-    isBeyond: zoom < 1 || around > AROUND * is,
-    at: {
-      ...{ 'rail-at': rail + 'px', 'floor-at': floor + 'px' },
-      'floor-lies': `matrix(${board}, 0, ${aside}, ${floor - eyes}, ${width / 2}, ${eyes})`,
-      faded: between((1 - zoom) / FADED, 0, 1) + '',
-    },
+    ...{ 'rail-at': rail + 'px', 'floor-at': floor + 'px' },
+    'floor-lies': `matrix(${board}, 0, ${aside}, ${floor - eyes}, ${width / 2}, ${eyes})`,
+    /** How much of all that is there. Mostly nobody sees that far. */
+    faded: between(Math.max((1 - zoom) / SMALLER, ends / SEEN), 0, 1) + '',
   }
 }

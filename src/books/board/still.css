@@ -85,7 +85,7 @@
 
 /* It fades into the rest of the wall, for nobody to see where it ends, nor the shadow of
    the bookcase on its left. */
-[data-smaller] > .still-wall::before {
+[data-beyond] > .still-wall::before {
   --end: rgb(0 0 0 / calc(1 - var(--faded)));
   --less: var(--end) calc(44px * var(--wall-is));
   --all: #000 calc(120px * var(--wall-is));
