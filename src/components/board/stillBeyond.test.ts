@@ -25,7 +25,8 @@ it('has rail, fields and floor where the room has them, from anywhere', () => {
       const hung = { ...{ k, end: 500, wide: 520, crown: 300, foot: -300 } }
       const room = { ...hung, ...{ ahead: 0, rear: -100 } } as Hung
       const size = [width, height, eye]
-      const { left, top, rail, floor } = standing(room, size, spot, 132)
+      const held = { spot, zoom, above: 132 }
+      const { left, top, rail, floor } = standing(room, size, held)
       // Whoever has the board there, and how large everything on the wall is for them.
       const x = left + (width / 2 - spot.left) / zoom
       const y = top - (height / 2 - spot.top) / zoom
