@@ -186,7 +186,7 @@ function read(): Dots {
 
 /** Stuffs without any grain or relief. The walnut has the mean of its print, and no pores. */
 const PLAIN = {
-  ...{ plaster: FILES.plaster, enamel: FILES.enamel, paint: FILES.paint },
+  ...{ plaster: FILES.plaster, damask: FILES.damask, enamel: FILES.enamel },
   walnut: 'rgb(118 76 52 / 0.502)',
 }
 /** Draws while there is a cloud before the sun. */

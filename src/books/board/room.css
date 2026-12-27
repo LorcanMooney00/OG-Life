@@ -2,10 +2,10 @@
    magnet on either side of that, and notices. */
 :root {
   /* The colour of the wall. */
-  --paint: #60222b;
+  --paint: #5e2028;
 }
 :root[data-appearance='dark'] {
-  --paint: #541b21;
+  --paint: #541a20;
 }
 /* Behind Safari's toolbar the wall goes on. */
 :root:has(.board) {
@@ -129,7 +129,11 @@
     border: 0;
     padding: 14px max(18px, env(safe-area-inset-right)) 8px
       max(18px, env(safe-area-inset-left));
-    background: var(--paint);
+    /* The paper of the wall shows through, but writing that passes behind hardly does. */
+    background: linear-gradient(
+      color-mix(in srgb, var(--paint) 92%, transparent),
+      color-mix(in srgb, var(--paint) 80%, transparent)
+    );
   }
   .app-frame:has(.board) > .running-head::after {
     content: '';
@@ -137,8 +141,8 @@
     inset: 100% 0 auto;
     height: 20px;
     background: linear-gradient(
-      var(--paint),
-      color-mix(in srgb, var(--paint) 45%, transparent) 50%,
+      color-mix(in srgb, var(--paint) 80%, transparent),
+      color-mix(in srgb, var(--paint) 36%, transparent) 50%,
       transparent
     );
     pointer-events: none;
