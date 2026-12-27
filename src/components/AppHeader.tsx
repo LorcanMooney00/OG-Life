@@ -97,7 +97,11 @@ export function AppHeader({
   const [lifted, setLifted] = useState(-1)
   const [open, setOpen] = useState(false)
   const isBeside = screen === 'home'
-  const around = useShelf(shelf, goals, open, isBeside, () => setLifted(-1))
+  const around = useShelf(shelf, goals, open, {
+    isBeside,
+    moved: () => setLifted(-1),
+    toBoard: () => choose(addressOf('home')),
+  })
   const turnToBoard = useTurn()
   const { spots, pictures, stop } = around
   const hold = useRef<number | undefined>(undefined)

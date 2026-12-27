@@ -171,10 +171,15 @@
   .bookshelf[data-free] {
     cursor: grab;
   }
-  /* A click there only comes closer, whatever it is on. */
+  /* On a small one a click beside the books walks up to what it is on. */
   .bookshelf[data-small],
   .bookshelf[data-small] * {
     cursor: zoom-in;
+  }
+  /* One on the board beside it goes there. */
+  .bookshelf[data-whiteboard],
+  .bookshelf[data-whiteboard] * {
+    cursor: pointer;
   }
 }
 .bookshelf[data-held],

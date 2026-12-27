@@ -9,9 +9,10 @@ const USUAL = 0.82
 const FAR = 0.5
 const LEFT = 0.3
 /** How much of the screen all of the bookcase takes up at its smallest: of the width, and of
- * the height. */
+ * the height. It is smaller than that for the board to be in sight beside it, but no smaller
+ * than half as high as the screen. */
 const [WIDE, HIGH] = [0.8, 0.7]
-const TINIEST = 0.1
+const LEAST = 0.5
 
 /** Where the shelves are from the middle of the books, across or down: from where to where
  * one sees them from the usual places, and all of the bookcase. */
@@ -41,12 +42,11 @@ export function rangeOf({ sight, usual, whole }: Edges, size: number): Range {
 }
 
 /** How small the reader can make them: until all of the bookcase is in sight, with some of
- * the room around it. */
-export const leastOf = ([across, down]: [Edges, Edges]) =>
-  Math.max(
-    TINIEST,
-    Math.min(
-      (WIDE * across.sight) / (across.whole[1] - across.whole[0]),
-      (HIGH * down.sight) / (down.whole[1] - down.whole[0]),
-    ),
+ * the room around it. From that small on they see the board `beside` it, if there is one. */
+export function leastOf([across, down]: [Edges, Edges], beside = 0) {
+  const [wide, high] = [across, down].map(
+    ({ sight, whole: [from, to] }) => sight / (to - from),
   )
+  const all = Math.min(WIDE * wide, HIGH * high)
+  return beside < LEAST * high ? all : Math.min(all, beside)
+}

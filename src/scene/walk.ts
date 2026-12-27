@@ -51,9 +51,9 @@ const SOFT = 160
 /** In front of the shelf that counts from here on, as a part of how small they have it. */
 const SOONER = 4
 
-/** Halfway they stand as far from one wall as from the other, and so far that both the
- * bookcase and the board are in sight, or as much of them as there is room for. */
-const FROM = [1500, 2700]
+/** Halfway they stand as far from one wall as from the other, and so far that all of the
+ * bookcase is in sight, and as much of the board as there is room for. */
+const FROM = [1500, 3200]
 
 /** How long the lens is for whoever has something that many times as large as usual. */
 export const lensFor = (size: number) => {
@@ -75,14 +75,6 @@ export const along = (turned: number) => {
   const t = clamp(turned / BACK)
   return t * (3 - 2 * Math.sqrt(t))
 }
-
-export const poseBetween = (a: Pose, b: Pose, part: number): Pose => ({
-  at: a.at.map((n, i) => mix(n, b.at[i], part)) as Point,
-  turned: mix(a.turned, b.turned, part),
-  lens: a.lens * (b.lens / a.lens) ** part,
-  aside: mix(a.aside, b.aside, part),
-  low: mix(a.low, b.low, part),
-})
 
 /** Where the board hangs, on the wall that meets the one with the bookcase in the corner. That
  * may still have its foot so much `higher` than the board, or lower. */
@@ -108,9 +100,9 @@ export function standing(
   }
 
   const slope = width / 2 / (eye * WIDE)
-  const most = Math.max(corner + wide, left + spot.width - corner)
+  const all = ((corner + wide) * (1 + slope)) / (2 * slope)
   const [near, far] = FROM.map((n) => n * k)
-  const away = Math.max(near, Math.min(far, (most * (1 + slope)) / (2 * slope)))
+  const away = Math.max(near, Math.min(far, all))
   return {
     ...{ k, left, top, floor, ceiling, rail, corner, wall: rear },
     ...{ width: spot.width, height: spot.height },
@@ -185,57 +177,68 @@ export const eyesFor = ([x, y, z]: Point, eye: number): Point => [
   eye - z,
 ]
 
+/** Where the two walls meet: how far across, and how far back. */
+export type Walls = Pick<Standing, 'corner' | 'wall'>
 /** The way from the books to the board: the room as one sees it from halfway, and how one
- * stands in front of the board. And where the two walls meet. */
-export type Path = Record<'middle' | 'page', Pose> &
-  Pick<Standing, 'corner' | 'wall'>
+ * stands in front of the board. */
+export type Path = Record<'middle' | 'page', Pose> & Walls
 
-/** How far off that is which they look at. */
-const farFrom = ({ at: [x, , z] }: Pose, { corner, wall }: Corner) => ({
-  books: z - wall,
-  board: corner - x,
-  /** Where the two meet. */
-  both: Math.hypot(corner - x, z - wall),
-})
-type Corner = Pick<Path, 'corner' | 'wall'>
+/** The way to a board that hangs like that, for somebody who then has `view` in front of
+ * them. */
+export const wayTo = (
+  board: Standing,
+  size: number[],
+  view = board.page,
+): Path => {
+  const { corner, middle, wall } = board
+  return { corner, middle, wall, page: atBoard(board, view, size) }
+}
+
+/** Goes from one to another by way of a third halfway, and never past any of them only to
+ * come back again. */
+function through(from: number, by: number, to: number, t: number) {
+  const [up, on] = [by - from, to - by]
+  const least = 2 * Math.min(Math.abs(up), Math.abs(on))
+  /** How fast it goes there. */
+  const speed =
+    up * on > 0 ? Math.max(-least, Math.min(least, (up + on) / 2)) : 0
+  const at = 2 * t - 1
+  return by + speed * at + (at < 0 ? speed - up : on - speed) * at * at
+}
+/** The same for what looks even when each step takes the same part of it. */
+const grown = (from: number, by: number, to: number, t: number) =>
+  Math.exp(through(...([from, by, to].map(Math.log) as Point), t))
 
 /**
- * How somebody sees the room who has `turned` that part of the way from the books to the
- * board, and who saw it like `from` before that. What is in the middle of their view goes
- * along the walls, and around the corner in a curve. They step back from it until they see
- * the room, turn with it, and step up to the board: all of it at once, from the first moment
- * to the last.
+ * How somebody sees the room who has gone that part of the way from the books to the board,
+ * and who saw it like `from` before that. What is in the middle of their view goes along the
+ * walls, and around the corner in a curve. They step back from it until they see the room,
+ * turn with it, and step up to the board: all of it at once, from the first moment to the
+ * last.
  */
-export function walk(path: Path, from: Pose, turned: number): Pose {
+export function walk(path: Path, from: Pose, gone: number): Pose {
   const { middle, page, corner, wall } = path
-  const t = clamp(turned)
-  const [a, b, c] = [(1 - t) ** 2, 2 * t * (1 - t), t ** 2]
-  /** A curve that begins and ends there, and goes through what is halfway. */
-  const by = (p: number, q: number, r: number) =>
-    a * p + b * (2 * q - (p + r) / 2) + c * r
-  /** The same for what looks even when each step takes the same part of it. */
-  const grown = (...all: Point) => Math.exp(by(...(all.map(Math.log) as Point)))
+  const t = clamp(gone)
+  if (!t) return from
+  if (t === 1) return page
   const aim = (name: 'turned' | 'aside' | 'low') =>
-    by(from[name], middle[name], page[name])
-
-  const far = grown(
-    farFrom(from, path).books,
-    farFrom(middle, path).both,
-    farFrom(page, path).board,
-  )
+    through(from[name], middle[name], page[name], t)
   const looks = { turned: aim('turned'), aside: aim('aside'), low: aim('low') }
   const { ahead } = waysOf(looks)
-  const [x, z] = [
-    a * from.at[0] + (b + c) * corner,
-    (a + b) * wall + c * page.at[2],
-  ]
+  /** How far off that is which they look at. */
+  const far = grown(
+    from.at[2] - wall,
+    Math.hypot(corner - middle.at[0], middle.at[2] - wall),
+    corner - page.at[0],
+    t,
+  )
   return {
     ...looks,
     at: [
-      x - far * ahead[0],
-      by(from.at[1], middle.at[1], page.at[1]),
-      z - far * ahead[2],
+      mix(corner, from.at[0], (1 - t) ** 2) - far * ahead[0],
+      through(from.at[1], middle.at[1], page.at[1], t),
+      mix(wall, page.at[2], t ** 2) - far * ahead[2],
     ],
-    lens: grown(from.lens, middle.lens, page.lens),
+    lens: grown(from.lens, middle.lens, page.lens, t),
   }
 }

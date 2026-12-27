@@ -4,6 +4,7 @@ import type { Dots } from './dots'
 import { enamelOf, shadeOn } from './enamel'
 import { frameOf } from './frame'
 import { lightCss, type Light } from './light'
+import { mirroredOf } from './mirrored'
 import { pensOf } from './pens'
 import { hang, type Screen } from './scene'
 import { SCREENS } from './screens'
@@ -24,7 +25,8 @@ async function keepPicture(name: string, { wide, high, data }: Dots) {
 /** Makes all the pictures for one screen, and says how the light falls there. */
 async function make(form: string, isDark: boolean): Promise<Light> {
   const screen: Screen = { ...SCREENS[form], isDark }
-  const { look, k, eye } = hang(screen)
+  const { look, plan, eye } = hang(screen)
+  const { k } = plan
   const { board, tilts } = screen
   const h = board[1]
   const long = hang({ ...screen, board: [LONG, h] }).look
@@ -36,10 +38,12 @@ async function make(form: string, isDark: boolean): Promise<Light> {
   const lip = along(h + 27, 4)
 
   const enamel = enamelOf(look, long, screen, { k, eye })
-  const shade = shadeOn(look, screen, enamel.middle)
+  const shade = shadeOn(look, screen, enamel.middle[2])
   const rows = { wood, line, lip }
   const of = (name: string) =>
     name + (form === 'wide' ? '-wide' : '') + (isDark ? '-dark' : '')
+  const reflection = mirroredOf(screen, { plan, eye }, enamel.middle)
+  await keepPicture(of('mirrored'), reflection)
   const { corners, rails } = frameOf(look, k, screen, rows, shade)
   await keepPicture(of('frame'), corners)
   await keepPicture(of('rails'), rails)

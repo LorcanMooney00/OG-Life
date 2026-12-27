@@ -8,6 +8,7 @@ import { brackets, DOWN } from './brackets'
 import { crown, crownOf, edge, frieze, friezeEnd } from './crown'
 import { drawers, drawersOf, FRONT } from './drawers'
 import { handles, topOn } from './handles'
+import { holder } from './holder'
 import type { Case } from './joinery'
 import { outside, posts } from './sides'
 
@@ -29,7 +30,7 @@ const parts: Record<string, Part> = {
     kind: WOOD,
   },
   case: {
-    make: [posts, outside, base, brackets],
+    make: [posts, outside, base, brackets, holder],
     spans: ({ foot, brow }) => ({ low: foot - DOWN, high: brow }),
     isAround: true,
     kind: WOOD,

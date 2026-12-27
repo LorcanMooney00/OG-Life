@@ -9,7 +9,7 @@ import {
   swags,
 } from './christmas/garland'
 import { gifts } from './christmas/gifts'
-import { around, globe, winter } from './christmas/globe'
+import { around, behind, globe, winter } from './christmas/globe'
 import { lantern } from './christmas/lantern'
 import { tail } from './christmas/tail'
 import { tree } from './christmas/tree'
@@ -83,6 +83,7 @@ export const christmas: Record<string, Thing> = {
     ...{ make: shortSwag, places: shortSwags, size: 1 },
     room: [60, 30, 45],
   },
+  behind: { make: behind, ...inGlobe, isAround: true },
   tail: {
     ...{ make: tail, places: ends, size: 1, room: [34, 22, 135] },
     isAround: true,

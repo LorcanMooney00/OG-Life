@@ -3,6 +3,7 @@ import type { Frame, Program, Renderer } from '../renderer'
 import { endsOf } from './ends'
 import { SIDES, type Side } from './fold'
 import { Further } from './further'
+import { lookIn } from './looks'
 import { paintFor, paintWith, tone } from './paint'
 import type { Painter, Plan } from './plan'
 import { ROWS, shader } from './satin'
@@ -10,7 +11,7 @@ import { sectionsOf } from './sections'
 import { divided, type Fields, SOFT, STILE, wainscot } from './wainscot'
 
 /** A little darker than it looks, as what shines on it comes on top. */
-const PAINT = tone('#ddd5c1', '#403c3b')
+const PAINT = tone('#ddd5c1', '#493d36')
 
 /** The numbers of the fields that are there between two places, or partly. */
 const numbers = ({ first, pitch }: Fields, from: number, to: number) => [
@@ -86,6 +87,7 @@ export class Panelling implements Painter {
             ...([(pitch - STILE * k) / 2, (high - low) / 2] as const),
           )
           gl.uniform4f(at('measure'), pitch, rail, floor, k)
+          gl.uniform1f(at('shining'), lookIn(plan).satin)
           gl.uniform1i(at('sections'), 1)
         },
       )

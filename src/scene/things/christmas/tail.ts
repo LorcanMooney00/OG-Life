@@ -18,8 +18,10 @@ const line = curve(
   ],
   4,
 )
-/** How far forward its lights are: before its needles, or some would cross them. */
+/** How far forward its lights are: before its needles, or some would cross them. And how far
+ * that is from the middle of it. */
 const BEFORE = 15
+const OUT = 23
 const STRANDS = 4
 
 /** They wind round each other, and each ends a little sooner than the one before. */
@@ -51,6 +53,6 @@ export function tail(): Part[] {
   ].map(([x, y]): Point => [x, y, BEFORE])
   return [
     { mesh: fir, kind: BRICK, art: 'tones' },
-    lights(spots, { size: 19, heart: 0.1 }),
+    lights(spots, { size: 19, heart: 0.1, before: OUT }),
   ]
 }

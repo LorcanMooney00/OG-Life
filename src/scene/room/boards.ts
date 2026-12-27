@@ -1,7 +1,7 @@
 import { tone } from './paint'
 
 /** The wood on its own. On the screen it is lighter, as its varnish mirrors the wall. */
-export const OAK = tone('#ad8453', '#694b2d')
+export const OAK = tone('#ad8453', '#5f4934')
 
 // How the boards of the floor are laid. They run from the wall to the reader. All sizes
 // are for a `k` of 1, as in `Plan`.
@@ -54,9 +54,10 @@ Boards boardsAt(vec3 p, float quiet){
   vec3 c = mix(linear(textureGrad(oak, st, right, down).rgb) / ${vec(MEAN)}, vec3(1), .4 * quiet);
   float bent = (textureGrad(wear, st, right, down).r * 255. - 128.) / 127. * .12 * side;
   float dull = texture(wear, p.xz / (2310. * laid.y)).g - .502;
-  // The gap is as wide as it is, or fades where a dot is wider than that.
+  // The gap is as wide as it is, or fades where a dot is wider than that. It goes over into
+  // the next dot a little, or its line would be a row of dashes.
   float off = min(across, 1. - across) * ${n(BOARD)};
-  float wide = length(vec2(dot_ * ahead.z, (p.x - viewer.x) * slant)) * (1. + 1.8 * quiet) / laid.y;
+  float wide = length(vec2(dot_ * ahead.z, (p.x - viewer.x) * slant)) * (1.5 + 1.3 * quiet) / laid.y;
   float gap = clamp((${n(GAP)} + wide - 2. * off) / (2. * wide), 0., min(1., ${n(GAP)} / wide));
   float whole = (1. - .7 * gap * (1. - .3 * quiet)) * (1. - .16 * exp(-off / 2.5) * min(1., 5. / wide));
   return Boards(c * whole, whole, bent, dull);

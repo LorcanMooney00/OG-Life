@@ -1,3 +1,4 @@
+import { mix } from '../easing'
 import type { Point } from '../geometry'
 import { PLAIN } from '../kinds'
 import { along } from '../light/surface'
@@ -47,6 +48,11 @@ ${light}${shown}`
 export const paintFor = ({ stage }: Renderer, main: string, spread = '') =>
   stage.program(vertex(spread), head(stage.phone) + main)
 
+/** What there is of the light of the room for whoever is right in front of the books, and in
+ * that of the lamp over them. The bookcase goes over to the light of the room as they step
+ * back, and so does everything around it. */
+const DUSK = { light: [0.36, 0.3, 0.24], dark: [0.62, 0.58, 0.53] }
+
 const nothing = () => {}
 
 /** Which room each shader was told about, and which wall of that. It keeps that in mind until
@@ -75,6 +81,12 @@ export function paintWith(
   gl.uniform3fv(program.at('ahead'), ahead)
   const dots = stage.canvas.height / frame.height
   gl.uniform1f(program.at('fine'), 1 / (dots * frame.eye * frame.lens))
+  const { part = 1 } = frame.view?.apart ?? {}
+  const dusk = DUSK[plan.isDark ? 'dark' : 'light']
+  gl.uniform3fv(
+    program.at('dusk'),
+    dusk.map((n) => mix(n, 1, part)),
+  )
   const had = known.get(program)
   if (had?.plan !== plan || had.side !== side) {
     bindLight(gl, program, plan, side)

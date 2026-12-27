@@ -4,15 +4,16 @@ import type { Block } from '../room/plan'
 import { drawInk } from './drawInk'
 import type { Ink } from './ink'
 
-/** Lays the picture over a colour of the screen, just as a browser lays the page over it. */
+/** The white of the board with the picture on it, laid over that as a browser lays the page
+ * over it. It is under what the laminate shows of the room. */
 export const withInk = `
 uniform sampler2D ink;
 uniform vec4 written; // The board: left, top, how wide and how high.
 uniform float clear;  // How much of the picture one sees.
-vec3 withInk(vec3 c, vec2 p){
-  if (clear == 0.) return c;
+vec3 withInk(vec3 white, vec2 p){
+  if (clear == 0.) return white;
   vec4 pen = clear * texture(ink, vec2(p.x - written.x, written.y - p.y) / written.zw);
-  return pen.rgb + c * (1. - pen.a);
+  return linear(pen.rgb + screen(white) * (1. - pen.a));
 }
 `
 

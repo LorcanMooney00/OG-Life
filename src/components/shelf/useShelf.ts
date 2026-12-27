@@ -63,10 +63,18 @@ export function useShelf(
   host: RefObject<HTMLElement | null>,
   goals: Goal[] | undefined,
   open: boolean,
-  /** Whether it stands beside the board, where one sees it from further away too. */
-  isBeside: boolean,
-  /** Told whenever the shelves move under whatever points at them. */
-  moved: () => void,
+  {
+    isBeside,
+    moved,
+    toBoard,
+  }: {
+    /** Whether it stands beside the board, where one sees it from further away too. */
+    isBeside: boolean
+    /** Told whenever the shelves move under whatever points at them. */
+    moved: () => void
+    /** Goes to the board, which one sees beside a small bookcase. */
+    toBoard: () => void
+  },
 ) {
   const isSeen = useSoon(isBeside) || open
   const { pictures, keep } = useBricks(goals, isSeen)
@@ -82,6 +90,7 @@ export function useShelf(
     const newest = pages.at(-1)
     if (newest) takePhotos(newest, stone)
   })
+  const turn = useEffectEvent(toBoard)
   const show = useEffectEvent((library: Library, isAgain: boolean) => {
     const element = host.current!
     const drawn = library.showShelf(element, pictures!, setSpots, {
@@ -90,7 +99,7 @@ export function useShelf(
     })
     scene.current = drawn
     around.current = lookCloser(element, drawn, {
-      moved,
+      ...{ moved, turn: () => turn() },
       arrived(at) {
         setAt(at)
         const stop = stopAt(at)

@@ -7,12 +7,12 @@ import { bindBehind } from './behind'
 import { brass } from './brass'
 import { enamel, enamelSpread } from './enamel'
 import { edgeOf } from './frame'
+import { bindLaminate, ENAMEL } from './laminate'
 import { bindLying } from './lying'
 import { drawnApart, made } from './made'
 import { IN } from './shapes'
 import { walnut } from './walnut'
 
-const ENAMEL = tone('#eeede8', '#121417')
 /** How many parts the net of the enamel has, across and up. */
 const PARTS = [20, 10]
 /** How the wall, the thin line of brass, the enamel, the wall in the shadow under the
@@ -21,12 +21,6 @@ const WALL = tone('#cdb99e', '#42382f')
 const LINE = tone('#ae8549', '#6a4d25')
 const UNDER = tone('#7f6548', '#130d09')
 const WOOD = tone('#855c42', '#613b21')
-/** How much the gloss of the enamel shows, and the most it adds: by day, and in the
- * evening. */
-const GLOSS = [
-  [0.03, 0.05],
-  [0.008, 0.01],
-] as const
 
 /**
  * The board itself, without what is written on it, which is the page: white enamel in a
@@ -78,8 +72,7 @@ export class Whiteboard implements Painter {
         )
         if (name === 'walnut') bindLying(gl, program, plan)
         if (name !== 'enamel') return bindBehind(gl, program, plan)
-        gl.uniform3fv(at('colour'), ENAMEL(isDark))
-        gl.uniform2fv(at('bright'), GLOSS[+isDark])
+        bindLaminate(gl, program, plan)
       })
       if (name !== 'brass') made(name)
       if (name === 'enamel')

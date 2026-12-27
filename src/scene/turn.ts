@@ -1,7 +1,8 @@
 /** How long a turn from the books to the board takes, or back. */
 const PACE = 1800
-/** The same if nothing is on the way. */
-export const STRAIGHT = 1200
+/** They are up to speed after this part of that, and come to rest over the last one. */
+const UP = 0.25
+const DOWN = 0.35
 /** The rest of the way, for somebody who does not want to wait for it. */
 export const HURRY = 170
 /** So much of the time that one picture took counts at once, in milliseconds. */
@@ -9,6 +10,10 @@ const LONG = 40
 /** But it is never further behind the clock than by this part of the turn, or a slow
  * device would take seconds. It shows fewer pictures, and arrives as soon. */
 const LATE = 0.08
+
+/** How fast somebody is on the way up to speed, from 0 to 1, and how far they have come. */
+const speedAt = (t: number) => t * (2 - t)
+const goneBy = (t: number) => t * t * (1 - t / 3)
 
 /** How far the reader has turned from the books to the board beside them. */
 export class Turn {
@@ -60,13 +65,18 @@ export class Turn {
       this.rest(to)
       return false
     }
-    // It speeds up from the first moment, as a tap wants an answer, and keeps the
-    // speed that it had.
-    const far = to - from
-    const v = speed * time
-    const [a, b] = [3 * far - 2 * v, v - 2 * far]
-    this.at = from + t * (v + t * (a + t * b))
-    this.speed = (v + t * (2 * a + t * 3 * b)) / time
+    // It speeds up from the first moment, as a tap wants an answer, while the speed that it
+    // had runs out. In between it goes evenly, so nothing on the way is any faster.
+    const [up, down] = [Math.min(1, t / UP), Math.min(1, (1 - t) / DOWN)]
+    const had = speed * time
+    const even = (to - from - (had * UP) / 3) / (1 - (UP + DOWN) / 3)
+    const come =
+      UP * goneBy(up) +
+      Math.max(0, Math.min(t, 1 - DOWN) - UP) +
+      DOWN * (goneBy(1) - goneBy(down))
+    this.at = from + had * UP * (up - goneBy(up)) + even * come
+    const goes = Math.min(speedAt(up), speedAt(down))
+    this.speed = (had * (1 - speedAt(up)) + even * goes) / time
     return true
   }
 }
