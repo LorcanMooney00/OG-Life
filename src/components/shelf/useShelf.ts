@@ -31,18 +31,22 @@ const books: Way = [0, 0]
 /** So long after the page with the board has come, whatever the start took is given back.
  * An iPhone would have to find room for the pictures on top of that. */
 const LATER = 3000
+/** Whether nobody has been anywhere else since the app was opened. */
+let isStart = true
 
 /** Whether a bookcase beside the board has to look right: in a while, or as soon as the
- * reader has the board any smaller, and is about to see both. */
+ * reader has the board any smaller, and is about to see both. Whoever comes from another
+ * book goes past it on the way. */
 function useSoon(isBeside: boolean) {
-  const [isSoon, setSoon] = useState(false)
+  const [isSoon, setSoon] = useState(() => isBeside && !isStart)
   useEffect(() => {
-    if (!isBeside) return
+    if (!isBeside) return void (isStart = false)
     const now = () => setSoon(true)
     // It may have been left like that.
     const later = setTimeout(now, isSmaller() ? 0 : LATER)
     const stop = followMover(() => isSmaller() && now())
     return () => {
+      isStart = false
       clearTimeout(later)
       stop()
       setSoon(false)

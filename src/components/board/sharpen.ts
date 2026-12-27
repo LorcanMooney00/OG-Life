@@ -1,5 +1,6 @@
 import { followMover } from './glide'
-import { isAway, type Mover } from './mover'
+import type { Mover } from './mover'
+import { isAway } from './moving'
 import { both, type Point } from './rest'
 
 /** What is a layer of its own, with one element that all of its writing is in. */
