@@ -40,10 +40,11 @@ void main(){
   facing = ALONG(model, normal).xyz;
   // What shines says how far it is from its middle, as it faces nothing by itself. A ball of
   // glass was only made to be seen from the front, and tells how large it is.
-  if (kind == ${GLOW}) world.xyz += toReader(facing);
+  if (kind == ${GLOW}) world.xyz += toReader(facing, world.xyz - facing);
   else if (kind == ${GLASS} && uv.x > 1.) {
-    world.xyz += toReader(facing) * uv.x;
-    facing += toReader(facing);
+    vec3 turned = toReader(facing, world.xyz - facing * uv.x);
+    world.xyz += turned * uv.x;
+    facing += turned;
   }
   at = world.xyz;
   st = uv;
@@ -113,7 +114,7 @@ Surface material(){
   } else if (kind == EDGES) {
     float w = fwidth(st.y);
     float line = noise(vec2(floor(st.y * .9), 3.)) * .5 + noise(vec2(floor(st.y * .37), 9.)) * .5;
-    s.base *= mix(1., .7 + .42 * line, clamp(1.4 - w, 0., 1.));
+    s.base *= mix(1., .7 + .42 * line, clamp(1.4 - w, 0., 1.) * grainScale);
   } else if (kind == WOOD) {
     s.print = texture(art, st);
     s.height = s.print.g;

@@ -81,7 +81,7 @@ export const along = (turned: number) => {
 /** Where the board hangs, on the wall that meets the one with the bookcase in the corner. That
  * may still have its foot so much `higher` than the board, or lower. */
 export function standing(
-  { k, end, crown, foot, rear, wide }: Hung,
+  { k, end, crown, foot, rear, wide }: Omit<Hung, 'size' | 'front' | 'ahead'>,
   [width, height, eye]: number[],
   { spot, zoom, above }: Held,
   higher = 0,

@@ -38,7 +38,7 @@ void main(){
   if (occlusion > 0.) {
     Flake flake = drift(position, normal, uv.y, occlusion < .75);
     // All of it falls before the cabin, wherever one sees that from.
-    flake.at += toReader(flake.at);
+    flake.at += toReader(flake.at, ball.xyz);
     st = corners[gl_VertexID % 3];
     // Any smaller than a dot of the screen, and it would come and go as it moves
     // from one to the next. It gets fainter instead.
@@ -46,7 +46,7 @@ void main(){
     float far = camera[0].w * mid.x + camera[2].w * mid.z + camera[3].w;
     float least = ${LEAST.toFixed(1)} * far / (ball.w * camera[1].y * dots);
     float size = uv.x * flake.size, shown = max(size, least);
-    at = flake.at + vec3(st * shown, 0) + toReader(vec3(st * shown, 0));
+    at = flake.at + vec3(st * shown, 0) + toReader(vec3(st * shown, 0), ball.xyz);
     tint = mix(vec3(.737, .831, 1.), vec3(1., .66, .36), flake.warm);
     strong = flake.shine * size * size / (shown * shown);
   } else {
@@ -57,7 +57,7 @@ void main(){
   }
   at = ball.xyz + at * ball.w;
   gl_Position = camera[0] * at.x + camera[1] * at.y + camera[2] * at.z + camera[3];
-  vec2 front = ball.xz - vec2(camera[0].w, camera[2].w) * ${FACE.toFixed(1)} * ball.w;
+  vec2 front = ball.xz + wayToReader(ball.xyz) * ${FACE.toFixed(1)} * ball.w;
   vec4 face = camera[0] * front.x + camera[2] * front.y + camera[3];
   gl_Position.z = gl_Position.w * face.z / face.w;
 }`
@@ -84,7 +84,7 @@ export type Ball = { model: Matrix; weather: Weather }
 export function blow(
   gl: WebGL2RenderingContext,
   { program, at }: Program,
-  { camera, view }: Pick<Frame, 'camera' | 'view'>,
+  { camera, eye, view }: Pick<Frame, 'camera' | 'eye' | 'view'>,
   { model, weather }: Ball,
   high: number,
 ) {
@@ -92,6 +92,8 @@ export function blow(
   const on = Math.min(view.dim / FULL, 1) * (1 - view.settle)
   gl.useProgram(program)
   gl.uniform4fv(at('camera'), camera)
+  gl.uniform1f(at('eye'), eye)
+  gl.uniform1f(at('apart'), view.apart?.part ?? 0)
   gl.uniform4f(at('ball'), model[12], model[13], model[14], model[0])
   gl.uniform3fv(at('snow'), weather.snow)
   gl.uniform3fv(at('rest'), weather.rest)

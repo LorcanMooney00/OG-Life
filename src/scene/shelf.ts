@@ -31,6 +31,7 @@ import { between, EVENING, type Evening } from './light/lamp'
 import { beside } from './light/occlusion'
 import type { Pictures } from './pictures'
 import { onBookcase } from './room/shelfLight'
+import { onWall } from './onWall'
 import { isClear, type Item, type Light, type Renderer } from './renderer'
 import { Wall } from './wall'
 
@@ -65,6 +66,8 @@ const WIDER = 1
  * on the way to the board, or once somebody has it this large. */
 const SOONER = 2.5
 const SMALL = 0.52
+/** From this size on one can look down on the books. */
+const LEAFY = 1.35
 /** How bright it is, at first and in the end. */
 const LIGHT_FIRST = 0.4
 const SHELF_LIGHT = 1.38
@@ -163,6 +166,12 @@ export class Shelf {
     const { renderer, wall } = this
     const { at, ...aim } = atShelf(this.seen(), renderer, wall.plan)
     return wall.view(eyesFor(at, renderer.eye), aim)
+  }
+
+  /** How much the leaves of a book look like the bundles that they fall into. Nobody sees
+   * them from above but from so close by that each is on its own. */
+  get bundles() {
+    return 1 - clamp((1 / this.seen().far - 1) / (LEAFY - 1))
   }
 
   /** The edges of what there is to see of the shelves as usual, and of the bookcase. */
@@ -310,28 +319,37 @@ export class Shelf {
           shelter,
           crowd,
         })),
-        { solid: get('pages' + i), model: at, kind: EDGES, colour: EDGE },
+        {
+          solid: get('pages' + i),
+          model: at,
+          kind: EDGES,
+          colour: EDGE,
+          grainScale: this.bundles,
+        },
       )
     })
-    items.push(...this.parts.items(model, this.pictures.wood, isBack))
-    items.push(...this.things.items(model, this.pictures.wood, isBack))
+    const { wood } = this.pictures
+    items.push(...this.parts.items(model, wood, isBack, this.away()))
+    items.push(...this.things.items(model, wood, isBack))
     items.push(...this.gallery.items(model))
     if (skip !== ALBUM)
-      items.push(...this.album.items(model, this.raised[ALBUM]))
+      items.push(...this.album.items(model, this.raised[ALBUM], this.bundles))
     return items.sort((a, b) => Number(isClear(a)) - Number(isClear(b)))
   }
 
   /** The light it is in: that of the lamp over the books, and of the one in the room
    * for a reader who has stepped back. */
   light(entrance = 1): Light {
-    const { plan, turned } = this.wall
+    const { plan } = this.wall
     const own = this.ownLight(entrance)
-    const small = (FURTHER - 1 / this.seen().far) / (FURTHER - SMALL)
-    const far = Math.max(
-      smooth(clamp(small)),
-      Math.min(1, along(turned) * SOONER),
-    )
+    const far = this.away()
     return far && plan ? between(own, onBookcase(plan, this.view()), far) : own
+  }
+  /** How much of the way it is to where one sees all of the bookcase in that of the room. */
+  private away() {
+    const small = (FURTHER - 1 / this.seen().far) / (FURTHER - SMALL)
+    const turned = along(this.wall.turned) * SOONER
+    return Math.max(smooth(clamp(small)), Math.min(1, turned))
   }
 
   /** The lamp over the books, which comes up as the shelf arrives. */
@@ -387,7 +405,13 @@ export class Shelf {
   /** The same for the buttons over the books, which are as the reader starts. */
   viewOnPage() {
     const [x, y, z] = this.view()
-    const { aside, eye, lens, low } = this.renderer
+    const { renderer } = this
+    const { aside, eye, height, lens, low, turned, width } = renderer
+    if (turned) {
+      // They are moved from the middle of the screen.
+      const spot = { left: width / 2, top: height / 2 }
+      return onWall(renderer, [x, y, z], [1, 0, 0], { spot, zoom: 1 }).moves
+    }
     const near = (eye * lens) / (eye - z)
     const moved = `scale(${near}) translate(${x}px, ${-y}px)`
     return aside || low ? `translate(${-aside}px, ${-low}px) ${moved}` : moved

@@ -148,6 +148,27 @@ describe('the wall with the board on it', () => {
   })
 })
 
+it('goes along with a hand that has the board on the way, without a jerk', () => {
+  const { had, look, next, page, stand, wall } = hangBoard('phone')
+  wall.rest(0)
+  wall.hang(page)
+  wall.go(1)
+  while (wall.at < 0.7) next()
+  const [hand, steps] = [8, [] as number[]]
+  for (let [last, goesOn] = [look().written, true]; goesOn;) {
+    stand.spot.left -= hand
+    goesOn = next()
+    const { written } = look()
+    steps.push(apart(last, written))
+    last = written
+  }
+  const more = steps.slice(1).map((n, i) => n - steps[i])
+  expect(Math.max(...more)).toBeLessThan(2)
+  // By the end only the hand moves it.
+  expect(steps.at(-1)).toBeLessThan(hand + 3.5)
+  expect(apart(look().written, had())).toBeLessThan(1e-6)
+})
+
 describe('something that comes on the board on the way there', () => {
   /** Two readers who are as far on the way. Something comes for the second one now. */
   function twice(on: On, zoom: number, when: number, to = 1) {

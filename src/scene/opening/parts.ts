@@ -65,6 +65,7 @@ export function outside(
       model,
       kind: EDGES,
       colour: EDGE,
+      grainScale: shelf.bundles,
     },
   ]
   if (!art.album) return book

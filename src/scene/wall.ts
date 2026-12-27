@@ -4,6 +4,7 @@ import { QUARTER, STRAIGHT_AHEAD, type Aim } from './eyes'
 import type { Point } from './geometry'
 import { standOf, type LastBoard } from './lastBoard'
 import { seesFrom, type Renderer } from './renderer'
+import { onWall } from './onWall'
 import { folded } from './room/fold'
 import { planOf, type Pens, type Plan } from './room/plan'
 import { Route } from './route'
@@ -13,7 +14,6 @@ import { Turn } from './turn'
 import { eyesFor, standing, wayTo, type Held, type Standing } from './walk'
 import type { Ink } from './whiteboard/ink'
 import { Inked } from './whiteboard/inked'
-import { writingAt } from './writing'
 
 /** How the reader has the board on the screen, in front of it. Where it is and how large is
  * without the step back. */
@@ -49,6 +49,8 @@ export type BoardPage = {
 const PULL = 14
 /** A few pixels are no other line. */
 const CLOSE = 4
+/** Nobody moves the board any further than this from one picture to the next. */
+const HAND = 120
 
 /**
  * The walls that the bookcase and the whiteboard hang on, and where the reader is. The scene
@@ -242,14 +244,20 @@ export class Wall extends Turn {
     const size = [width, height, eye]
     const way = wayTo(board, size)
     if (place === 'between' && had && was) {
+      const hasGrown = had.width !== board.width || had.height !== board.height
+      const [across, up] = (['x', 'y'] as const).map(
+        (way) => board.page[way] - had.page[way],
+      )
+      // It goes along with the hand of a reader who moves it on the way.
+      const by = Math.hypot(across, up) * stand.zoom
+      if (!hasGrown && this.at < 1 && by < HAND) return route.move(way)
       // Whatever comes on the board moves what was written there. Whoever has gone past
       // the bookcase stays in front of that, and before it is the bookcase that stays.
-      const hasGrown = had.width !== board.width || had.height !== board.height
       const goes = hasGrown && !this.isSeen
-      const [across, up] = (['x', 'y'] as const).map((way) =>
-        goes ? board.page[way] - had.page[way] : 0,
+      return route.change(
+        ...([way, this.size / was] as const),
+        goes ? [0, up, across] : [0, 0, 0],
       )
-      return route.change(way, this.size / was, [0, up, across])
     }
     if (place !== 'board' || scale === 1) return route.begin(way)
     const { page } = board
@@ -349,7 +357,10 @@ export class Wall extends Turn {
     const drawn = isBeside ? 'beside' : place
     const { dataset } = page.stage
     if (dataset.drawn !== drawn) dataset.drawn = drawn
-    const { off, moves } = writingAt(renderer, shift, board, stand)
+    // Along the board one goes away from the corner of the room.
+    const corner = folded(board, 'board', [board.left, board.top, board.plane])
+    const at = corner.map((n, i) => n + shift[i]) as Point
+    const { off, moves } = onWall(renderer, at, [0, 0, 1], stand)
     this.off = off
     page.writing.style.transform = isBeside || place === 'between' ? moves : ''
     const hung = hungIn(room, size)
