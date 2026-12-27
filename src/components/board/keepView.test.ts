@@ -73,6 +73,11 @@ const turn = (to: number[]) => {
   layOut()
   view.dispatchEvent(new Event('scroll'))
 }
+/** A list gets another column or loses one, and the board is as much longer or shorter. */
+const have = (...all: Area[]) => {
+  names = all
+  turn(screen)
+}
 /** The reader leaves it so much further, across and down. */
 const move = (x: number, y = 0) => {
   view.scrollLeft += x
@@ -132,8 +137,10 @@ it.each([0.5, 0.7, 1, 1.5, 2])(
 )
 it('stays where it was moved to after the phone was turned', () => {
   start(1)
+  const [, top] = place()
   move(83, 140)
   turn(SIDEWAYS)
+  expect(place()[1]).toBe(top)
   move(-410)
   const [before] = seen('today')
   expect(before).toBe(236)
@@ -149,6 +156,22 @@ it('shows all of a column on another screen, or else its beginning', () => {
   turn(UPRIGHT)
   expect(seen('goals')).toEqual([16, 602])
 })
+it('has a column in front on another screen only as far as the board goes', () => {
+  start(1)
+  move(300)
+  turn(SIDEWAYS)
+  expect(seen('shopping')).toEqual([440, 820])
+})
+it('shows no more of the wall under the board than that screen has', () => {
+  screen = SIDEWAYS
+  start(0.7)
+  move(0, 700)
+  expect(place()[1]).toBe(1070)
+  turn(UPRIGHT)
+  expect(place()[1]).toBe(912)
+  turn(SIDEWAYS)
+  expect(place()[1]).toBe(1070)
+})
 it('goes on where the reader was further along, up to the end of a column', () => {
   screen = SIDEWAYS
   start(2)
@@ -160,4 +183,68 @@ it('goes on where the reader was further along, up to the end of a column', () =
   move(200)
   turn(UPRIGHT)
   expect(seen('goals')).toEqual([-209, 377])
+})
+
+const LESS: Area[] = ['today', 'goals', 'shopping']
+const MORE_TO_BUY: Area[] = [...LESS, 'shopping']
+it.each([0.6, 1, 1.5])(
+  'stays there when a list gets another column or loses it, %f times as large',
+  (zoom) => {
+    screen = SIDEWAYS
+    names = LESS
+    start(zoom)
+    move(zoom * 250)
+    const left = seen('shopping')
+    // They come at the end of the board, or before everything else.
+    for (const more of [MORE_TO_BUY, ['soon', ...LESS]] as Area[][]) {
+      have(...more)
+      expect(seen('shopping')).toEqual(left)
+      have(...LESS)
+      expect(seen('shopping')).toEqual(left)
+    }
+  },
+)
+it('is where it was once a phone is turned back, though a list has grown', () => {
+  names = LESS
+  start(1)
+  move(330)
+  const left = seen('shopping')
+  turn(SIDEWAYS)
+  have(...MORE_TO_BUY)
+  turn(UPRIGHT)
+  expect(seen('shopping')).toEqual(left)
+})
+it('stays there even if the wall ends sooner without a column', () => {
+  screen = SIDEWAYS
+  start(1)
+  move(-410)
+  expect(seen('today')).toEqual([236, 616])
+  have(...LESS)
+  expect(seen('today')).toEqual([236, 616])
+})
+it('moves for a column that has gone until all of what is left is in sight', () => {
+  names = MORE_TO_BUY
+  start(0.5)
+  // The second column of that list is in the middle, and the first one is cut off.
+  move(323)
+  expect(seen('shopping')).toEqual([-38, 108])
+  have(...LESS)
+  expect(seen('shopping')).toEqual([16, 163])
+  have(...MORE_TO_BUY)
+  move(-60)
+  expect(seen('shopping')).toEqual([76, 223])
+  move(-100)
+  expect(seen('shopping')).toEqual([176, 323])
+  // Nothing is left of a list, and Goals are in sight anyway.
+  expect(seen('goals')).toEqual([15, 161])
+  have('today', 'goals')
+  expect(seen('goals')).toEqual([16, 163])
+})
+it('begins at the beginning of what is left if there is no room for all of that', () => {
+  names = MORE_TO_BUY
+  start(2)
+  move(1300)
+  expect(seen('shopping')[1]).toBeLessThan(0)
+  have(...LESS)
+  expect(seen('shopping')).toEqual([16, 602])
 })

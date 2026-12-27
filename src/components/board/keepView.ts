@@ -38,15 +38,15 @@ export function keepView(
   let top = 0
   let zoom = 1
   let drawn: Drawn
-  /** Which one is looked at, how far beside it, and how far up or down. */
+  /** Which one is looked at, how far beside its middle, and how far up or down. */
   type Looking = { area: Area; nth: number; beside: number; below: number }
   let looking: Looking = { area: 'goals', nth: 0, beside: 0, below: 0 }
   /** What was looked at when the phone was turned, and how wide the view was. It is there
    * again once that is turned back, if nobody has moved it from where it was put. */
   let unturned: { width: number; looking: Looking } | undefined
   let put: Point = [0, 0]
-  /** Where that column stood at the time, how wide the view was, and how far down in it
-   * the board begins. */
+  /** Where the middle of that column was at the time, how wide the view was, and how far
+   * down in it the board begins. The ends of the board come and go with other columns. */
   let stood = 0
   let width = 0
   let hung = 0
@@ -96,7 +96,7 @@ export function keepView(
     if (mover.zoom !== zoom) measure()
     const at = nearest()
     const { area, nth } = columns[at]
-    stood = stops[at]
+    stood = middles[at]
     looking = { area, nth, beside: x - stood, below: y - top }
   }
   /** Lays the board out, and puts it back to where it was looked at. */
@@ -107,6 +107,7 @@ export function keepView(
     if (isWanting) later = window.setTimeout(tidy, AGAIN)
     // Whether they had gone further along in that column than where it begins.
     const isFurther = looking.beside > spare[find()]
+    const [had, were] = [columns, middles]
     columns = areas.columns()
     const was = top
     measure()
@@ -122,23 +123,37 @@ export function keepView(
     if (isBack) ({ looking } = unturned!)
     const at = find()
     const { area, nth } = columns[at]
-    const isSame = area === looking.area && nth === looking.nth
+    const isIt = (one: Pick<Column, 'area' | 'nth'>) =>
+      one.area === area && one.nth === nth
+    const isSame = isIt(looking)
     // Nothing has moved it but the reader, which Safari only tells later.
-    if (!isTurned && isSame && stops[at] === stood && top === was) look()
+    if (!isTurned && isSame && middles[at] === stood && top === was) look()
     else {
+      stood = middles[at]
+      const free = spare[at] - EDGE
+      // Without room for all of it, it is read from its beginning.
+      const begins = Math.min(0, free)
+      /** In front of the reader, as far as the board goes. */
+      const front = stops[at] - stood + begins
       let { beside, below } = looking
-      if (!isSame || (isTurned && !isBack)) {
-        // Without room for all of it, it is read from its beginning.
-        const begins = Math.min(0, spare[at] - EDGE)
-        beside = isSame && isFurther ? between(beside, begins, -begins) : begins
+      if (isTurned && !isBack) {
+        const isOn = isSame && isFurther && begins
+        beside = isOn ? between(beside, begins, -begins) : front
+        // There may be less of the wall for this screen above the board and below it.
+        const [, down] = ways()
+        const to = between(top + below, ...rangeOf(down, zoom).wall)
+        below = zoom === 1 ? 0 : to - top
+      } else if (!isSame) {
+        // It has gone. What has taken its place only moves until all of that is in sight.
+        const i = had.findIndex(isIt)
+        const from = i < 0 ? front : view.scrollLeft - were[i]
+        beside = begins ? front : between(from, -free, free)
       }
-      if (isTurned && !isBack && zoom === 1) below = 0
       width = view.clientWidth
       hung = room.offsetTop
-      stood = stops[at]
-      const [across, down] = ways().map((way) => rangeOf(way, zoom).wall)
-      view.scrollLeft = between(stood + beside, ...across)
-      view.scrollTop = between(top + below, ...down)
+      // Left there, it stays, even if the wall ends sooner now without some of the columns.
+      view.scrollLeft = stood + beside
+      view.scrollTop = top + below
       const [x, y] = (put = [view.scrollLeft, view.scrollTop])
       looking = { area, nth, beside: x - stood, below: y - top }
     }
