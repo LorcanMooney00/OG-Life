@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { hangStill } from './still'
+import { StillFloor } from './StillFloor'
 
 /**
  * The wall, the board and the pens in pictures, which are there with the first writing.
@@ -10,6 +11,7 @@ export function StillRoom() {
   useLayoutEffect(() => hangStill(room.current!), [])
   return (
     <div ref={room} className="still-room" aria-hidden="true">
+      <StillFloor />
       <div className="still-wall" />
       <div className="still-board" />
       <div className="still-corners" />

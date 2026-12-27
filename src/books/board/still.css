@@ -25,12 +25,47 @@
   position: absolute;
 }
 
+/* The same wall goes on around all that, with fields under its rail, and down to a floor.
+   It is only there while anyone can see it: where the board is smaller than usual, or the
+   screen very large. */
+.still-room:not([data-beyond])::before,
+.still-room:not([data-beyond]) > .still-floor {
+  display: none;
+}
+.still-room::before {
+  --one: calc(var(--m) * var(--wall-is));
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    var(--on-floor) 0 var(--floor-at) / 100% 100% no-repeat,
+    var(--on-paint) calc(var(--wall-left) - 240px * var(--wall-is)) 0 / 9999px
+      100% no-repeat,
+    var(--field) calc(var(--wall-left) - 120 * var(--one)) var(--rail-at) /
+      calc(520 * var(--one)) calc(560 * var(--one)) repeat-x,
+    var(--on-plaster),
+    var(--plaster) var(--wall-left)
+      calc(var(--rail-at) - 132px * var(--wall-is)) / calc(525 * var(--one));
+}
+.still-floor {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  fill: rgb(0 0 0 / 0.06);
+}
+.still-floor > g {
+  transform: var(--floor-lies);
+}
+.still-gaps {
+  fill: rgb(20 8 0 / 0.45);
+}
+
 /* The light on the wall is a picture in nine parts, with nothing behind the board. All of it
    has the size that it is seen in, as thin lines would come between the parts if it were
    transformed. */
 .still-room > .still-wall {
-  left: calc(50% + (var(--left) - 50%) * var(--wall-is));
-  top: calc(50% + (var(--top) - 50%) * var(--wall-is));
+  left: var(--wall-left);
+  top: var(--wall-top);
   width: calc(var(--wide) * var(--wall-is));
   height: calc(var(--high) * var(--wall-is));
 }
@@ -46,6 +81,26 @@
       calc(108px * var(--wall-is)) repeat-x,
     var(--plaster) left var(--around) bottom var(--around) /
       calc(525 * var(--m) * var(--wall-is));
+}
+
+/* It fades into the rest of the wall, for nobody to see where it ends, nor the shadow of
+   the bookcase on its left. */
+[data-smaller] > .still-wall::before {
+  --end: rgb(0 0 0 / calc(1 - var(--faded)));
+  --less: var(--end) calc(44px * var(--wall-is));
+  --all: #000 calc(120px * var(--wall-is));
+  --all-on: #000 calc(100% - 120px * var(--wall-is));
+  --less-on: var(--end) calc(100% - 44px * var(--wall-is));
+  mask:
+    linear-gradient(
+      90deg,
+      var(--less),
+      var(--all),
+      var(--all-on),
+      var(--less-on)
+    ),
+    linear-gradient(var(--less), var(--all), var(--all-on), var(--less-on));
+  mask-composite: intersect;
 }
 
 .still-room > .still-board {
@@ -119,6 +174,11 @@
   --pictures:
     var(--corners), var(--rails), var(--on-wall), var(--plaster),
     var(--panelling), var(--blue-one), var(--green-one), var(--black-one);
+  /* What is further away from the board: a field of the panelling, and the light on all of
+     the wall, and on the floor from there to the reader. */
+  --field: url('/board/field.webp');
+  --on-plaster: linear-gradient(rgb(20 10 20 / 0.08) 0 0);
+  --on-floor: linear-gradient(#caa887, #cba57e 8%, #c39e76 14%, #bc976f 35%);
 }
 :root[data-appearance='dark'] .still-room {
   --corners: url('/board/frame-dark.webp');
@@ -129,6 +189,9 @@
   --blue-one: url('/board/blue-dark.webp');
   --green-one: url('/board/green-dark.webp');
   --black-one: url('/board/black-dark.webp');
+  --field: url('/board/field-dark.webp');
+  --on-plaster: linear-gradient(rgb(0 0 0 / 0.08) 0 0);
+  --on-floor: linear-gradient(#45301f, #3c2c1d 4%, #332417 8%, #302013 18%);
 }
 /* The ends of a wide board are seen from further beside them. */
 @media (min-aspect-ratio: 1) {

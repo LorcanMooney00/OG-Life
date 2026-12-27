@@ -19,19 +19,19 @@ const eye = 2.3 * 844
 const k = 390 / 372
 
 it('puts all of it around the middle of the screen, where the reader looks', () => {
-  const at = stillAt(place(1), SCREEN)
+  const { at } = stillAt(place(1), SCREEN)
   expect(at).toMatchObject({ left: '-700px', top: '64px' })
   expect(at).toMatchObject({ wide: '1829px', high: '780px' })
   expect(at.middle).toBe('895px 358px')
 })
 it('has the wall go past a little slower than the board, and the pens faster', () => {
-  const at = stillAt(place(1), SCREEN)
+  const { at } = stillAt(place(1), SCREEN)
   expect(+at['wall-is']).toBeCloseTo(eye / (eye + 30 * k), 6)
   expect(+at['board-is']).toBe(1)
   expect(+at['pens-are']).toBeCloseTo(eye / (eye - 24), 6)
 })
 it('makes all of it smaller for whoever steps back', () => {
-  const at = stillAt(place(0.93), SCREEN)
+  const { at } = stillAt(place(0.93), SCREEN)
   expect(at['board-is']).toBe('0.93')
   expect(+at['wall-is']).toBeCloseTo(eye / (eye / 0.93 + 30 * k), 6)
 })
@@ -39,7 +39,7 @@ it('lies right under the writing, however large that is and from anywhere', () =
   for (const zoom of [0.2, 0.7, 1, 2])
     for (const scale of [1, 0.87]) {
       const { spot } = place(scale)
-      const at = stillAt({ ...place(scale), zoom }, SCREEN)
+      const { at } = stillAt({ ...place(scale), zoom }, SCREEN)
       const [x, y] = at.middle.split(' ').map(parseFloat)
       /** How `.still-board` shows something so far from its corner. */
       const shown = (across: number, down: number) => [
@@ -62,12 +62,12 @@ it('lies right under the writing, however large that is and from anywhere', () =
 })
 it('has the wall closer for whoever has the board larger, as the room has it', () => {
   const wallIs = (zoom: number) =>
-    +stillAt({ ...place(0.9), zoom }, SCREEN)['wall-is']
+    +stillAt({ ...place(0.9), zoom }, SCREEN).at['wall-is']
   for (const zoom of [0.2, 2])
     expect(wallIs(zoom)).toBeCloseTo(eye / (eye / (0.9 * zoom) + 30 * k), 6)
 })
 it('leaves out a pen that nothing is written with', () => {
-  const { green, blue } = stillAt(place(1), SCREEN)
+  const { green, blue } = stillAt(place(1), SCREEN).at
   expect([green, blue]).toEqual(['914px', ''])
 })
 
