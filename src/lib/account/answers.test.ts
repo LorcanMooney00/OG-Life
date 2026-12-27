@@ -51,6 +51,10 @@ test.each([
     'Failed to fetch',
     'Couldn’t reach OG Life. Check your connection and try again.',
   ],
+  [
+    'Load failed',
+    'Couldn’t reach OG Life. Check your connection and try again.',
+  ],
   // This one is plain enough.
   [
     'Password should be at least 6 characters.',

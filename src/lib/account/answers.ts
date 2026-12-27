@@ -26,7 +26,8 @@ export function inPlainWords(message: string): string {
     return 'There’s already an account with that email. Sign in instead.'
   if (m.includes('email') && m.includes('invalid'))
     return 'That email address doesn’t look right. Check it, then try again.'
-  if (m.includes('fetch') || m.includes('network'))
+  // Each browser says it in its own way. The last one is Safari.
+  if (/fetch|network|load failed/.test(m))
     return 'Couldn’t reach OG Life. Check your connection and try again.'
   return message
 }

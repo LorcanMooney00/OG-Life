@@ -112,7 +112,7 @@ describe('somebody who makes an account', () => {
 
     const changes = waiting()
     expect(changes.map(({ kind }) => kind)).toEqual([
-      ...['calendar', 'tick', 'shopping', 'goals', 'reminders', 'note', 'note'],
+      ...['calendar', 'tick', 'shopping', 'goals', 'reminders', 'note'],
     ])
     expect(changes[0]).toEqual({
       kind: 'calendar',
@@ -136,7 +136,8 @@ describe('somebody who makes an account', () => {
     const { notes, torn } = page.notesFor('alex').snapshot()
     expect(notes).toMatchObject([{ id: 'key', creator: 'alex' }])
     expect(Object.keys(notes[0].signed)).toEqual(['alex'])
-    expect(torn).toMatchObject([{ id: 'old', tornBy: 'alex' }])
+    // Thrown away before there was a partner who could find it.
+    expect(torn).toEqual([])
 
     expect(traces(id)).toEqual([])
     expect(page.guestHere()).toBeNull()
@@ -161,7 +162,7 @@ describe('somebody who makes an account', () => {
     vi.setSystemTime(NOW.getTime() + 3 * day)
     page.arrive(account(0.5))
     expect(page.leftHere()).toEqual([])
-    expect(waiting()).toHaveLength(7)
+    expect(waiting()).toHaveLength(6)
   })
 })
 
@@ -187,7 +188,7 @@ describe('somebody with an older account', () => {
     const id = writeAll(page)
     device.rows['og:home:alex'] = '{"accent":"clay"}'
     page.bringAlong(account(30))
-    expect(waiting()).toHaveLength(7)
+    expect(waiting()).toHaveLength(6)
     expect(device.rows['og:cache:alex:goals']).toBeUndefined()
     expect(JSON.parse(device.rows['og:home:alex'])).toEqual({
       paper: 'lined',

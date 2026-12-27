@@ -64,8 +64,8 @@ export async function persistTicks(
     client,
     next.map((tick) => tick.id),
   )
-  // A missing event was deleted by a partner, so there is nothing to tick.
-  if (error && error.code !== '23503') throw error
+  // It was deleted by a partner, so there is nothing to tick.
+  if (error && !['23503', '42501'].includes(error.code)) throw error
 }
 
 /** Share ticks made while they were still kept on one device. */

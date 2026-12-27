@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { bringAlong, forgetGuest, leftHere } from '../lib/guest/bringAlong'
-import { inShort } from '../lib/guest/inShort'
-import { PageHeading } from './account/PageHeading'
 import { AuthLayout } from './AuthLayout'
+import { EraseForGood } from './left/EraseForGood'
+import { IsThisYours } from './left/IsThisYours'
+import { OnItsWay } from './left/OnItsWay'
 
 /**
  * Before the planner of an account opens: whether to bring along what was written here
@@ -16,62 +17,36 @@ export function LeftHere({
   user: User
   children: ReactNode
 }) {
-  const [names, setNames] = useState(leftHere)
-  // What finds no room on a full device stays here, and they are asked again another time.
-  const goOn = () => setNames([])
-  return names.length ? (
-    <Question
-      names={names}
-      bring={() => {
-        bringAlong(user)
-        goOn()
-      }}
-      erase={() => {
-        forgetGuest()
-        goOn()
-      }}
-      wait={goOn}
-    />
-  ) : (
-    children
+  const [names] = useState(leftHere)
+  const [page, setPage] = useState<'ask' | 'erase' | 'bring' | 'planner'>(
+    names.length ? 'ask' : 'planner',
   )
-}
-
-function Question({
-  names,
-  bring,
-  erase,
-  wait,
-}: {
-  names: string[]
-  bring: () => void
-  erase: () => void
-  wait: () => void
-}) {
-  useEffect(() => {
-    document.title = 'Is this yours? · OG Life'
-  }, [])
+  // What finds no room on a full device stays here, and they are asked again another time.
+  const open = () => setPage('planner')
+  if (page === 'planner') return children
   return (
     <AuthLayout>
-      <PageHeading>Is this yours?</PageHeading>
-      <p>
-        {inShort(names)} {names.length > 1 ? 'were' : 'was'} written on this
-        device without an account.
-      </p>
-      <div className="form-stack">
-        <button className="primary" type="button" onClick={bring}>
-          Bring it along
-        </button>
-        <button className="danger" type="button" onClick={erase}>
-          Erase it for good
-        </button>
-      </div>
-      <div className="auth-switch">
-        Not sure?{' '}
-        <button className="text-action" type="button" onClick={wait}>
-          Ask me later
-        </button>
-      </div>
+      {page === 'ask' ? (
+        <IsThisYours
+          names={names}
+          bring={() => {
+            bringAlong(user)
+            setPage('bring')
+          }}
+          erase={() => setPage('erase')}
+          wait={open}
+        />
+      ) : page === 'bring' ? (
+        <OnItsWay userId={user.id} onArrived={open} />
+      ) : (
+        <EraseForGood
+          erase={() => {
+            forgetGuest()
+            open()
+          }}
+          keep={() => setPage('ask')}
+        />
+      )}
     </AuthLayout>
   )
 }
