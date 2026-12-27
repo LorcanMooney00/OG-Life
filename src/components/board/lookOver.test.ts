@@ -12,6 +12,10 @@ class Hung {
   scale = 1
   isGliding = false
   isHeld = false
+  isSmall = false
+  get isAtTop() {
+    return (board as HTMLElement).scrollTop < 1
+  }
   hold() {
     this.isHeld = true
     this.isGliding = false
@@ -56,6 +60,7 @@ beforeEach(() => {
   vi.stubGlobal('PointerEvent', Event)
   board = Object.assign(new EventTarget(), {
     ...{ closest: () => null, dataset: {}, scrollTop: 100 },
+    toggleAttribute: () => false,
   })
   hung = new Hung()
   letGo.mockClear()
@@ -120,6 +125,15 @@ it('leaves it to the page to be pulled down from the very top', () => {
   Object.assign(board, { scrollTop: 0 })
   push(0, 120)
   expect(hung.at[1]).toBeCloseTo(0)
+})
+it('knows how far down the top of a larger or smaller board is', () => {
+  Object.assign(board, { scrollTop: 0, dataset: { top: '60' } })
+  hung.at = [0, 60]
+  push(-30, 120)
+  expect(hung.at[1]).toBe(60)
+  hung.at = [0, 60]
+  push(0, -120)
+  expect(hung.at[1]).toBeGreaterThan(150)
 })
 it('leaves a tap alone', () => {
   expect(push(2, -3)).toBe(true)

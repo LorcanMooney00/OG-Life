@@ -68,16 +68,28 @@ export function usePullToRefresh({
       triggeredAtThreshold = false
     }
 
+    // Two fingers do something else, and so does the last one of them.
+    const drop = () => {
+      if (active) {
+        setPulling(false)
+        setPullY(0)
+      }
+      reset()
+    }
+
     const onStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return drop()
       if (refreshingRef.current) return
       if (e.target instanceof Element && e.target.closest('dialog, input, textarea, select, .touch-none')) return
       // Someone is writing on a page, and moves it to see what stands above.
       if (document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable) return
-      if (e.touches.length !== 1) return
       // Only arm if we’re at the very top — otherwise the user is just scrolling.
       // In an open book, each page scrolls by itself.
-      const page = e.target instanceof Element && e.target.closest('[data-scrolls]')
-      if ((page || el).scrollTop > 0) return
+      const page = e.target instanceof Element && e.target.closest<HTMLElement>('[data-scrolls]')
+      const scroller = page || el
+      // The board begins further down in its scroller, and says how far.
+      const top = Number(scroller.dataset.top ?? 0)
+      if (scroller.scrollTop >= top + 1) return
       startY = e.touches[0].clientY
       startX = e.touches[0].clientX
       active = false
@@ -85,7 +97,8 @@ export function usePullToRefresh({
     }
 
     const onMove = (e: TouchEvent) => {
-      if (startY == null || startX == null || e.touches.length !== 1) return
+      if (startY == null || startX == null) return
+      if (e.touches.length !== 1) return drop()
       const dy = e.touches[0].clientY - startY
       const dx = e.touches[0].clientX - startX
 
