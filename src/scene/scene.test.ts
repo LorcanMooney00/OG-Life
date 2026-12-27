@@ -1,5 +1,7 @@
 import { expect, test, vi } from 'vitest'
+import type { Pictures } from '../lib/bricks/pictures'
 import type { Look } from '../lib/notebooks'
+import { Gaze } from './gaze'
 import type { Picture, Renderer } from './renderer'
 import { Library } from './scene'
 import type { BoardPage } from './wall'
@@ -15,8 +17,12 @@ vi.mock('./snow/snowfall', () => ({
 }))
 vi.mock('./shelf', () => ({
   Shelf: class {
+    gaze = new Gaze()
+    gallery = { show() {} }
+    raised = [0, 0]
     wall = {
       isHung: false,
+      place: 'books',
       hang() {
         this.isHung = true
       },
@@ -38,6 +44,7 @@ vi.mock('./drawing', () => ({
   Drawing: class {
     arrival = { rest() {} }
     open = (stage: { hasSize: boolean }) => stage.hasSize
+    arrange() {}
     mind() {}
     complete() {}
     paint() {}
@@ -120,4 +127,21 @@ test('it snows for whoever only sees the board, unless they want nothing to move
   }
   // Nobody sees the globe any more.
   expect(snowfall.close).toHaveBeenCalledTimes(2)
+})
+
+test('a small shelf is as it was left beside the board, and as usual anywhere else', () => {
+  const { library, page } = setUp()
+  const { gaze } = (library as unknown as { shelf: { gaze: Gaze } }).shelf
+  const small = { at: [0, 0], off: [40, 0], size: 0.3 } as const
+  // A device that can't draw the board has none beside it, nor anything else around it.
+  for (const [beside, left] of [
+    [page, small],
+    [null, { off: [0, 0], size: 1, isFree: false }],
+  ] as const) {
+    gaze.hold(small)
+    const how = { animate: false, isAgain: false, page: beside }
+    const host = {} as HTMLElement
+    library.showShelf(host, {} as Pictures, () => {}, how).stop()
+    expect(gaze).toMatchObject(left)
+  }
 })

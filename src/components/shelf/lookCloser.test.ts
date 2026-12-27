@@ -216,6 +216,19 @@ describe('at any other size', () => {
     expect(room.seen().y).toBeLessThan(y - 15)
     expect(shelf.isFree()).toBe(true)
   })
+  it('gets no smaller than from the usual places where nothing is drawn around it', () => {
+    room.beside = undefined
+    smaller()
+    smaller()
+    expect(size()).toBeCloseTo(0.82)
+    for (let i = 0; i < 4; i++) {
+      press('-')
+      show()
+    }
+    expect(size()).toBeCloseTo(0.82)
+    larger()
+    expect(size()).toBeGreaterThan(1.1)
+  })
   it('opens a book with a tap, however small that is', () => {
     smaller()
     expect(size()).toBeLessThan(0.4)
