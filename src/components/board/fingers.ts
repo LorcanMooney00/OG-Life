@@ -17,8 +17,6 @@ const LEAVES = 120
 
 type Finger = {
   id: number
-  /** What it came down on, which is told where it goes. */
-  on: EventTarget
   from: Point
   came: number
   spot: Point
@@ -78,9 +76,8 @@ export function byFingers(view: HTMLElement, mover: Mover, take: () => void) {
 
   /** One more has come, and a third one changes nothing. */
   function come(touch: Touch, at: number) {
-    const { identifier: id, target: on } = touch
     const spot = spotOf(touch)
-    const finger = { id, on, from: spot, came: at, spot }
+    const finger = { id: touch.identifier, from: spot, came: at, spot }
     const [first] = fingers
     const isLater = first && at - first.came > TOGETHER
     if (isLater && isAtSide(spot)) resting.push(finger)
@@ -111,10 +108,10 @@ export function byFingers(view: HTMLElement, mover: Mover, take: () => void) {
     for (const touch of newly) come(touch, at)
     if (isAlone) return
     if (e.cancelable) e.preventDefault()
-    // A row that has left the board in the meantime is still told, but nothing around
-    // that is. The window hears of all others, whatever they are told through.
+    // The window hears of a finger, unless the row that it came down on has left the
+    // board since. Then only that row does.
     const on = { signal: over.signal, capture: true, passive: false }
-    for (const { on: one } of [...fingers, ...resting, { on: window }])
+    for (const one of [window, ...touches.map(({ target }) => target)])
       for (const type of ['touchmove', 'touchend', 'touchcancel'])
         one.addEventListener(type, follow, on)
     if (fingers.at(-1) !== last) begin(at)

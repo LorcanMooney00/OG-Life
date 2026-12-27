@@ -1,5 +1,7 @@
 /** How long a turn from the books to the board takes, or back. */
 const PACE = 1800
+/** The same if nothing is on the way. */
+export const STRAIGHT = 1200
 /** The rest of the way, for somebody who does not want to wait for it. */
 export const HURRY = 170
 /** So much of the time that one picture took counts at once, in milliseconds. */
