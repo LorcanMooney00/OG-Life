@@ -129,6 +129,8 @@ void main(){
   float deep = inside();
   float lit = mix(shade(s.flat_), kind == WOOD ? past(at) : 1., shelter), ao = occlude(s, falloff) * (1. - inner.z * deep);
   vec3 way = toward(at);
+  float own = averted(s.flat_, way);
+  lit *= 1. - own;
   float toLamp = dot(s.n, way);
   if (kind == PAPER) falloff = onPaper(falloff);
   vec3 bulb = lampColour() * falloff;
@@ -153,8 +155,9 @@ void main(){
   float d = a2 / (3.14159 * pow(nh * nh * (a2 - 1.) + 1., 2.));
   float fresnel = s.gloss + (1. - s.gloss) * pow(1. - max(dot(half_, v), 0.), 5.);
   vec3 shine = bulb * key * lit * nl * d * fresnel / (4. * mix(nl, 1., .5) * mix(nv, 1., .5));
-  // The room itself is dimmer wherever the lamp does not reach.
-  float dusk = ao * (.35 + .65 * lit);
+  // The room itself is dimmer wherever the lamp does not reach, but for an end, which looks
+  // out on all of the rest of it.
+  float dusk = ao * (.35 + .65 * max(lit, own));
   vec3 seen = kind == PAPER ? vec3(0) : around(reflect(-v, s.n), way, s.rough);
   vec3 sheen = (seen * falloff * (1. - apart) + gleam) * dusk * (s.gloss * .7 + .4 * (1. - s.rough) * pow(1. - nv, 5.));
   vec3 sweep = vec3(0);

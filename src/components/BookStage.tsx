@@ -10,6 +10,7 @@ import { bookAt, indexOf } from '../lib/addresses'
 import { animateBooks } from '../lib/bookAnimation'
 import { hasReplaced } from '../lib/newVersion'
 import { ONE_PRESS } from '../lib/onePress'
+import { useSpace } from '../lib/space'
 import {
   dressLibrary,
   drawBoard,
@@ -17,6 +18,7 @@ import {
   readyLibrary,
 } from '../scene/library'
 import { boardIn } from './board/boardIn'
+import { hangLast } from './board/keepBoard'
 import { StillRoom } from './board/StillRoom'
 import { TurnProvider } from './shelf/board'
 import { useCovers } from './useCovers'
@@ -51,6 +53,8 @@ export function BookStage({ children }: { children: ReactNode }) {
   const dressed = JSON.stringify(look)
   // Before the opening below, so the book that opens is the one they made.
   useLayoutEffect(() => dressLibrary(JSON.parse(dressed)), [dressed])
+  const { me } = useSpace()
+  useLayoutEffect(() => hangLast(me.id), [me.id])
   // The Overview is no book but the board that hangs beside the bookcase.
   const isBoard = index === indexOf('home')
   const previous = useRef(index)
