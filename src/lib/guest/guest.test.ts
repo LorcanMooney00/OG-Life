@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fakeStorage } from './fakeStorage'
 import {
   asUser,
+  awaitEmail,
   farewell,
   guestHere,
   hadAccount,
@@ -23,6 +24,16 @@ it('is the same guest until they leave', () => {
   farewell()
   expect(guestHere()).toBeNull()
   expect(welcomeGuest().id).not.toBe(guest.id)
+})
+
+it('remembers which email it waits for', () => {
+  awaitEmail('alex@example.com')
+  expect(guestHere()).toBeNull()
+  const guest = welcomeGuest()
+  awaitEmail('alex@example.com')
+  expect(guestHere()).toEqual({ ...guest, email: 'alex@example.com' })
+  awaitEmail(undefined)
+  expect(guestHere()).toEqual(guest)
 })
 
 it('takes nobody else for a guest', () => {

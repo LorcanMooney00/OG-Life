@@ -2,7 +2,12 @@ import type { User } from '@supabase/supabase-js'
 import { createId } from '../id'
 
 /** Somebody who uses OG Life without an account. All they write is only on this device. */
-export type Guest = { id: string; since: string }
+export type Guest = {
+  id: string
+  since: string
+  /** Of the account that they made and still have to confirm. */
+  email?: string
+}
 
 const KEY = 'og:guest'
 const MARK = 'guest-'
@@ -34,6 +39,17 @@ export function welcomeGuest(): Guest {
     /* Nothing can be kept here, so this one is gone with the page. */
   }
   return guest
+}
+
+/** A phone can close the app while they look for the email that we sent. */
+export function awaitEmail(email: string | undefined) {
+  const guest = guestHere()
+  if (!guest) return
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ ...guest, email }))
+  } catch {
+    /* There is no room, so they have to type it again. */
+  }
 }
 
 /** The last thing to go, once nothing of theirs is left. */
