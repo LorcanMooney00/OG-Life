@@ -46,9 +46,25 @@
 .board::-webkit-scrollbar {
   display: none;
 }
+@media (pointer: fine) {
+  .board {
+    cursor: grab;
+  }
+  /* A click there only comes closer, whatever it is on. */
+  .board[data-small],
+  .board[data-small] * {
+    cursor: zoom-in;
+  }
+}
 .board[data-held],
 .board[data-held] * {
   cursor: grabbing;
+}
+/* Two fingers have made the whole page larger elsewhere, or do so with a slip on top of
+   the board. Then they can make it small again, which only the browser does. */
+.board[data-larger-page],
+.board:has(dialog[open]) {
+  touch-action: pinch-zoom;
 }
 @media (max-width: 360px) {
   .board {
@@ -78,11 +94,6 @@
     [data-columns]:not([data-area='goals'])
   ) {
     --note: clamp(300px, 20vw - 67px, 380px);
-  }
-}
-@media (pointer: fine) {
-  .board {
-    cursor: grab;
   }
 }
 
