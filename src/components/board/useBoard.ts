@@ -6,6 +6,7 @@ import {
 } from 'react'
 import { useArrival } from '../../hooks/useArrival'
 import { pressKey } from './byKeys'
+import { byTrackpad } from './byTrackpad'
 import { byWheel } from './byWheel'
 import { followMover, setMover } from './glide'
 import { keepView } from './keepView'
@@ -34,6 +35,7 @@ export function useBoard() {
       followMover(view.look),
       lookOver(board.current!, mover),
       byWheel(board.current!, mover),
+      byTrackpad(board.current!, mover),
       letPageShrink(board.current!),
     ]
     return () => {

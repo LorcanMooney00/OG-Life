@@ -13,11 +13,14 @@ const COUNTS = 0.8
  * times as long. */
 const SLOWLY = 40
 
-type Turned = WheelEvent & { wheelDeltaX?: number; wheelDeltaY?: number }
+export type Turned = WheelEvent & {
+  wheelDeltaX?: number
+  wheelDeltaY?: number
+}
 
 /** Whether it is a wheel that clicks, which only goes one way, and not a trackpad.
  * Browsers count that three times in the older of these numbers. */
-const hasClicks = (e: Turned) =>
+export const hasClicks = (e: Turned) =>
   !(e.deltaX && e.deltaY) &&
   (e.deltaMode > 0 ||
     Math.abs((e.wheelDeltaX ?? 0) + (e.wheelDeltaY ?? 0)) !==
@@ -31,7 +34,7 @@ export function byWheel(view: HTMLElement, mover: Mover) {
   let gone: Point = [0, 0]
   let last = 0
   const turn = (e: Turned) => {
-    // With one of these it makes the page larger. A slip on top scrolls by itself.
+    // With Ctrl it is for `byTrackpad`. A slip on top scrolls by itself.
     if (e.ctrlKey || e.metaKey) return
     if ((e.target as Element).closest('dialog')) return
     e.preventDefault()
