@@ -28,7 +28,7 @@ export function onWall(
     ((height / 2 - low - spot.top) * far - eye * lens * high) / zoom,
     far,
   ]
-  const level = (way: Point, [across, , back]: Point) =>
+  const level = (way: Readonly<Point>, [across, , back]: Point) =>
     way[0] * across + way[2] * back
   const there: Point = [x, y, z - eye]
   const from = seen(level(right, there), y, level(ahead, there))

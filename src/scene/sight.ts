@@ -13,10 +13,9 @@ const REACH = 240
 /** How far before the front of the shelves anything there stands. */
 const FRONT = 60
 
-type Corner = Record<'far' | 'across' | 'up', number>
-
 /** Whether any of a box is in the picture, or so close beside it. The box is told by two of
- * its corners. */
+ * its corners. This is asked about everything there is, for each picture of the room, so it
+ * leaves nothing behind that takes up memory. */
 export function isInSight(
   screen: Screen,
   from: Point,
@@ -25,26 +24,27 @@ export function isInSight(
 ): boolean {
   const { eye, width, height, lens, aside, low } = screen
   const { ahead, right } = waysOf(screen)
-  const [w, h] = [width / 2, height / 2].map((n) => n / (eye * lens))
-  const [over, down] = [aside, low].map((n) => n / (eye * lens))
-  const corners = [from, to].flatMap(([x]) =>
-    [from, to].flatMap(([, up]) =>
-      [from, to].map(([, , z]): Corner => ({
-        far: ahead[0] * x + ahead[2] * (z - eye),
-        across: right[0] * x + right[2] * (z - eye),
-        up,
-      })),
-    ),
-  )
-  const edges: ((corner: Corner) => number)[] = [
-    ({ far }) => far,
-    ({ far, across }) => (over + w) * far - across,
-    ({ far, across }) => across - (over - w) * far,
-    ({ far, up }) => (h - down) * far - up,
-    ({ far, up }) => (h + down) * far + up,
-  ]
+  const long = eye * lens
+  const [left, foot] = [aside - width / 2, low - height / 2]
+  /** Whether any of it is on this side of an edge of the picture. That is where so many
+   * steps ahead, to the right and up are nothing in all. */
+  const isWithin = (far: number, across: number, up: number) => {
+    const x = far * ahead[0] + across * right[0]
+    const z = far * ahead[2] + across * right[2]
+    const most =
+      Math.max(x * from[0], x * to[0]) +
+      Math.max(up * from[1], up * to[1]) +
+      Math.max(z * (from[2] - eye), z * (to[2] - eye))
+    return most > -beside
+  }
   // It is out of sight if all of it is past one of them.
-  return edges.every((inside) => corners.some((at) => inside(at) > -beside))
+  return (
+    isWithin(1, 0, 0) &&
+    isWithin((left + width) / long, -1, 0) &&
+    isWithin(-left / long, 1, 0) &&
+    isWithin(-foot / long, 0, -1) &&
+    isWithin((foot + height) / long, 0, 1)
+  )
 }
 
 /**
