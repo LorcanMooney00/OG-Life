@@ -48,8 +48,10 @@
   > section:not(section ~ section) {
   margin-top: 0;
 }
-/* Room for slanted letters, which lean past their own edges. */
+/* Room for slanted letters, which lean past their own edges. Two lines of a name become
+   four if somebody has made the text a third larger, as less fits on each. */
 .app-frame .board .overview .plan-clamp {
+  -webkit-line-clamp: calc(2 + 6 * (1lh / 28px - 1));
   max-width: calc(100% + 12px);
   margin-inline: -6px;
   padding-inline: 6px;
@@ -169,6 +171,29 @@
   color: var(--pine);
   font: 600 var(--text-small) / 40px var(--print);
   opacity: 1;
+}
+/* A prompt has no second line to go on in. If somebody has made the text larger, it only
+   grows as far as there is room for it. The height of a line grows with the text, and is
+   40px otherwise. */
+@supports (font-size: calc(1px * (1px / 1lh))) {
+  .app-frame .board .goal-draft > :is(div, label) input::placeholder {
+    font-size: min(
+      var(--text-entry),
+      max(13px, (100cqi - 78px) / var(--hint)) * (40px / 1lh)
+    );
+  }
+  /* It has narrower letters then, and no button beside it. */
+  .app-frame
+    .board
+    .goal-draft
+    > div
+    input:placeholder-shown:not(:focus)::placeholder {
+    font-size: min(
+      var(--text-small),
+      max(var(--text-small), (100cqi - 32px) / (var(--hint) - 1.6)) *
+        (40px / 1lh)
+    );
+  }
 }
 
 /* Smaller phones have just enough room for a heading and what is beside it. */

@@ -62,7 +62,7 @@ export class Whiteboard implements Painter {
   draw(frame: Frame, shift: Point) {
     const { plan, renderer, programs } = this
     if (!plan) return
-    const picture = { frame, shift, plan }
+    const picture = { frame, shift, plan, side: 'board' as const }
     for (const [i, name] of (
       ['brass', 'walnut', 'enamel'] as const
     ).entries()) {

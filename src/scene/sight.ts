@@ -1,11 +1,8 @@
+import { rayOf, waysOf, type Screen } from './eyes'
 import type { Matrix, Point } from './geometry'
-import type { Renderer } from './renderer'
 import type { Hung } from './size'
 
-/** What the reader sees all of it on, and how far they look down, if they do. */
-export type Screen = Pick<Renderer, 'eye' | 'width' | 'height'> & {
-  low?: number
-}
+export type { Screen }
 
 /** From where to where something goes, across and up. */
 export type Extent = Record<'left' | 'right' | 'low' | 'high', number>
@@ -13,6 +10,42 @@ export type Extent = Record<'left' | 'right' | 'low' | 'high', number>
 /** How far down the shadow of the crown falls until it is on the wall behind the shelves,
  * soft edge and all, for a `k` of 1. None goes further than that, down or to the right. */
 const REACH = 240
+/** How far before the front of the shelves anything there stands. */
+const FRONT = 60
+
+type Corner = Record<'far' | 'across' | 'up', number>
+
+/** Whether any of a box is in the picture, or so close beside it. The box is told by two of
+ * its corners. */
+export function isInSight(
+  screen: Screen,
+  from: Point,
+  to: Point,
+  beside = 0,
+): boolean {
+  const { eye, width, height, lens, aside, low } = screen
+  const { ahead, right } = waysOf(screen)
+  const [w, h] = [width / 2, height / 2].map((n) => n / (eye * lens))
+  const [over, down] = [aside, low].map((n) => n / (eye * lens))
+  const corners = [from, to].flatMap(([x]) =>
+    [from, to].flatMap(([, up]) =>
+      [from, to].map(([, , z]): Corner => ({
+        far: ahead[0] * x + ahead[2] * (z - eye),
+        across: right[0] * x + right[2] * (z - eye),
+        up,
+      })),
+    ),
+  )
+  const edges: ((corner: Corner) => number)[] = [
+    ({ far }) => far,
+    ({ far, across }) => (over + w) * far - across,
+    ({ far, across }) => across - (over - w) * far,
+    ({ far, up }) => (h - down) * far - up,
+    ({ far, up }) => (h + down) * far + up,
+  ]
+  // It is out of sight if all of it is past one of them.
+  return edges.every((inside) => corners.some((at) => inside(at) > -beside))
+}
 
 /**
  * Whether any of it is in the picture once it is moved by `model`, or near enough for its
@@ -24,33 +57,51 @@ const REACH = 240
  * doesn't matter, and it is enough to look as far back as the thing itself goes: `back`.
  */
 export function matters(
-  { eye, width, height, low: down = 0 }: Screen,
+  screen: Screen,
   model: Matrix,
   { k, rear }: { k: number; rear: number },
   { left, right, low, high }: Extent,
   back = rear,
 ) {
   const [x, y, z] = [model[12], model[13], model[14]]
-  const [wall, own] = [rear, back].map((at) => (eye - at - z) / eye)
+  if (screen.turned)
+    return isInSight(
+      screen,
+      [left + x, low + y, rear + z],
+      [right + x, high + y, FRONT * k + z],
+      REACH * k,
+    )
+  const { eye, width, height, lens, aside, low: down } = screen
+  const [wall, own] = [rear, back].map((at) => (eye - at - z) / (eye * lens))
   const [w, h] = [width / 2, height / 2]
   return (
-    left + x < w * own &&
+    left + x < (w + aside) * own &&
     high + y > -(h + down) * own &&
-    right + x > -w * wall - REACH * k &&
+    right + x > (aside - w) * wall - REACH * k &&
     low + y < (h - down) * wall + REACH * k
   )
 }
 
-/** Whether a spot on the screen is on the bookcase, once that is moved by `shift`, for a
- * reader who sees it as a whole. It goes by its front, and as far as its top sticks out. */
+/** Whether a spot on the screen is on the bookcase, once that is moved by `shift`: on its
+ * front, as far as its top sticks out, or on the side that one sees of it. */
 export function isOn(
-  { eye, width, height, low = 0 }: Screen,
-  { crown, foot, front, wide }: Hung,
-  [x, y, z]: Point,
-  [left, top]: [number, number],
+  screen: Screen,
+  { crown, foot, front, rear, wide }: Hung,
+  shift: Point,
+  spot: [left: number, top: number],
 ) {
-  const far = (eye - z - front) / eye
-  const across = (left - width / 2) * far - x
-  const up = (height / 2 - low - top) * far - y
-  return Math.abs(across) < wide && up < crown && up > foot
+  const ray = rayOf(screen, spot)
+  const eyes: Point = [-shift[0], -shift[1], screen.eye - shift[2]]
+  const box = [
+    [-wide, wide],
+    [foot, crown],
+    [rear, front],
+  ]
+  let [enters, leaves] = [0, Infinity]
+  for (const [i, ends] of box.entries()) {
+    const [a, b] = ends.map((end) => (end - eyes[i]) / (ray[i] || 1e-9))
+    enters = Math.max(enters, Math.min(a, b))
+    leaves = Math.min(leaves, Math.max(a, b))
+  }
+  return enters < leaves
 }

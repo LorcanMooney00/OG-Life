@@ -17,7 +17,7 @@ function planFor([k, end, left, foot]: [number, number, number, number]): Plan {
   const floor = rail - 560 * k
   return {
     ...SOME_ROOM,
-    ...{ k, floor, rail },
+    ...{ k, floor, rail, corner: (end + left) / 2 },
     bookcase: { ...SOME_ROOM.bookcase, left: -end, right: end, foot },
     board: { ...SOME_ROOM.board, left, right: left + 2000, foot },
   }
@@ -42,7 +42,7 @@ describe.each(Object.entries(ROOMS))('the panelling on a %s', (_, room) => {
   const fields = divided(plan)
   const { k, bookcase, board, floor, rail, wall } = plan
 
-  test('has an upright in the middle between the bookcase and the board', () => {
+  test('has an upright in the corner between the bookcase and the board', () => {
     expect(fields.first).toBeCloseTo((bookcase.right + board.left) / 2)
   })
 

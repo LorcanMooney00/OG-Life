@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import type { Point } from '../geometry'
 import { lampIn } from './lamp'
 import { lookIn } from './looks'
-import type { Plan } from './plan'
+import { SOME_ROOM, type Plan } from './plan'
 import { SOFTNESS } from './shade'
 
 /** The room as it is on some screens: how large it all is, half of the bookcase, the
@@ -23,7 +23,7 @@ function planFor(
   const [own, rail, left] = [k * size, foot - 132, end + 240 * k]
   const wall = -300 * own
   return {
-    ...{ k, size, wall, floor: rail - 560 * k, rail, pens: {}, isDark },
+    ...{ ...SOME_ROOM, k, size, wall, floor: rail - 560 * k, rail, isDark },
     bookcase: {
       ...{ left: -end, right: end },
       ...{ top: 690 * own, foot, front: 40 * own },

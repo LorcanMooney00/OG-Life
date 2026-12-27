@@ -1,4 +1,5 @@
 import type { Program } from '../program'
+import type { Side } from './fold'
 import { lookIn } from './looks'
 import type { Plan } from './plan'
 
@@ -17,11 +18,13 @@ const OVER = 67
 /** The board for which it is that large. */
 const WIDE = 1765
 
-/** Hands a shader where the sun comes in. In the evening it does not. */
+/** Hands a shader where the sun comes in. In the evening it does not, and it only falls on the
+ * wall with the board. */
 export function bindDaylight(
   gl: WebGL2RenderingContext,
   { at }: Program,
   plan: Plan,
+  side: Side,
 ) {
   const { board, wall, k } = plan
   const long = Math.hypot(...SUN)
@@ -32,7 +35,7 @@ export function bindDaylight(
   const left = board.right - IN * k - wide
   gl.uniform4f(at('sunWay'), x, y, z, wall)
   gl.uniform3f(at('sunAt'), left, board.top + OVER * k + FALLS * wide, 1 / size)
-  gl.uniform3fv(at('sunTone'), lookIn(plan).sun)
+  gl.uniform3fv(at('sunTone'), side === 'board' ? lookIn(plan).sun : [0, 0, 0])
 }
 
 const glsl = (n: number) => n.toFixed(4)

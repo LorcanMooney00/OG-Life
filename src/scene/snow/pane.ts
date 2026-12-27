@@ -1,7 +1,7 @@
 import type { Mesh } from '../geometry'
 import { buffers, build, type Program } from '../program'
 import type { Renderer } from '../renderer'
-import type { Screen } from '../sight'
+import { seenAt, type Screen } from '../eyes'
 import { ROOM } from './drift'
 import { blow, fragment, vertex, type Ball } from './flurry'
 
@@ -11,15 +11,28 @@ const LEAST = 6
 /** The part of the picture that the ball is in, in its dots from the upper left. */
 export function partOf(
   { model }: Pick<Ball, 'model'>,
-  { width, height, eye, low = 0 }: Screen,
+  screen: Screen,
   ratio: number,
 ) {
-  const [x, y, z, size] = [model[12], model[13], model[14], model[0] * ROOM]
-  const near = eye / (eye - z - size)
-  const across = [x - size, x + size].map((n) => width / 2 + n * near)
-  const down = [y + size, y - size].map((n) => height / 2 - low - n * near)
-  const [left, right] = across.map((n) => Math.min(width, Math.max(0, n)))
-  const [top, bottom] = down.map((n) => Math.min(height, Math.max(0, n)))
+  const { width, height } = screen
+  const size = model[0] * ROOM
+  const at = seenAt(screen, [model[12], model[13], model[14]])
+  if (at.far < size) return
+  // The side of it that is next to the reader looks the largest.
+  const near = at.far / (at.far - size)
+  const wide = size * at.near * near
+  const across = (at.left - width / 2 + screen.aside) * near
+  const up = (at.top - height / 2 + screen.low) * near
+  const [x, y] = [
+    width / 2 - screen.aside + across,
+    height / 2 - screen.low + up,
+  ]
+  const [left, right] = [x - wide, x + wide].map((n) =>
+    Math.min(width, Math.max(0, n)),
+  )
+  const [top, bottom] = [y - wide, y + wide].map((n) =>
+    Math.min(height, Math.max(0, n)),
+  )
   if (right - left < LEAST || bottom - top < LEAST) return
   const [l, t] = [left, top].map((n) => Math.floor(n * ratio))
   const [r, b] = [right, bottom].map((n) => Math.ceil(n * ratio))
@@ -98,7 +111,7 @@ export class Pane {
     const { gl, program, ball, renderer } = this
     if (!ball || gl.isContextLost() || renderer.lost) return false
     gl.clear(gl.COLOR_BUFFER_BIT)
-    blow(gl, program, renderer.last, ball, renderer.canvas.width)
+    blow(gl, program, renderer.last, ball, renderer.canvas.height)
     gl.drawElements(gl.TRIANGLES, this.count, gl.UNSIGNED_INT, 0)
     return true
   }

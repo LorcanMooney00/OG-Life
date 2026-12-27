@@ -30,7 +30,9 @@ const TOO_TALL = 1_000_000
 
 /** How tall a column is that has the rows from one up to another. */
 export const tallOf = (rows: Row[], from: number, next: number) =>
-  rows[next - 1].bottom - rows[from].top + ((from && rows[from].lead) || 0)
+  from < next
+    ? rows[next - 1].bottom - rows[from].top + ((from && rows[from].lead) || 0)
+    : 0
 
 /** One list under another, with so much room between them, as in one column. */
 export function under<Of extends Row>(over: Of[], rows: Of[], apart: number) {
@@ -121,16 +123,19 @@ export function tallnessOf(areas: Row[][], least: number, most: number) {
 }
 
 /**
- * The same columns as before for whoever is busy there. `was` has the column that each
- * row was in, and what is new is in the one of the row before it.
+ * The same columns as before for whoever is there, and as many, also if nothing is left
+ * in one of them. `was` has the column that each row was in. What is new, or has come from
+ * further up or down, is in the one of the row before it.
  */
-export function keepColumns(was: (number | undefined)[]): number[] {
-  const starts: number[] = []
-  let last = -1
-  for (const [i, column] of was.entries())
-    if (last < 0 || (column !== undefined && column > last)) {
-      starts.push(i)
-      last = column ?? 0
-    }
-  return starts
+export function keepColumns(was: (number | undefined)[], count: number) {
+  /** For each column, the most rows down to there that are still in order. */
+  const runs: number[][] = Array.from({ length: count }, () => [])
+  const longest = (nth: number) =>
+    runs.slice(0, nth + 1).reduce((a, b) => (b.length > a.length ? b : a), [])
+  for (const [i, nth = count] of was.entries())
+    if (nth < count) runs[nth] = [...longest(nth), i]
+  const known = longest(count)
+  return runs.map(
+    (_, nth) => nth && (known.find((i) => was[i]! >= nth) ?? was.length),
+  )
 }

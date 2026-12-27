@@ -21,7 +21,9 @@ uniform vec3 colour;
 ${boards}
 ${varnish}
 void main(){
-  float off = max(at.z - corner.y - 20. * laid.y, 0.) / laid.y;
+  // How far it is from the skirting, the one of either wall.
+  vec2 from = max(vec2(at.z - corner.y, meets.x - at.x) - 20. * laid.y, 0.) / laid.y;
+  float off = min(from.x, from.y);
   // The floor in front of the reader is there, but nothing on it is to be looked at.
   float quiet = smoothstep(900., 3600., off);
   Boards oak_ = boardsAt(at, quiet);
@@ -30,13 +32,14 @@ void main(){
   // Right at the skirting hardly any light gets in. Far from there the varnish is worn.
   float open_ = roomy(at).x * (1. - .5 * exp(-off / 3.)), worn = 1. / (1. + off * off / 7.e6);
   float glance = min(.29, 1.15 * mirrors(max(dot(n, v), 0.), rough)) * oak_.whole;
-  vec3 window, wall = mirrored(at, reflect(-v, n), rough, oak_.bent, window);
+  vec3 window, wall = mirroredRoom(at, reflect(-v, n), rough, oak_.bent, window);
   vec3 c = colour * oak_.tone * lit(at, vec3(0, 1, 0), 1., open_) * (1. - glance * worn);
   c += (wall * worn + window) * glance * open_;
   // The foot of the skirting is so level that it would jump from one row of dots to the next.
   // So the last dot in front of it goes over into the paint.
-  float far = viewer.z - at.z, dot_ = fine * far * far / (viewer.y - at.y);
-  float last = clamp(off * laid.y / dot_ - .25, 0., 1.);
+  vec2 dot_ = fine * away(at) * (abs(at - viewer).zx / (viewer.y - at.y) + abs(ahead).xz);
+  vec2 ends = clamp(from * laid.y / dot_ - .25, 0., 1.);
+  float last = min(ends.x, ends.y);
   if (last < 1.) c = mix(panelTone * steady(at, vec3(0, 0, 1), shaded(at, toLamp(at)), roomy(at)), c, last);
   result = shown(c * (1. - .2 * quiet));
 }`
@@ -58,14 +61,14 @@ export class Floor implements Painter {
 
   constructor(renderer: Renderer) {
     this.renderer = renderer
-    this.further = new Further(renderer, 'floor', floorBetween)
+    this.further = new Further(renderer, 'floor', 'books', floorBetween)
     this.programs = [paintFor(renderer, main)]
   }
 
   arrange(plan: Plan) {
     this.plan = plan
-    const [left, right] = endsOf(plan)
-    this.renderer.solid('floor', floorBetween(plan, left, right))
+    const [left] = endsOf(plan)
+    this.renderer.solid('floor', floorBetween(plan, left, plan.corner))
   }
 
   draw(frame: Frame, shift: Point) {
@@ -74,10 +77,10 @@ export class Floor implements Painter {
     const [program] = programs
     const picture = { frame, shift, plan }
     const { made, draw } = paintWith(renderer, program, picture, (gl, at) => {
-      const { bookcase, board, k, rail, isDark } = plan
+      const { corner, k, rail, isDark } = plan
       gl.uniform3fv(at('colour'), OAK(isDark))
-      // A gap between two boards is right in the middle between the bookcase and the board.
-      gl.uniform2f(at('laid'), (bookcase.right + board.left) / 2, k)
+      // The first of them begins at the wall with the board, and lies along that.
+      gl.uniform2f(at('laid'), corner, k)
       gl.uniform3fv(at('wallTone'), WALL(isDark))
       gl.uniform3fv(at('panelTone'), PANELS(isDark))
       gl.uniform3fv(at('woodTone'), WALNUT(isDark))

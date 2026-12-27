@@ -21,6 +21,9 @@ const LEVELS = 4
 /** The top of the shelf is a thin line on screen, so its picture is stretched
  * upwards. Drawn any smaller, it flickers as the shelf moves. */
 const STRETCH = 8
+/** Whoever has turned away from the shelf that far sees no such picture any more, as an
+ * angle. By then they have stepped back so far that nobody would make it out. */
+const ASIDE = 0.12
 /** How many points of a spine, counted up from its foot, the shelf shows. A
  * whole one is 10,560, for a strip a few pixels deep. */
 const FOOT = 960
@@ -122,6 +125,7 @@ export class Mirror {
   private band = [0, 1]
   private fades = 1
   private fit = [1, 1, 0, 1]
+  private from = 0.5
 
   constructor(stage: Stage) {
     this.stage = stage
@@ -190,7 +194,7 @@ export class Mirror {
 
   /** Finds the first polished wood the reader can see the face of, and returns
    * what stands on it, which is everything after it in the list. */
-  private aim({ items, eye, width, height, low }: Frame) {
+  private aim({ items, eye, width, height, lens, aside, low }: Frame) {
     for (const [i, { varnish, model }] of items.entries()) {
       if (!varnish) continue
       const [spot, way] = varnish
@@ -202,16 +206,17 @@ export class Mirror {
       const desk = n[2] > 0.5
       const [middle, taller] = desk
         ? [0, 1]
-        : [(2 * p[1] * eye) / (eye - p[2]) / height, STRETCH]
+        : [(2 * p[1] * eye * lens) / (eye - p[2]) / height, STRETCH]
       this.varnish = [...n, w]
       this.fades = 1 / eye / (desk ? DESK_REACH : SHELF_REACH)
       this.band = [middle + (2 * low) / height, taller]
       this.fit = [
-        1 / width,
-        taller / height,
+        lens / width,
+        (lens * taller) / height,
         0.5 - (middle * taller) / 2,
         this.fades,
       ]
+      this.from = 0.5 - aside / width
       const things = items
         .slice(i + 1)
         .filter(
@@ -234,7 +239,9 @@ export class Mirror {
     const { gl } = stage
     const { view, camera } = frame
     // Gone a little before the page settles, when hardly any wood is left.
-    this.strength = Math.max(0, 1 - view.settle / 0.85)
+    this.strength =
+      Math.max(0, 1 - view.settle / 0.85) *
+      Math.max(0, 1 - frame.turned / ASIDE)
     const things = this.strength ? this.aim(frame) : []
     if (!things.length || this.strength < 0.01) this.strength = 0
     if (!this.strength) return
@@ -270,6 +277,7 @@ export class Mirror {
     this.stage.texture(main, 6, 'twin', this.twin!)
     gl.uniform4fv(main.at('varnish'), this.varnish)
     gl.uniform4fv(main.at('twinFit'), this.fit)
+    gl.uniform1f(main.at('twinFrom'), this.from)
   }
 }
 
@@ -277,6 +285,7 @@ export const mirror = `
 uniform sampler2D twin;   // The things upside down. Alpha is 1 at the wood and fades with height.
 uniform vec4 varnish;     // The plane of the wood.
 uniform vec4 twinFit;     // From the scene to that picture: across, up, up from, and how fast alpha fades.
+uniform float twinFrom;   // How far across in there the middle of the scene is.
 uniform float varnished;  // 0 when there is nothing to show.
 
 // Light arriving from the things reflected in this spot, in place of the
@@ -286,7 +295,7 @@ vec3 mirrored(Surface s, vec3 v, float ao, vec3 sheen){
   float on = varnished * smoothstep(.9, 1., dot(s.flat_, varnish.xyz));
   if (on == 0. || abs(dot(varnish, vec4(at, 1.))) > 2.) return vec3(0);
   float nearer = eye / (eye - at.z), across = max(dot(s.flat_, v), .04);
-  vec2 p = at.xy * nearer * twinFit.xy + vec2(.5, twinFit.z);
+  vec2 p = at.xy * nearer * twinFit.xy + vec2(twinFrom, twinFit.z);
   // Most of the wood is nowhere near anything, and stops here. This look is
   // wider than the ones below ever are, so there is no edge where it stops.
   float around = textureLod(twin, p, float(${LEVELS - 1})).a;

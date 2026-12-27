@@ -19,7 +19,7 @@ export function bindShade(
   { at }: Program,
   plan: Plan,
 ) {
-  const { bookcase, board, wall, floor, k } = plan
+  const { bookcase, board, wall, corner, floor, ceiling, k } = plan
   const { left, right, top, foot, front } = board
   const across = { left: left - FRAME.out, right: right + FRAME.out }
   const boxes: Block[] = [
@@ -40,6 +40,7 @@ export function bindShade(
     gl.uniform3f(at(`boxTo[${i}]`), right, top, front)
   })
   gl.uniform4f(at('corner'), floor, wall, CORNER * k, lookIn(plan).shut)
+  gl.uniform2f(at('meets'), corner, ceiling)
 }
 
 /**
@@ -53,6 +54,7 @@ uniform vec3 boxFrom[3], boxTo[3]; // The bookcase, the board, and the ledge und
 // Where floor and wall are, how far the shade in between reaches, and how strong that is
 // which the boxes have under them.
 uniform vec4 corner;
+uniform vec2 meets;  // How far across the other wall is, and how far up the ceiling.
 uniform float fine;  // The size of a dot, for each unit that it is away.
 const float LARGE = ${SOFTNESS};
 
@@ -66,7 +68,7 @@ float past(vec3 p, vec3 way, vec3 from, vec3 to){
   float deep = to.z - p.z;
   if (deep <= .5) return 1.;
   vec2 lean = way.xy / way.z, size = .5 * (to.xy - from.xy), q = p.xy - .5 * (from.xy + to.xy);
-  float least = max(.8, fine * (viewer.z - p.z));
+  float least = max(.8, fine * away(p));
   // How far inside each side it is: right, top, left and foot.
   vec4 inside = vec4(size - q, size + q);
   // Where it is outside, the way has until the front to get in. Where it is inside, that has
@@ -92,7 +94,7 @@ float pastBoard(vec3 p, vec3 way){
 // The same under the edge of anything long that goes across, such as a rail: so far under
 // that, and as far as it stands out from there.
 float under(float down, float deep, vec3 p, vec3 way){
-  float least = max(.8, fine * (viewer.z - p.z));
+  float least = max(.8, fine * away(p));
   return 1. - eased((deep * way.y / way.z - down) / (LARGE * deep + least)) * step(0., down);
 }
 
@@ -115,10 +117,12 @@ float boardLeaves(vec3 p){
   float hidden = (1. - down * inversesqrt(down * down + 784.)) * (.5 + .5 * in_ * inversesqrt(in_ * in_ + down * down));
   return min(open, max(1. - corner.w * hidden, .1));
 }
-// How much gets into the corner between floor and wall.
+// How much gets into the corner between floor and wall, into the one between the two walls,
+// and into that under the ceiling.
 float nook(vec3 p){
-  float far = max(max(p.y - corner.x, p.z - corner.y), 0.);
-  return .5 + .5 * far * inversesqrt(far * far + corner.z * corner.z);
+  vec3 far = vec3(max(max(p.y - corner.x, p.z - corner.y), 0.), abs(p.xy - meets));
+  far = .5 + .5 * far * inversesqrt(far * far + corner.z * corner.z);
+  return far.x * far.y * far.z;
 }
 // How open a spot on the wall or the floor is to the soft light of the room, and to what the
 // floor throws back. That comes from below, so it is all that is left under the bookcase.

@@ -58,7 +58,7 @@ export const shader = `
 const float from[3] = float[](${ROWS.map(({ from }) => n(from)).join(', ')});
 ${satin}
 void main(){
-  float k = measure.w, dot_ = fine * (viewer.z - at.z) / k;
+  float k = measure.w, dot_ = fine * away(at) / k;
   // Everything from here on is in the joiner's own measure.
   vec2 q = vec2(mod(at.x - field.x + .5 * measure.x, measure.x) - .5 * measure.x, at.y - field.y) / k;
   vec2 half_ = field.zw / k, inside = half_ - abs(q);
