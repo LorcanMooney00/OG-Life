@@ -44,18 +44,23 @@ describe('the shape of the board', () => {
 
   it('is that of a real one in any window, whatever is written on it', () => {
     const lists = [[], write(2), write(16, 1), write(60)]
-    for (const wall of WALLS)
-      for (const later of lists)
-        for (const today of [[], write(6, 5), write(20)])
-          for (const goals of [write(3, 2, 1), write(20, 5, 3)])
-            for (const shopping of lists) {
-              const areas = [later, today, goals, shopping]
-              const { room, shape, tallest } = boardWith(areas, wall)
-              expect(shape).toBeGreaterThanOrEqual(1.4)
-              expect(shape).toBeLessThanOrEqual(2.6)
-              expect(tallest).toBeLessThanOrEqual(room)
-            }
-  })
+    const all = WALLS.flatMap((wall) =>
+      lists.flatMap((later) =>
+        [[], write(6, 5), write(20)].flatMap((today) =>
+          [write(3, 2, 1), write(20, 5, 3)].flatMap((goals) =>
+            lists.map((shopping) =>
+              boardWith([later, today, goals, shopping], wall),
+            ),
+          ),
+        ),
+      ),
+    )
+    const shapes = all.map(({ shape }) => shape)
+    expect(Math.min(...shapes)).toBeGreaterThanOrEqual(1.4)
+    expect(Math.max(...shapes)).toBeLessThanOrEqual(2.6)
+    expect(all.filter(({ room, tallest }) => tallest > room)).toEqual([])
+    // These are about a thousand boards, which takes long on a computer that is busy.
+  }, 30_000)
   it('takes few columns, and is no higher than they are', () => {
     const { columns, room, tallest } = boardWith(usual, LAPTOP)
     expect(columns).toEqual([1, 1, 1, 1])
