@@ -41,32 +41,71 @@ float soft(vec3 r, vec3 way, vec2 size){
 // is, and once more, small, low on the right. With no \`grainScale\` it is a ball
 // out in the cold, and holds the evening in it as far as \`open\` is below 1.
 
-// A jar of thick clear glass stands in the room: a tall window on the side of the lamp goes
-// round its belly with its bars, and a fainter one is opposite. Its rounded parts catch the
-// lamp itself. Seen along its wall one looks through so much glass that it is dark there,
-// with a bright line at the very edge. \`st.y\` is how far up a spot is, and \`open\` how
-// thick the glass is there, from 1 to 2.
+// A jar of thick clear glass stands in the room. A tall window on the side of the lamp goes
+// round its belly and up over its shoulder, crisp and with its bars, and once more, faint,
+// from the inside of the wall behind it. A narrow one is opposite.
+//
+// What is behind the glass cannot be read here, so what the glass bends is painted. At its
+// edge one looks along the wall: a bright line at the very end, a dark band, and light
+// again where the inside begins. Its floor is a lens, that gathers the lamp on the far side
+// from it and draws out the colours of the pens that stand on it.
+//
+// \`st\` is how far across the jar a spot is and how far up, both from 0 to 1. \`open\` is how
+// thick the glass is there, from 1 to 2, and below 0 on the inside.
 float strip(float a, float at_, float wide, float soft_){
   return 1. - smoothstep(wide - soft_, wide, abs(a - at_));
 }
 vec4 jar(vec3 v, vec3 n, bool behind){
-  float nv = clamp(dot(n, v), 0., 1.), away = 1. - nv, thick = clamp(open - 1., 0., 1.);
+  bool within_ = open < 0.;
+  float nv = clamp(dot(n, v), 0., 1.), thick = clamp(abs(open) - 1., 0., 1.);
+  float out_ = sqrt(max(1. - nv * nv, 0.)); // 0 where it faces the reader, and 1 at its edge.
   vec3 r = reflect(-v, n), way = toward(at);
-  float round_ = atan(r.x, r.z), level = 1. - smoothstep(.12, .5, abs(n.y));
-  float bars = smoothstep(.012, .03, abs(st.y - .47)) * smoothstep(.03, .08, abs(round_ + 1.62));
-  float tall = smoothstep(.13, .17, st.y) * (1. - smoothstep(.69, .75, st.y));
-  float window = strip(round_, -1.62, .46, .1) * bars * tall * level * (.55 + .6 * st.y);
-  float other = strip(round_, 2.05, .17, .1) * tall * level;
-  float spark = pow(max(dot(r, way), 0.), 48.) + .22 * pow(max(dot(r, way), 0.), 7.) * (1. - level);
-  float shine = behind ? .3 * strip(round_, 1.5, .3, .25) * tall * level + .35 * spark : .5 * window + .26 * other + 1.1 * spark;
-  float edge = smoothstep(.55, 1., away), line = edge * edge * edge;
-  float dark = smoothstep(.42, .74, away) * (1. - smoothstep(.8, .97, away));
-  vec2 side = n.xy / max(length(n.xy), .001);
-  float lit = .4 + .6 * abs(dot(normalize(way.xy), side));
-  if (behind) { line *= .4; dark *= .4; }
-  vec3 light = grade(vec3(1., .9, .76) * pooling(at) * dim), tint = vec3(.78, .96, .88);
-  vec3 c = light * (tint * (.014 + .085 * thick + .1 * edge * thick) + vec3(1., .97, .9) * (.62 * line * lit + shine));
-  return vec4(c, clamp(.02 + .42 * dark + .16 * thick + .3 * line + .5 * shine, 0., .95));
+  vec2 round_ = r.xz / max(length(r.xz), .001), side = n.xy / max(length(n.xy), .001);
+  float up = st.y, steep = 1. - smoothstep(.45, .8, abs(n.y));
+  float lamp_ = max(dot(r, way), 0.), lamp4 = lamp_ * lamp_ * lamp_ * lamp_, lamp16 = lamp4 * lamp4 * lamp4 * lamp4;
+
+  float over = round_.y * .998 + .05 * round_.x, bars = smoothstep(.012, .035, abs(over)) * smoothstep(.004, .011, abs(up - .635));
+  float tall = smoothstep(.12, .14, up) * (1. - smoothstep(.76, .8, up)) * steep;
+  float window = step(round_.x, 0.) * strip(over, 0., .38, .05) * bars * tall * (.3 + .75 * smoothstep(.1, .75, up)) * (.8 - 1.1 * over);
+  float other = step(0., round_.x) * strip(round_.y, -.46, .1, .05) * tall;
+  float spark = 1.5 * lamp16 * lamp16 * lamp16 * lamp16 * lamp16 + .3 * lamp16 + .1 * lamp4 * (1. - steep);
+
+  float line = smoothstep(.962, .988, out_), dark = smoothstep(.84, .93, out_) * (1. - smoothstep(.955, .975, out_));
+  float again = strip(out_, .905, .022, .018);
+  // The edge is brightest towards the lamp and across from there, and never the same all along.
+  float lit = .3 + .7 * abs(dot(way.xy, side)) / max(length(way.xy), .001);
+  lit *= 1.5 - .58 * smoothstep(0., .22, abs(up - .8)) - .5 * smoothstep(.05, .35, up);
+  // Its thread and its lip are bright on top, and dark below.
+  float ring = smoothstep(.835, .85, up), above = ring * (.6 * smoothstep(.35, .7, n.y) + smoothstep(.8, .95, n.y)), below = ring * smoothstep(.15, .7, -n.y);
+  float slab = 1. - smoothstep(.085, .125, up);
+
+  vec3 light = grade(vec3(1., .92, .8) * pooling(at) * dim), green = vec3(.84, .98, .88), warm = vec3(1., .72, .42);
+  vec3 c = vec3(0);
+  float hides = 0.;
+  if (within_) {
+    // Its floor, seen from above, with a bright line all round where it turns up.
+    float turn = slab * strip(n.y, .62, .3, .22);
+    c = green * (.05 * slab + .26 * line * lit) + vec3(1., .97, .9) * (turn * (.16 + .4 * smoothstep(-.4, .9, side.x * .6 - n.z)) + (behind ? .05 * window : .25 * spark));
+    hides = .1 * slab + .12 * line;
+  } else if (behind) {
+    c = green * (.03 * slab + .16 * line * lit) + vec3(1., .96, .88) * (.35 * spark + .1 * other);
+    hides = .06 * slab + .14 * dark;
+  } else {
+    float across = st.x * 2. - 1., foot = up * 11.1;
+    c = green * (.012 + .55 * line * lit + .04 * dark + .2 * again * lit * steep + .34 * above + .05 * below)
+      + vec3(1., .97, .9) * (.3 * other + spark) + vec3(.92, .98, 1.) * .9 * window;
+    c += thick * (1. - slab) * green * .06;
+    // The floor from the side.
+    float gathers = smoothstep(-.3, .75, across) * (1. - smoothstep(.75, 1., across));
+    float upper = strip(foot, .92, .07, .05), lower = strip(foot, .2, .1, .08);
+    c += slab * (green * (.09 + .13 * foot * foot) + warm * gathers * .6 * strip(foot, .42, .34, .3)
+      + vec3(1., .98, .9) * (upper * (.4 + .5 * abs(across)) + lower * (.38 + .5 * gathers)));
+    float echo = slab * smoothstep(.2, .8, foot) * .3;
+    vec3 inks = vec3(.1, .3, .72) * strip(across, -.36, .26, .2) + vec3(.85, .15, .12) * strip(across, .07, .24, .18) + vec3(.05, .45, .24) * strip(across, .5, .24, .2);
+    c += echo * inks;
+    hides = .02 + .5 * dark * steep + .34 * below + .1 * above + .4 * line + .2 * slab + .25 * window + .4 * spark;
+  }
+  return vec4(light * c, clamp(hides, 0., .95));
 }
 
 vec4 glass(vec3 v){
