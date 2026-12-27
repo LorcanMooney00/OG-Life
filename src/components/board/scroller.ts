@@ -1,9 +1,5 @@
 import { waysOf } from './hanging'
-import { between, both, type Point, type Range } from './rest'
-
-/** Past its end the wall gives so much at the most, and less and less on the way. */
-const GIVES = 46
-const STIFF = 3
+import { both, type Point } from './rest'
 
 /**
  * Shows the board where it is. It is an ordinary scroller for whatever looks for a line.
@@ -50,26 +46,17 @@ export class Scroller {
     this.zoom = size
   }
   /** Shows the board there, that large, and so much smaller for whoever has stepped back.
-   * Says where that is on the screen, as the wall gives less and less past its end. */
-  show(at: Point, size: number, scale: number, ranges: [Range, Range]): Point {
+   * It may be `seen` a little further on, where the scroller itself can't go. */
+  show(at: Point, seen: Point, size: number, scale: number) {
     const { view } = this
     // First, for the scroller to have room for where it goes.
     this.enlarge(size)
-    const inside = both((i) => between(at[i], ...ranges[i].wall))
-    this.put = both((i) => Math.round(inside[i]))
+    this.put = both((i) => Math.round(at[i]))
     if (view.scrollLeft !== this.put[0]) view.scrollLeft = this.put[0]
     if (view.scrollTop !== this.put[1]) view.scrollTop = this.put[1]
     this.put = [view.scrollLeft, view.scrollTop]
-    const seen = both((i) => {
-      const past = at[i] - inside[i]
-      return inside[i] + past / (STIFF + Math.abs(past) / GIVES)
-    })
     const [x, y] = both((i) => (this.put[i] - seen[i]) * scale)
     view.style.transform =
       x || y || scale < 1 ? `translate(${x}px, ${y}px) scale(${scale})` : ''
-    // `usePullToRefresh` asks for it.
-    const top = String(ranges[1].wall[0])
-    if (view.dataset.top !== top) view.dataset.top = top
-    return seen
   }
 }

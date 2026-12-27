@@ -1,10 +1,13 @@
 import { animateBooks } from '../../lib/bookAnimation'
 import { reached, type Gliding } from './gliding'
-import { leastOf, placed, rangeOf } from './hanging'
+import { leastOf, placed, rangeOf, type Way } from './hanging'
 import { between, both, type Point, type Range, type Span } from './rest'
 import { Scroller } from './scroller'
 import { StepBack } from './stepBack'
 
+/** Past its end the wall gives so much at the most, and less and less on the way. */
+const GIVES = 46
+const STIFF = 3
 /** Nobody can tell this from standing still, nor this much from being as large. */
 const STILL = 4
 const SAME = 0.01
@@ -48,6 +51,8 @@ export class Moving {
   protected pushed?: [Span, Span]
   /** Where it was in the last picture. */
   private shown: Point = [0, 0]
+  /** The same without what was past the end, and how large it was. */
+  protected had: { at: Point; size: number }
   private over = new AbortController()
   private frame = 0
   private last = 0
@@ -58,6 +63,7 @@ export class Moving {
     this.scroller = new Scroller(view)
     this.size = size
     this.scroller.enlarge(size)
+    this.had = { at: [0, 0], size }
     const { signal } = this.over
     view.addEventListener('scroll', this.wake, { passive: true, signal })
   }
@@ -102,12 +108,27 @@ export class Moving {
   get isAtTop() {
     return this.at[1] < this.ranges()[1].wall[0] + 1
   }
-  /** How far it can be moved, across and down. */
+  /** How far it can be moved, across and down. That ends sooner once lines are ticked off,
+   * but never sooner than where it is, or the next touch would take it back from there. */
   protected ranges(
     ways = this.scroller.ways(),
     size = this.size,
   ): [Range, Range] {
-    const [across, down] = ways
+    const { had } = this
+    const all = this.wallOf(ways, size)
+    const then = size === had.size ? all : this.wallOf(ways, had.size)
+    return both((i) => {
+      const [first, last] = all[i].wall
+      const [least, most] = then[i].wall
+      const past = (n: number) => (Math.max(0, n) * size) / had.size
+      const wall: Span = [
+        first - past(least - had.at[i]),
+        last + past(had.at[i] - most),
+      ]
+      return { ...all[i], wall }
+    })
+  }
+  private wallOf([across, down]: [Way, Way], size: number): [Range, Range] {
     const [first, last] = this.written()
     const middle = (x: number) => placed(x, size, across) - across.sight / 2
     return [
@@ -131,7 +152,7 @@ export class Moving {
     const ranges = this.ranges()
     this.isPinched = false
     this.stand.rest()
-    this.at = both((i) => between(Math.round(this.at[i]), ...ranges[i].wall))
+    this.at = both((i) => Math.round(between(this.at[i], ...ranges[i].wall)))
     this.show()
     this.shown = this.at
     this.onRest()
@@ -160,6 +181,7 @@ export class Moving {
     this.pushed = undefined
     // Nobody steps back from a line that is looked for.
     this.shown = along(this.shown)
+    this.had.at = along(this.had.at)
     if (!glides && !this.isHeld) {
       this.at = is
       return
@@ -171,16 +193,32 @@ export class Moving {
   }
 
   private show() {
-    const { scroller, stand, size } = this
+    const { scroller, stand, view, size } = this
     const ways = scroller.ways()
     // All of the step back is for whoever has it as large as usual.
     const least = leastOf(ways)
     stand.length = between((size - least) / (1 - least), 0, 1)
-    this.seen = scroller.show(this.at, size, stand.scale, this.ranges(ways))
+    const ranges = this.ranges(ways)
+    const at = both((i) => between(this.at[i], ...ranges[i].wall))
+    this.seen = both((i) => {
+      const past = this.at[i] - at[i]
+      return at[i] + past / (STIFF + Math.abs(past) / GIVES)
+    })
+    this.had = { at, size }
+    scroller.show(at, this.seen, size, stand.scale)
+    // `usePullToRefresh` asks for it.
+    const top = String(ranges[1].wall[0])
+    if (view.dataset.top !== top) view.dataset.top = top
     this.onShow()
   }
   protected wake = () => {
     if (!this.frame) this.frame = requestAnimationFrame(this.step)
+  }
+  /** Has it as it is seen, also past the end, and the wall goes on up to there. */
+  protected take() {
+    this.at = both((i) => this.seen[i] + this.at[i] - this.shown[i])
+    this.shown = this.seen
+    this.had = { at: this.at, size: this.size }
   }
   private step = (now: number) => {
     this.frame = 0

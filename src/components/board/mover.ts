@@ -22,7 +22,10 @@ export class Mover extends Moving {
     this.glides = undefined
     this.isHeld = true
     this.isPinched = isPinched
-    if (isPinched) this.stand.stay()
+    if (isPinched) {
+      this.stand.stay()
+      this.take()
+    }
     this.wake()
   }
   /** Moves it along with a hand. */
@@ -163,9 +166,12 @@ export class Mover extends Moving {
    * nothing moves. */
   private stepIn(ways: [Way, Way]) {
     const { scale } = this
+    // Or a small board that nobody steps back from would never come to rest.
+    this.stand.rest()
     if (scale === 1) return
+    this.take()
     const middle = both((i) => ways[i].sight / 2)
     this.grow(this.size * scale, middle, ways)
-    this.stand.rest()
+    this.had = { at: this.at, size: this.size }
   }
 }
