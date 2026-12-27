@@ -18,7 +18,7 @@ const SCREEN: [number, number] = [390, 844]
 it('puts all of it around the middle of the screen, where the reader looks', () => {
   const at = stillAt(place(1), SCREEN)
   expect(at).toMatchObject({ left: '-700px', top: '64px' })
-  expect(at).toMatchObject({ wide: '1829px', high: '780px' })
+  expect(at).toMatchObject({ wide: '1829px', high: '780px', tall: '0.78' })
   expect(at.middle).toBe('895px 358px')
   expect(at['board-is']).toBe('1')
 })
