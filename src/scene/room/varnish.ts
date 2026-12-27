@@ -28,11 +28,9 @@ vec3 streaks(vec3 spot, float tall, float blur){
 // before that wall.
 vec3 wallThere(vec2 to, vec2 from, float out_, vec2 blur){
   vec3 c = mix(panelTone, wallTone, eased((to.y - railAt) / blur.y));
-  // Where it is level with the front of a box.
+  // Where it is level with the front of the board.
   vec2 at_ = mix(to, from, clamp((boxTo[1].z - corner.y) / out_, 0., 1.));
-  c = mix(c, boardTone, covers(at_, to, boxFrom[1], boxTo[1], blur));
-  at_ = mix(to, from, clamp((caseTo.z - corner.y) / out_, 0., 1.));
-  return mix(c, woodTone, covers(at_, to, caseFrom, caseTo, blur));
+  return mix(c, boardTone, covers(at_, to, boxFrom[1], boxTo[1], blur));
 }
 
 // What a spot on the floor mirrors along r: the one of the two walls that the ray gets to
@@ -50,6 +48,13 @@ vec3 mirroredRoom(vec3 p, vec3 r, float rough, float bent, out vec3 window){
   vec2 to = isOther ? vec2(meets.x - inwards * (spot.z - corner.y), spot.y) : spot.xy;
   vec2 from = isOther ? vec2(meets.x - inwards * (p.z - corner.y), p.y) : p.xy;
   vec3 c = wallThere(to, from, isOther ? off.y : off.x, blur);
+  // The bookcase hangs on the other wall, and stands so far out that a ray may meet it on the
+  // way to this one too. So both ask for it in the measure of its own wall, where the ray is
+  // level with its front and where it ends. Or it would be cut off at the corner of the room.
+  float until = long_.y * (1. - clamp((caseTo.z - corner.y) / off.y, 0., 1.));
+  vec2 front = vec2(meets.x - inwards * (p.z + r.z * until - corner.y), p.y + r.y * min(until, far));
+  if (!isOther) to.x = max(meets.x, front.x);
+  c = mix(c, woodTone, covers(front, to, caseFrom, caseTo, blur));
   // Most of what it smears comes down from above.
   spot.y += .5 * blur.y;
   vec3 aside = isOther ? vec3(0, 0, 5. * bent * far) : vec3(5. * bent * far, 0, 0);
