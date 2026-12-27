@@ -1,7 +1,7 @@
 import { PLACES } from './along'
-import { brightest, mix, veil, type Dot } from './dots'
+import { brightest, mix, veil, type Dot, type Size } from './dots'
 import { ROWS, type enamelOf } from './enamel'
-import { HIGHER, type Along } from './frame'
+import type { Along } from './frame'
 import type { Form } from './screens'
 
 /** What still.css has to know of the light: the colours of the enamel, how light each kind
@@ -10,9 +10,10 @@ import type { Form } from './screens'
 export type Light = {
   enamel: ReturnType<typeof enamelOf>
   along: Along
-  /** The upper rail of a board that is `HIGHER`, and how high this one is. */
+  /** The upper rail of a higher board, and how high this one and that one are for a `k` of
+   * 1, in thousands. */
   higher: Pick<Along, 'top' | 'under'>
-  high: number
+  tall: Size
   paint: Dot[]
   /** What lies over all of the plaster further away from the board, which is as light as in
    * the sun. */
@@ -20,7 +21,7 @@ export type Light = {
 }
 
 /** A colour, and where it is. The fifth number of one is how much more of it there is for each
- * 1000 pixels that a board is higher. */
+ * 1000 that a board is higher. */
 type Stop = [colour: Dot, at: number]
 /** The most that a board is higher or lower than the one that all this is measured on. */
 const APART = 0.45
@@ -90,9 +91,9 @@ const enamelLayers = ({ along: top, down }: Light['enamel']) =>
 /** What has to lie over something that is as light all along as where it is lightest. */
 const shades = (all: Dot[]) => all.map((colour) => veil(brightest(all), colour))
 const shade = (all: Dot[]) => along(shades(all), (at) => at)
-/** The same for what is lighter on a higher board, `there`, than on one that is `high`.
- * `--tall` is how high this one is, in thousands of pixels. */
-function risingShade(here: Dot[], there: Dot[], high: number) {
+/** The same for what is lighter on a higher board, `there`. `--tall` is how high the one is
+ * that it lies over. */
+function risingShade(here: Dot[], there: Dot[], [tall, taller]: Size) {
   const most = brightest([...here, ...there])
   const all = here.map((colour, i) => {
     const shade = veil(most, colour)
@@ -101,14 +102,14 @@ function risingShade(here: Dot[], there: Dot[], high: number) {
     const part = (of: number[]) =>
       of.reduce((sum, n, c) => sum + n * whole[c], 0)
     const then = part(most.map((n, c) => n - there[i][c])) / part(whole)
-    return [...shade, ((then - shade[3]) / (HIGHER - high)) * 1000]
+    return [...shade, (then - shade[3]) / (taller - tall)]
   })
   return along(
     all,
     (at) => at,
     (dot) => {
       const more = dot[4]
-      const none = few(dot[3] - (more * high) / 1000)
+      const none = few(dot[3] - more * tall)
       return tone(dot, `calc(${none} + ${few(more)} * var(--tall))`)
     },
   )
@@ -121,11 +122,11 @@ const alongWall = (paint: Dot[]) =>
 /** The light on one screen, by day or in the evening. */
 const block = (
   where: string,
-  { enamel, along: rails, higher, high, far, paint }: Light,
+  { enamel, along: rails, higher, tall, far, paint }: Light,
 ) => `${where} {
   --enamel: ${enamelLayers(enamel)};
-  --on-top: ${risingShade(rails.top, higher.top, high)};
-  --under-top: ${risingShade(rails.under, higher.under, high)};
+  --on-top: ${risingShade(rails.top, higher.top, tall)};
+  --under-top: ${risingShade(rails.under, higher.under, tall)};
   --on-wood: ${shade(rails.wood)};
   --on-line: ${shade(rails.line)};
   --on-lip: ${shade(rails.lip)};

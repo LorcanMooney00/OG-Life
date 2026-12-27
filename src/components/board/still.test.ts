@@ -18,7 +18,7 @@ const SCREEN: [number, number] = [390, 844]
 it('puts all of it around the middle of the screen, where the reader looks', () => {
   const at = stillAt(place(1), SCREEN)
   expect(at).toMatchObject({ left: '-700px', top: '64px' })
-  expect(at).toMatchObject({ wide: '1829px', high: '780px', tall: '0.78' })
+  expect(at).toMatchObject({ wide: '1829px', high: '780px' })
   expect(at.middle).toBe('895px 358px')
   expect(at['board-is']).toBe('1')
 })
@@ -29,6 +29,10 @@ it('has the lamp shine further along beside a wide board, as in the room', () =>
   }
   expect(beside(1829)).toBe(1)
   expect(beside(2310)).toBeGreaterThan(1.1)
+})
+it('goes by how large the room is for how close the board is to the lamp', () => {
+  const tallOn = (high: number) => +stillAt(place(1), [1470, high]).tall
+  expect(tallOn(415)).toBeCloseTo(2 * tallOn(830))
 })
 it('leaves out a pen that nothing is written with', () => {
   const { green, blue } = stillAt(place(1), SCREEN)

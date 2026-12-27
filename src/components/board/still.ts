@@ -32,8 +32,8 @@ export function stillAt(place: Place, screen: Screen) {
   return {
     ...{ left: px(x - on[0]), top: px(y - on[1]) },
     ...{ wide: px(spot.width), high: px(spot.height) },
-    /** The higher it is, the closer its upper rail is to the lamp. */
-    tall: spot.height / 1000 + '',
+    /** The higher it is in the room, the closer its upper rail is to the lamp. */
+    tall: spot.height / k / 1000 + '',
     /** That spot, from the corner of the board. */
     middle: on.map(px).join(' '),
     /** How long something in the room is here that measures 1. */
