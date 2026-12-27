@@ -2,10 +2,10 @@
    magnet on either side of that, and notices. */
 :root {
   /* The colour of the wall. */
-  --paint: #33493d;
+  --paint: #60222b;
 }
 :root[data-appearance='dark'] {
-  --paint: #273c2d;
+  --paint: #541b21;
 }
 /* Behind Safari's toolbar the wall goes on. */
 :root:has(.board) {
@@ -79,8 +79,8 @@
    paper. */
 .app-frame:has(.board) .running-head > :not(dialog, .fullscreen-error) {
   --ink: #f4eddc;
-  --muted: #c6cfc3;
-  --pine: #a8dfba;
+  --muted: #dcc7bd;
+  --pine: #f0cf94;
 }
 .app-frame:has(.board) .running-head > a {
   color: var(--ink);

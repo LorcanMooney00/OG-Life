@@ -9,7 +9,6 @@ In the room 1 m is about 700 units (times `k`). In every channel but the colour 
 | `plaster.webp` | Red and green 0.75 x 0.75 m, blue 2.6 x 2.6 m and turned by 20 degrees | Red and green: slope to the right and downwards, times 0.25. Blue: soft clouds, for how light the wall is. | `room/walls.ts` |
 | `oak.webp` | 4.14 m along the boards x 1.5 m, eight boards of 19 cm | The colour, in sRGB. Its mean is `#be9d79`. | `room/boards.ts` |
 | `wear.webp` | Red as `oak.webp`, green 3.3 x 3.3 m | Red: slope across the boards, times 0.12. Green: how dull the varnish is. | `room/boards.ts` |
-| `paint.webp` | 1.2 m along the brush x 0.3 m | Red and green: slope, times 0.12 at most. Blue: how thick the paint is. | `room/satin.ts` |
 | `enamel.webp` | 1.6 x 0.8 m | Green: haze that is left after wiping. Red less green, and blue less green: which way the laminate is bent. | `whiteboard/laminate.ts` |
 | `day.webp`, `evening.webp` | The whole room behind the reader | Four pictures one under the other, for roughness 0, 1/3, 2/3 and 1. `c` stands for `12 c³` of light. | `around` in `room/light.ts` |
 
@@ -28,3 +27,6 @@ All from [Poly Haven](https://polyhaven.com), CC0. `make.sh` says where to put t
 
 - [Beige Wall 001](https://polyhaven.com/a/beige_wall_001), Dimitrios Savva and Rico Cilliers
 - [Wood Floor](https://polyhaven.com/a/wood_floor) and [Oak Wood Planks](https://polyhaven.com/a/oak_wood_planks), Dimitrios Savva
+
+The panelling was painted once. `./make.sh paint` still makes `paint.webp` for that, but nothing
+uses it now that it is of walnut.

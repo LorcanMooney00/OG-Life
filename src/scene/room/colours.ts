@@ -1,12 +1,14 @@
+import type { Point } from '../geometry'
 import { tone } from './paint'
 
-// The room is painted bottle green all over, by day and in the evening. The lamp is so warm
-// that the green has to be a colder one then, or it would look like olives. `--paint` in
-// room.css is what that comes to at the head of the page, and the pictures that are there
-// before the scene have to be made anew after any change, see test/room/still/make.ts.
+// Burgundy over walnut, by day and in the evening. `--paint` in room.css is what the wall
+// comes to at the head of the page, and the pictures that are there before the scene have to
+// be made anew after any change, see test/room/still/make.ts.
 
 /** The plaster over the rail. */
-export const WALL = tone('#2d483c', '#1d3d39')
-/** The painted wood under it, and the cornice. What shines on it comes on top. */
-export const PANELS = tone('#284136', '#1b3a35')
-export const CEILING = tone('#304a3f', '#1a3431')
+export const WALL = tone('#561b24', '#45192a')
+export const CEILING = tone('#4a1920', '#371420')
+/** The panelling under it, and the cornice: how the walnut of the bookcase is stained for
+ * them, and what that looks like from further away. */
+export const STAIN: Point = [0.82, 0.72, 0.66]
+export const PANELS = tone('#643b24', '#643b24')

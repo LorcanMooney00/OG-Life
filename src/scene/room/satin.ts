@@ -16,20 +16,20 @@ const INSIDE = n(14)
 /** Where the rail and the skirting end on the boards in between. */
 const UNDER = n(RAIL[1][0])
 const OVER = n(SKIRTING.at(-2)![0])
-/** How long and how wide the picture of the brush strokes is, for a `k` of 1, and how
- * much of them is left under a few coats of good paint. */
-const STROKES = [840, 210]
-const LEFT = 0.09
+/** After how much of the walnut its print begins anew, for a `k` of 1, and how deep its pores
+ * still are under the varnish. */
+const GRAIN = 860
+const PORES = 0.4
 
 /**
- * Satin paint on the panelling. It is lit as `sections` says, which is even over every
+ * Walnut with a satin varnish: the panelling and the cornice. It is lit as `sections` says, which is even over every
  * dot, as the lines of its mouldings are thinner than one from most places. The rail and
  * each bead keep the lamp off what is beside them.
  */
 const satin = `
-uniform vec3 colour;
+uniform vec3 stain;
 uniform highp sampler2DArray sections;
-uniform sampler2D paint;
+uniform sampler2D walnut;
 uniform vec4 field;    // The middle of one, half of how large its opening is.
 uniform float shining;  // How much of the lamp shines in it.
 uniform vec4 measure;  // From one field to the next, the top of the rail, the floor, how large it all is.
@@ -49,10 +49,12 @@ float over(float far, float high, float steep, float dot_){
   return 1. - shade * clamp(far / (2. * dot_), 0., 1.);
 }
 
-// How the brush left the paint: its slope along and across, and how thick it is.
-vec3 brushed(vec2 p, float dot_){
-  vec3 c = textureLod(paint, p / vec2(${n(STROKES[0])}, ${n(STROKES[1])}), log2(max(dot_ * ${n(512 / STROKES[1])}, 1.))).rgb;
-  return vec3((c.rg * 255. - 128.) / 127. * ${n(LEFT)}, c.b - .502);
+// The walnut of the bookcase, so far along the grain and across it. Every piece is cut from
+// somewhere else. Two of them meet within a dot, so its size has to be told.
+vec4 grained(vec2 p, vec2 dot_, float piece){
+  vec2 st = p / ${n(GRAIN)} + fract(piece * vec2(.371, .618));
+  st.y += .03 * st.x;
+  return textureGrad(walnut, st, vec2(dot_.x, 0) / ${n(GRAIN)}, vec2(0, dot_.y) / ${n(GRAIN)});
 }
 `
 
@@ -71,34 +73,46 @@ void main(){
   vec2 inside = half_ - abs(q);
   float up = (at.y - measure.y) / k, low = (at.y - measure.z) / k, top = (at.y - meets.y) / k;
 
+  // Which field it is, and which upright.
+  float field_ = floor((at.x - field.x) / measure.x + .5), upright_ = floor((at.x - field.x) / measure.x);
+
   vec4 wood;
   vec3 n;
+  // The rail, the skirting and the cornice are long pieces.
+  float piece = 3.;
   if (top > ${n(CORNICE[0][0] - 20)}) {
-    // It is so light under a white ceiling that its hollow never gets dark.
-    wood = section(top, 3, dot_.y) * vec4(.55, 1, .5, 1) + vec4(0, 0, .5, 0);
+    // The light from below gets into its hollow.
+    wood = section(top, 3, dot_.y) * vec4(.75, 1, .7, 1) + vec4(0, 0, .3, 0);
     n = vec3(0, wood.xy);
+    piece = 8.;
   } else if (up > ${n(RAIL[0][0])}) {
     wood = section(up, 0, dot_.y);
     n = vec3(0, wood.xy);
   } else if (low < ${n(SKIRTING.at(-1)![0])}) {
     wood = section(low, 1, dot_.y);
     n = vec3(0, wood.xy);
+    piece = 5.;
   } else {
     float side = clamp((inside.y - inside.x) / dot_.x + .5, 0., 1.);
     wood = section(min(inside.x, inside.y), 2, mix(dot_.y, dot_.x, side));
-    n = vec3(-sign(q) * vec2(side, 1. - side) * wood.x, wood.y);
+    n = vec3(-sign(q) * vec2(side, 1. - side) * wood.x * 1.35, wood.y);
+    piece = 13. * field_ + sign(q.y);
   }
-  float free = wood.z, out_ = wood.w, even = length(n);
-  // Around a field, the wood goes as the bead does. The uprights go from the skirting to
-  // the rail, and the boards between two of them end there.
-  bool upright = inside.x < min(inside.y, ${INSIDE});
+  float free = wood.z, out_ = wood.w, even = min(length(n), 1.);
+  // Around a field, the wood goes as the bead does, and in the field it stands. The uprights
+  // go from the skirting to the rail, and the boards between two of them end there.
+  bool upright = inside.x < min(inside.y, ${INSIDE}), isField = min(inside.x, inside.y) > ${INSIDE};
+  if (isField) { upright = true; piece = 13. * field_ + 4.; }
+  else if (upright) piece = inside.x < ${OUTSIDE} ? 7. * upright_ + .5 : 13. * field_ + 6. + sign(q.x);
   float joint = 0.;
   if (inside.y < ${OUTSIDE}) {
     upright = inside.x < 0. && up < ${UNDER} && low > ${OVER};
+    if (upright) piece = 7. * upright_ + .5;
     if (up < ${UNDER} && low > ${OVER}) joint = clamp((1. + dot_.x - 2. * abs(inside.x)) / (2. * dot_.x), 0., min(1., 1. / dot_.x));
   }
-  vec3 strokes = brushed((upright ? at.yx : at.xy) / k, max(dot_.x, dot_.y));
-  n = normalize(n / even - vec3(upright ? strokes.yx : strokes.xy, 0));
+  vec4 print = grained((upright ? at.yx : at.xy) / k, upright ? dot_.yx : dot_, piece);
+  float pore = (print.a * 255. - 128.) / 127. * ${n(PORES)};
+  n = normalize(n / even - (upright ? vec3(pore, 0, 0) : vec3(0, pore, 0)));
 
   // The lamp, past the bookcase, and then past the wood itself.
   vec3 way = toLamp(at);
@@ -114,22 +128,28 @@ void main(){
   over_ *= mix(1., over(x + bead.x, high, run, dot_.x) * over(x - bead.x, high, run, dot_.x), beside.y);
   seen *= over_;
 
-  // No two pieces of wood take the paint alike, and there is a hair between them.
-  vec3 own = colour * (1. + .02 * strokes.z) * (upright ? 1.006 : .997) * (1. - .2 * joint);
-  // In every groove light goes back and forth between the paint, and takes on its colour.
+  // No two pieces are equally dark, and there is a hair between them.
+  float dark = fract(sin(piece * 12.99) * 4375.85);
+  // From across the room its stripes are softer than on the shelf, for the mouldings to show.
+  vec3 own = mix(vec3(.166, .062, .022), linear(print.rgb), .72) * stain * (.86 + .28 * dark) * (1. - .55 * joint);
+  // Stain and dust gather in every groove.
+  own *= mix(.5, 1., smoothstep(.35, .95, free));
+  // In every groove light goes back and forth between the wood, and takes on its colour.
   vec3 back = free / (1. - own * (1. - free));
   // The bookcase hides what is above. A spot that faces down never saw that, but the room
   // in front of it, of which there is as much under the bookcase as anywhere. And what it
-  // doesn't see of the floor is the paint next to it, which faces the room.
+  // doesn't see of the floor is the wood next to it, which faces the room.
   vec2 sees = roomy(at);
   sees.x = mix(sees.x, sees.y, clamp(-1.6 * n.y, 0., 1.));
   vec3 faces = vec3(n.x, max(n.y, n.y * free), n.z);
   vec3 c = own * (lamplit(at, n) * seen + glowing(at, n) + soft(at, faces, sees) * back);
 
   vec3 v = normalize(viewer - at);
-  float rough = .4 - .12 * strokes.z + .5 * (1. - even), glance = pow(1. - clamp(dot(n, v), 0., 1.), 5.);
-  // What it mirrors is a room that is green all round, or dark paint would look dusty.
-  vec3 mirrored = around(reflect(-v, n), at, rough) * vec3(.6, .88, .76);
+  // Varnish sinks into the open grain, which stays dull.
+  float shut = smoothstep(.1, .24, print.g);
+  float rough = .46 - .1 * shut + .5 * (1. - even), glance = pow(1. - clamp(dot(n, v), 0., 1.), 5.);
+  // What it mirrors is a dark and warm room, or it would look dusty.
+  vec3 mirrored = around(reflect(-v, n), at, rough) * vec3(.95, .74, .62) * mix(.4, 1., shut);
   c += mirrored * (.028 + .24 * glance) * free * mix(.35, 1., seen);
   // In the evening the lamp shines along every edge that is turned to it, and the softer, the
   // more of the wood a dot has in it.

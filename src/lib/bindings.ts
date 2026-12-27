@@ -63,8 +63,8 @@ export const albumBinding = {
 }
 
 /** The tab at the foot of the board is of this cloth. There is no book for that, but a jar
- * with pens at the end of the row. */
-const boardCloth = '#6d2a26'
+ * with pens at the end of the row. Bottle green stands out from the burgundy wall. */
+const boardCloth = '#1f4238'
 
 export const bindingOf = (index: number): Binding =>
   bindings[index] ?? albumBinding

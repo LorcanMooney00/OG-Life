@@ -1,6 +1,6 @@
-import { PANELS } from './colours'
 import type { Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
+import { STAIN } from './colours'
 import { endsOf } from './ends'
 import { wallsSeen, type Side } from './fold'
 import { Further } from './further'
@@ -11,15 +11,13 @@ import { ROWS, shader } from './satin'
 import { sectionsOf } from './sections'
 import { divided, type Fields, SOFT, STILE, wainscot } from './wainscot'
 
-/** A little darker than it looks, as what shines on it comes on top. */
-
 /** The numbers of the fields that are there between two places, or partly. */
 const numbers = ({ first, pitch }: Fields, from: number, to: number) => [
   Math.floor((from - first) / pitch),
   Math.ceil((to - first) / pitch),
 ]
 
-/** The painted wood from the rail down to the floor, and the cornice under the ceiling. */
+/** The walnut from the rail down to the floor, and the cornice under the ceiling. */
 export class Panelling implements Painter {
   programs: Program[]
   private renderer: Renderer
@@ -79,9 +77,9 @@ export class Panelling implements Painter {
         program,
         { frame, shift, plan, side },
         (gl, at) => {
-          const { k, rail, floor, isDark } = plan
+          const { k, rail, floor } = plan
           const { first, pitch, low, high } = divided(plan, side)
-          gl.uniform3fv(at('colour'), PANELS(isDark))
+          gl.uniform3fv(at('stain'), STAIN)
           gl.uniform4f(
             at('field'),
             ...([first + pitch / 2, (low + high) / 2] as const),
@@ -92,7 +90,7 @@ export class Panelling implements Painter {
           gl.uniform1i(at('sections'), 1)
         },
       )
-      made('paint')
+      made('walnut')
       const { gl } = renderer.stage
       gl.activeTexture(gl.TEXTURE1)
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, sections)

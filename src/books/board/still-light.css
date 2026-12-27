@@ -96,23 +96,25 @@
   );
   --on-lip: linear-gradient(
     90deg,
-    rgb(65 16 0 / 0.016) calc(0 * var(--m)),
-    rgb(67 21 0 / 0.035) calc(225 * var(--m)),
-    rgb(69 22 0 / 0.047) calc(500 * var(--m)),
-    rgb(68 22 0 / 0.049) calc(950 * var(--m)),
-    rgb(67 21 0 / 0.038) calc(1300 * var(--m)),
-    rgb(68 20 0 / 0.024) calc(1550 * var(--m)),
+    rgb(61 19 0 / 0.015) calc(0 * var(--m)),
+    rgb(67 22 0 / 0.027) calc(125 * var(--m)),
+    rgb(68 22 0 / 0.041) calc(325 * var(--m)),
+    rgb(69 22 0 / 0.05) calc(650 * var(--m)),
+    rgb(67 21 0 / 0.049) calc(950 * var(--m)),
+    rgb(67 22 0 / 0.044) calc(1175 * var(--m)),
+    rgb(69 22 0 / 0.028) calc(1500 * var(--m)),
+    rgb(75 30 0 / 0.006) calc(1750 * var(--m)),
     rgb(0 0 0 / 0) calc(1800 * var(--m))
   );
   --on-paint: linear-gradient(
     90deg,
-    rgb(0 4 2 / 0.141) calc((2000px + 0 * var(--m)) * var(--wall-is)),
-    rgb(0 2 0 / 0.116) calc((2000px + 200 * var(--m)) * var(--wall-is)),
-    rgb(0 1 0 / 0.083) calc((2000px + 575 * var(--m)) * var(--wall-is)),
-    rgb(0 2 0 / 0.025) calc((2000px + 1400 * var(--m)) * var(--wall-is)),
+    rgb(17 0 2 / 0.153) calc((2000px + 0 * var(--m)) * var(--wall-is)),
+    rgb(15 0 1 / 0.12) calc((2000px + 250 * var(--m)) * var(--wall-is)),
+    rgb(14 0 1 / 0.088) calc((2000px + 600 * var(--m)) * var(--wall-is)),
+    rgb(13 0 1 / 0.036) calc((2000px + 1275 * var(--m)) * var(--wall-is)),
     rgb(0 0 0 / 0) calc((2000px + 1800 * var(--m)) * var(--wall-is))
   );
-  --on-plaster: linear-gradient(rgb(1 3 0 / 0.099) 0 0);
+  --on-plaster: linear-gradient(rgb(12 1 0 / 0.104) 0 0);
 }
 :root[data-appearance='dark'] .still-room {
   --enamel:
@@ -250,57 +252,58 @@
   );
   --on-lip: linear-gradient(
     90deg,
-    rgb(38 14 0 / 0.007) calc(0 * var(--lit) + var(--lit-from)),
-    rgb(39 11 0 / 0.008) calc(75 * var(--lit) + var(--lit-from)),
-    rgb(42 18 0 / 0.016) calc(125 * var(--lit) + var(--lit-from)),
-    rgb(39 11 0 / 0.019) calc(300 * var(--lit) + var(--lit-from)),
-    rgb(39 9 0 / 0.024) calc(425 * var(--lit) + var(--lit-from)),
-    rgb(40 12 0 / 0.031) calc(475 * var(--lit) + var(--lit-from)),
-    rgb(40 12 0 / 0.036) calc(600 * var(--lit) + var(--lit-from)),
-    rgb(41 13 0 / 0.052) calc(900 * var(--lit) + var(--lit-from)),
-    rgb(40 12 0 / 0.053) calc(1025 * var(--lit) + var(--lit-from)),
-    rgb(40 12 0 / 0.049) calc(1100 * var(--lit) + var(--lit-from)),
-    rgb(41 15 0 / 0.047) calc(1325 * var(--lit) + var(--lit-from)),
-    rgb(40 13 0 / 0.039) calc(1400 * var(--lit) + var(--lit-from)),
-    rgb(40 14 0 / 0.036) calc(1475 * var(--lit) + var(--lit-from)),
-    rgb(39 13 0 / 0.03) calc(1525 * var(--lit) + var(--lit-from)),
-    rgb(42 16 0 / 0.022) calc(1650 * var(--lit) + var(--lit-from)),
-    rgb(41 19 0 / 0.012) calc(1700 * var(--lit) + var(--lit-from)),
-    rgb(44 24 0 / 0.005) calc(1775 * var(--lit) + var(--lit-from)),
-    rgb(0 0 0 / 0) calc(1800 * var(--lit) + var(--lit-from))
+    rgb(0 23 13 / 0.003) calc(0 * var(--lit) + var(--lit-from)),
+    rgb(0 13 3 / 0.006) calc(150 * var(--lit) + var(--lit-from)),
+    rgb(12 13 0 / 0.008) calc(175 * var(--lit) + var(--lit-from)),
+    rgb(26 15 0 / 0.013) calc(200 * var(--lit) + var(--lit-from)),
+    rgb(29 14 0 / 0.017) calc(375 * var(--lit) + var(--lit-from)),
+    rgb(35 16 0 / 0.026) calc(475 * var(--lit) + var(--lit-from)),
+    rgb(37 16 0 / 0.034) calc(650 * var(--lit) + var(--lit-from)),
+    rgb(38 16 0 / 0.041) calc(725 * var(--lit) + var(--lit-from)),
+    rgb(39 14 0 / 0.052) calc(975 * var(--lit) + var(--lit-from)),
+    rgb(38 13 0 / 0.048) calc(1150 * var(--lit) + var(--lit-from)),
+    rgb(37 13 0 / 0.045) calc(1275 * var(--lit) + var(--lit-from)),
+    rgb(37 12 0 / 0.039) calc(1325 * var(--lit) + var(--lit-from)),
+    rgb(41 14 0 / 0.033) calc(1550 * var(--lit) + var(--lit-from)),
+    rgb(41 14 0 / 0.024) calc(1600 * var(--lit) + var(--lit-from)),
+    rgb(42 15 0 / 0.018) calc(1675 * var(--lit) + var(--lit-from)),
+    rgb(26 2 0 / 0.004) calc(1750 * var(--lit) + var(--lit-from)),
+    rgb(49 0 1 / 0.001) calc(1800 * var(--lit) + var(--lit-from))
   );
   --on-paint: linear-gradient(
     90deg,
-    rgb(0 6 3 / 0.265)
+    rgb(16 0 2 / 0.288)
       calc((2000px + 0 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-    rgb(0 6 3 / 0.181)
+    rgb(16 0 2 / 0.196)
       calc((2000px + 250 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-    rgb(0 6 3 / 0.121)
+    rgb(16 0 2 / 0.13)
       calc((2000px + 450 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-    rgb(0 6 3 / 0.076)
-      calc((2000px + 625 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-    rgb(0 7 3 / 0.039)
+    rgb(16 0 2 / 0.075)
+      calc((2000px + 650 * var(--lit) + var(--lit-from)) * var(--wall-is)),
+    rgb(15 0 1 / 0.041)
       calc((2000px + 800 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-    rgb(0 7 2 / 0.018)
+    rgb(14 0 0 / 0.019)
       calc((2000px + 925 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-    rgb(0 16 6 / 0.004)
+    rgb(11 2 0 / 0.004)
       calc((2000px + 1075 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-    rgb(0 61 45 / 0)
+    rgb(0 0 0 / 0)
       calc((2000px + 1175 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-    rgb(0 13 3 / 0.006)
+    rgb(14 5 0 / 0.007)
       calc((2000px + 1300 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-    rgb(0 6 2 / 0.025)
+    rgb(14 0 2 / 0.027)
       calc((2000px + 1425 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-    rgb(0 5 3 / 0.05)
+    rgb(13 0 1 / 0.053)
       calc((2000px + 1525 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-    rgb(0 6 3 / 0.095)
+    rgb(15 0 2 / 0.102)
       calc((2000px + 1650 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-    rgb(0 5 3 / 0.153)
+    rgb(14 0 2 / 0.125)
+      calc((2000px + 1700 * var(--lit) + var(--lit-from)) * var(--wall-is)),
+    rgb(14 0 2 / 0.164)
       calc((2000px + 1775 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-    rgb(0 5 3 / 0.167)
+    rgb(15 0 2 / 0.179)
       calc((2000px + 1800 * var(--lit) + var(--lit-from)) * var(--wall-is))
   );
-  --on-plaster: linear-gradient(rgb(0 5 2 / 0.2) 0 0);
+  --on-plaster: linear-gradient(rgb(18 0 3 / 0.218) 0 0);
 }
 @media (min-aspect-ratio: 1) {
   .still-room {
@@ -401,23 +404,24 @@
     );
     --on-lip: linear-gradient(
       90deg,
-      rgb(59 6 0 / 0.006) calc(0 * var(--m)),
-      rgb(74 18 0 / 0.014) calc(100 * var(--m)),
-      rgb(72 19 0 / 0.03) calc(375 * var(--m)),
-      rgb(71 23 0 / 0.037) calc(700 * var(--m)),
-      rgb(70 23 0 / 0.033) calc(1175 * var(--m)),
-      rgb(71 22 0 / 0.021) calc(1500 * var(--m)),
+      rgb(51 5 0 / 0.006) calc(0 * var(--m)),
+      rgb(68 22 0 / 0.016) calc(125 * var(--m)),
+      rgb(70 23 0 / 0.032) calc(400 * var(--m)),
+      rgb(67 21 0 / 0.036) calc(875 * var(--m)),
+      rgb(69 22 0 / 0.033) calc(1150 * var(--m)),
+      rgb(70 23 0 / 0.022) calc(1475 * var(--m)),
+      rgb(74 22 0 / 0.006) calc(1725 * var(--m)),
       rgb(0 0 0 / 0) calc(1800 * var(--m))
     );
     --on-paint: linear-gradient(
       90deg,
-      rgb(0 4 2 / 0.14) calc((2000px + 0 * var(--m)) * var(--wall-is)),
-      rgb(0 2 0 / 0.11) calc((2000px + 250 * var(--m)) * var(--wall-is)),
-      rgb(0 1 0 / 0.072) calc((2000px + 700 * var(--m)) * var(--wall-is)),
-      rgb(2 3 0 / 0.008) calc((2000px + 1675 * var(--m)) * var(--wall-is)),
+      rgb(17 0 2 / 0.152) calc((2000px + 0 * var(--m)) * var(--wall-is)),
+      rgb(15 0 1 / 0.122) calc((2000px + 225 * var(--m)) * var(--wall-is)),
+      rgb(14 0 1 / 0.087) calc((2000px + 600 * var(--m)) * var(--wall-is)),
+      rgb(14 0 1 / 0.03) calc((2000px + 1350 * var(--m)) * var(--wall-is)),
       rgb(0 0 0 / 0) calc((2000px + 1800 * var(--m)) * var(--wall-is))
     );
-    --on-plaster: linear-gradient(rgb(1 3 0 / 0.101) 0 0);
+    --on-plaster: linear-gradient(rgb(13 1 0 / 0.106) 0 0);
   }
   :root[data-appearance='dark'] .still-room {
     --enamel:
@@ -542,49 +546,53 @@
     );
     --on-lip: linear-gradient(
       90deg,
-      rgb(48 0 14 / 0) calc(0 * var(--lit) + var(--lit-from)),
-      rgb(44 26 0 / 0.004) calc(25 * var(--lit) + var(--lit-from)),
-      rgb(38 1 0 / 0.009) calc(250 * var(--lit) + var(--lit-from)),
-      rgb(41 10 0 / 0.018) calc(350 * var(--lit) + var(--lit-from)),
-      rgb(40 11 0 / 0.025) calc(550 * var(--lit) + var(--lit-from)),
-      rgb(42 14 0 / 0.044) calc(875 * var(--lit) + var(--lit-from)),
-      rgb(41 11 0 / 0.047) calc(1175 * var(--lit) + var(--lit-from)),
-      rgb(40 11 0 / 0.042) calc(1275 * var(--lit) + var(--lit-from)),
-      rgb(40 15 0 / 0.04) calc(1475 * var(--lit) + var(--lit-from)),
-      rgb(40 14 0 / 0.033) calc(1525 * var(--lit) + var(--lit-from)),
-      rgb(42 13 0 / 0.028) calc(1625 * var(--lit) + var(--lit-from)),
-      rgb(40 9 0 / 0.019) calc(1675 * var(--lit) + var(--lit-from)),
-      rgb(40 15 0 / 0.013) calc(1800 * var(--lit) + var(--lit-from))
+      rgb(0 17 13 / 0.001) calc(0 * var(--lit) + var(--lit-from)),
+      rgb(0 23 7 / 0.001) calc(25 * var(--lit) + var(--lit-from)),
+      rgb(42 22 0 / 0.009) calc(75 * var(--lit) + var(--lit-from)),
+      rgb(40 19 0 / 0.013) calc(225 * var(--lit) + var(--lit-from)),
+      rgb(42 21 0 / 0.021) calc(300 * var(--lit) + var(--lit-from)),
+      rgb(36 16 0 / 0.029) calc(625 * var(--lit) + var(--lit-from)),
+      rgb(40 17 0 / 0.047) calc(900 * var(--lit) + var(--lit-from)),
+      rgb(43 15 0 / 0.055) calc(1200 * var(--lit) + var(--lit-from)),
+      rgb(42 14 0 / 0.05) calc(1325 * var(--lit) + var(--lit-from)),
+      rgb(42 14 0 / 0.048) calc(1425 * var(--lit) + var(--lit-from)),
+      rgb(41 13 0 / 0.039) calc(1500 * var(--lit) + var(--lit-from)),
+      rgb(44 15 0 / 0.037) calc(1625 * var(--lit) + var(--lit-from)),
+      rgb(47 14 0 / 0.028) calc(1725 * var(--lit) + var(--lit-from)),
+      rgb(49 12 0 / 0.019) calc(1775 * var(--lit) + var(--lit-from)),
+      rgb(49 14 0 / 0.019) calc(1800 * var(--lit) + var(--lit-from))
     );
     --on-paint: linear-gradient(
       90deg,
-      rgb(0 6 3 / 0.263)
+      rgb(17 0 2 / 0.286)
         calc((2000px + 0 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-      rgb(0 5 3 / 0.177)
+      rgb(16 0 2 / 0.194)
         calc((2000px + 250 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-      rgb(0 6 3 / 0.112)
+      rgb(16 0 2 / 0.122)
         calc((2000px + 475 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-      rgb(0 5 3 / 0.067)
-        calc((2000px + 650 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-      rgb(0 6 3 / 0.032)
+      rgb(17 0 3 / 0.068)
+        calc((2000px + 675 * var(--lit) + var(--lit-from)) * var(--wall-is)),
+      rgb(17 0 3 / 0.036)
         calc((2000px + 825 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-      rgb(0 5 4 / 0.014)
-        calc((2000px + 950 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-      rgb(0 5 4 / 0.004)
-        calc((2000px + 1050 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-      rgb(17 0 44 / 0)
+      rgb(22 0 5 / 0.01)
+        calc((2000px + 1000 * var(--lit) + var(--lit-from)) * var(--wall-is)),
+      rgb(26 0 5 / 0.004)
+        calc((2000px + 1075 * var(--lit) + var(--lit-from)) * var(--wall-is)),
+      rgb(0 26 32 / 0)
         calc((2000px + 1175 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-      rgb(1 0 1 / 0.007)
+      rgb(18 0 2 / 0.008)
         calc((2000px + 1300 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-      rgb(0 5 3 / 0.026)
+      rgb(18 0 3 / 0.03)
         calc((2000px + 1425 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-      rgb(0 4 3 / 0.059)
-        calc((2000px + 1550 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-      rgb(0 5 3 / 0.108)
+      rgb(16 0 3 / 0.057)
+        calc((2000px + 1525 * var(--lit) + var(--lit-from)) * var(--wall-is)),
+      rgb(15 0 2 / 0.074)
+        calc((2000px + 1575 * var(--lit) + var(--lit-from)) * var(--wall-is)),
+      rgb(15 0 2 / 0.116)
         calc((2000px + 1675 * var(--lit) + var(--lit-from)) * var(--wall-is)),
-      rgb(0 5 3 / 0.168)
+      rgb(15 0 3 / 0.183)
         calc((2000px + 1800 * var(--lit) + var(--lit-from)) * var(--wall-is))
     );
-    --on-plaster: linear-gradient(rgb(0 5 2 / 0.209) 0 0);
+    --on-plaster: linear-gradient(rgb(17 0 3 / 0.226) 0 0);
   }
 }

@@ -11,7 +11,6 @@ export const FILES = {
   plaster: '#808080',
   oak: '#be9c79',
   wear: '#808080',
-  paint: '#808080',
   enamel: '#808080',
   day: '#5c5a59',
   evening: '#37332e',

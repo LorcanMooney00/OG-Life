@@ -51,7 +51,7 @@ describe('notebooks', () => {
     const saved = { home: { name: 'Hub', cloth: cloths[6][1] } }
     const prefs = { title: '', books: saved } as Parameters<typeof lookOf>[0]
     const { name, cloth } = lookOf(prefs, me, []).covers[indexOf('home')]
-    expect([name, cloth]).toEqual(['Overview', '#6d2a26'])
+    expect([name, cloth]).toEqual(['Overview', '#1f4238'])
   })
   it('offers lined paper', () => {
     expect(lookOf({ title: '', paper: 'lined' }, me, []).paper).toBe('lined')

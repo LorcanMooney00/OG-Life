@@ -10,7 +10,7 @@ export PYTHONDONTWRITEBYTECODE=1
 here=${0:a:h} to=${OUT:-$here/../../../public/room} rest=$(mktemp -d)
 python=($BLENDER/Contents/Resources/*/python/bin/python3.*(N[1]))
 mkdir -p $to
-(($#)) || set -- plaster oak wear paint enamel day evening
+(($#)) || set -- plaster oak wear enamel day evening
 for part; do
   case $part in
     plaster) $python $here/plaster.py $SCANS/beige_wall_001-nor_gl-8k.exr $to/plaster.webp ;;

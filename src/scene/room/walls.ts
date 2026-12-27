@@ -45,12 +45,12 @@ void main(){
   float off = abs(at.x - meets.x);
   vec3 room = softOn(n, soft_.xy * vec2(seen.y, 1));
   // Close to the corner some of it comes from the other wall, and has the colour of that.
-  room *= mix(vec3(1), vec3(.94, 1.02, .98), takes(vec3(off), 8. * corner.z).x);
+  room *= mix(vec3(1), vec3(1.04, .97, .97), takes(vec3(off), 8. * corner.z).x);
   // The sun has to stand out on dark paint.
   vec3 light = lampOn(n, lamp_.xyz, lamp_.w * seen.x) + room + glowOn(n, soft_.zw) + 1.7 * sunny(at, n);
   // It is dull, but not quite: even in the shade it shows a little of the room. More of that
   // would make a dark colour look dusty.
-  vec3 c = colour * (1. + .12 * cloud) * light + vec3(.005, .006, .0055) * room;
+  vec3 c = colour * (1. + .12 * cloud) * light + vec3(.006, .005, .0048) * room;
   // The two walls meet in a fine dark line.
   result = shown(c * (1. - .3 * crease(off, 1.2, fwidth(at.x))));
 }`
