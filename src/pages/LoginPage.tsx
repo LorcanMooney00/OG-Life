@@ -2,6 +2,7 @@ import { useSlide } from '../hooks/useMotion'
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { resetPassword, signIn, signUp, useAuth } from '../lib/auth'
+import { isGuest } from '../lib/guest/guest'
 import { isSupabaseConfigured } from '../lib/supabaseClient'
 
 import { AuthLayout } from '../components/AuthLayout'
@@ -68,7 +69,7 @@ export default function LoginPage() {
     )
   }
 
-  if (!loading && user) {
+  if (!loading && user && !isGuest(user.id)) {
     return <Navigate to={destination} replace />
   }
 

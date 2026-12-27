@@ -51,6 +51,8 @@ export function localPrefs(id: string): Preferences {
 }
 export type Space = {
   me: Person
+  /** False for a guest, whose planner is only on this device. */
+  hasAccount: boolean
   partners: Person[]
   invites: Invitation[]
   ready: boolean

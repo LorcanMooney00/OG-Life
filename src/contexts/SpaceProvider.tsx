@@ -11,6 +11,7 @@ import {
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabaseClient'
 import { fetchTicks, importTicks } from '../lib/eventChecks'
+import { isGuest } from '../lib/guest/guest'
 import { outboxFor } from '../lib/sync'
 import { askVersions } from '../lib/versions'
 import { readCache, writeCache } from '../lib/deviceCache'
@@ -236,6 +237,7 @@ export function SpaceProvider({
       value={{
         ...data,
         me,
+        hasAccount: !isGuest(id),
         error,
         refresh,
         prefs,

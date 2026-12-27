@@ -8,8 +8,11 @@ import { outboxFor } from './sync'
 import { clearWidgetSession } from './widgetBridge'
 
 type AuthContextValue = {
+  /** Somebody with an account, or else the guest of this device. See `isGuest`. */
   user: User | null
   loading: boolean
+  /** For somebody who had an account here and goes on without one. */
+  stayGuest: () => void
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

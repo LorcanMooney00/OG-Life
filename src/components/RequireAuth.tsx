@@ -2,7 +2,9 @@ import { BookStage } from './BookStage'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { SpaceProvider } from '../contexts/SpaceProvider'
 import { useAuth } from '../lib/auth'
+import { isGuest } from '../lib/guest/guest'
 import { isSupabaseConfigured } from '../lib/supabaseClient'
+import { LeftHere } from './LeftHere'
 
 export function RequireAuth() {
   const { user, loading } = useAuth()
@@ -43,11 +45,12 @@ export function RequireAuth() {
     )
   }
 
-  return (
+  const planner = (
     <SpaceProvider key={user.id} user={user}>
       <BookStage>
         <Outlet />
       </BookStage>
     </SpaceProvider>
   )
+  return isGuest(user.id) ? planner : <LeftHere user={user}>{planner}</LeftHere>
 }
