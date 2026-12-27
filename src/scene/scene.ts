@@ -116,12 +116,15 @@ export class Library {
     {
       animate,
       isAgain,
+      isPicking = false,
       page,
     }: {
       animate: boolean
       /** The shelf was open already, as a plain one until the scene was ready, or was drawn
        * until the device took the graphics away. So nothing moves now. */
       isAgain: boolean
+      /** A finger goes along the books already, as they usually stand. */
+      isPicking?: boolean
       /** The board beside it, if that is where the reader turns from. */
       page: BoardPage | null
     },
@@ -137,7 +140,7 @@ export class Library {
     }
     // Whoever turns back halfway to the board does so from there. A shelf that they have
     // made larger or smaller before they turned is as they left it.
-    const isLeft = !!page && gaze.isFree
+    const isLeft = !!page && !isPicking && gaze.isFree && !gaze.isUsual
     if (wall.place !== 'between') shelf.raised.fill(0)
     else if (!isLeft) gaze.to([0, 0])
     if (wall.place !== 'between' && !isLeft) gaze.rest()
@@ -197,6 +200,9 @@ export class Library {
         /** What it is like from one of the usual places, and to go on from there next. */
         from: (at: Way) => shelf.from(at),
         begin: (at: Way) => shelf.hold(shelf.seen(), at),
+        /** What they look at, more than at anything else, and the middle of any of that. */
+        lookedAt: () => shelf.lookedAt(),
+        middleOf: (at: Way) => shelf.middleOf(at),
         /** How far there is to look, as usual and at all, and how small they have it who see
          * the board beside it. */
         sides: () => shelf.sides(),
