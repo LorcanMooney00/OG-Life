@@ -1,4 +1,5 @@
 import type { Mover } from './mover'
+import { onSlip, type IsElsewhere } from './onSlip'
 import { both, type Point } from './rest'
 
 /** A line, for a browser that counts in those. A click of its wheel is three. */
@@ -9,8 +10,7 @@ const GOES_ON = 250
  * and how much of the way so far counts for that with each step. */
 const MOSTLY = 2.8
 const COUNTS = 0.8
-/** How slowly the board follows, as the shelf does: it is almost there after three
- * times as long. */
+/** How slowly it follows: it is almost there after three times as long. */
 const SLOWLY = 40
 
 export type Turned = WheelEvent & {
@@ -34,16 +34,19 @@ export function hasClicks(e: Turned) {
 }
 
 /**
- * Moves the board with a wheel or a trackpad. A browser would do so on a thread of its
- * own, and the writing would run ahead of the board that is drawn under it.
+ * Moves it with a wheel or a trackpad. A browser would do so on a thread of its own, and
+ * the writing on the board would run ahead of what is drawn under it.
  */
-export function byWheel(view: HTMLElement, mover: Mover) {
+export function byWheel(
+  view: HTMLElement,
+  mover: Pick<Mover, 'push' | 'isTall'>,
+  isElsewhere: IsElsewhere = onSlip,
+) {
   let gone: Point = [0, 0]
   let last = 0
   const turn = (e: Turned) => {
     // With Ctrl it is for `byTrackpad`. A slip on top scrolls by itself.
-    if (e.ctrlKey || e.metaKey) return
-    if ((e.target as Element).closest('dialog')) return
+    if (e.ctrlKey || e.metaKey || isElsewhere(e.target as Element)) return
     e.preventDefault()
     const { deltaX, deltaY, deltaMode, shiftKey, timeStamp } = e
     const unit = deltaMode === 2 ? view.clientHeight : deltaMode ? LINE : 1

@@ -1,5 +1,5 @@
 import type { Mesh } from '../geometry'
-import type { Pair, Spot } from '../room/outline'
+import type { Spot } from '../room/outline'
 import { mould } from '../room/profile'
 import {
   dim,
@@ -26,9 +26,10 @@ const RAIL = 46
 /** So far from the wall that takes no light from it any more. */
 const WALL = 90
 
-/** Over the last upright, from the outer edge in: flat, with a long hollow in it. */
+/** Over the last upright, from the outer edge in: flat, with a long hollow in it. Its side is
+ * the first stile of the frame on the end, as all of it is one piece of wood. */
 const post: Spot[] = [
-  [0, -FRONT],
+  [0, -STILE],
   [0, 0],
   [13, 0],
   [15, -3],
@@ -55,17 +56,17 @@ export function posts(mesh: Mesh, { end, brow, low }: Case) {
   mirrored(mesh, start)
 }
 
-/** The outside of the right end: a frame, with a panel from each shelf to the next. The
- * reader never gets to see the outside of the left end. */
+/** The outside of either end: a frame, with a panel from each shelf to the next. */
 export function outside(mesh: Mesh, { end, rear, brow, low, shelves }: Case) {
-  const start = mesh.data.length
+  const all = mark(mesh)
+  const [start] = all
   const high = brow + INTO
-  const [left, right] = [-FRONT, -rear]
-  const [l, r] = [left + STILE, right - STILE]
-  const stile = (x: number, to: number, shift: Pair) =>
-    face(mesh, [x, low, to, high], { z: 0, upright: true, shift })
-  stile(left, l, [0.23, 0.4])
-  stile(r, right, [0.61, 0.1])
+  const right = -rear
+  const [l, r] = [STILE - FRONT, right - STILE]
+  // The one at the wall. The other is the side of the post.
+  face(mesh, [r, low, right, high], {
+    ...{ z: 0, upright: true, shift: [0.61, 0.1] },
+  })
   const rails = [
     [brow - 60, high],
     ...shelves.map((y) => [y - 18 - RAIL / 2, y - 18 + RAIL / 2]),
@@ -81,4 +82,5 @@ export function outside(mesh: Mesh, { end, rear, brow, low, shelves }: Case) {
   })
   dim(mesh, start, (x) => openBy(right - x, WALL))
   toEnd(mesh, start, [end + OUT, 0, 0])
+  mirrored(mesh, all)
 }

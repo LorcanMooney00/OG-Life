@@ -143,7 +143,7 @@ describe.each(Object.entries(BOARDS))('the frame of a board %s', (_, size) => {
       ...{ uniform2f: () => {}, uniform4f: () => {} },
     } as unknown as WebGL2RenderingContext
     const program = { at: (name: string) => name } as unknown as Program
-    bindShade(gl, program, plan)
+    bindShade(gl, program, plan, 'board')
     const box = (i: number) => [told[`boxFrom[${i}]`], told[`boxTo[${i}]`]]
     const [from, to] = box(1)
     // The ledge is a piece of its own, which the number of the piece says.

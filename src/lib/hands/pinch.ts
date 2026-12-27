@@ -1,7 +1,8 @@
+import type { Held } from './drag'
 import type { Mover } from './mover'
 import { between, both, type Point } from './rest'
 
-/** Two fingers mean to make the board larger or smaller once they are so many pixels
+/** Two fingers mean to make something larger or smaller once they are so many pixels
  * further apart or closer together, and by such a part of how far apart they were. Until
  * then they only move it. */
 const MEANT = 8
@@ -15,16 +16,19 @@ const middleOf = ([a, b]: Point[]) => both((i) => (a[i] + b[i]) / 2)
 const apartOf = ([a, b]: Point[]) =>
   Math.max(NEAR, Math.hypot(a[0] - b[0], a[1] - b[1]))
 
-/** Two fingers that move the board, and make it larger and smaller, so that what is under
+/** What two of them need of it besides. */
+type Pinched = Held & Pick<Mover, 'pinch'>
+
+/** Two fingers that move something, and make it larger and smaller, so that what is under
  * them stays there. */
 export class Pinch {
-  private mover: Mover
+  private mover: Pinched
   private middle: Point
   /** How far apart they are, as far as that counts. */
   private apart: number
   private isMeant = false
 
-  constructor(mover: Mover, fingers: Point[]) {
+  constructor(mover: Pinched, fingers: Point[]) {
     this.mover = mover
     this.middle = middleOf(fingers)
     this.apart = apartOf(fingers)
@@ -47,7 +51,7 @@ export class Pinch {
     }
   }
 
-  /** Lets go of the board, which stays where it is, and that large. */
+  /** Lets go of it, and it stays where it is, and that large. */
   leave() {
     this.mover.letGo([0, 0])
   }

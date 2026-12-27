@@ -1,5 +1,5 @@
 import { readyLibrary } from '../../scene/library'
-import type { Point } from './rest'
+import type { Point } from '../../lib/hands/rest'
 
 /** Whether that spot of the screen is on the bookcase, which the reader sees beside the
  * board from further away. The pictures that there are of the room until it is drawn have
