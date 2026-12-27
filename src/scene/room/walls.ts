@@ -7,6 +7,7 @@ import { lines, net } from './net'
 import { WALL } from './colours'
 import { paintFor, paintWith } from './paint'
 import type { Painter, Plan } from './plan'
+import { bindWallLight, gathered, hugged } from './wallLight'
 
 /** How much of the wall a metre is. */
 const METRE = 700
@@ -14,16 +15,19 @@ const METRE = 700
 /** Nothing in the room moves but the reader. So how much of each light there is gets
  * worked out where the lines of its net meet, and spreads evenly in between. Only the
  * shade of the board is too fine for that. */
-const spread = `
+const spread = `${gathered}
 out vec4 lamp_;  // The way to the lamp, and how much of its light there is.
 out vec4 soft_;  // Of the light from above, of that from the floor, and of the fairy lights.
 void spread(){
   vec3 way = toLamp(at);
-  lamp_ = vec4(way, lampThere(at) * shaded(at, way));
-  soft_ = vec4(softThere(at) * roomy(at), glowThere(at));
+  float seen = shaded(at, way);
+  vec2 there = gathers(at);
+  lamp_ = vec4(way, lampThere(at) * seen * there.x);
+  // Where the bookcase hides the lamp, it hides some of the room around that too.
+  soft_ = vec4(softThere(at) * roomy(at) * there.y * (1. - least.z * (1. - seen)), glowThere(at));
 }`
 
-const main = `
+const main = `${hugged}
 uniform vec3 colour;
 uniform float metre;
 uniform vec2 hung;  // The lower left corner of the board.
@@ -43,11 +47,12 @@ void main(){
   vec2 seen = vec2(1);
   if (byBoard(at)) seen = vec2(pastBoard(at, toLamp(at)), boardLeaves(at));
   float off = abs(at.x - meets.x);
-  vec3 room = softOn(n, soft_.xy * vec2(seen.y, 1));
+  vec3 room = tint * softOn(n, soft_.xy * vec2(seen.y, 1)) * (1. - least.z * (1. - seen.x));
   // Close to the corner some of it comes from the other wall, and has the colour of that.
   room *= mix(vec3(1), vec3(1.04, .97, .97), takes(vec3(off), 8. * corner.z).x);
+  vec3 lamp = lampOn(n, lamp_.xyz, lamp_.w * seen.x), candle = candles * max(dot(n.xz, soft_.zw), 0.);
   // The sun has to stand out on dark paint.
-  vec3 light = lampOn(n, lamp_.xyz, lamp_.w * seen.x) + room + glowOn(n, soft_.zw) + 1.7 * sunny(at, n);
+  vec3 light = (lamp * (1. + railBack(at)) + room + glowOn(n, soft_.zw) + candle + 2. * panes(at, n)) * hugging(at) + stray;
   // It is dull, but not quite: even in the shade it shows a little of the room. More of that
   // would make a dark colour look dusty.
   vec3 c = colour * (1. + .12 * cloud) * light + vec3(.006, .005, .0048) * room;
@@ -193,6 +198,7 @@ export class Walls implements Painter {
         gl.uniform3fv(at('colour'), WALL(plan.isDark))
         gl.uniform1f(at('metre'), 1 / (METRE * plan.k))
         gl.uniform2f(at('hung'), plan.board.left, plan.board.foot)
+        bindWallLight(gl, at, plan, side)
       })
       made('plaster')
       draw('plaster ' + side, ...this.further[side].inSight(plan, frame, shift))
