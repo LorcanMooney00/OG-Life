@@ -1,6 +1,7 @@
 import { followMover } from './glide'
 import { isAway, type Mover } from './mover'
 import { both, type Point } from '../../lib/hands/rest'
+import { isSafari } from '../../lib/safari'
 
 /** What is a layer of its own, with one element that all of its writing is in. */
 const LAYERS = '.board-column, .board-head'
@@ -17,8 +18,6 @@ const cornerOf = (el: Element): Point => {
   const { left, top } = el.getBoundingClientRect()
   return [left, top]
 }
-/** Only in there does a style go by the text size of an iPhone or a Mac. */
-const isSafari = () => CSS.supports('font: -apple-system-body')
 const isInSight = (el: Element) => {
   const { left, top, right, bottom } = el.getBoundingClientRect()
   return right > 0 && bottom > 0 && left < innerWidth && top < innerHeight

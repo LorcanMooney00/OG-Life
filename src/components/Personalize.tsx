@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { useSpace, type Person } from '../lib/space'
 import { supabase } from '../lib/supabaseClient'
-import { Icon, Sheet, SheetClose } from './Design'
-import { NotebookStudio } from './NotebookStudio'
+import { Sheet, SheetClose } from './Design'
 
 function Portrait({ person }: { person: Person }) {
   return (
@@ -12,17 +11,6 @@ function Portrait({ person }: { person: Person }) {
       ) : (
         person.name.trim().charAt(0).toUpperCase()
       )}
-    </span>
-  )
-}
-export function Pair() {
-  const { me, partners } = useSpace()
-  return (
-    <span className="pair">
-      <Portrait person={me} />
-      {partners.slice(0, 2).map((p) => (
-        <Portrait key={p.id} person={p} />
-      ))}
     </span>
   )
 }
@@ -378,78 +366,17 @@ export function Partners() {
     </div>
   )
 }
-export function Setup({
-  onClose,
-  initial = 0,
-}: {
-  onClose: () => void
-  initial?: number
-}) {
-  const { customize, me, partners } = useSpace()
-  const [step, setStep] = useState(initial)
-  const close = () => {
-    customize({ onboarded: true })
-    onClose()
-  }
-  if (initial !== 0) {
-    const title = partners.length ? 'Your people' : 'Invite your partner'
-    return (
-      <Sheet title={title} onClose={onClose}>
-        <div className="sheet-heading">
-          <h2>{title}</h2>
-          <SheetClose>Done</SheetClose>
-        </div>
-        <Partners />
-      </Sheet>
-    )
-  }
+/** The same on a slip of paper, for the Overview. */
+export function PartnerSheet({ onClose }: { onClose: () => void }) {
+  const { partners } = useSpace()
+  const title = partners.length ? 'Your people' : 'Invite your partner'
   return (
-    <Sheet title="Set up your space" onClose={close}>
-      <div className="setup-top">
-        <Pair />
-        <span>{step + 1} of 3</span>
-        <SheetClose>Close</SheetClose>
+    <Sheet title={title} onClose={onClose}>
+      <div className="sheet-heading">
+        <h2>{title}</h2>
+        <SheetClose>Done</SheetClose>
       </div>
-      <h2>
-        {
-          [
-            'Welcome, ' + me.name,
-            partners.length ? 'Your people' : 'Invite your partner',
-            'Make these notebooks yours',
-          ][step]
-        }
-      </h2>
-      {step === 0 ? (
-        <>
-          <p className="empty-line">
-            Plan your week together, leave a note or share the next shop. Start
-            with a photo your partner will recognise.
-          </p>
-          <ProfilePhoto />
-        </>
-      ) : step === 1 ? (
-        <Partners />
-      ) : (
-        <NotebookStudio />
-      )}
-      <div className="setup-buttons">
-        {step > 0 && (
-          <button className="text-action" onClick={() => setStep(step - 1)}>
-            Back
-          </button>
-        )}
-        <button
-          className="primary"
-          onClick={() => (step === 2 ? close() : setStep(step + 1))}
-        >
-          {step === 2
-            ? 'Open Overview'
-            : step === 1 && !partners.length
-              ? 'Continue for now'
-              : 'Continue'}
-          <Icon name="arrow" size={16} />
-        </button>
-      </div>
+      <Partners />
     </Sheet>
   )
 }

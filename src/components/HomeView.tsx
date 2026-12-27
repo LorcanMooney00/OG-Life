@@ -1,12 +1,11 @@
-import { Link } from 'react-router-dom'
 import { useMemo, useState } from 'react'
 import { useSpace } from '../lib/space'
 import { Board } from './board/Board'
 import { WallHead } from './board/WallHead'
 import { Celebrations } from './Celebrations'
-import { OverviewSetup, EveningPlanner } from './SharedHome'
-import { Icon } from './Design'
+import { EveningPlanner, PartnerInvitation } from './SharedHome'
 import { HomeGoals } from './goals/HomeGoals'
+import { Offers } from './Offers'
 import { ReminderSheet } from './reminders/ReminderSheet'
 import { OnOverview } from './shopping/OnOverview'
 import { ThisWeek } from './ThisWeek'
@@ -121,12 +120,6 @@ export function HomeView({
     day: 'numeric',
   })
   const openDay = (date: Date) => openBook('calendar', date)
-  const { books, hand, paper } = space.prefs
-  // Settings is in the corner, so it is only here with something to offer. In the head of
-  // a wide page it is in sight, and rows.css only leaves the first of these two there.
-  const offer = !space.partners.length
-    ? { at: '#partner', words: 'Invite a partner' }
-    : !(books || hand || paper) && { at: '#notebooks', words: 'Make it yours' }
   return (
     <>
       {planning && (
@@ -196,7 +189,7 @@ export function HomeView({
         }
         goals={
           <>
-            <OverviewSetup />
+            <PartnerInvitation />
             <div
               className="date-entry"
               data-wallpaper={
@@ -229,13 +222,7 @@ export function HomeView({
                 open={(date) => openBook('goals', date)}
               />
             )}
-            {offer && (
-              <Link className="chapter" to={'/app/settings' + offer.at}>
-                Settings
-                <small>{offer.words}</small>
-                <Icon name="next" size={16} />
-              </Link>
-            )}
+            <Offers />
           </>
         }
         shopping={

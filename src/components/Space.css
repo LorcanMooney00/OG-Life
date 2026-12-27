@@ -42,11 +42,8 @@
   background: var(--warm);
   border-radius: 50%;
 }
-.pair,
 .partner-row,
 .profile-photo,
-.setup-top,
-.setup-buttons,
 .evenings button,
 .invite-banner,
 .add-options button,
@@ -55,9 +52,6 @@
   display: flex;
   align-items: center;
   gap: 12px;
-}
-.pair {
-  gap: 0;
 }
 .portrait {
   display: inline-grid;
@@ -72,18 +66,8 @@
   font-size: var(--text-small);
   flex-shrink: 0;
 }
-.pair .portrait {
-  border: 2px solid #fffc;
-}
-.pair .portrait + .portrait {
-  margin-left: -9px;
-  background: #f2d5be;
-  color: #673925;
-}
 .invite-banner svg:last-child,
-.partner-row .text-action,
-.setup-buttons .primary,
-.setup-top button {
+.partner-row .text-action {
   margin-left: auto;
 }
 .invite-banner {
@@ -124,7 +108,6 @@
 }
 .profile-photo,
 .partner-tools,
-.setup-buttons,
 .customize,
 .invitation {
   margin-top: 18px;
@@ -144,15 +127,6 @@
 .profile-photo label:focus-within,
 .photo-choice:focus-within {
   outline: 2px solid var(--pine);
-}
-.setup-top {
-  font-size: var(--text-caption);
-  color: var(--muted);
-  margin-bottom: 20px;
-}
-.setup-buttons {
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
 }
 .invitation {
   border-block: 1px solid var(--line);
