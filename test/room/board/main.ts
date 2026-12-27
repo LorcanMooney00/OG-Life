@@ -1,12 +1,16 @@
-// The whiteboard next to the bookcase, seen from anywhere, without the page and without
-// a login: ?look=dark, then `see('900:-300:0.6')` or `see('corner-tl')`.
+// The whiteboard on its wall, seen from right before any place of that, without the page and
+// without a login: ?look=dark, then `see('900:-300:0.6')` or `see('corner-tl')`. The page in
+// ../light has the whole room.
 import { lookOf } from '../../../src/lib/notebooks'
+import { cameraOf, QUARTER, STRAIGHT_AHEAD } from '../../../src/scene/eyes'
 import type { Point } from '../../../src/scene/geometry'
 import { dressLibrary, prepareLibrary } from '../../../src/scene/library'
+import { SEES, type Frame } from '../../../src/scene/renderer'
+import { folded } from '../../../src/scene/room/fold'
 import { planOf } from '../../../src/scene/room/plan'
 import type { Shelf } from '../../../src/scene/shelf'
 import { hungIn, shelfMoved, sizeBeside } from '../../../src/scene/size'
-import { movedFor, standing } from '../../../src/scene/walk'
+import { eyesFor, standing } from '../../../src/scene/walk'
 
 const asked = new URLSearchParams(location.search)
 document.documentElement.dataset.appearance = asked.get('look') ?? 'light'
@@ -29,7 +33,9 @@ while (shelf.prepare());
 const { eye, width, height } = renderer
 const larger = sizeBeside(shelf.room!, spot.height)
 const bookcase = hungIn(shelf.room!, larger)
-const board = standing(bookcase, [width, height, eye], spot, 132)
+const board = standing(bookcase, [width, height, eye], {
+  ...{ spot, zoom: 1, above: 132 },
+})
 const pens = { blue: 0.12, green: 0.5, black: 0.7 }
 const plan = planOf(
   bookcase,
@@ -46,35 +52,29 @@ const arrange = () => {
 }
 arrange()
 
-/** Where one looks at from there, and how large everything is then. */
+/** What one looks at there, and how large everything is then. */
 function placeOf(tag: string): number[] {
-  const { left, top, page, whole, room: all } = board
-  const { end, crown, foot } = bookcase
+  const { left, top, page, corner: end } = board
   const [right, low] = [left + board.width, top - board.height]
-  const seen = ({ x, y, far }: typeof page) => [x, y, 1 / far]
+  const middle = [(left + right) / 2, (top + low) / 2]
+  const fits = Math.min(width / board.width, height / board.height)
   const places: Record<string, number[]> = {
-    all: seen(all),
-    board: seen(whole),
-    rest: seen(page),
-    top: [0, crown, 0.5],
-    foot: [0, foot, 0.5],
+    board: [...middle, 0.9 * fits],
+    rest: [page.x, page.y, 1 / page.far],
     'corner-tl': [left + 60, top - 60, 1],
     'corner-tr': [right - 60, top - 60, 1],
     'corner-bl': [left + 60, low + 60, 1],
     'corner-br': [right - 60, low + 60, 1],
     ledge: [page.x, low + 40, 1],
-    gap: [(end + left) / 2, (top + low) / 2, 0.8],
+    gap: [(end + left) / 2, middle[1], 0.8],
   }
   if (places[tag]) return places[tag]
   // From a corner of the board on, such as `tl:20:-10:5`, or anywhere, as `900:-300:0.6`.
   const [first, ...rest] = tag.split(':')
   if (!/^[tb][lr]$/.test(first)) return [first, ...rest].map(Number)
   const [x, y, size] = rest.map(Number)
-  const [corner, height] = [
-    first[1] === 'l' ? left : right,
-    first[0] === 't' ? top : low,
-  ]
-  return [corner + x, height + y, size]
+  const from = [first[1] === 'l' ? left : right, first[0] === 't' ? top : low]
+  return [from[0] + x, from[1] + y, size]
 }
 
 /** How the room is moved for that. */
@@ -86,9 +86,13 @@ wall.place = 'between'
 const view = () => shelfMoved(shift, eye, larger)
 Object.assign(wall, { view, size: larger, follow: () => true })
 Object.defineProperty(wall, 'isHung', { value: true })
+/** Somebody who looks at the wall with the board, straight ahead. */
+const aim = { ...STRAIGHT_AHEAD, turned: QUARTER }
+Object.assign(renderer, aim)
 function see(where: string) {
   const [x, y, size] = placeOf(where)
-  shift = movedFor({ x, y, far: 1 / size }, board.plane, eye)
+  const eyes = folded(plan, 'board', [x, y, board.plane + eye / size])
+  shift = eyesFor(eyes, eye)
   shelf.paint(1)
 }
 
@@ -100,9 +104,9 @@ function cost(which: number, name?: string, times = 30) {
   const { gl } = stage
   const dot = new Uint8Array(4)
   const once = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot)
-  const frame = {
-    ...{ camera: renderer.camera(), eye, width, height },
-  } as Parameters<(typeof renderer.painters)[number]['draw']>[0]
+  const screen = { ...aim, eye, width, height }
+  const camera = cameraOf(screen, SEES.room)
+  const frame = { ...screen, camera } as Frame
   const part = renderer.painters[which]
   const all = stage.shapes
   if (name)

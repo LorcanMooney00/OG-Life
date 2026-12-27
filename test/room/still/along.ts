@@ -1,20 +1,18 @@
-import { mean, mix, type Dot } from './dots'
+import { mean, mix, relit, type Dot } from './dots'
 import type { Look, Piece } from './scene'
 
 /** How long a corner of the frame is, inside the board. In between are the rails. */
 export const CORNER = 46
 
 /**
- * Where the light is measured along the board: so far to the right for each `k`. The lamp
- * is beside the bookcase, on the left of the board, and stays there when that grows. So its
- * light goes by this and not by how long the board is, and at the end it falls no further.
+ * Where the light is measured along the board: so far to the right for each `k`. The lamp and
+ * the windows have their place in the room, wherever the board ends. So their light goes by
+ * this and not by how long the board is. The bars of a window need them this close together.
  */
-export const PLACES = [
-  ...[0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000],
-  ...[2500, 3000, 4000, 5500],
-]
-/** How long a board is that has all of them, on the largest screen there is here. */
-export const LONG = 7000
+export const PLACES = Array.from({ length: 73 }, (_, i) => i * 25)
+/** How long a board is that has all of them. The lamp would go along with a longer one, see
+ * `lampIn`. */
+export const LONG = 1920
 /** How wide a piece is that stands for a place. */
 const WIDE = 30
 
@@ -44,24 +42,32 @@ export function between(all: Dot[], at: number) {
   return mix(all[next - 1], all[next], (at - from) / (to - from))
 }
 
-/** How light a row of the frame is at each of them, next to where it is lightest. */
-export function lightAlong(
+/** A row of the frame: so many pixels under the upper edge of the board, so high, and how it
+ * is looked at. That says how far beside the middle of the screen a place of it is, too. */
+type RowOfFrame = {
+  y: number
+  high: number
+  up: number
+  aside?: (x: number) => number
+}
+/** The colours that it has at each of those places. */
+export const rowOf = (
   look: Look,
   k: number,
-  row: { y: number; high: number; tilt: Piece['tilt'] },
-) {
-  const { y, ...rest } = row
-  const light = colours(look, k, {
-    ...{ from: [CORNER, y], ...rest },
-    ...{ parts: ['brass', 'walnut'], without: 'pens' },
-  }).map(([r, g, b]) => r + g + b)
-  const most = Math.max(...light)
-  return light.map((n) => n / most)
-}
+  { y, high, up, aside = () => 0 }: RowOfFrame,
+  without: Piece['without'] = [],
+) =>
+  PLACES.map((place) => {
+    const x = CORNER + place * k
+    // Not on the brass of the corner.
+    const from = Math.max(CORNER, x - WIDE / 2)
+    return colourOf(look, {
+      ...{ from: [from, y], high, tilt: [aside(x), up] },
+      ...{ parts: ['brass', 'walnut'], without: ['pens', ...without] },
+    })
+  })
 
-/** How light such a row is so many pixels from the left edge of the board. */
-export const lightAt = (light: number[], k: number, x: number) =>
-  between(
-    light.map((n) => [n]),
-    (x - CORNER) / k,
-  )[0]
+/** A dot where the row looks like `there`, so many pixels from the left edge of the board, as
+ * it would be where it looks like `most`. */
+export const evened = (dot: Dot, row: Dot[], k: number, x: number, most: Dot) =>
+  relit(dot, between(row, (x - CORNER) / k), most)

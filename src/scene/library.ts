@@ -5,6 +5,7 @@ import { heavy, isLeftOut } from '../lib/heavy'
 import type { Look } from '../lib/notebooks'
 import { painted } from '../lib/pause'
 import { handFont } from './art'
+import { Gaze } from './gaze'
 import { image } from './image'
 import { keepShown } from './keepShown'
 import type { LastBoard } from './lastBoard'
@@ -33,6 +34,7 @@ let look: Look | null = null
 let onAlbum: Subject | undefined
 let inFrames: Pictures | undefined
 let onWall: LastBoard | undefined
+const gaze = new Gaze()
 
 /** Binds the books with someone's own names, cloth, handwriting and paper. */
 export function dressLibrary(next: Look) {
@@ -103,7 +105,7 @@ export function prepareLibrary() {
       renderer.materials = await makeMaterials(images, walnut, (image) =>
         renderer.picture(image),
       )
-      const made = new Library(look!, renderer, walnut, hide)
+      const made = new Library(look!, renderer, walnut, hide, gaze)
       await renderer.ready()
       // Someone may have renamed a book in the meantime.
       made.dress(look!)

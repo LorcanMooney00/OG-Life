@@ -27,6 +27,10 @@ import { lookCloser } from './lookCloser'
 import { stopAt, ways, type Stop } from './places'
 import { useBricks } from './useBricks'
 
+/** Whether it is on show already, and whether it was drawn until the device took the graphics
+ * away. */
+type Again = { isAgain: boolean; isBack: boolean }
+
 const books: Way = [0, 0]
 /** So long after the page with the board has come, whatever the start took is given back.
  * An iPhone would have to find room for the pictures on top of that. */
@@ -94,14 +98,14 @@ export function useShelf(
     if (newest) takePhotos(newest, stone)
   })
   const turn = useEffectEvent(toBoard)
-  const show = useEffectEvent((library: Library, isAgain: boolean) => {
+  const show = useEffectEvent((library: Library, how: Again) => {
     const element = host.current!
     const placed = (spots: ShelfSpots) => {
       setSpots(spots)
       around.current?.arranged()
     }
     const drawn = library.showShelf(element, pictures!, placed, {
-      ...{ isAgain, isPicking: isPicking(), animate: animateBooks() },
+      ...{ ...how, isPicking: isPicking(), animate: animateBooks() },
       page: boardBeside(element),
     })
     scene.current = drawn
@@ -126,7 +130,9 @@ export function useShelf(
     if (!open || !host.current) return
     // Whoever has the plain shelf in front of them may be about to press something.
     const isLate = !readyLibrary()
-    return showOnCanvas((library, isAgain) => show(library, isAgain || isLate))
+    return showOnCanvas((library, isBack) =>
+      show(library, { isAgain: isBack || isLate, isBack }),
+    )
   }, [open, host])
   useEffect(() => {
     if (pictures) dressFrames(pictures)

@@ -30,8 +30,10 @@ let now = 0
 export class FakeRoom {
   gaze = new Gaze()
   isAway = false
-  /** The board is there from so far across on. */
+  /** The board is there from so far across on, and in sight as well from so small on. There
+   * is no room at all without that. */
   board = Infinity
+  beside: number | undefined = 0
   private hand?: FrameRequestCallback
   private isAwake = false
 
@@ -64,6 +66,7 @@ export class FakeRoom {
       this.wake()
     },
     at: () => this.gaze.at,
+    goal: () => this.gaze.goal,
     whereIs: (x: number, y: number): Way => {
       const [across, up] = this.under([x, y])
       const row = shelves.rows.findIndex((row) => up > row.y - 38)
@@ -88,7 +91,7 @@ export class FakeRoom {
       lookedAt: () => lookedAt(shelves, this.seen(), screen),
       middleOf: (at: Way) => middleOf(shelves, at),
       sides: () => ({ usual: usualOf(shelves, screen), whole }),
-      besideBoard: () => undefined,
+      besideBoard: () => this.beside,
       next: (step?: FrameRequestCallback) => {
         this.hand = step
         if (step) this.wake()

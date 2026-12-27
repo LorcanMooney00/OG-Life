@@ -1,9 +1,10 @@
 import { afterAll, beforeEach, expect, it, vi } from 'vitest'
 
-const starts = vi.hoisted(() => vi.fn())
+const [starts, looks] = vi.hoisted(() => [vi.fn(), vi.fn()])
 vi.mock('./renderer', () => ({
   Renderer: class {
-    canvas = new EventTarget()
+    canvas = Object.assign(new EventTarget(), { remove() {} })
+    lost = false
     constructor() {
       starts()
     }
@@ -16,8 +17,9 @@ vi.mock('./renderer', () => ({
 vi.mock('./scene', () => ({
   Library: class {
     renderer: unknown
-    constructor(_: unknown, renderer: unknown) {
+    constructor(...[, renderer, , , gaze]: unknown[]) {
       this.renderer = renderer
+      looks(gaze)
     }
     dress() {}
     dressAlbum() {}
@@ -38,6 +40,7 @@ const aMoment = () => new Promise((done) => setTimeout(done, 20))
 let library: typeof import('./library')
 beforeEach(async () => {
   starts.mockReset()
+  looks.mockReset()
   vi.resetModules()
   library = await import('./library')
 })
@@ -71,4 +74,14 @@ it('draws in the end what could not be drawn when it was asked for', async () =>
   await aMoment()
   expect(show).toHaveBeenCalledOnce()
   end()
+})
+
+it('knows where the reader was looking once the graphics are back', async () => {
+  const { renderer } = (await library.prepareLibrary())!
+  Object.assign(renderer, { lost: true })
+  await library.prepareLibrary()
+  expect(starts).toHaveBeenCalledTimes(2)
+  const [[before], [after]] = looks.mock.calls
+  expect(before).toMatchObject({ at: [0, 0], size: 1 })
+  expect(after).toBe(before)
 })

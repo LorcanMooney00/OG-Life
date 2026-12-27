@@ -59,6 +59,28 @@ describe('the wall with the board on it', () => {
       expect(look()).toMatchObject({ drawn: 'books', isSeen: true })
     })
 
+    it('is put aside while nobody sees any of it', () => {
+      const { drawn, look, next, page, renderer, stand, wall, writing } =
+        hangBoard(...place)
+      wall.rest(0)
+      wall.hang(page)
+      wall.go(1)
+      const { spot, zoom } = stand
+      let isSeen = false
+      do {
+        if (look().drawn !== 'between') continue
+        isSeen ||= drawn()[0][0] < renderer.width
+        const [, moved] =
+          /^translateY\((.*)px\)$/.exec(writing.style.transform) ?? []
+        if (!moved) continue
+        // All of it is over the screen until then, and it stays once it is in sight.
+        expect(isSeen).toBe(false)
+        const foot = spot.top + zoom * (spot.height + Number(moved))
+        expect(foot).toBeLessThan(0)
+      } while (next())
+      expect(isSeen).toBe(true)
+    })
+
     it('comes to rest where the page has it', () => {
       const { drawn, had, look, next, page, wall } = hangBoard(...place)
       wall.rest(0)

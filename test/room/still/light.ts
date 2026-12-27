@@ -1,14 +1,19 @@
 import { PLACES } from './along'
 import { brightest, mix, veil, type Dot } from './dots'
 import { ROWS, type enamelOf } from './enamel'
+import type { Along } from './frame'
+import type { Form } from './screens'
 
 /** What still.css has to know of the light: the colours of the enamel, how light each kind
  * of thing on the rails is along them, and what the lamp leaves of the colour of the
  * wall. */
 export type Light = {
   enamel: ReturnType<typeof enamelOf>
-  along: Record<'wood' | 'line' | 'lip', number[]>
+  along: Along
   paint: Dot[]
+  /** What lies over all of the plaster further away from the board, which is as light as in
+   * the sun. */
+  far: Dot
 }
 
 /** A colour, and where it is. */
@@ -35,13 +40,13 @@ function fewest(all: Stop[]) {
   return kept.map((i) => all[i])
 }
 
+function tone([r, g, b, a = 1]: Dot) {
+  const part = a < 1 ? ` / ${+a.toFixed(3)}` : ''
+  return `rgb(${[r, g, b].map(Math.round).join(' ')}${part})`
+}
 /** A gradient that has them where `where` says. */
 function gradient(way: string, all: Stop[], where: (at: number) => string) {
-  const stops = fewest(all).map(([[r, g, b, a = 1], at]) => {
-    const tone = [r, g, b].map(Math.round).join(' ')
-    const part = a < 1 ? ` / ${+a.toFixed(3)}` : ''
-    return `rgb(${tone}${part}) ${where(at)}`
-  })
+  const stops = fewest(all).map(([dot, at]) => `${tone(dot)} ${where(at)}`)
   return `linear-gradient(${way}, ${stops.join(', ')})`
 }
 /** From the left end of the board on, where `--m` is as long as `k`. */
@@ -65,35 +70,33 @@ const enamelLayers = ({ along: top, down }: Light['enamel']) =>
     ),
     along(top, (at) => `46px + ${at}`),
   ].join(', ')
-const shade = (light: number[]) =>
-  along(
-    light.map((n) => [0, 0, 0, 1 - n]),
-    (at) => at,
-  )
+/** What has to lie over something that is as light all along as where it is lightest. */
+const shades = (all: Dot[]) => all.map((colour) => veil(brightest(all), colour))
+const shade = (all: Dot[]) => along(shades(all), (at) => at)
 /** The wall is seen a little smaller than it is, and there is some of it on the left. */
-const paintLayer = (paint: Dot[]) =>
-  along(
-    paint.map((colour) => veil(brightest(paint), colour)),
-    (at) => `(240px + ${at}) * var(--wall-is)`,
-  )
+const alongWall = (paint: Dot[]) =>
+  along(shades(paint), (at) => `(240px + ${at}) * var(--wall-is)`)
 
 /** The light on one screen, by day or in the evening. */
 const block = (
   where: string,
-  { enamel, along: rails, paint }: Light,
+  { enamel, along: rails, far, paint }: Light,
 ) => `${where} {
   --enamel: ${enamelLayers(enamel)};
+  --on-top: ${shade(rails.top)};
+  --under-top: ${shade(rails.under)};
   --on-wood: ${shade(rails.wood)};
   --on-line: ${shade(rails.line)};
   --on-lip: ${shade(rails.lip)};
-  --on-paint: ${paintLayer(paint)};
+  --on-paint: ${alongWall(paint)};
+  --on-plaster: linear-gradient(${tone(far)} 0 0);
 }`
 
 const DARK = `:root[data-appearance='dark'] .still-room`
-export const lightCss = (of: (form: string, isDark: boolean) => Light) => `
+export const lightCss = (of: (form: Form, isDark: boolean) => Light) => `
 /* How light it is on the enamel, and how much darker the rails of the board and the wall
-   get to the right, away from the lamp. test/room/still measures it in the scene, and
-   writes this file. */
+   are further from the lamp and out of the sun. test/room/still measures it in the scene,
+   and writes this file. */
 ${block('.still-room', of('narrow', false))}
 ${block(DARK, of('narrow', true))}
 @media (min-aspect-ratio: 1) {

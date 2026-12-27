@@ -19,9 +19,10 @@ const rest = mkdtempSync(join(tmpdir(), 'still-'))
 const QUALITY: Record<string, string[]> = {
   light: ['-q', '80', '-alpha_q', '100'],
   plaster: ['-q', '60'],
+  bare: ['-q', '80', '-sharp_yuv'],
   panelling: ['-lossless'],
   field: ['-q', '70'],
-  mirrored: ['-q', '70', '-alpha_q', '100'],
+  mirrored: ['-q', '70', '-alpha_q', '72'],
 }
 const USUAL = ['-q', '78', '-alpha_q', '90', '-sharp_yuv']
 
