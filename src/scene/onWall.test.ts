@@ -37,7 +37,8 @@ describe('a page that is flat on a wall', () => {
 
   it('is a surface of its own for Chrome, or that draws its strokes too thin', () => {
     const held = { spot: { left: 0, top: 0 }, zoom: 1 }
-    const { moves } = onWall(screen, [0, 0, 0], [0, 0, 1], held)
+    const aside = { ...screen, turned: 0.6 }
+    const { moves } = onWall(aside, [0, 0, 0], [0, 0, 1], held)
     expect(Number(moves.split(',')[10])).not.toBe(1)
   })
 
