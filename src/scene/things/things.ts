@@ -1,6 +1,6 @@
 import { albumBinding } from '../../lib/bindings'
 import { isChristmas } from '../../lib/season'
-import { beside, type Shelves } from '../bookcase/beside'
+import { beside, type Edges, type Shelves } from '../bookcase/beside'
 import { place, type Matrix, type Mesh, type Point } from '../geometry'
 import { PAPER } from '../kinds'
 import type { Item, Picture, Renderer } from '../renderer'
@@ -60,6 +60,8 @@ export class Things {
   come = () => {}
   private renderer: Renderer
   private room: (Room & Shelves) | null = null
+  /** What may stand before the globe, to its left and to its right. */
+  private edges?: Edges
   private season?: Record<string, Thing>
   /** What has a place in this room. */
   private things: One[] = []
@@ -82,6 +84,7 @@ export class Things {
 
   arrange(room: Room & Shelves) {
     this.room = room
+    this.edges = undefined
     this.stood.clear()
     this.season = thingsNow()
     this.things = Object.entries(this.season)
@@ -177,8 +180,8 @@ export class Things {
    * `moved`. */
   private snow(model: Matrix, moved: Matrix) {
     const { renderer, room, weather } = this
-    const edges = beside(room!, model[12] - moved[12])
-    const free = between(renderer, edges, moved)
+    this.edges ??= beside(room!, model[12] - moved[12])
+    const free = between(renderer, this.edges, moved)
     // One that is only near throws its shadow, but nobody sees it snow in there.
     const part = partOf({ model, free }, renderer, 1)
     if (!part) return
