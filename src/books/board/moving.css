@@ -46,6 +46,14 @@
 .board::-webkit-scrollbar {
   display: none;
 }
+/* In whole pixels, as the page tells where the board is by adding up whole ones. With any
+   part of one the board would be drawn that far beside its writing, and twice as far when
+   it is twice as large. */
+@supports (width: round(up, 1px, 1px)) {
+  .board {
+    --more: round(up, 7.5vmax + 48px, 1px);
+  }
+}
 @media (pointer: fine) {
   .board {
     cursor: grab;
