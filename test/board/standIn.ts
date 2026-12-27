@@ -26,8 +26,7 @@ localStorage.clear()
 for (const [key, value] of kept) if (value) localStorage.setItem(key, value)
 localStorage.setItem(
   looks,
-  look ??
-    JSON.stringify({ onboarded: true, title: 'Board test', paper: 'lined' }),
+  look ?? JSON.stringify({ title: 'Board test', paper: 'lined' }),
 )
 localStorage.setItem('sb-stand-in-auth-token', JSON.stringify(session))
 
