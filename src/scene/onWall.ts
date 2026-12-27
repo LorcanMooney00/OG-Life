@@ -7,6 +7,12 @@ import type { Spot } from './walk'
  * far ahead that is. */
 type Seen = [across: number, down: number, far: number]
 
+/** Everything there is flat, so nobody sees how deep that makes it. But with another depth than
+ * usual Chrome reckons only as far as the wall for what is drawn on it. Otherwise it goes to
+ * the screen and back, and the last trace of perspective that is left of that has it draw
+ * each stroke as thin as if it had no scale, also once the reader is there. */
+const DEEP = 2
+
 /**
  * Where something of the page is seen that is flat on one of the walls, as a transform of it:
  * from the side, its near end is larger than its far one. Its upper left corner is `from`
@@ -43,7 +49,7 @@ export function onWall(
     }),
   )
   const column = ([p, q, far]: Seen) => [p / eye, q / eye, 0, far / eye]
-  const matrix = [column(on), column(down), [0, 0, 1, 0], column(from)]
+  const matrix = [column(on), column(down), [0, 0, DEEP, 0], column(from)]
   return {
     off: Math.max(...corners),
     moves: `matrix3d(${matrix.flat().join(', ')})`,
