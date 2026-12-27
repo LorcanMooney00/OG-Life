@@ -91,16 +91,19 @@ function onWay(a: View, b: View, part: number): View {
   return { x: a.x + x, y: a.y + y, far: a.far * grown }
 }
 
-/** Where the board hangs beside the bookcase, and from where both are looked at. */
+/** Where the board hangs beside the bookcase, and from where both are looked at. That may
+ * still have its foot so much `higher` than the board, or lower. */
 export function standing(
   { k, end, wide, crown, foot, ahead, rear }: Hung,
   [width, height, eye]: number[],
   { spot, zoom, above }: Held,
+  higher = 0,
 ) {
   const plane = rear + HUNG * k
   const left = end + APART * k
-  const top = foot + spot.height
-  const rail = foot - above
+  const level = foot - higher
+  const top = level + spot.height
+  const rail = level - above
   const floor = rail - RAIL * k
   /** Whoever has it half as large stands twice as far away. */
   const back = 1 / zoom

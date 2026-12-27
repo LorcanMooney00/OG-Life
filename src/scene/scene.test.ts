@@ -96,13 +96,15 @@ test('nobody waits for a turn in a page without a size, which has the board once
 
 test('it snows for whoever only sees the board, unless they want nothing to move', () => {
   const { library, page } = setUp(false)
-  const { shelf, snowfall } = library as unknown as {
+  const { drawing, shelf, snowfall } = library as unknown as {
+    drawing: { isStill: boolean }
     shelf: { things: { weather: { isStill: boolean } } }
     snowfall: { close: () => void }
   }
   for (const animate of [false, true]) {
     library.stand(page, animate)
     expect(shelf.things.weather.isStill).toBe(!animate)
+    expect(drawing.isStill).toBe(!animate)
     library.leaveBoard()
   }
   // Nobody sees the globe any more.

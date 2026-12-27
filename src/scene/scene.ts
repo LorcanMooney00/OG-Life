@@ -307,11 +307,12 @@ export class Library {
   }
 
   /** Draws the room around the board, for a reader who stands in front of that and has
-   * only seen the pictures of it so far. Without `animate` it doesn't snow there. */
+   * only seen the pictures of it so far. Without `animate` it doesn't snow there, and
+   * nothing grows slowly. */
   stand(page: BoardPage, animate: boolean) {
     const { drawing, shelf } = this
     if (shelf.wall.isHung) return
-    shelf.things.weather.isStill = !animate
+    shelf.things.weather.isStill = drawing.isStill = !animate
     drawing.arrival.rest(1)
     shelf.wall.rest(1)
     if (!this.hang(page)) return

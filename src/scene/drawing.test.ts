@@ -89,8 +89,33 @@ describe('for a reader who moves the board', () => {
     )
     drawing.open(host)
     Object.assign(shelf.wall, { place: 'board', refresh: () => true })
-    return { ...snowfall, drawing, paint: shelf.paint, renderer }
+    const { paint, wall } = shelf
+    return { ...snowfall, drawing, paint, renderer, wall }
   }
+
+  it('goes on by itself only for as long as the bookcase grows after it', () => {
+    const next = vi.fn(() => 1)
+    vi.stubGlobal('requestAnimationFrame', next)
+    const { drawing, wall } = stand()
+    drawing.follow()
+    expect(next).not.toHaveBeenCalled()
+    Object.assign(wall, { isGrowing: true })
+    drawing.follow()
+    expect(next).toHaveBeenCalledOnce()
+  })
+
+  it.each([false, true])(
+    'has that grow at once if nothing may move: %s',
+    (is) => {
+      const { drawing, wall } = stand()
+      const refresh = vi.fn(() => true)
+      Object.assign(wall, { refresh })
+      drawing.isStill = is
+      drawing.follow()
+      resized()
+      expect(refresh.mock.calls).toEqual([[!is], [!is]])
+    },
+  )
 
   it('lets it snow for as long as the globe is in sight', () => {
     const { drawing, start, close } = stand()
