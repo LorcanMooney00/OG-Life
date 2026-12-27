@@ -1,98 +1,37 @@
 import { Mesh, place, STRIDE, type Point } from '../../geometry'
-import { add, tube } from '../shapes'
-import { onBody, onCap, spotOf, type Ink } from './art'
-import { FLOOR, GLASS_JAR } from './glass'
-import { rounded, type Outline } from './outline'
+import { add } from '../shapes'
+import type { Ink } from './art'
+import { GLASS_JAR } from './glass'
+import { pen } from './pen'
 
-/** A pen from its foot to the end of its cap, which is up. */
-const LONG = 176
-const MOUTH = 114
-
-const body: Outline = [
-  [0, 0],
-  [5.6, 0.2],
-  [6.7, 1.6],
-  [6.9, 5],
-  [7, 40],
-  [7.3, 80],
-  [7.5, MOUTH - 1],
-  [7.5, MOUTH + 1],
-]
-const cap: Outline = [
-  [7.4, MOUTH - 0.4],
-  [8.9, MOUTH],
-  [9.4, MOUTH + 1.4],
-  [9.3, MOUTH + 4.4],
-  [8.9, MOUTH + 6],
-  [8.9, MOUTH + 28],
-  [8.6, MOUTH + 32],
-  [8.2, LONG - 10],
-  [7.6, LONG - 4],
-  [6, LONG - 0.8],
-  [3.4, LONG],
-  [0, LONG],
-]
-
-/** Where the foot of each is, where it leans to, and which way its clip faces. */
+/** Where the foot of each is, where it leans to, and which way its clip faces. They cross
+ * each other in the jar, and each leans on its neck. The black one is wedged in a little
+ * higher at the back, where nobody sees its foot. */
 const pens: { ink: Ink; from: Point; to: Point; clip: number }[] = [
-  { ink: 'black', from: [0, FLOOR, -13], to: [-7, 193, -19], clip: 70 },
-  { ink: 'green', from: [13, FLOOR, -2], to: [22, 190, -5], clip: 28 },
-  { ink: 'blue', from: [-8, FLOOR, 0], to: [-23, 188, 1], clip: -34 },
-  { ink: 'red', from: [2, FLOOR, 14], to: [2, 182, 19], clip: 38 },
+  { ink: 'black', from: [12, 16, -9.6], to: [-9.1, 191.4, -21.5], clip: -24 },
+  { ink: 'green', from: [9.5, 10.2, 4.9], to: [21.6, 186, -3.9], clip: 34 },
+  { ink: 'blue', from: [-2.9, 9.6, -0.8], to: [-26.1, 185, 2.1], clip: 12 },
+  { ink: 'red', from: [-5.9, 9.6, 13.7], to: [7.8, 185, 17.9], clip: 44 },
 ]
 
-/** Turned like the jar, with its print from `onto`, for which it is `long` from there on. */
-function turned(
-  mesh: Mesh,
-  line: Outline,
-  [from, long]: [number, number],
-  onto: ReturnType<typeof onBody>,
-) {
-  const start = mesh.data.length
-  mesh.lathe(rounded(line, 2), 0, 0, 0, 24)
-  const { data } = mesh
-  for (let i = start; i < data.length; i += STRIDE) {
-    const along = Math.min(1, Math.max(0, (data[i + 1] - from) / long))
-    const [u, v] = onto(along, data[i + 6])
-    data[i + 6] = u
-    data[i + 7] = v
-  }
-}
-
-function clip(mesh: Mesh, ink: Ink, turn: number) {
-  const a = (turn * Math.PI) / 180
-  const line = [
-    [7, LONG - 6],
-    [10.4, LONG - 8],
-    [11.4, LONG - 14],
-    [11.3, LONG - 34],
-    [10.6, LONG - 46],
-  ].map(([r, y]): Point => [r * Math.sin(a), y, r * Math.cos(a)])
-  const start = mesh.data.length
-  tube(mesh, line, 1.7, 8)
-  const [u, v] = spotOf(ink)
-  for (let i = start; i < mesh.data.length; i += STRIDE) {
-    mesh.data[i + 6] = u
-    mesh.data[i + 7] = v
-  }
-}
-
-/** Four pens that lean on the neck of the jar. */
-export function penSet() {
-  const mesh = new Mesh()
-  for (const { ink, from, to, clip: turn } of pens) {
+/** Each of them, as it is by itself, and how it stands in the jar. */
+export const standing = () =>
+  pens.map(({ ink, from, to, clip }) => {
     const [x, y, z] = to.map((n, axis) => n - from[axis])
     const turnZ = (Math.atan2(-x, y) * 180) / Math.PI
     const turnX = (Math.asin(z / Math.hypot(x, y, z)) * 180) / Math.PI
-    const one = (m: Mesh) => {
-      turned(m, body, [0, MOUTH], onBody(ink))
-      turned(m, cap, [MOUTH - 0.4, LONG - MOUTH], onCap(ink))
-      clip(m, ink, turn)
-    }
-    add(mesh, one, { to: place(from, 1, 0, turnX, turnZ) })
-  }
-  shaded(mesh)
-  return mesh
+    return { mesh: pen(ink), to: place(from, 1, clip, turnX, turnZ) }
+  })
+
+/** Four pens that lean on the neck of the jar. */
+export function penSet() {
+  const all = new Mesh()
+  for (const { mesh, to } of standing()) add(all, (m) => m.join(mesh), { to })
+  // What is dark on a pen by itself stays so among the others.
+  const open = all.data.filter((_, i) => i % STRIDE === 8)
+  shaded(all)
+  open.forEach((n, i) => (all.data[i * STRIDE + 8] *= n))
+  return all
 }
 
 /** They keep the light from each other in the middle, most of all down in the jar. */
