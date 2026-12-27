@@ -7,16 +7,12 @@ import { bindBehind } from './behind'
 import { brass } from './brass'
 import { enamel, enamelSpread } from './enamel'
 import { edgeOf } from './frame'
-import { bindLaminate } from './laminate'
+import { bindLaminate, ENAMEL } from './laminate'
 import { bindLying } from './lying'
 import { drawnApart, made } from './made'
 import { IN } from './shapes'
 import { walnut } from './walnut'
 
-/** Darker than it looks, as what it mirrors comes on top. How light the edge of the laminate
- * is, by day and in the evening. */
-const ENAMEL = tone('#e5e6e9', '#0f1113')
-const EDGING = tone('#6f6e6c', '#2a2927')
 /** How many parts the net of the enamel has, across and up. */
 const PARTS = [20, 10]
 /** How the wall, the thin line of brass, the enamel, the wall in the shadow under the
@@ -76,8 +72,6 @@ export class Whiteboard implements Painter {
         )
         if (name === 'walnut') bindLying(gl, program, plan)
         if (name !== 'enamel') return bindBehind(gl, program, plan)
-        gl.uniform3fv(at('colour'), ENAMEL(isDark))
-        gl.uniform3fv(at('edging'), EDGING(isDark))
         bindLaminate(gl, program, plan)
       })
       if (name !== 'brass') made(name)

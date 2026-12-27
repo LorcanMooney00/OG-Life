@@ -1,6 +1,8 @@
 import { scaleOf } from '../../scene/bookcase'
 import { eyeAt } from '../../scene/renderer'
 import { HUNG } from '../../scene/walk'
+import { REACH, seenThere } from '../../scene/whiteboard/opposite'
+import { OUT } from '../../scene/whiteboard/shapes'
 import { followMover, placeOf } from './glide'
 import type { Place } from './place'
 import { beyond } from './stillBeyond'
@@ -49,19 +51,49 @@ export function stillAt(
   }
 }
 
+/**
+ * Where one sees the other side of the room in the laminate, for a reader at that place. The
+ * picture of it is so wide, and its middle and its upper edge are that far from those of the
+ * board. This, too, is as at its usual size.
+ */
+export function mirrorAt(
+  { spot, zoom, scale }: Place,
+  [width, height]: [number, number],
+) {
+  const { k } = scaleOf(width, height)
+  const is = seenThere(k, eyeAt(width, height) / (scale * zoom))
+  /** What of the board is in the middle of the screen. */
+  const across = (width / 2 - spot.left) / zoom - spot.width / 2
+  const down = (height / 2 - spot.top) / zoom + OUT
+  return {
+    'mirror-wide': 2 * REACH * k * is + 'px',
+    'mirror-across': across * (1 - is) + 'px',
+    'mirror-down': down * (1 - is) - REACH * k * is - OUT + 'px',
+  }
+}
+
 /** Keeps the pictures in there where they belong for as long as anyone can see them, until
  * what it returns is called. */
 export function hangStill(room: HTMLElement) {
   const stage = room.parentElement!
+  /** What the laminate shows stays where it was at first, while the board is moved. Or all
+   * of the board would have to be painted again for each step. */
+  let mirrored = ''
   const follow = () => {
     // By then the scene has drawn the same over them, see `still.css`.
-    if (stage.matches('[data-drawn]:not([data-still-there])')) return
+    if (stage.matches('[data-drawn]:not([data-still-there])'))
+      return void (mirrored = '')
     const place = placeOf()
     room.toggleAttribute('data-hung', !!place)
     if (!place) return
-    const at = stillAt(place, [stage.clientWidth, stage.clientHeight])
+    const screen: [number, number] = [stage.clientWidth, stage.clientHeight]
+    const at = stillAt(place, screen)
     room.toggleAttribute('data-beyond', +at.faded > 0)
-    for (const [name, is] of Object.entries(at))
+    const { width, height } = place.spot
+    const now = [...screen, width, height].join()
+    const mirror = now !== mirrored && mirrorAt(place, screen)
+    mirrored = now
+    for (const [name, is] of Object.entries({ ...at, ...mirror }))
       room.style.setProperty('--' + name, is)
   }
   follow()

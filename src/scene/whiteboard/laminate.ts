@@ -1,10 +1,15 @@
 import type { Program } from '../program'
+import { tone } from '../room/paint'
 import type { Plan } from '../room/plan'
+import { ACROSS } from './opposite'
 
-/** How far off the walls are that the board shows, for a `k` of 1: the one on the other side
- * of the room, and those to the left and to the right of its ends. As they are so far away,
- * they go past at another pace than the board does. */
-export const ACROSS = 3300
+/** Its own white by day, and the black that it is in the evening. Both are darker than they
+ * look, as what the laminate shows comes on top. And how light its edge is. */
+export const ENAMEL = tone('#e5e6e8', '#0f1113')
+const EDGING = tone('#6f6e6c', '#2a2927')
+
+/** How far to the left and to the right of its ends there is a wall as well, for a `k` of 1.
+ * The one on the left is that of the bookcase. */
 const ASIDE = [330, 5000]
 
 type Pair = [number, number]
@@ -51,7 +56,7 @@ export const EVENING: Shine = {
   ...{ low: [0.0002, 0.0002, 0.0002], high: [0.002, 0.0016, 0.0011] },
   ...{ frame: [0.001, 0.0008, 0.0006], glass: [0.0026, 0.0044, 0.0076] },
   ...{ around: [0, 0, 0] },
-  ...{ lamp: [0.015, 0.0116, 0.0078], glow: [0.0092, 0.0066, 0.004] },
+  ...{ lamp: [0.0136, 0.0106, 0.0072], glow: [0.0106, 0.0077, 0.0047] },
 }
 
 export function bindLaminate(
@@ -60,6 +65,8 @@ export function bindLaminate(
   { isDark, k }: Plan,
 ) {
   const { low, high, frame, glass, around, lamp, glow } = isDark ? EVENING : DAY
+  gl.uniform3fv(at('colour'), ENAMEL(isDark))
+  gl.uniform3fv(at('edging'), EDGING(isDark))
   gl.uniform1f(at('large'), k)
   gl.uniform3fv(
     at('shine'),
@@ -73,12 +80,25 @@ const paneOf = ({ from, to, bars }: Window) =>
   `${glsl([...from, ...to])}, ${glsl(bars)}`
 
 /**
- * The room that a smooth clear coat over white shows, a little dull. It has no picture of
- * that: windows are only boxes with soft edges. All of the numbers are for a \`k\` of 1.
+ * A smooth clear coat over white, a little dull, and the room that one sees in it. There is
+ * no picture of that: windows are only boxes with soft edges. All places are from the middle
+ * of the board and from its upper edge, and the numbers here are for a \`k\` of 1.
  */
 export const laminate = `
+uniform sampler2D enamel;
 uniform float large;    // How large all furniture is.
 uniform vec3 shine[7];  // In the order of \`Shine\`.
+const float METRE = 700.;
+
+// How the laminate is bent a little at that spot of the board, and what wiping has left there.
+// Red and blue of the picture are for the one, and green for the other. The same picture,
+// turned and larger, has the long waves, and says where anything was wiped off at all.
+vec3 uneven(vec2 spot){
+  vec3 made = texture(enamel, spot / METRE / vec2(1.6, -.8), .7).rgb;
+  vec3 broad = texture(enamel, spot.yx / METRE / vec2(4.7, 2.6)).rgb;
+  vec2 bent = vec2(-.009, .009) * (made.br - made.g) + vec2(-.015, .015) * (broad.br - broad.g);
+  return vec3(bent, (made.g - .502) * mix(.35, 1.25, smoothstep(.44, .6, broad.g)));
+}
 
 // How much of a box is there, with edges so soft.
 float inBox(vec2 p, vec4 box, float soft_){
@@ -97,19 +117,24 @@ vec3 window_(vec2 p, vec4 box, vec3 bars){
 }
 vec3 lamp_(vec2 p, vec2 to){
   vec2 off = p - to;
-  float far = dot(off, off);
-  return shine[5] * exp(far / -72000.) + shine[6] * exp(far / -630000.);
+  // The lamp itself, and its light on the wall. Both end before \`REACH\`.
+  vec2 left = max(1. - dot(off, off) / vec2(450. * 450., 1100. * 1100.), 0.);
+  left *= left;
+  return shine[5] * left.x + shine[6] * left.y;
 }
-// What one sees of the room along r from a spot of the board. That is on the other side of
-// it, or aside of the board where the glance is so low that it gets there first.
-vec3 mirrored(vec2 from, vec3 r){
-  vec2 aside = vec2(from.x - edge.x, edge.z - from.x) + ${glsl(ASIDE)} * large;
-  float far = min(${ACROSS.toFixed(1)} * large / max(r.z, 1e-3), (r.x < 0. ? aside.x : aside.y) / max(abs(r.x), 1e-3));
-  // From the middle of the board, and from its upper edge.
-  vec2 p = (from + r.xy * far - vec2(.5 * (edge.x + edge.z), edge.w)) / large;
+// How light the other side of the room is there.
+vec3 opposite(vec2 p){
   vec3 c = mix(shine[0], shine[1], smoothstep(-1500., 700., p.y))
     + window_(p, ${paneOf(DOOR)}) + window_(p, ${paneOf(WINDOW)});
   if (shine[5].r > 0.) c += ${LAMPS.map((lamp) => `lamp_(p, ${glsl(lamp)})`).join(' + ')};
   return c;
+}
+// What one sees of the room along r from a spot of the board that is so far from its ends.
+// That is on the other side of it, or aside of the board where the glance is so low that it
+// gets there first.
+vec3 mirrored(vec2 spot, vec2 ends, vec3 r){
+  vec2 aside = ends + ${glsl(ASIDE)} * large;
+  float far = min(${ACROSS.toFixed(1)} * large / max(r.z, 1e-3), (r.x < 0. ? aside.x : aside.y) / max(abs(r.x), 1e-3));
+  return opposite((spot + r.xy * far) / large);
 }
 `

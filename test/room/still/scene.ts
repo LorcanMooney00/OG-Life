@@ -8,6 +8,7 @@ import { planOf, type Pens, type Plan } from '../../../src/scene/room/plan'
 import type { Shelf } from '../../../src/scene/shelf'
 import { hungIn, sizeBeside } from '../../../src/scene/size'
 import { standing } from '../../../src/scene/walk'
+import { DAY, EVENING } from '../../../src/scene/whiteboard/laminate'
 import { PENS } from '../../../src/components/board/still'
 import { made, type Dots } from './dots'
 
@@ -54,8 +55,8 @@ export type Piece = {
   on?: 'board' | 'wall' | 'pens'
   /** What one sees where nothing is, from 0 to 1. */
   behind?: number
-  /** Whether nothing has any grain or relief, for the light alone to show, and whether
-   * nothing behind the reader is mirrored either. */
+  /** Whether nothing has any grain or relief, for the light alone to show, and whether the
+   * laminate shows no windows and lamps either. */
   isPlain?: boolean
   isDull?: boolean
 }
@@ -67,7 +68,7 @@ const nobody = {
 dressLibrary(lookOf(nobody, { name: 'One' }, [{ name: 'Other' }]))
 const library = await prepareLibrary()
 if (!library) throw new Error('Nothing to draw with')
-const { renderer } = library
+export const { renderer } = library
 const { shelf } = library as unknown as { shelf: Shelf }
 const { gl } = renderer.stage
 
@@ -80,7 +81,8 @@ export function hang({ size, board, top, pens, isDark }: Screen) {
   const larger = sizeBeside(shelf.room!, height)
   const bookcase = hungIn(shelf.room!, larger)
   const spot = { left: 0, top, width, height }
-  const stands = standing(bookcase, [...size, renderer.eye], spot, 132)
+  const held = { spot, zoom: 1, above: 132 }
+  const stands = standing(bookcase, [...size, renderer.eye], held)
   const lie = Object.entries(pens).map(([pen, at]) => [pen, stands.left + at])
   const plan = planOf(bookcase, stands, Object.fromEntries(lie))
   const { left, right } = plan.board
@@ -93,10 +95,10 @@ export function hang({ size, board, top, pens, isDark }: Screen) {
     const { without, isPlain, isDull } = piece
     const now = without ? { ...plan, ...far[without] } : { ...plan }
     const drawn = () => draw(piece, now, plan)
-    if (!isPlain) return drawn()
-    return madeOf(isDull ? { ...PLAIN, ...DULL } : PLAIN, drawn)
+    const seen = () => (isPlain ? madeOf(PLAIN, drawn) : drawn())
+    return isDull ? dulled(seen) : seen()
   }
-  return { look, k: plan.k, eye: renderer.eye }
+  return { look, plan, eye: renderer.eye }
 }
 
 /** Draws a piece of the room, at its place in the `usual` one. */
@@ -166,8 +168,20 @@ const PLAIN = {
   ...{ plaster: FILES.plaster, enamel: FILES.enamel, paint: FILES.paint },
   walnut: 'rgb(118 76 52 / 0.502)',
 }
-/** Nothing behind the reader. */
-const DULL = { day: '#000', evening: '#000' }
+/** Draws for a reader with nothing but walls behind them. */
+export function dulled<T>(drawn: () => T) {
+  const looks = [DAY, EVENING]
+  const had = looks.map((look) => ({ ...look }))
+  const nothing = [0, 0, 0]
+  const bare = { frame: nothing, glass: nothing, around: nothing }
+  for (const look of looks)
+    Object.assign(look, bare, { lamp: nothing, glow: nothing })
+  try {
+    return drawn()
+  } finally {
+    looks.forEach((look, i) => Object.assign(look, had[i]))
+  }
+}
 
 /** Draws with everything made of those instead. */
 function madeOf(
