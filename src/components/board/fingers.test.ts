@@ -13,7 +13,8 @@ class Hung {
   isGliding = false
   isSmall = false
   isAtTop = false
-  /** How fast it was when it was let go of. */
+  /** How often it was let go of, and how fast it was the last time. */
+  left = 0
   speed?: number[]
   hold() {
     this.isHeld = true
@@ -28,6 +29,7 @@ class Hung {
   letGo(speed: number[]) {
     this.isHeld = false
     this.speed = speed
+    this.left++
   }
 }
 let hung: Hung
@@ -116,7 +118,7 @@ beforeEach(() => {
   vi.stubGlobal('PointerEvent', Event)
   vi.stubGlobal('innerWidth', 390)
   board = Object.assign(new EventTarget(), {
-    ...{ closest: () => null, dataset: {} },
+    ...{ closest: () => null, dataset: {}, toggleAttribute: () => false },
   })
   hung = new Hung()
   under = {}
@@ -163,7 +165,7 @@ it('goes on when a second finger comes in the middle, without letting go or a ju
   const { at } = hung
   expect(at[0]).toBeGreaterThan(80)
   set({ ...down, 2: [320, 300] })
-  expect(hung).toMatchObject({ at, zoom: 1, isHeld: true, speed: undefined })
+  expect(hung).toMatchObject({ at, zoom: 1, isHeld: true, left: 0 })
   go({ 1: [-20, 0], 2: [-20, 0] })
   expect(hung.at[0]).toBeCloseTo(at[0] + 20)
 })

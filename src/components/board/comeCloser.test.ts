@@ -23,6 +23,8 @@ let hung: Hung
 let page: EventTarget
 let board: EventTarget
 let slip: object | null = null
+/** What the board is marked with. */
+let says: Set<string>
 let now = 0
 
 /** The page hears of it first, and what is on the board last, unless somebody stops it. */
@@ -56,9 +58,12 @@ beforeEach(() => {
   vi.stubGlobal('document', { activeElement: { blur } })
   vi.stubGlobal('PointerEvent', Event)
   slip = null
+  says = new Set()
   board = Object.assign(new EventTarget(), {
     closest: (names: string) => (names === 'dialog' ? slip : null),
     dataset: {},
+    toggleAttribute: (name: string, isOn: boolean) =>
+      isOn ? says.add(name) : says.delete(name),
   })
   hung = new Hung()
   blur.mockClear()
@@ -130,4 +135,11 @@ it('leaves a slip on top of the board alone', () => {
   slip = {}
   expect(tap()).toEqual([true, true])
   expect(hung.come).not.toHaveBeenCalled()
+})
+it('shows under the mouse what a click does there', () => {
+  send('pointermove', { ...mouse, buttons: 0 })
+  expect(says.has('data-small')).toBe(true)
+  hung.zoom = 1
+  send('pointermove', { ...mouse, buttons: 0 })
+  expect(says.has('data-small')).toBe(false)
 })

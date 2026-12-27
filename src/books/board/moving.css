@@ -44,6 +44,16 @@
 .board::-webkit-scrollbar {
   display: none;
 }
+@media (pointer: fine) {
+  .board {
+    cursor: grab;
+  }
+  /* A click there only comes closer, whatever it is on. */
+  .board[data-small],
+  .board[data-small] * {
+    cursor: zoom-in;
+  }
+}
 .board[data-held],
 .board[data-held] * {
   cursor: grabbing;
@@ -82,11 +92,6 @@
     [data-columns]:not([data-area='goals'])
   ) {
     --note: clamp(300px, 20vw - 67px, 380px);
-  }
-}
-@media (pointer: fine) {
-  .board {
-    cursor: grab;
   }
 }
 

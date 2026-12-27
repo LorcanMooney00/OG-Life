@@ -60,6 +60,7 @@ beforeEach(() => {
   vi.stubGlobal('PointerEvent', Event)
   board = Object.assign(new EventTarget(), {
     ...{ closest: () => null, dataset: {}, scrollTop: 100 },
+    toggleAttribute: () => false,
   })
   hung = new Hung()
   letGo.mockClear()
