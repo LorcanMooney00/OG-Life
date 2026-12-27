@@ -9,6 +9,7 @@ import type { Picture } from '../renderer'
  */
 export const FILES = {
   plaster: '#808080',
+  damask: '#808080',
   oak: '#be9c79',
   wear: '#808080',
   enamel: '#808080',

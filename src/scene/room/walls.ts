@@ -5,6 +5,7 @@ import { wallsSeen, type Side } from './fold'
 import { Further } from './further'
 import { lines, net } from './net'
 import { WALL } from './colours'
+import { damask } from './damask'
 import { paintFor, paintWith } from './paint'
 import type { Painter, Plan } from './plan'
 
@@ -23,7 +24,7 @@ void spread(){
   soft_ = vec4(softThere(at) * roomy(at), glowThere(at));
 }`
 
-const main = `
+const main = `${damask}
 uniform vec3 colour;
 uniform float metre;
 uniform vec2 hung;  // The lower left corner of the board.
@@ -34,8 +35,10 @@ void main(){
   // It goes by that corner, which stays where it is when the board grows. So it is the same
   // around the board on every screen, and in the pictures that StillRoom has of it.
   vec2 st = (at.xy - hung) * vec2(1, -1) * metre;
-  // The traces of the trowel, which are only seen up close, tilt the wall a little.
-  vec2 slope = (texture(plaster, st / .75).rg * 255. - 128.) / 127. * vec2(-.25, .25);
+  vec4 paper = damasked(st, dotOn(at) * metre);
+  // The traces of the trowel under the paper, which are only seen up close, tilt it a little,
+  // and the edges of its pattern do.
+  vec2 slope = ((texture(plaster, st / .75).rg * 255. - 128.) / 127. * .12 + paper.xy) * vec2(-1, 1);
   // From further away there are soft clouds in it, which one hardly sees: the same
   // picture, turned and larger.
   float cloud = texture(plaster, vec2(dot(st, vec2(.94, -.34)), dot(st, vec2(.34, .94))) / 2.6).b - .502;
@@ -50,7 +53,8 @@ void main(){
   vec3 light = lampOn(n, lamp_.xyz, lamp_.w * seen.x) + room + glowOn(n, soft_.zw) + 1.7 * sunny(at, n);
   // It is dull, but not quite: even in the shade it shows a little of the room. More of that
   // would make a dark colour look dusty.
-  vec3 c = colour * (1. + .12 * cloud) * light + vec3(.006, .005, .0048) * room;
+  float silk = silken(paper, n, lamp_.xyz, lamp_.w * seen.x);
+  vec3 c = colour * (1. + .12 * cloud + silk) * light + vec3(.006, .005, .0048) * room;
   // The two walls meet in a fine dark line.
   result = shown(c * (1. - .3 * crease(off, 1.2, fwidth(at.x))));
 }`
@@ -161,7 +165,7 @@ export function wallBetween(plan: Plan, from: number, to: number) {
   return mesh
 }
 
-/** The plaster over the rail. */
+/** The papered wall over the rail. */
 export class Walls implements Painter {
   programs: Program[]
   private renderer: Renderer
@@ -194,7 +198,7 @@ export class Walls implements Painter {
         gl.uniform1f(at('metre'), 1 / (METRE * plan.k))
         gl.uniform2f(at('hung'), plan.board.left, plan.board.foot)
       })
-      made('plaster')
+      made('plaster', 'damask')
       draw('plaster ' + side, ...this.further[side].inSight(plan, frame, shift))
     }
   }
