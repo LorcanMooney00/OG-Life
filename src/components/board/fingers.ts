@@ -7,8 +7,9 @@ import type { Point } from './rest'
 
 /** How far a finger goes before it moves the board. */
 export const FIRM = 10
-/** One that rests so near to the side of the screen may only hold the phone. So it doesn't
- * count until it goes somewhere, unless it came together with the other one. */
+/** One that rests so near to the side of the screen, by less than half its own width, may
+ * only hold the phone. So it doesn't count until it goes somewhere, unless it came together
+ * with the other one. */
 const SIDE = 24
 const TOGETHER = 300
 /** Fingers never leave at the same moment. What the last one does so soon after the other
@@ -25,7 +26,7 @@ type Finger = {
 }
 
 const spotOf = (touch: Touch): Point => [touch.clientX, touch.clientY]
-const isAtSide = ([x]: Point) => x < SIDE || x > innerWidth - SIDE
+export const isAtSide = ([x]: Point) => x < SIDE || x > innerWidth - SIDE
 const isGone = ({ from, spot }: Finger) =>
   Math.hypot(spot[0] - from[0], spot[1] - from[1]) >= FIRM
 /** All but those that have just come or left: Safari may still count one of them. */

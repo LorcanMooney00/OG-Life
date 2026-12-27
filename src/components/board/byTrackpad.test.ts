@@ -40,6 +40,7 @@ beforeEach(() => {
   const visualViewport = { scale: 1 }
   page = Object.assign(new EventTarget(), { visualViewport })
   vi.stubGlobal('window', page)
+  vi.stubGlobal('devicePixelRatio', 2)
   frame = new EventTarget()
   const view = { closest: () => frame } as unknown as HTMLElement
   stop = byTrackpad(view, { enlarge } as unknown as Mover)
@@ -71,6 +72,16 @@ it('goes in calm steps with a wheel, whatever a browser says that it turned', ()
   expect(lines).toBe(smaller)
   expect(mac).toBeCloseTo(1.059, 2)
   expect(slowly().every((ms) => ms > 0)).toBe(true)
+})
+it('goes as far with each click on a Mac, however soon the next one comes', () => {
+  send(page, 'keydown', { ctrlKey: true })
+  for (let i = 0; i < 3; i++) click(-4.000244140625, { wheelDeltaY: 120 })
+  for (const by of sizes()) expect(by).toBeCloseTo(1.059, 2)
+  // Some wheels tell of each eighth of a click.
+  enlarge.mockClear()
+  now += 500
+  for (let i = 0; i < 9; i++) click(-12.5, { wheelDeltaY: 15 })
+  for (const by of sizes().slice(1)) expect(by).toBeCloseTo(1.018, 2)
 })
 it('knows a wheel from a trackpad while the key is held, and without having heard of it', () => {
   turn(12)

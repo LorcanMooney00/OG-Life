@@ -1,4 +1,4 @@
-import { hasClicks, type Turned } from './byWheel'
+import { hasClicks, olderOf, type Turned } from './byWheel'
 import { isPageLarger } from './largerPage'
 import type { Mover } from './mover'
 import { between } from './rest'
@@ -52,8 +52,10 @@ export function byTrackpad(view: HTMLElement, mover: Mover) {
     const far = deltaMode ? MOST : Math.abs(deltaY)
     if (!isKey && far < CLICK)
       return mover.enlarge(Math.exp(-deltaY / APART), [clientX, clientY], 0)
-    // A Mac says next to nothing for a single click.
-    const turned = between(far, isNew && hasClicks(e) ? LEAST : 0, MOST)
+    // A Mac says next to nothing for a click, if it isn't a quick one. Some wheels tell of
+    // less than a whole one.
+    const click = isNew ? 1 : Math.min(1, olderOf(e) / 120)
+    const turned = between(far, hasClicks(e) ? LEAST * click : 0, MOST)
     const by = Math.exp((-Math.sign(deltaY) * turned) / TURNED)
     mover.enlarge(by, [clientX, clientY], SLOWLY)
   }

@@ -18,13 +18,20 @@ export type Turned = WheelEvent & {
   wheelDeltaY?: number
 }
 
-/** Whether it is a wheel that clicks, which only goes one way, and not a trackpad.
- * Browsers count that three times in the older of these numbers. */
-export const hasClicks = (e: Turned) =>
-  !(e.deltaX && e.deltaY) &&
-  (e.deltaMode > 0 ||
-    Math.abs((e.wheelDeltaX ?? 0) + (e.wheelDeltaY ?? 0)) !==
-      3 * Math.abs(e.deltaX + e.deltaY))
+/** What browsers still say as well: 120 for a click, also on a Mac. */
+export const olderOf = ({ wheelDeltaX = 0, wheelDeltaY = 0 }: Turned) =>
+  Math.abs(wheelDeltaX + wheelDeltaY)
+
+/** Whether it is a wheel that clicks, which only goes one way, and not a trackpad. That
+ * goes by whole dots of the screen, and counts three times in the older number. Chrome
+ * leaves out what is less than one there, in a page that was made larger. */
+export function hasClicks(e: Turned) {
+  const far = Math.abs(e.deltaX + e.deltaY)
+  const dots = far * devicePixelRatio
+  const isWhole = Math.abs(dots - Math.round(dots)) < 0.0001
+  const isPad = isWhole && Math.abs(olderOf(e) - 3 * far) <= 1
+  return !(e.deltaX && e.deltaY) && (e.deltaMode > 0 || !isPad)
+}
 
 /**
  * Moves the board with a wheel or a trackpad. A browser would do so on a thread of its
