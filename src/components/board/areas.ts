@@ -1,14 +1,8 @@
-import {
-  divide,
-  keepColumns,
-  roomFor,
-  tallnessOf,
-  tallOf,
-  under,
-} from './divide'
+import { divide, keepColumns, tallOf, under } from './divide'
 import { cornerOf } from './place'
 import type { Box } from './rest'
 import { rowsOf, type Written } from './rowsOf'
+import { shapeOf, type Wall } from './shape'
 
 /** What the board is divided into, from left to right. Goals are always there, in the
  * middle, and what matters most today is right beside them. */
@@ -24,11 +18,12 @@ export type Mood = 'opening' | 'busy'
 
 /** Below this there is room for a few lines only, as on a phone on its side. */
 const LOW = 380
-/** On a phone the board goes down this much further than the screen, in screens, for a
- * list that would need another column, and for Goals, which matter most. */
-const FURTHER = 0.5
+/** On a phone Goals stay in one column until it is this much longer than the screen, in
+ * screens. */
 const GOALS_FURTHER = 1.5
 export const PHONE = 681
+/** The frame is so much wider and higher than the board is on the page. */
+const FRAME = 12
 
 const pixels = (words: string) => parseFloat(words) || 0
 /** Without the room that is left over it at the top of a column. */
@@ -42,9 +37,9 @@ const gap = (nth: number) => {
 }
 
 /**
- * Lays out what is written on the board in columns that go down no further than the
- * screen, or on a phone as far as Goals need. A list that is too long goes on in the
- * next column, and is still one list on the page.
+ * Lays out what is written on the board in columns that go down as far as the shape of a
+ * real board lets them. A list that is too long goes on in the next column, and is still
+ * one list on the page.
  */
 export class Areas {
   private view: HTMLElement
@@ -75,22 +70,46 @@ export class Areas {
   private read = () =>
     this.areas.map((area) => (area.offsetWidth ? rowsOf(area) : []))
 
-  /** How far down the writing goes, at the least and at the most, and how far Goals may. */
-  private room(): [least: number, most: number, furthest: number] {
-    const { view, surface } = this
-    const room = getComputedStyle(surface.closest('.board-room')!)
+  /** How much of the wall there is for the board, and what it has around the writing. */
+  private wall(): Wall {
+    const { view, surface, areas } = this
+    const board = surface.parentElement!
+    const room = getComputedStyle(board.parentElement!)
     const edge = getComputedStyle(surface)
     const around =
-      surface.parentElement!.offsetHeight -
+      board.offsetHeight -
       surface.offsetHeight +
-      pixels(room.paddingTop) +
-      pixels(room.paddingBottom) +
       pixels(edge.paddingTop) +
       pixels(edge.paddingBottom)
-    const least = Math.max(LOW, Math.floor(view.clientHeight - around))
+    const high =
+      view.clientHeight - pixels(room.paddingTop) - pixels(room.paddingBottom)
+    const wide =
+      view.clientWidth - pixels(room.paddingLeft) - pixels(room.paddingRight)
+    const least = Math.max(LOW, Math.floor(high - around))
     const { clientWidth, clientHeight } = view.parentElement!
-    const screen = clientWidth < PHONE ? clientHeight : 0
-    return [least, least + FURTHER * screen, least + GOALS_FURTHER * screen]
+    const isPhone = clientWidth < PHONE
+    const goals = areas[AREAS.indexOf('goals')].firstElementChild as HTMLElement
+    const between = pixels(edge.columnGap)
+    const sides = pixels(edge.paddingLeft) + pixels(edge.paddingRight)
+    return {
+      least,
+      furthest: isPhone ? least + GOALS_FURTHER * clientHeight : least,
+      around: around + FRAME,
+      apart: this.apart(),
+      widthOf: (columns) =>
+        FRAME +
+        Math.max(
+          wide,
+          columns * (goals.offsetWidth + between) - between + sides,
+        ),
+    }
+  }
+
+  /** How tall everything is, one below the other, and the shape of the board with that. */
+  private look() {
+    const written = this.read()
+    const wall = this.wall()
+    return { written, least: wall.least, ...shapeOf(written, wall) }
   }
 
   /**
@@ -114,15 +133,25 @@ export class Areas {
       })
     if (isSame && (mood === 'busy' || !this.isWanting)) return this.isWanting
 
-    // Each area in one column, to see how tall everything is.
+    // Each area in one column, to see how tall everything is. On a wide screen they are
+    // narrower if there are several on either side of Goals.
     for (const el of surface.querySelectorAll('[data-gap]')) el.remove()
     surface.dataset.flat = ''
-    const written = this.read()
-    const reach = this.room()
-    const [least] = reach
-    const [from, most] = roomFor(written[AREAS.indexOf('goals')], reach)
-    const room = tallnessOf(written, from, most)
     const isOpening = mood === 'opening' || !had.size
+    if (isOpening) surface.dataset.beside = ''
+    let shape = this.look()
+    if (isOpening && shape.beside === 1) {
+      delete surface.dataset.beside
+      shape = this.look()
+    }
+    const { written, least } = shape
+    if (isOpening) {
+      this.further = shape.room - least
+      const wide = shape.wide - FRAME
+      surface.parentElement!.style.setProperty('--wide', wide + 'px')
+    }
+    // The board gets no smaller while somebody is there.
+    const room = Math.max(shape.room, least + this.further)
     if (isOpening) gone.clear()
     else
       for (const [el, { nth }] of had)
@@ -144,11 +173,9 @@ export class Areas {
       const all = (i < 2 ? arePlansNew : isNew(rows))
         ? divide(rows, room)
         : keepColumns(rows.map(nthOf), old || Math.min(1, rows.length))
-      // The board gets no smaller while somebody is there.
       while (all.length < old) all.push(rows.length)
       return all
     })
-    if (isOpening) this.further = room - least
     const tall = Math.max(
       least + this.further,
       this.isUnder ? tallPlans : 0,
@@ -196,10 +223,13 @@ export class Areas {
     return (this.isWanting = !isOpening)
   }
 
+  /** How far what comes later is under what there is today. */
+  private apart = () =>
+    pixels(getComputedStyle(this.areas[0].parentElement!).rowGap)
+
   /** What there is today, with what comes later under it. */
   private plans([later, today] = this.written) {
-    const { rowGap } = getComputedStyle(this.areas[0].parentElement!)
-    return under(today, later, pixels(rowGap))
+    return under(today, later, this.apart())
   }
 
   /**

@@ -92,21 +92,18 @@
     --under: calc(var(--tab) + 54px);
   }
 }
-/* Goals and what is on either side of them, and at both edges a piece of the next one,
-   for everybody to see that the board goes on. */
+/* Goals and what is on either side of them. */
 @media (min-width: 1080px) {
   .board {
     --note: clamp(320px, 26vw, 380px);
   }
 }
-/* On a large screen there is room for two columns on either side of Goals, if any side has
-   as many, and soon for the frame around them as well. */
-@media (min-width: 1700px) {
-  .board:has(
-    .board-surface:not([data-under]),
-    [data-columns]:not([data-area='goals'])
-  ) {
-    --note: clamp(300px, 20vw - 67px, 380px);
+/* With several columns on any side they are narrower, as wide as on a phone at the least.
+   So the board isn't too wide for how high it is, and most of it is in sight from Goals.
+   On a large screen there soon is room for five of them with the frame around. */
+@media (min-width: 1080px), (min-width: 681px) and (orientation: landscape) {
+  .board:has(.board-surface[data-beside]) {
+    --note: clamp(290px, 20vw - 67px, 380px);
   }
 }
 
@@ -141,6 +138,10 @@
 .whiteboard {
   position: relative;
   flex: 1;
+  /* `shapeOf` has it no wider and no narrower than a real one is for how high it is, so
+     in a tall window it ends before the foot. */
+  align-self: flex-start;
+  min-width: var(--wide, 0px);
   display: flex;
   flex-direction: column;
   padding: var(--frame) 0 12px;
