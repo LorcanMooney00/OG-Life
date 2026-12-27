@@ -19,6 +19,9 @@ export function watchHands(view: HTMLElement) {
     window.addEventListener(type, touched, on)
   for (const type of ['pointercancel', 'keydown'])
     window.addEventListener(type, touched, on)
+  // All that Safari tells of two fingers on a trackpad.
+  const spread = () => void (last = performance.now())
+  window.addEventListener('gesturechange', spread, on)
   return {
     mood(): Mood {
       const isWriting =

@@ -371,6 +371,68 @@ describe('made larger and smaller', () => {
     expect(mover.zoom).toBeCloseTo(1.44)
     close(seenAt(under), spot, 0)
   })
+  it('goes on from what is seen when a trackpad pushes it and then makes it larger', () => {
+    for (let i = 0; i < 14; i++) {
+      mover.push([40, 0], 60)
+      show(1)
+    }
+    const seen = () => mover.zoom * mover.scale
+    let was = seen()
+    expect(was).toBeLessThan(0.95)
+    // It tells of both by turns.
+    for (let i = 0; i < 10; i++) {
+      mover.enlarge(1.02, spot, 0)
+      show(1)
+      expect(seen()).toBeCloseTo(was * 1.02, 3)
+      was = seen()
+      mover.push([90, 0], 60)
+      show(3)
+      expect(seen()).toBeCloseTo(was, 3)
+    }
+    show(80)
+    mover.push([400, 0], 60)
+    show(8)
+    expect(mover.scale).toBeLessThan(1)
+  })
+  it('gets as close as it was going to, also when it is moved on the way', () => {
+    mover.enlarge(0.5, spot, 0)
+    show(20)
+    mover.front = () => [2300, 1600]
+    mover.come(spot)
+    show(8)
+    mover.push([0, 1], 60)
+    expect(mover.goal).toBe(1)
+    show(60)
+    expect(mover.zoom).toBe(1)
+    // And where it was going to, but for that one pixel.
+    expect(scrolled()).toEqual([300, 101])
+  })
+  it('has its usual size again after as many steps back as forth', () => {
+    for (const by of [0.8, 0.8, 1.25, 1.25]) {
+      mover.enlarge(by, spot, 0)
+      show(1)
+    }
+    expect(mover.zoom).toBe(1)
+  })
+  it('comes back with the finger after it got larger beside the fingers', () => {
+    mover.enlarge(0.4, [400, 300], 0)
+    mover.push([0, -9000], 1)
+    show(80)
+    mover.hold(true)
+    // They are on the bare wall over it, and it goes away from there as far as it can.
+    mover.pinch(2.5, [400, 10])
+    show(1)
+    const [, held] = mover.at
+    mover.letGo([0, 0])
+    show(80)
+    expect(mover.at[1] - held).toBeCloseTo(100, -1)
+  })
+  it('is as large the next time, unless that was only to see all of it', () => {
+    mover.enlarge(1.3, spot, 0)
+    expect(mover.later).toBeCloseTo(1.3)
+    mover.enlarge(0.4, spot, 0)
+    expect(mover.later).toBe(1)
+  })
   it('goes back to its usual size in front of the spot that is pressed', () => {
     mover.enlarge(0.5, spot, 0)
     show(1)
