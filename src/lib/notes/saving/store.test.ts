@@ -86,6 +86,17 @@ describe('writing', () => {
     expect(server.page('a')!.body).toBe('milk and eggs')
   })
 
+  it('asks once about each page, however many there are', async () => {
+    // As many come along when somebody makes an account. It took seconds.
+    const app = open()
+    const holds = vi.spyOn(app.outbox, 'holds')
+    for (let i = 0; i < 50; i++) app.write('page' + i, 'Page ' + i)
+    app.flush()
+    expect(holds).toHaveBeenCalledTimes(50)
+    await wait(5)
+    expect(server.page('page49')!.body).toBe('Page 49')
+  })
+
   it('sends no page without words, and nothing when nothing changed', async () => {
     const app = open()
     app.write('a', '☐ ')

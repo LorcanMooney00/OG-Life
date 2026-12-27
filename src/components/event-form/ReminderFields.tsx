@@ -1,4 +1,5 @@
 import { useNow } from '../../hooks/useNow'
+import { LAST_YMD } from '../../lib/date'
 import { isTooLate, type When } from '../../lib/reminders'
 import { useSpace } from '../../lib/space'
 import { AlertsNeedAccount } from '../account/AlertsNeedAccount'
@@ -25,6 +26,7 @@ export function ReminderFields({
           <input
             type="date"
             required
+            max={LAST_YMD}
             value={when.ymd}
             onChange={(e) => onChange({ ...when, ymd: e.target.value })}
           />

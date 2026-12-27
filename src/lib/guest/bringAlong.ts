@@ -13,11 +13,10 @@ import { heldFor, kinds } from './held'
 
 // What becomes of a guest's planner when they sign in.
 
-const DAY = 86_400_000
-
-/** An account from about the same time, or later, is of whoever wrote here. */
-const isAsNew = (user: User, { since }: Guest) =>
-  Date.parse(user.created_at) > Date.parse(since) - DAY
+/** Only an account that was made here is surely of whoever wrote here. Two people can
+ * share a device, and what one of them wrote is not for the other. */
+const isMadeHere = (user: User, { email }: Guest) =>
+  !!email && email.trim().toLowerCase() === user.email?.toLowerCase()
 
 const keysWith = (start: string) =>
   Object.keys(localStorage).filter((key) => key.startsWith(start))
@@ -69,12 +68,16 @@ function move(key: string, from: string, to: string) {
 }
 
 /**
- * The books of a new account open as they were left, until the server has it all. An
- * older account has more than this, and its books open once the server says what.
+ * The books of an account that was made here open as they were left, until the server has
+ * it all. Another one has more than this, and its books open once the server says what.
+ * Only what is half-written is nowhere else.
  */
 function moveBooks(guest: Guest, user: User) {
+  const [space, drafts] = ['space', 'drafts'].map((name) =>
+    cacheKey(guest.id, name),
+  )
   for (const key of keysWith(cacheKey(guest.id)))
-    if (isAsNew(user, guest) && key !== cacheKey(guest.id, 'space'))
+    if (isMadeHere(user, guest) ? key !== space : key === drafts)
       move(key, guest.id, user.id)
     else localStorage.removeItem(key)
 }
@@ -97,7 +100,9 @@ function moveRows(from: string, to: string) {
 
 /** Not what was torn out: that was thrown away, and one day a partner would find it. */
 function movePages(from: string, to: string) {
-  const { torn } = pagesFor(from).snapshot()
+  const pages = pagesFor(from)
+  if (pages.homeless().length) throw new Error('There is no room for the notes')
+  const { torn } = pages.snapshot()
   for (const { id } of torn) localStorage.removeItem(draftKey(from) + id)
   for (const key of keysWith(draftKey(from))) move(key, from, to)
 }
@@ -134,5 +139,5 @@ export function forgetGuest() {
  */
 export function arrive(user: User) {
   const guest = guestHere()
-  if (guest && (isAsNew(user, guest) || !leftHere().length)) bringAlong(user)
+  if (guest && (isMadeHere(user, guest) || !leftHere().length)) bringAlong(user)
 }

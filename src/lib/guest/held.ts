@@ -19,6 +19,8 @@ export type Kind = (typeof kinds)[number]
 type RowOf<K extends Kind> = Extract<Change, { kind: K }>['next'][number]
 type List<K extends Kind> = { rows: RowOf<K>[]; version: number }
 
+const reason = 'There is no room left on this device.'
+
 const keyOf = (userId: string, kind: Kind) => outboxKey(userId) + kind
 
 /**
@@ -52,23 +54,27 @@ export function createHeld(
 
   const outbox: Outbox = {
     push(change) {
-      // The Notes book keeps its pages itself.
-      if (change.kind === 'note') return
+      // The Notes book keeps its pages itself, and only says when one found no room.
+      if (change.kind === 'note')
+        return tell({
+          rejected: describeChange(change),
+          reason,
+          kept: change.page.id,
+        })
       const { rows, version } = list(change.kind)
       const next = { rows: applyChange(rows, change), version: version + 1 }
       revision++
       try {
         store.setItem(keyOf(userId, change.kind), JSON.stringify(next))
       } catch {
-        const reason = 'There is no room left on this device.'
-        tell({ rejected: describeChange(change), reason })
+        tell({ rejected: describeChange(change), reason, kept: undefined })
       }
     },
     flush: () => Promise.resolve(),
     revision: () => revision,
     holds: () => false,
     sync: () => void revision++,
-    dismiss: () => tell({ rejected: null, reason: undefined }),
+    dismiss: () => tell({ rejected: null, reason: undefined, kept: undefined }),
     clear() {
       kinds.forEach(drop)
       revision++

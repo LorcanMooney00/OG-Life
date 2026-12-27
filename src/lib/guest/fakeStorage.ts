@@ -4,16 +4,21 @@ import { vi } from 'vitest'
 export function fakeStorage() {
   const rows: Record<string, string> = {}
   let room = Infinity
+  let beforeWriting = () => {}
   const has = (key: string) => Object.hasOwn(rows, key)
   const ways = {
     getItem: (key: string) => (has(key) ? rows[key] : null),
     setItem(key: string, value: string) {
+      beforeWriting()
       const others = Object.entries(rows).filter(([other]) => other !== key)
       if (others.flat().join('').length + key.length + value.length > room)
         throw new Error('QuotaExceededError')
       rows[key] = value
     },
-    removeItem: (key: string) => void delete rows[key],
+    removeItem(key: string) {
+      beforeWriting()
+      delete rows[key]
+    },
     key: (i: number) => Object.keys(rows)[i] ?? null,
   }
   for (const [name, value] of Object.entries(ways))
@@ -31,5 +36,7 @@ export function fakeStorage() {
     fillUp: (left = 0) =>
       (room = Object.entries(rows).flat().join('').length + left),
     makeRoom: () => (room = Infinity),
+    /** Called before anything is written or erased, and can stop it. */
+    watch: (step: () => void) => (beforeWriting = step),
   }
 }

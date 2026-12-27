@@ -31,6 +31,8 @@ export function createPages(me: string, store: Store) {
   let known = new Map<string, Page>()
   let news: Record<string, News> = {}
   const drafts = new Map<string, Kept>()
+  /** Drafts that found no room on a full device. */
+  const inMemory = new Set<string>()
   const made = new WeakMap<Draft, Page>()
 
   function draftOn(id: string): Draft | undefined {
@@ -49,7 +51,7 @@ export function createPages(me: string, store: Store) {
     const pages = ids.flatMap((id) => shown(id) ?? [])
     const unsent = ids.filter((id) => {
       const draft = draftOn(id)
-      return !isAlone && draft && isUnsent(draft)
+      return draft && (isAlone ? inMemory.has(id) : isUnsent(draft))
     })
     return {
       ready,
@@ -94,7 +96,9 @@ export function createPages(me: string, store: Store) {
   }
   function keepDraft(id: string) {
     const kept = drafts.get(id)
-    if (kept) device.keepDraft(id, kept)
+    if (!kept) return
+    if (device.keepDraft(id, kept)) inMemory.delete(id)
+    else inMemory.add(id)
   }
   /** First the news. If the app is closed in between, the list only comes again. */
   function keepList() {
@@ -191,6 +195,13 @@ export function createPages(me: string, store: Store) {
         const draft = draftOn(id)
         return !isAlone && draft && nextStep(draft)
       }),
+    /** Pages of a guest for which there still is no room, so nobody else has them. */
+    homeless() {
+      if (!isAlone || !inMemory.size) return []
+      inMemory.forEach(keepDraft)
+      tell()
+      return [...inMemory].filter(draftOn)
+    },
     /** The newest one, even if another tab wrote it just now. */
     draft(id: string) {
       takeDraft(id)
@@ -275,6 +286,7 @@ export function createPages(me: string, store: Store) {
       version = undefined
       known.clear()
       drafts.clear()
+      inMemory.clear()
       news = {}
       tell()
     },

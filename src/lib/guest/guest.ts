@@ -5,7 +5,8 @@ import { createId } from '../id'
 export type Guest = {
   id: string
   since: string
-  /** Of the account that they made and still have to confirm. */
+  /** Of the account that they made here and still have to confirm. What they wrote goes
+   * to that one by itself. */
   email?: string
 }
 

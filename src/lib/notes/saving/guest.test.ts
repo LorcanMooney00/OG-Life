@@ -6,13 +6,17 @@ import { createNotes } from './store'
 
 const DAY = 86_400_000
 let rows: Map<string, string>
+let isFull: boolean
 const store: Store = {
   get length() {
     return rows.size
   },
   key: (i) => [...rows.keys()][i] ?? null,
   getItem: (key) => rows.get(key) ?? null,
-  setItem: (key, value) => void rows.set(key, value),
+  setItem(key, value) {
+    if (isFull) throw new Error('QuotaExceededError')
+    rows.set(key, value)
+  },
   removeItem: (key) => void rows.delete(key),
 }
 
@@ -23,13 +27,14 @@ function open() {
   const push = vi.spyOn(outbox, 'push')
   const book = createNotes(pages, outbox)
   book.receive([], [], '0')
-  return { ...book, push }
+  return { ...book, push, outbox }
 }
 const bodies = (pages: { body: string }[]) => pages.map(({ body }) => body)
 
 beforeEach(() => {
   vi.useFakeTimers()
   rows = new Map()
+  isFull = false
 })
 afterEach(() => vi.useRealTimers())
 
@@ -67,4 +72,26 @@ it('keeps what a guest tore out for 30 days, to put back', () => {
   expect(bodies(last.notes)).toEqual(['Page a'])
   expect(last.torn).toEqual([])
   expect([...rows.keys()].filter((key) => key.endsWith(':b'))).toEqual([])
+})
+
+it('says so when there is no room for a page, until there is some', () => {
+  const book = open()
+  isFull = true
+  book.write('key', 'Spare key')
+  expect(book.snapshot()).toMatchObject({ unsent: ['key'], refused: [] })
+  vi.advanceTimersByTime(DAY)
+  expect(book.outbox.snapshot()).toMatchObject({
+    rejected: '“Spare key”',
+    kept: 'key',
+  })
+  expect(book.push).toHaveBeenCalledOnce()
+  // It has been read, and only comes again when more is written.
+  book.outbox.dismiss()
+  vi.advanceTimersByTime(DAY)
+  expect(book.outbox.snapshot().rejected).toBeNull()
+
+  isFull = false
+  book.flush()
+  expect(book.snapshot().unsent).toEqual([])
+  expect(open().snapshot().notes).toMatchObject([{ body: 'Spare key' }])
 })

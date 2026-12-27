@@ -99,14 +99,17 @@ export function createDevice(me: string, store: Store) {
     keepList: (list: List) => writeIfItFits(listKey, list),
     /** By itself, as it can change with every letter on a page that has some. */
     keepNews: (news: Record<string, News>) => writeIfItFits(newsKey, news),
+    /** Whether there was room. If not, it is only in memory, and is sent from there. */
     keepDraft(id: string, kept: Kept) {
       for (const list of ['', ...LISTS])
         try {
           if (list) remove(cacheKey(me, list))
-          return write(prefix + id, kept)
+          write(prefix + id, kept)
+          return true
         } catch {
-          /* There is no room yet. In the end it stays in memory and is sent from there. */
+          /* There is no room yet. */
         }
+      return false
     },
     forget: (id: string) => remove(prefix + id),
     clear: () => [listKey, newsKey, ...keysWith(prefix)].forEach(remove),

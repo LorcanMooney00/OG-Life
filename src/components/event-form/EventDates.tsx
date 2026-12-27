@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useNow } from '../../hooks/useNow'
-import { parseYmd, toYmd } from '../../lib/date'
+import { LAST_YMD, parseYmd, toYmd } from '../../lib/date'
 import { suggestedTime } from '../../lib/reminders'
 import { useSpace } from '../../lib/space'
 import { repeatsByWeek, weekOf, whichWeek } from '../../lib/weekPlans'
@@ -70,6 +70,7 @@ export function EventDates({ form }: { form: EventDraft }) {
           <input
             type="date"
             required
+            max={LAST_YMD}
             value={draft.eventDate}
             onKeyDown={() => (typing.current = true)}
             onBlur={() => {

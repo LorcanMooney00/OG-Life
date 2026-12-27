@@ -10,6 +10,8 @@ export function HomeScreenSteps() {
         An iPhone doesn’t let websites go full screen. Added to your Home
         Screen, OG Life opens on its own, without the browser’s bars.
       </p>
+      {/* Before the steps, as they end in there. */}
+      <StartsEmpty />
       <ol>
         <li>
           Tap Share, the square with an arrow. If you can’t see it, tap the
@@ -21,7 +23,6 @@ export function HomeScreenSteps() {
           Open OG Life from its new icon{hasAccount && ', and sign in there'}.
         </li>
       </ol>
-      <StartsEmpty />
       <p>
         The clock and battery stay at the top.
         {hasAccount &&

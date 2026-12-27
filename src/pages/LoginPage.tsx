@@ -83,7 +83,6 @@ export default function LoginPage() {
 
   /** The account is there, and opens once the link in our email has been opened. */
   const waitForLink = () => {
-    awaitEmail(email)
     setUnconfirmed(email)
     setPage('waiting')
   }
@@ -99,17 +98,21 @@ export default function LoginPage() {
   const createAccount = async () => {
     const name = username.trim()
     if (!name) return setError('Enter a display name.')
+    // Before the account is there, as what was written here goes to this one by itself.
+    awaitEmail(email)
     const { data, error: authError } = await signUp(
       email,
       password,
       name,
       destination,
     )
+    const isMade = !authError && data?.user?.identities?.length !== 0
+    if (!isMade) awaitEmail(undefined)
     if (authError) {
       setError(inPlainWords(authError.message))
     } else if (data?.session) {
       navigate(destination, { replace: true })
-    } else if (data?.user?.identities?.length === 0) {
+    } else if (!isMade) {
       // This is all that the service says, and it doesn't send an email.
       turnTo('login')
       setError(inPlainWords('already registered'))
@@ -148,6 +151,7 @@ export default function LoginPage() {
           ? sendReset()
           : enter())
     } catch {
+      awaitEmail(unconfirmed)
       setError('Something went wrong. Please try again.')
     } finally {
       setBusy(false)

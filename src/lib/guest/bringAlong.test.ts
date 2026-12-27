@@ -1,55 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { User } from '@supabase/supabase-js'
-import type { CalendarEvent, ShoppingItem } from '../../types'
-import { newGoal, tick } from '../goals'
-import type { Change } from '../outbox'
+import {
+  alex,
+  milk,
+  NOW,
+  openPage,
+  plan,
+  waitingIn,
+  writeAll,
+} from './fakeGuest'
 import { fakeStorage } from './fakeStorage'
-
-// Each test has a page of its own: the app keeps one store for each person.
-async function openPage() {
-  vi.resetModules()
-  const [guest, held, moving, pages, notes, sync] = await Promise.all([
-    import('./guest'),
-    import('./held'),
-    import('./bringAlong'),
-    import('../notes/saving/pages'),
-    import('../notes/saving/store'),
-    import('../sync'),
-  ])
-  return { ...guest, ...held, ...moving, ...pages, ...notes, ...sync }
-}
-type Page = Awaited<ReturnType<typeof openPage>>
-
-const NOW = new Date('2026-06-10T12:00:00Z')
-const day = 86_400_000
-const account = (daysAgo: number) =>
-  ({
-    id: 'alex',
-    created_at: new Date(NOW.getTime() - daysAgo * day).toISOString(),
-  }) as User
-
-const plan = (creator: string): CalendarEvent => ({
-  id: 'dentist',
-  title: 'Dentist',
-  notes: '',
-  eventDate: '2026-06-12',
-  eventTime: '09:30',
-  assignedTo: creator,
-  creator,
-  recurrence: 'none',
-  recurrenceEndDate: null,
-  isAnniversary: false,
-  createdAt: NOW.toISOString(),
-})
-const milk = (creator: string): ShoppingItem => ({
-  id: 'milk',
-  name: 'Milk',
-  creator,
-  quantity: '2',
-  purchased: false,
-  sortOrder: 1,
-  createdAt: NOW.toISOString(),
-})
 
 let device: ReturnType<typeof fakeStorage>
 beforeEach(() => {
@@ -63,52 +23,16 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** Somebody without an account who has written one of each. */
-function writeAll(page: Page) {
-  const { id } = page.welcomeGuest()
-  const run = {
-    ...newGoal({ title: 'Run', creator: id, kind: 'day', start: '2026-06-10' }),
-    id: 'run',
-  }
-  const held = page.outboxFor(id)
-  held.push({ kind: 'calendar', prev: [], next: [plan(id)] })
-  held.push({
-    kind: 'tick',
-    prev: [],
-    next: [{ id: 'dentist', title: 'Dentist' }],
-  })
-  held.push({ kind: 'shopping', prev: [], next: [milk(id)] })
-  held.push({ kind: 'goals', prev: [], next: [tick(run, '2026-06-10', id)] })
-  held.push({
-    kind: 'reminders',
-    prev: [],
-    next: [
-      { id: 'vet', title: 'Ring the vet', due: NOW.toISOString(), done: false },
-    ],
-  })
-  const notes = page.notesFor(id)
-  notes.write('key', 'Spare key\nWith Mrs Byrne')
-  notes.write('old', 'Old list')
-  notes.tearOut('old')
-  device.rows['og:home:' + id] = '{"paper":"lined","accent":"plum"}'
-  device.rows['og:cache:' + id + ':goals'] = JSON.stringify({ rows: [run] })
-  device.rows['og:cache:' + id + ':space'] = '{"online":false}'
-  return id
-}
-
-const waiting = (): Change[] =>
-  Object.keys(device.rows)
-    .filter((key) => key.startsWith('og:outbox:alex:'))
-    .sort()
-    .map((key) => JSON.parse(device.rows[key]))
+const waiting = () => waitingIn(device.rows)
 const traces = (id: string) =>
   Object.entries(device.rows).filter((entry) => entry.join().includes(id))
 
 describe('somebody who makes an account', () => {
   it('has everything in it, in their own name', async () => {
     const page = await openPage()
-    const id = writeAll(page)
-    page.arrive(account(0))
+    // The server has the same address in small letters.
+    const id = writeAll(page, 'Alex@Example.com')
+    page.arrive(alex)
 
     const changes = waiting()
     expect(changes.map(({ kind }) => kind)).toEqual([
@@ -145,8 +69,8 @@ describe('somebody who makes an account', () => {
 
   it('finds the books as they were', async () => {
     const page = await openPage()
-    writeAll(page)
-    page.arrive(account(0))
+    writeAll(page, alex.email)
+    page.arrive(alex)
     expect(JSON.parse(device.rows['og:cache:alex:goals']).rows[0].creator).toBe(
       'alex',
     )
@@ -155,23 +79,14 @@ describe('somebody who makes an account', () => {
       paper: 'lined',
     })
   })
-
-  it('can have made it on another device a little earlier', async () => {
-    const page = await openPage()
-    writeAll(page)
-    vi.setSystemTime(NOW.getTime() + 3 * day)
-    page.arrive(account(0.5))
-    expect(page.leftHere()).toEqual([])
-    expect(waiting()).toHaveLength(6)
-  })
 })
 
-describe('somebody with an older account', () => {
+describe('somebody with another account', () => {
   it('is told what is here, and nothing is done yet', async () => {
     const page = await openPage()
     const id = writeAll(page)
     const before = { ...device.rows }
-    page.arrive(account(30))
+    page.arrive(alex)
     expect(page.leftHere()).toEqual([
       'Dentist',
       'Ring the vet',
@@ -183,13 +98,28 @@ describe('somebody with an older account', () => {
     expect(device.rows).toEqual(before)
   })
 
+  it('is asked as well when the one who wrote it has made one here', async () => {
+    const page = await openPage()
+    const id = writeAll(page, alex.email)
+    const before = { ...device.rows }
+    page.arrive({ id: 'sam', email: 'sam@example.com' } as User)
+    expect(device.rows).toEqual(before)
+    expect(page.leftHere()).toContain('Spare key')
+    // And Alex still has it all, without a question.
+    page.arrive(alex)
+    expect(waiting()).toHaveLength(6)
+    expect(traces(id)).toEqual([])
+  })
+
   it('can bring it along, and their books wait for the server', async () => {
     const page = await openPage()
     const id = writeAll(page)
     device.rows['og:home:alex'] = '{"accent":"clay"}'
-    page.bringAlong(account(30))
+    page.bringAlong(alex)
     expect(waiting()).toHaveLength(6)
     expect(device.rows['og:cache:alex:goals']).toBeUndefined()
+    // This is nowhere else.
+    expect(device.rows['og:cache:alex:drafts']).toBe('{"shopping":"2 bread"}')
     expect(JSON.parse(device.rows['og:home:alex'])).toEqual({
       paper: 'lined',
       accent: 'clay',
@@ -213,7 +143,7 @@ describe('somebody with an older account', () => {
   it('is not asked about nothing', async () => {
     const page = await openPage()
     const { id } = page.welcomeGuest()
-    page.arrive(account(30))
+    page.arrive(alex)
     expect(page.guestHere()).toBeNull()
     expect(traces(id)).toEqual([])
     expect(waiting()).toEqual([])
@@ -222,16 +152,17 @@ describe('somebody with an older account', () => {
 
 it('keeps here what finds no room, and brings it the next time', async () => {
   const page = await openPage()
-  writeAll(page)
-  delete device.rows['og:cache:' + page.guestHere()!.id + ':goals']
+  const id = writeAll(page, alex.email)
+  for (const book of ['goals', 'drafts'])
+    delete device.rows['og:cache:' + id + ':' + book]
   device.fillUp(40)
-  page.arrive(account(0))
+  page.arrive(alex)
   expect(page.guestHere()).not.toBeNull()
   expect(page.leftHere()).toContain('Dentist')
 
   device.makeRoom()
   const again = await openPage()
-  again.arrive(account(0))
+  again.arrive(alex)
   expect(again.guestHere()).toBeNull()
   const kinds = new Set(waiting().map(({ kind }) => kind))
   expect([...kinds].sort()).toEqual([
@@ -244,11 +175,28 @@ it('keeps here what finds no room, and brings it the next time', async () => {
   ])
 })
 
+it('does not forget a page that had found no room', async () => {
+  const page = await openPage()
+  const { id } = page.welcomeGuest()
+  page.awaitEmail(alex.email)
+  device.fillUp()
+  page.notesFor(id).write('key', 'Spare key')
+  page.arrive(alex)
+  expect(page.guestHere()).not.toBeNull()
+
+  device.makeRoom()
+  page.arrive(alex)
+  expect(page.guestHere()).toBeNull()
+  expect(page.notesFor('alex').snapshot().notes).toMatchObject([
+    { body: 'Spare key' },
+  ])
+})
+
 it('has nothing to do for somebody who was never a guest', async () => {
   const page = await openPage()
   device.rows['og:home:alex'] = '{}'
-  page.arrive(account(30))
-  page.bringAlong(account(30))
+  page.arrive(alex)
+  page.bringAlong(alex)
   page.forgetGuest()
   expect(device.rows).toEqual({ 'og:home:alex': '{}' })
 })

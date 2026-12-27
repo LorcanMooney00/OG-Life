@@ -1,3 +1,6 @@
+/** For a field with a date in it, as a year has four digits. The server takes no other. */
+export const LAST_YMD = '9999-12-31'
+
 export function toYmd(d: Date): string {
   const y = d.getFullYear()
   const m = String(d.getMonth() + 1).padStart(2, '0')
