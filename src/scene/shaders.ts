@@ -40,10 +40,11 @@ void main(){
   facing = ALONG(model, normal).xyz;
   // What shines says how far it is from its middle, as it faces nothing by itself. A ball of
   // glass was only made to be seen from the front, and tells how large it is.
-  if (kind == ${GLOW}) world.xyz += toReader(facing);
+  if (kind == ${GLOW}) world.xyz += toReader(facing, world.xyz - facing);
   else if (kind == ${GLASS} && uv.x > 1.) {
-    world.xyz += toReader(facing) * uv.x;
-    facing += toReader(facing);
+    vec3 turned = toReader(facing, world.xyz - facing * uv.x);
+    world.xyz += turned * uv.x;
+    facing += turned;
   }
   at = world.xyz;
   st = uv;
