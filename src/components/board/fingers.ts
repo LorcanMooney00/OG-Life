@@ -48,7 +48,7 @@ export function byFingers(view: HTMLElement, mover: Mover, take: () => void) {
   function begin(at: number) {
     const [first, second] = fingers.map(({ spot }) => spot)
     take()
-    mover.hold()
+    mover.hold(!!second)
     dropPress()
     hand = second
       ? new Pinch(mover, [first, second])

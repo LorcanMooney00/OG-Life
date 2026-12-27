@@ -77,7 +77,6 @@ class Area {
 
 /** The one on the left is off the screen, and the last one isn't there on a phone. */
 let areas: Area[]
-let frames: FrameRequestCallback[]
 let watch: () => void
 let isAway = false
 const stopWatching = vi.fn()
@@ -114,13 +113,12 @@ const walkTo = (large: number, away = true) => {
   isAway = away
   watch()
 }
-const nextPicture = () => frames.splice(0).forEach((frame) => frame(0))
+const inSafari = () => vi.stubGlobal('CSS', { supports: () => true })
 const painted = () => areas.map((area) => area.painted)
 
 beforeEach(() => {
   walked = 1
   isAway = false
-  frames = []
   mover = { zoom: 1, isMoving: false, onRest: () => {} }
   areas = [
     ...[new Area([-400, 12.3]), new Area([140.6, 12.3])],
@@ -130,10 +128,6 @@ beforeEach(() => {
   const screen = { innerWidth: 800, innerHeight: 700, devicePixelRatio: DOTS }
   for (const [name, is] of Object.entries(screen)) vi.stubGlobal(name, is)
   vi.stubGlobal('CSS', { supports: () => false })
-  vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) =>
-    frames.push(frame),
-  )
-  vi.stubGlobal('cancelAnimationFrame', () => (frames = []))
   vi.stubGlobal(
     'MutationObserver',
     class {
@@ -179,7 +173,6 @@ describe('the writing', () => {
     walkTo(0.3)
     walkTo(1, false)
     expect(areas.every((area) => area.isAsUsual)).toBe(true)
-    expect(frames).toHaveLength(0)
   })
   it('is painted as large as the reader has it, and stays where it is', () => {
     start()
@@ -241,40 +234,50 @@ describe('while the board moves, the writing', () => {
     moveTo(2)
     expect(painted()).toEqual([1.2, 1.2, 1.2, 1])
   })
-  it('is not kept that large out of sight when more of it comes into sight', () => {
-    start()
-    restAt(2)
-    moveTo(1.9)
-    // The board has moved to the right for that.
-    expect(painted()).toEqual([1, 2, 2, 1])
-  })
   it('is as usual again, one after the other, when it is seen much smaller', () => {
     start()
     restAt(2)
-    moveTo(1.4)
+    moveTo(0.99)
     expect(painted()).toEqual([1, 1, 2, 1])
-    nextPicture()
+    moveTo(0.98)
     expect(painted()).toEqual([1, 1, 1, 1])
-    nextPicture()
-    expect(frames).toHaveLength(0)
   })
   it('is as usual again when it is seen much larger', () => {
     start()
     restAt(0.3)
     moveTo(0.4)
     expect(painted()).toEqual([0.3, 0.3, 0.3, 1])
-    moveTo(0.43)
-    nextPicture()
-    nextPicture()
+    for (const zoom of [0.43, 0.44, 0.45]) moveTo(zoom)
+    expect(painted()).toEqual([1, 1, 1, 1])
+  })
+  it('waits for that in Chrome while the board is larger than usual', () => {
+    // It would be painted as large as that for good, also when the board is not.
+    start()
+    restAt(2)
+    moveTo(1.01)
+    expect(painted()).toEqual([2, 2, 2, 1])
+    restAt(0.8)
+    moveTo(1.2)
+    expect(painted()).toEqual([0.8, 0.8, 0.8, 1])
+  })
+  it('does not in Safari, and is not kept that large out of sight', () => {
+    inSafari()
+    start()
+    restAt(2)
+    moveTo(1.9)
+    expect(painted()).toEqual([1, 2, 2, 1])
+    moveTo(1.4)
+    expect(painted()).toEqual([1, 1, 2, 1])
+    moveTo(1.39)
     expect(painted()).toEqual([1, 1, 1, 1])
   })
   it('is painted at the new size if the board is at rest before that', () => {
     start()
     restAt(2)
-    moveTo(1.4)
-    restAt(1.4)
-    expect(painted()).toEqual([1.4, 1.4, 1.4, 1])
-    expect(frames).toHaveLength(0)
+    moveTo(0.9)
+    restAt(0.9)
+    moveTo(0.89)
+    expect(painted()).toEqual([0.9, 0.9, 0.9, 1])
   })
 })
 
@@ -291,9 +294,7 @@ describe('on the way to the bookcase, the writing', () => {
     walkTo(1)
     walkTo(1.3)
     expect(painted()).toEqual([0.3, 0.3, 0.3, 1])
-    walkTo(3)
-    nextPicture()
-    nextPicture()
+    for (const large of [2.8, 2.9, 3]) walkTo(large)
     expect(painted()).toEqual([1, 1, 1, 1])
     walkTo(1, false)
     expect(painted()).toEqual([0.3, 0.3, 0.3, 1])
@@ -302,9 +303,9 @@ describe('on the way to the bookcase, the writing', () => {
     start()
     restAt(2)
     walkTo(0.9)
-    expect(painted()).toEqual([1, 2, 2, 1])
-    walkTo(0.6)
-    nextPicture()
+    expect(painted()).toEqual([2, 2, 2, 1])
+    walkTo(0.4)
+    walkTo(0.3)
     expect(painted()).toEqual([1, 1, 1, 1])
   })
 })
@@ -312,20 +313,16 @@ describe('on the way to the bookcase, the writing', () => {
 it('has nothing to do any more once the page is closed', () => {
   const leave = vi.fn()
   vi.mocked(followMover).mockReturnValueOnce(leave)
-  const stop = start()
-  restAt(2)
-  moveTo(1.4)
-  stop()
+  start()()
   expect(leave).toHaveBeenCalledOnce()
   expect(stopWatching).toHaveBeenCalledOnce()
-  expect(frames).toHaveLength(0)
 })
 
 it('has all of it stand still in Safari while it is painted otherwise', () => {
   const page = (isPainted: boolean) =>
     ({ querySelector: () => (isPainted ? {} : null) }) as unknown as Element
   expect(staysStill(page(true))).toBe(false)
-  vi.stubGlobal('CSS', { supports: () => true })
+  inSafari()
   expect(staysStill(page(true))).toBe(true)
   expect(staysStill(page(false))).toBe(false)
 })

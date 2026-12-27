@@ -311,9 +311,18 @@ describe('made larger and smaller', () => {
       mover.drag([20, 0])
       show(1)
     }
-    const under = underAt(spot)
     const { zoom, scale } = placeOf()!
     expect(scale).toBeLessThan(0.9)
+    // The second finger comes. Until it is clear what they mean, all of that stays.
+    mover.hold(true)
+    const under = underAt(spot)
+    for (let i = 0; i < 9; i++) {
+      mover.drag([0, 1])
+      show(1)
+    }
+    expect(mover.scale).toBe(scale)
+    close(seenAt(under), [spot[0], spot[1] - 9 * scale], 1)
+    mover.drag([0, -9])
     mover.pinch(1, spot)
     show(1)
     close(seenAt(under), spot)
@@ -327,18 +336,29 @@ describe('made larger and smaller', () => {
     }
     expect(mover.scale).toBe(1)
   })
-  it('holds for a moment at its usual size when it comes back to that', () => {
+  it('steps closer again after two fingers that only moved it', () => {
     mover.hold()
-    mover.pinch(0.8, spot)
-    show(1)
-    for (let i = 0; i < 25; i++) {
-      mover.pinch(1.01, spot)
+    for (let i = 0; i < 6; i++) {
+      mover.drag([20, 0])
       show(1)
     }
-    expect(mover.zoom).toBe(1)
-    mover.pinch(1.1, spot)
+    const { scale } = mover
+    expect(scale).toBeLessThan(1)
+    mover.hold(true)
+    mover.letGo([0, 0])
     show(1)
-    expect(mover.zoom).toBeGreaterThan(1.05)
+    expect(mover.scale).toBeGreaterThan(scale)
+    show(60)
+    expect([mover.scale, mover.zoom]).toEqual([1, 1])
+  })
+  it('goes through its usual size like through any other', () => {
+    mover.hold(true)
+    mover.pinch(0.95, spot)
+    for (let i = 1; i <= 10; i++) {
+      mover.pinch(1.01, spot)
+      show(1)
+      expect(mover.zoom).toBeCloseTo(0.95 * 1.01 ** i)
+    }
   })
   it('is made larger by a wheel around the pointer, a little slowly', () => {
     const under = underAt(spot)

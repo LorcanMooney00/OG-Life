@@ -34,16 +34,17 @@ export const staysStill = (el: Element) =>
  * in pixels of the page. Between two dots its writing would be blurred. The browser has
  * put the board on a whole dot of the wall, `on` so many pixels in, and the layer on one of
  * the board, `at` so many: with all of that on a screen of so many `dots` to a pixel, and
- * `zoom` times as large, it begins anywhere.
+ * `zoom` times as large, it begins anywhere. The wall itself begins half a dot further out
+ * if that is where the board would be, and only Safari remembers that.
  */
 export function toDot(
   [on, at]: [on: number, at: number],
   zoom: number,
   dots: number,
-  isHalfDown = false,
+  inSafari = false,
 ) {
   const [wall, board] = [on, at].map((n) => exact(n * dots))
-  const hung = isHalfDown ? Math.ceil(wall - 0.5) : Math.round(wall)
+  const hung = inSafari ? Math.ceil(wall - 0.5) : Math.round(wall)
   const begins = zoom * (hung + Math.round(board))
   return (Math.round(begins) - begins) / zoom / dots
 }
@@ -63,13 +64,11 @@ export function sharpen(view: HTMLElement, mover: Mover) {
     ...{ el, writing: el.firstElementChild as HTMLElement },
   }))
   type Layer = (typeof layers)[number]
-  // The wall itself begins half a dot further out then, and only Safari remembers that.
-  const isHalfDown = isSafari()
+  const inSafari = isSafari()
   /** Those that aren't painted as usual, and how far each was moved to begin on a dot. */
   const painted = new Map<Layer, Point>()
   /** How many times as large as usual that is. */
   let size = 1
-  let frame = 0
 
   const paint = (layer: Layer, by: Point, [left, top]: Point) => {
     const { el, writing } = layer
@@ -86,26 +85,9 @@ export function sharpen(view: HTMLElement, mover: Mover) {
     writing.style.transform = writing.style.transformOrigin = ''
     painted.delete(layer)
   }
-  /** What is out of sight isn't painted at all, so this takes no time. */
-  const leaveRest = () => {
-    for (const layer of painted.keys())
-      if (!isInSight(layer.writing)) asUsual(layer)
-  }
-  /** One after the other, as all of them would take longer than one picture. */
-  const putBack = () => {
-    cancelAnimationFrame(frame)
-    size = 1
-    leaveRest()
-    const [layer] = painted.keys()
-    if (!layer) return
-    asUsual(layer)
-    frame = requestAnimationFrame(putBack)
-  }
-
   const rest = () => {
     if (isAway(view) || mover.isMoving) return
     if (mover.zoom === 1 && !painted.size) return
-    cancelAnimationFrame(frame)
     size = mover.zoom
     if (size === 1) return painted.forEach((_, layer) => asUsual(layer))
     const shown = layers.filter(({ writing }) => writing.offsetWidth)
@@ -119,21 +101,31 @@ export function sharpen(view: HTMLElement, mover: Mover) {
       const by = both((i) => {
         const on = (corner[i] - wall[i]) / size
         const from = (at[i] - corner[i]) / size - was[i]
-        return toDot([on, from], size, devicePixelRatio, isHalfDown)
+        return toDot([on, from], size, devicePixelRatio, inSafari)
       })
       const within = both((i) => exact((inside[i] - at[i]) / size))
       return { layer, by, within }
     })
     for (const { layer, by, within } of found) paint(layer, by, within)
   }
-  /** While it moves, the reader has it so many times as large as usual. */
+  /** Told of each picture in which it moves, and how many times as large as usual the
+   * reader sees it in that one. */
   const moved = (zoom: number) => {
     if (!painted.size) return
+    // Chrome paints it as large as it is seen right then, but no smaller than as usual,
+    // and leaves it like that from then on. So it has to wait for that.
+    if (!inSafari && zoom > 1) return
     const by = zoom / size
-    // Whoever makes it smaller gets to see more of it, and has no use for that so large.
-    if (size > 1 && by < 1) leaveRest()
-    // From here on it is a poor picture of what is written there.
-    if (size > 1 ? by < 1 / NEAR : size < 1 && by > NEAR) putBack()
+    const isPoor = size > 1 ? by < 1 / NEAR : by > NEAR
+    // Whoever makes it smaller gets to see more of it. An iPhone has no room for all of
+    // that so large, and to put back what is out of sight takes no time.
+    const [next] = [...painted.keys()].filter((layer) => {
+      const isSeen = isInSight(layer.writing)
+      if (!isSeen && (isPoor || (size > 1 && by < 1))) asUsual(layer)
+      return isSeen
+    })
+    // One in each picture, as all of them would take longer than that.
+    if (isPoor && next) asUsual(next)
   }
 
   mover.onRest = rest
@@ -149,7 +141,6 @@ export function sharpen(view: HTMLElement, mover: Mover) {
   if (stage) walks.observe(stage, { attributeFilter: ['data-drawn'] })
   rest()
   return () => {
-    cancelAnimationFrame(frame)
     walks.disconnect()
     leave()
   }

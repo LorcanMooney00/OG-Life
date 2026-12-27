@@ -45,6 +45,10 @@ export class StepBack {
     if (!goal && this.back < 0.004) this.back = 0
   }
 
+  /** Whoever moves the wall takes hold of it, and stays where they are until they let go. */
+  stay() {
+    this.speed = 0
+  }
   /** The next movement begins from here. */
   rest() {
     this.back = this.gone = this.speed = 0
