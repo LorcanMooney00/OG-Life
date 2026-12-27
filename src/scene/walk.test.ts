@@ -10,10 +10,10 @@ import { hungIn, roomMoved, sizeBeside } from './size'
 import { viewFrom } from './view'
 import { along, eyesFor, standing, walk, wayTo, type Pose } from './walk'
 
+type Screen = Record<'size' | 'board' | 'from', readonly number[]>
 /** The way from the middle of the books to a board, which the reader has that many times as
  * large. */
-function setUp(on: On, zoom = 1) {
-  const { size, board: spot, from: at } = SCREENS[on]
+function setUp({ size, board: spot, from: at }: Screen, zoom = 1) {
   const [width, height] = size
   const eye = 2.3 * Math.max(height, width * 0.62)
   const screen = [width, height, eye]
@@ -72,18 +72,28 @@ const parts = Array.from({ length: 101 }, (_, i) => i / 100)
 
 describe('the room', () => {
   it('has bookcase and board as far from the corner, and at one height', () => {
-    const { board, hung } = setUp('laptop')
+    const { board, hung } = setUp(SCREENS.laptop)
     const { corner, left, top, height, rail, floor } = board
     expect(corner - hung.end).toBeCloseTo(left - corner)
     expect(top - height).toBeCloseTo(hung.foot)
     expect(rail).toBeCloseTo(hung.foot - 132)
     expect(floor).toBeLessThan(rail)
   })
+
+  it('is higher than all that hangs there, also on a phone on its side', () => {
+    const { board, hung } = setUp({
+      size: [852, 393],
+      board: [2310, 1233],
+      from: [0, 90],
+    })
+    expect(board.top).toBeGreaterThan(hung.crown)
+    expect(board.ceiling).toBeGreaterThan(board.top + 200 * hung.k)
+  })
 })
 
 describe.each(cases)('the way on a %s to a board %d as large', (on, zoom) => {
   const { board, ends, from, height, path, screen, width, ...set } = setUp(
-    on,
+    SCREENS[on],
     zoom,
   )
   const { middle, seen } = set
