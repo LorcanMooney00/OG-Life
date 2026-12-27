@@ -89,6 +89,7 @@ export class Shelf {
     this.album = new Album(renderer, pictures)
     this.things = new Things(renderer, pictures.tones)
     this.wall = new Wall(renderer)
+    this.wall.inked.come = () => this.things.come()
     this.parts = new Parts(renderer)
     this.renderer = renderer
     this.pictures = pictures
@@ -344,14 +345,15 @@ export class Shelf {
 
   paint(entrance: number) {
     const [x, y, z] = this.view()
-    const isSeen = this.wall.follow([x, y, z])
+    const room = this.around([x, y, z])
+    const isSeen = this.wall.follow([x, y, z], !!room)
     if (!isSeen) this.things.ball = null
     const closer = CLOSER * this.room!.k * (1 - entrance)
     this.renderer.draw(
       isSeen ? this.items(place([x, y, z + closer])) : [],
       this.pictures.grain,
       this.light(entrance),
-      this.around([x, y, z]),
+      room,
       this.renderer,
     )
   }

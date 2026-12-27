@@ -9,6 +9,8 @@ import { planOf, type Pens, type Plan } from './room/plan'
 import { isInSight, isOn } from './sight'
 import { hungIn, roomMoved, shelfMoved, sizeBeside } from './size'
 import { Turn } from './turn'
+import type { Ink } from './whiteboard/ink'
+import { Inked } from './whiteboard/inked'
 import {
   atBoard,
   eyesFor,
@@ -45,6 +47,8 @@ export type BoardPage = {
   stand: () => Stand | undefined
   /** Has it stand still, as large as ever. */
   halt: () => void
+  /** All that is written on it, for a picture of that. */
+  read: () => Ink
   /** Tells of each picture in which the reader has moved it, until that is called. */
   follow: (moved: () => void) => () => void
 }
@@ -63,6 +67,8 @@ const CLOSE = 4
  */
 export class Wall extends Turn {
   place: 'books' | 'between' | 'board' = 'books'
+  /** What is written on the board, for whoever sees it from the shelves. */
+  readonly inked: Inked
   private renderer: Renderer
   private room?: Room
   private page?: BoardPage
@@ -78,7 +84,7 @@ export class Wall extends Turn {
   private lift = new Arrival()
   /** Whether the bookcase fills the screen, so that nobody can tell how large it is. */
   private isWithin = false
-  /** Whether any of the room was in the last picture from in front of the books. */
+  /** Whether any of the room is in this picture. */
   private isAround = false
   /** Where everything in the room is. */
   plan?: Plan
@@ -95,6 +101,7 @@ export class Wall extends Turn {
   constructor(renderer: Renderer) {
     super()
     this.renderer = renderer
+    this.inked = renderer.inked = new Inked(renderer)
   }
 
   get isHung() {
@@ -129,7 +136,9 @@ export class Wall extends Turn {
   /** Has the board hang there as it was left, while its page isn't open. */
   remember(last?: LastBoard) {
     this.last = last
-    if (!this.page) this.arrange()
+    if (this.page) return
+    this.inked.write(last?.ink)
+    this.arrange()
   }
   /** The page with the board is closed. */
   clear() {
@@ -138,6 +147,7 @@ export class Wall extends Turn {
     writing.style.transform = ''
     delete stage.dataset.drawn
     this.page = this.stand = this.board = this.before = undefined
+    this.inked.write(this.last?.ink)
     this.rest(0)
     this.arrange()
   }
@@ -322,7 +332,6 @@ export class Wall extends Turn {
   around(moved: Point) {
     const { plan, renderer, room, size } = this
     if (!plan || !room) return
-    this.isAround = true
     this.make()
     const { eye } = renderer
     const shift = roomMoved(moved, eye, size)
@@ -344,19 +353,24 @@ export class Wall extends Turn {
 
   /**
    * Moves the writing to where the board is, with the bookcase moved like that. Says
-   * whether any of that is in sight.
+   * whether any of that is in sight, and is told whether any of the room is.
    */
-  follow(moved: Point) {
-    this.isAround = false
-    const { page, stand, board, renderer, room, size } = this
+  follow(moved: Point, isAround = false) {
+    const { inked, page, stand, board, renderer, room, size } = this
+    this.isAround = isAround
+    inked.isOn = this.place === 'books'
     if (!page || !stand || !board || !room) return true
     const { width, height, eye } = renderer
     const { dataset } = page.stage
-    if (dataset.drawn !== this.place) dataset.drawn = this.place
+    // From the shelves one sees the page until there is a picture of it.
+    const isPicture = inked.isOn && isAround
+    if (isPicture && !inked.ink) inked.write(page.read())
+    const place = isPicture && !inked.isThere ? 'between' : this.place
+    if (dataset.drawn !== place) dataset.drawn = place
     const shift = roomMoved(moved, eye, size)
     const { off, moves } = writingAt(renderer, shift, board, stand)
     this.off = off
-    page.writing.style.transform = this.place === 'between' ? moves : ''
+    page.writing.style.transform = place === 'between' ? moves : ''
     const hung = hungIn(room, size)
     const isThere = (left: number) =>
       isOn(renderer, hung, shift, [left, height / 2])

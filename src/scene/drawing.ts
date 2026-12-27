@@ -93,7 +93,8 @@ export class Drawing {
     this.paint()
     if (shelf.wall.place !== place) this.arrived()
     if (isMoving) this.wake()
-    else this.settle()
+    // Something in the picture may have asked for another one.
+    else if (!this.frame) this.settle()
   }
 
   /** Moves everything on by so many milliseconds. Says whether any of it still moves. */

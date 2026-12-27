@@ -1,4 +1,5 @@
 import { gloss } from './gloss'
+import { withInk } from './inked'
 
 /** It hangs in clear light, which hardly changes from one end to the other. So it is
  * enough to know it at the corners of a net. */
@@ -15,7 +16,7 @@ uniform sampler2D enamel;
 uniform vec3 colour;
 in vec3 light;
 uniform vec2 bright;   // How much its gloss shows, and the most that this adds.
-${gloss}
+${gloss}${withInk}
 const float METRE = 700.;
 const float OPPOSITE = 4600.; // How far off the wall across the room is, which shines in it.
 
@@ -38,4 +39,5 @@ void main(){
   // A dot that is partly over the line of brass shows some of that.
   c = mix(beside_[1], c, across(onFrame(at.xy).x - IN, fine * distance(viewer, at)));
   result = shown(c);
+  result.rgb = withInk(result.rgb, at.xy);
 }`
