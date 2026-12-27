@@ -2,7 +2,13 @@ import { bindings } from '../lib/bindings'
 import { backMesh, coverMesh, pagesMesh, spineMesh, type Volume } from './book'
 import { aroundOf, type Around } from './around'
 import { blocksOf } from './bookcase/blocks'
-import { boardsOf, LID, planksOf } from './bookcase/boards'
+import {
+  boardsOf,
+  dimAtWall,
+  LID,
+  planksOf,
+  thinPlanksOf,
+} from './bookcase/boards'
 import { DOWN } from './bookcase/brackets'
 import { crownOf } from './bookcase/crown'
 import { POST, type Case } from './bookcase/joinery'
@@ -267,10 +273,11 @@ export function buildBookcase(renderer: Renderer): Room {
     boards: () => {
       const mesh = boardsOf({ ...sizes, cap: (brow + 40) * k })
       const around = { ...shelves, frame: mesh, boards: all }
-      return { mesh, steps: nestle(places, around).frame }
+      const { frame: steps } = nestle(places, around)
+      return { mesh, steps: [...steps, () => dimAtWall(mesh, sizes)] }
     },
     planks: () => {
-      const mesh = planksOf({ ...sizes, low: (under + 20) * k }, half)
+      const mesh = thinPlanksOf({ ...sizes, low: (under + 20) * k }, half)
       const around = { ...shelves, wall: mesh, boards: all }
       return { mesh, steps: nestle(places, around).wall }
     },

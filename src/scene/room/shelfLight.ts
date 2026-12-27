@@ -81,6 +81,7 @@ export function onBookcase(plan: Plan, [x, y, z]: Point): Light {
       part: 1,
       front: bookcase.front + z,
       deep: bookcase.front - wall,
+      ends: [x, bookcase.right],
       ...{ shut, gleam, walnut: WALNUT, rear: REAR },
       cosy: isChristmas(new Date()) ? cosy : [0, 0, 0],
     },
