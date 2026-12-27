@@ -55,6 +55,8 @@ void polish(inout Surface s){
   } else if (kind == BRICK) {
     // Less of it is plastic that has been polished, and more is card or twine.
     s.rough = ROUGH_BRICK * grainScale; s.gloss = .045 / (grainScale * grainScale);
+    // The white body of a pen is duller than its cap, as it is on the ledge of the board.
+    if (grainScale < 1.) s.rough *= 1. + .7 * smoothstep(.3, .6, min(s.base.r, min(s.base.g, s.base.b)));
   } else if (kind == BRASS) {
     // Fingers have left faint smudges.
     vec4 worn = texture(noises, st * 6.);

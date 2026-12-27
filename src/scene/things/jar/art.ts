@@ -1,14 +1,21 @@
 import { spotsOn, type Patch } from '../patch'
+import { card, written, type Size } from './paint/card'
+import { body, cap } from './paint/pen'
+import { twine } from './paint/twine'
 
 const SIZE: [wide: number, high: number] = [1024, 640]
 const LABEL: Patch = [0, 0, 592, 262]
-/** One plain colour is as wide and as high. */
-const SPOT = 56
-/** A pen lies on its side in here, once round it from the top down: its body, and its cap. */
-const ROW = 92
-const FROM = SIZE[1] - 4 * ROW
-const BODY = [0, 600] as const
-const CAP = [608, 416] as const
+/** To the right of it are the caps of the pens, two by two and each lying on its side, with
+ * once round it from the top down. */
+const CAP: Size = [216, 98]
+/** Under those is a length of twine, and beside that the plain colours, each of them as wide
+ * and as high as `SPOT`. */
+const TWINE: Patch = [LABEL[2], 2 * CAP[1], 320, 64]
+const SPOT = 32
+/** The rest is for the bodies of the pens, which lie there like their caps. */
+const BODY: Size = [SIZE[0] / 2, (SIZE[1] - LABEL[3]) / 2]
+/** Nothing is ever read from the outermost dots of a pen. */
+const EDGE = 3
 
 /** The inks are those of the pens on the ledge of the board, as strong as in its light. */
 const inks = {
@@ -18,115 +25,91 @@ const inks = {
   black: '#2b2f33',
 }
 export type Ink = keyof typeof inks
+type Pen = CanvasRenderingContext2D
 const all = Object.keys(inks) as Ink[]
 const plain = { ...inks, twine: '#b8935c', card: '#d9c08c' }
 export type Plain = keyof typeof plain
 const names = Object.keys(plain) as Plain[]
 
+/** How far round it the print of each is, counted from its clip. Those face all ways, and
+ * with this the print faces the room, each a little differently. */
+const turns: Record<Ink, number> = {
+  blue: -0.13,
+  green: 0.2,
+  red: -0.165,
+  black: -0.075,
+}
+
+/** The first two beside each other, and the others under them. */
+const patchOf = (
+  ink: Ink,
+  [left, top]: [number, number],
+  [wide, high]: Size,
+): Patch => {
+  const i = all.indexOf(ink)
+  return [left + (i % 2) * wide, top + (i >> 1) * high, wide, high]
+}
+const bodyOf = (ink: Ink) => patchOf(ink, [0, LABEL[3]], BODY)
+const capOf = (ink: Ink) => patchOf(ink, [LABEL[2], 0], CAP)
+const spotAt = (name: Plain): Patch => {
+  const i = names.indexOf(name)
+  const [left, top, wide] = TWINE
+  return [left + wide + (i % 3) * SPOT, top + (i > 2 ? SPOT : 0), SPOT, SPOT]
+}
+
 export const onLabel = spotsOn(LABEL, SIZE, 1)
-const rowOf = (ink: Ink, [left, wide]: readonly [number, number]): Patch => [
-  ...([left, FROM + all.indexOf(ink) * ROW] as const),
-  ...([wide, ROW] as const),
-]
 /** So far along that part of the pen, and so far round it. */
-export const onBody = (ink: Ink) => spotsOn(rowOf(ink, BODY), SIZE)
-export const onCap = (ink: Ink) => spotsOn(rowOf(ink, CAP), SIZE)
-const patchOf = (name: Plain): Patch => [
-  LABEL[2] + 16 + names.indexOf(name) * SPOT,
-  0,
-  SPOT,
-  SPOT,
-]
-export const spotOf = (name: Plain) => spotsOn(patchOf(name), SIZE)(0.5, 0.5)
+export const onBody = (ink: Ink) => spotsOn(bodyOf(ink), SIZE, EDGE)
+export const onCap = (ink: Ink) => spotsOn(capOf(ink), SIZE, EDGE)
+export const spotOf = (name: Plain) => spotsOn(spotAt(name), SIZE)(0.5, 0.5)
+const twineAt = spotsOn(TWINE, SIZE, EDGE)
+/** So far along some twine, and so far round it. The drawing is 40 times as long as the twine
+ * is thick to its middle, and 1 is its end. From there on it goes back again, so any number
+ * will do and there is never a jump. */
+export const onTwine = (along: number, round: number) =>
+  twineAt(1 - Math.abs(1 - (Math.abs(along) % 2)), round)
 
-type Pen = CanvasRenderingContext2D
-
-/** Card with a soft grain and worn edges, and what is on the board written with a pen. */
-function label(pen: Pen) {
-  const [, , wide, high] = LABEL
-  pen.fillStyle = '#f5e8c8'
-  pen.fillRect(0, 0, wide, high)
-  // Its fibres, always the same ones.
-  for (let i = 0; i < 420; i++) {
-    const [x, y] = [(i * 197.3) % wide, (i * 89.7) % high]
-    pen.fillStyle = i % 2 ? 'rgb(120 84 40 / .07)' : 'rgb(255 255 255 / .16)'
-    pen.fillRect(x, y, 5 + (i % 17), 1.5)
-  }
-  const worn = pen.createRadialGradient(
-    ...([wide / 2, high / 2, high * 0.5] as const),
-    ...([wide / 2, high / 2, wide * 0.56] as const),
-  )
-  worn.addColorStop(0, 'rgb(150 104 52 / 0)')
-  worn.addColorStop(1, 'rgb(150 104 52 / .3)')
-  pen.fillStyle = worn
-  pen.fillRect(0, 0, wide, high)
-  pen.strokeStyle = '#8b6f4a'
-  pen.lineWidth = 5
-  pen.strokeRect(17, 17, wide - 34, high - 34)
-  pen.fillStyle = pen.strokeStyle = '#17429a'
-  pen.textAlign = 'center'
-  pen.font = '700 128px Kalam, cursive'
-  pen.fillText('Overview', wide / 2, 168, wide - 64)
-  // Underlined like the headings on the board.
-  pen.lineWidth = 9
-  pen.lineCap = 'round'
-  pen.beginPath()
-  pen.moveTo(98, 207)
-  pen.quadraticCurveTo(wide / 2, 193, wide - 92, 202)
-  pen.stroke()
-}
-
-/** White plastic with a printed band and what kind of pen it is. */
-function body(pen: Pen, colour: string, [x, y, wide, high]: Patch) {
-  pen.fillStyle = '#efeee9'
-  pen.fillRect(x, y, wide, high)
-  pen.fillStyle = colour
-  // The end that it stands on, a fine band, and a broad one under the cap.
-  for (const [from, to] of [
-    [0, 0.05],
-    [0.1, 0.115],
-    [0.835, 0.93],
-    [0.8, 0.815],
-  ])
-    pen.fillRect(x + from * wide, y, (to - from) * wide, high)
-  pen.textAlign = 'left'
-  pen.textBaseline = 'middle'
-  pen.font = '700 34px "Source Sans 3", sans-serif'
-  // Twice, for one of them to be in sight from anywhere.
-  for (const at of [0.25, 0.75])
-    pen.fillText('BOARD MARKER', x + 0.2 * wide, y + at * high, 0.54 * wide)
-  pen.textBaseline = 'alphabetic'
-}
-
-/** Its colour goes all the way through, and is darker in the ridges that a thumb holds. */
-function cap(pen: Pen, colour: string, [x, y, wide, high]: Patch) {
-  pen.fillStyle = colour
-  pen.fillRect(x, y, wide, high)
-  const [from, to] = [x + 0.09 * wide, x + 0.46 * wide]
-  for (let i = 0; i < 16; i++) {
-    const top = y + (i / 16) * high
-    pen.fillStyle = 'rgb(0 0 0 / .34)'
-    pen.fillRect(from, top, to - from, 2.2)
-    pen.fillStyle = 'rgb(255 255 255 / .16)'
-    pen.fillRect(from, top + 2.2, to - from, 1.6)
-  }
-  pen.fillStyle = 'rgb(0 0 0 / .4)'
-  pen.fillRect(x + 0.045 * wide, y, 4, high)
-}
-
-/** What is written on its label and printed on the pens. */
+/** What the pens, the label and the twine are made of, and what is written on them. */
 export function jarArt() {
   const canvas = document.createElement('canvas')
   ;[canvas.width, canvas.height] = SIZE
   const pen = canvas.getContext('2d')!
-  label(pen)
-  for (const ink of all) {
-    body(pen, inks[ink], rowOf(ink, BODY))
-    cap(pen, inks[ink], rowOf(ink, CAP))
+  const on = (
+    [x, y, wide, high]: Patch,
+    draw: (pen: Pen, size: Size) => void,
+    edge = 0,
+  ) => {
+    pen.save()
+    pen.beginPath()
+    pen.rect(x, y, wide, high)
+    pen.clip()
+    // What goes round and round goes on in its outermost dots.
+    const once = high - 2 * edge
+    for (const turn of edge ? [-1, 1, 0] : [0]) {
+      pen.save()
+      pen.translate(x, y + edge + turn * once)
+      draw(pen, [wide, once])
+      pen.restore()
+    }
+    pen.restore()
   }
+  const [, , wide, high] = LABEL
+  on(LABEL, card)
+  // The ink is still by itself where the pens come later, for the card to show through it.
+  on([0, high, wide, high], written)
+  pen.globalCompositeOperation = 'multiply'
+  pen.drawImage(canvas, 0, high, wide, high, 0, 0, wide, high)
+  pen.globalCompositeOperation = 'source-over'
+
+  for (const ink of all) {
+    const look = { colour: inks[ink], turn: turns[ink] }
+    on(bodyOf(ink), (p, size) => body(p, size, look), EDGE)
+    on(capOf(ink), (p, size) => cap(p, size, look.colour), EDGE)
+  }
+  on(TWINE, twine, EDGE)
   for (const name of names) {
     pen.fillStyle = plain[name]
-    pen.fillRect(...patchOf(name))
+    pen.fillRect(...spotAt(name))
   }
   return canvas
 }
