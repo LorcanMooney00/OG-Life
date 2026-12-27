@@ -95,21 +95,23 @@
 .app-frame .overview .daily-lines > .event-line::before {
   --hooked: 0px;
   --heeled: 0px;
+  /* How far one piece goes on into the next. */
+  --over: 0px;
+  --pulled: 0 calc(var(--hooked) - var(--over)) / 12px
+    calc(100% - var(--hooked) - var(--heeled) + 2 * var(--over)) no-repeat;
   content: '';
   position: absolute;
   left: -14px;
-  inset-block: 0;
+  inset-block: 0 calc(-1 * var(--over));
   width: 12px;
   background: var(--pine);
   -webkit-mask:
     var(--hook) 0 0 / 12px var(--hooked) no-repeat,
-    var(--pull) 0 var(--hooked) / 12px
-      calc(100% - var(--hooked) - var(--heeled)) no-repeat,
+    var(--pull) var(--pulled),
     var(--heel) 0 100% / 12px var(--heeled) no-repeat;
   mask:
     var(--hook) 0 0 / 12px var(--hooked) no-repeat,
-    var(--pull) 0 var(--hooked) / 12px
-      calc(100% - var(--hooked) - var(--heeled)) no-repeat,
+    var(--pull) var(--pulled),
     var(--heel) 0 100% / 12px var(--heeled) no-repeat;
 }
 .app-frame

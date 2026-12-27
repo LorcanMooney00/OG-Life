@@ -23,6 +23,12 @@
   overflow: visible;
 }
 
+/* The bracket beside today is in pieces, which mostly end between two dots then. There would
+   be a gap in it wherever one meets the next. */
+.app-frame .board [data-painted] .daily-lines > .event-line::before {
+  --over: 1px;
+}
+
 /* Safari would make a layer of whatever moves or fades in there, and of all that is
    written around it, and that would be blurred for as long. So it is there at once. A brick
    that was put down before isn't put down again for this. */
