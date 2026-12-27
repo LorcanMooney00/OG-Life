@@ -4,6 +4,12 @@ import type { Side } from './fold'
 import { lookIn } from './looks'
 import type { Plan } from './plan'
 
+/** From how far to the right of the corner the board ends on, for a `k` of 1, it is further
+ * off, and points and reaches further. In a low window that end would be in the dark. And it
+ * hangs so far over all that is on the walls. */
+const LONG = 2250
+const OVER = 100
+
 /**
  * Where the light of the room comes from, as one of the two walls has it: `at`, and the
  * `spot` on that wall that it points at. It is as far from one wall as from the other, and
@@ -11,15 +17,17 @@ import type { Plan } from './plan'
  * and every shadow falls towards it and down.
  */
 export function lampIn(plan: Plan, side: Side) {
-  const { corner, floor, wall, k } = plan
+  const { board, bookcase, corner, floor, wall, k } = plan
   const { from, aim, reach, beyond, lamp } = lookIn(plan)
   const out = side === 'books' ? -1 : 1
-  const [far, high] = from.map((n) => n * k)
+  const wide = Math.max(k, (board.right - corner) / LONG)
+  const top = Math.max(board.top, bookcase.top) - floor
+  const [far, high] = [from[0] * wide, Math.max(from[1] * k, top + OVER * k)]
   const at: Point = [corner + out * far, floor + high, wall + far]
-  const spot: Point = [corner + out * aim[0] * k, floor + aim[1] * k, wall]
+  const spot: Point = [corner + out * aim[0] * wide, floor + aim[1] * k, wall]
   const long = Math.hypot(...at.map((n, i) => n - spot[i]))
   const way = at.map((n, i) => (n - spot[i]) / long)
-  return { at, spot, way, far: long, reach: reach * k, beyond, tone: lamp }
+  return { at, spot, way, far: long, reach: reach * wide, beyond, tone: lamp }
 }
 
 export function bindLamp(

@@ -2,6 +2,7 @@
  * becomes a colour of the screen. */
 export const shown = `
 uniform sampler2D surroundings;
+uniform vec3 dusk; // How much of the light of the room there is yet.
 
 // From a colour of the screen to its light, and back.
 vec3 linear(vec3 c){ return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
@@ -26,6 +27,7 @@ float speck(vec2 p){
   return fract((q.x + q.y) * q.z);
 }
 vec4 shown(vec3 c){
+  c *= dusk;
   c = mix(c, 1. - exp(-(c - .9) / .1) * .1, step(.9, c));
   float grain = speck(gl_FragCoord.xy) - speck(gl_FragCoord.xy + 1.);
   return vec4(screen(c) + grain / 255., 1);

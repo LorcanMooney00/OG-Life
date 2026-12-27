@@ -1,6 +1,6 @@
 import { PLACES } from './along'
 import { brightest, mix, veil, type Dot } from './dots'
-import { ASIDE, ROWS, type enamelOf } from './enamel'
+import { ROWS, type enamelOf } from './enamel'
 
 /** What still.css has to know of the light: the colours of the enamel, how light each kind
  * of thing on the rails is along them, and what the lamp leaves of the colour of the
@@ -52,19 +52,16 @@ const along = (all: Dot[], where: (at: string) => string) =>
     (at) => `calc(${where(`${at} * var(--m)`)})`,
   )
 
-/** How light the enamel is along its top, what it mirrors there, and over that what it
- * loses further down, which is the same everywhere but for a step or two. */
-const enamelLayers = ({ along: top, mirrored, down }: Light['enamel']) =>
+/** How light the enamel is along its top, and over that what it loses further down, which is
+ * the same everywhere but for a step or two. On all of that lies the picture of what the
+ * laminate shows, where `mirrorAt` has it. */
+const enamelLayers = ({ along: top, down }: Light['enamel']) =>
   [
+    'var(--mirrored) calc(50% + var(--mirror-across)) var(--mirror-down) / var(--mirror-wide) no-repeat',
     gradient(
       '180deg',
       down.map((colour, i) => [colour, ROWS[i]]),
       (row) => `calc(46px + ${row} * (100% - 92px))`,
-    ),
-    gradient(
-      '90deg',
-      mirrored.map((colour, i) => [colour, ASIDE[i]]),
-      (aside) => `calc(50% + ${aside}px)`,
     ),
     along(top, (at) => `46px + ${at}`),
   ].join(', ')

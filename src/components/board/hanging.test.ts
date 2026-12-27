@@ -56,10 +56,16 @@ it('never jumps from one size to the next', () => {
       expect(a.wall[1]).toBeGreaterThanOrEqual(a.board[1] - 1)
     }
 })
-it('gets as small as it takes to see all of it, but no smaller on a large screen', () => {
-  expect(leastOf([across, down])).toBeCloseTo(360 / 1200)
-  const wide = { ...across, sight: 1700, screen: 1500 }
-  expect(leastOf([wide, down])).toBe(0.45)
+it('gets so small that the bookcase is in sight beside it, but no smaller on a large screen', () => {
+  // On a phone that is the edge of it, 330 pixels of the board from there.
+  const least = leastOf([across, down])
+  const beside = 200 - least * (600 + 330)
+  expect(beside).toBeGreaterThan(20)
+  expect(beside).toBeLessThan(40)
+  const laptop = { ...across, size: 1900, sight: 1670, screen: 1470 }
+  expect(leastOf([laptop, down])).toBeCloseTo(0.288, 2)
+  const wide = { ...across, sight: 2700, screen: 2500 }
+  expect(leastOf([wide, down])).toBe(0.3)
   // A board that goes down very far.
   const deep = { ...down, size: 3000 }
   expect(leastOf([wide, deep])).toBeCloseTo((1000 - 164 - 234) / 3000)

@@ -80,10 +80,6 @@ export function veil(from: Dot, to: Dot) {
   return [tone(0), tone(1), tone(2), part]
 }
 
-/** What there is under it, for a colour that one sees through it. */
-export const unveiled = (seen: Dot, [r, g, b, part]: Dot) =>
-  [r, g, b].map((tone, c) => (seen[c] - tone * part) / (1 - part))
-
 /** One over the other. */
 export const over = (top: Dots, below: Dots) =>
   each(top, (a, x, y) => {

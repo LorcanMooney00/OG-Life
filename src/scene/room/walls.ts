@@ -7,7 +7,7 @@ import { lines, net } from './net'
 import { paintFor, paintWith, tone } from './paint'
 import type { Painter, Plan } from './plan'
 
-const PAINT = tone('#d6c7ac', '#443f3c')
+const PAINT = tone('#d6c7ac', '#4a3f37')
 /** How much of the wall a metre is. */
 const METRE = 700
 

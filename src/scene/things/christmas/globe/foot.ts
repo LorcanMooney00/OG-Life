@@ -27,8 +27,8 @@ const outline: [number, number][] = [
 /** How high it is where it holds the glass. */
 export const TOP = 43
 
-/** Dark walnut, polished, with its grain running around it. */
-export function foot(): Part {
+/** Dark walnut, polished, with its grain running around it. The back of it is made by itself. */
+export function foot(isBack = false): Part {
   const mesh = new Mesh()
   mesh.lathe(outline, 0, 0, 0, 56)
   const { data } = mesh
@@ -42,7 +42,7 @@ export function foot(): Part {
     data[i + 8] = 0.5 + 6 * near
   }
   return {
-    mesh: seen(mesh, new Mesh()),
+    mesh: seen(mesh, new Mesh(), isBack),
     kind: WOOD,
     art: 'wood',
     colour: '#4c280c',

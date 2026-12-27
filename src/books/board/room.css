@@ -5,7 +5,7 @@
   --paint: #dfcab1;
 }
 :root[data-appearance='dark'] {
-  --paint: #40372f;
+  --paint: #4c392b;
 }
 /* Behind Safari's toolbar the wall goes on. */
 :root:has(.board) {

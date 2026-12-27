@@ -36,12 +36,12 @@ vec2 onFrame(vec2 p){
   return vec2(min(c.x, c.y), max(c.x, c.y));
 }
 
-// How much of the lamp gets past the frame's own top, on its left and its upper side,
-// to what is further in and lower than that.
+// How much of the lamp gets past the frame's own top, on its upper side and on the one that
+// the lamp is on, to what is further in and lower than that.
 float overFrame(vec3 p, vec3 way){
-  vec2 far = vec2(p.x - edge.x, edge.w - p.y);
+  vec2 far = vec2(way.x < 0. ? p.x - edge.x : edge.z - p.x, edge.w - p.y);
   float down = max(front + HIGH - p.z, 0.), soft = .5 + LARGE * down;
-  vec2 past = smoothstep(-soft, soft, far + vec2(way.x, -way.y) / way.z * down - TOP);
+  vec2 past = smoothstep(-soft, soft, far - abs(way.xy) / way.z * down - TOP);
   // What is as high as the top, or further out, has nothing before it.
   return max(mix(1., past.x * past.y, smoothstep(0., .8, down)), step(min(far.x, far.y), TOP));
 }
@@ -49,13 +49,14 @@ float overFrame(vec3 p, vec3 way){
 // How much of it gets past the nose of the ledge to what is under that.
 float underNose(vec3 p, vec3 way){ return under(edge.y - NOSE.x - p.y, front + NOSE.y - p.z, p, way); }
 
-// How much of its light the enamel keeps beside the frame. That takes some of the room from
-// it all around, and some of the lamp above and on the left.
+// How much of its light the enamel keeps beside the frame. Right there hardly any gets in, and
+// further in a little is missing, most of it on the upper side and on the one that the lamp is on.
 float framed(vec2 p){
   vec4 far = max(vec4(p - edge.xy, edge.zw - p) - IN, 0.);
-  vec4 shade = .5 + .5 * far * inversesqrt(far * far + 14.);
-  vec2 dark = smoothstep(vec2(-5., -4.), vec2(6., 8.), far.xw);
-  return mix(.62, 1., shade.x * shade.y * shade.z * shade.w) * mix(.92, 1., dark.x * dark.y);
+  vec4 near = far * inversesqrt(far * far + 10.), soft_ = 1. - min(far / 28., 1.);
+  soft_ = 1. - soft_ * soft_;
+  if (lampAt.x > p.x) soft_ = soft_.zyxw;
+  return mix(.6, 1., near.x * near.y * near.z * near.w) * mix(.9, 1., soft_.x * soft_.w) * mix(.96, 1., soft_.y * soft_.z);
 }
 
 // From afar a dot covers more than one curve, and would flicker while it glides past. How
