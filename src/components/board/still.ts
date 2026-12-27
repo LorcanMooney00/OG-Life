@@ -1,11 +1,10 @@
-import { scaleOf } from '../../scene/bookcase'
-import { eyeAt } from '../../scene/renderer'
 import { HUNG } from '../../scene/walk'
 import { REACH, seenThere } from '../../scene/whiteboard/opposite'
 import { OUT } from '../../scene/whiteboard/shapes'
 import { followMover, placeOf } from './glide'
 import type { Place } from './place'
 import { beyond } from './stillBeyond'
+import { seenFrom, type Screen } from './stillSeen'
 
 /** How far before the board its pens lie. */
 export const PENS = 24
@@ -13,32 +12,27 @@ export const PENS = 24
 /**
  * Where the pictures go on a screen of that size, for each of them to be where the scene
  * draws the same. As in the room, the wall goes past a little slower than the board, and
- * the pens a little faster: they look smaller and larger, around the middle of the screen.
- * That is also how it is for a reader who has the board larger, as somebody who is closer
- * to it. So all of them are laid out as at its usual size, with the same in the middle.
+ * the pens a little faster: they look smaller and larger, around the spot that is straight
+ * ahead of the reader. That is also how it is for one who has the board larger, as somebody
+ * who is closer to it. So all of them are laid out as at its usual size, around that spot.
  */
-export function stillAt(
-  { spot, zoom, scale, pens }: Place,
-  [width, height]: [number, number],
-) {
-  const { k } = scaleOf(width, height)
-  const eye = eyeAt(width, height)
-  const seen = (before: number) => 1 / (1 / (scale * zoom) - before / eye)
+export function stillAt(place: Place, screen: Screen) {
+  const { spot, zoom, scale, pens } = place
+  const { ahead, k, on, seen } = seenFrom(place, screen)
   const px = (n?: number) => (n === undefined ? '' : n + 'px')
-  const [x, y] = [width / 2, height / 2]
-  const [left, top] = [x + (spot.left - x) / zoom, y + (spot.top - y) / zoom]
+  const [x, y] = ahead
   const is = seen(-HUNG * k)
   /** The board as it is seen on the wall. */
   const wall = {
-    ...{ left: x + (left - x) * is, top: y + (top - y) * is },
-    right: x + (left + spot.width - x) * is,
-    foot: y + (top + spot.height - y) * is,
+    ...{ left: x - on[0] * is, top: y - on[1] * is },
+    right: x + (spot.width - on[0]) * is,
+    foot: y + (spot.height - on[1]) * is,
   }
   return {
-    ...{ left: px(left), top: px(top) },
+    ...{ left: px(x - on[0]), top: px(y - on[1]) },
     ...{ wide: px(spot.width), high: px(spot.height) },
-    /** The middle of the screen, from the corner of the board. */
-    middle: px(x - left) + ' ' + px(y - top),
+    /** That spot, from the corner of the board. */
+    middle: on.map(px).join(' '),
     /** How long something in the room is here that measures 1. */
     m: px(k),
     /** How large each of them looks. */
@@ -47,7 +41,7 @@ export function stillAt(
     'pens-are': seen(PENS) + '',
     ...{ blue: px(pens.blue), green: px(pens.green), black: px(pens.black) },
     ...{ 'wall-left': px(wall.left), 'wall-top': px(wall.top) },
-    ...beyond({ ...wall, is, k }, zoom, [width, height]),
+    ...beyond({ ...wall, is, k }, { zoom, ahead, screen }),
   }
 }
 
@@ -56,15 +50,11 @@ export function stillAt(
  * picture of it is so wide, and its middle and its upper edge are that far from those of the
  * board. This, too, is as at its usual size.
  */
-export function mirrorAt(
-  { spot, zoom, scale }: Place,
-  [width, height]: [number, number],
-) {
-  const { k } = scaleOf(width, height)
-  const is = seenThere(k, eyeAt(width, height) / (scale * zoom))
-  /** What of the board is in the middle of the screen. */
-  const across = (width / 2 - spot.left) / zoom - spot.width / 2
-  const down = (height / 2 - spot.top) / zoom + OUT
+export function mirrorAt(place: Place, screen: Screen) {
+  const { k, off, on } = seenFrom(place, screen)
+  const is = seenThere(k, off)
+  const across = on[0] - place.spot.width / 2
+  const down = on[1] + OUT
   return {
     'mirror-wide': 2 * REACH * k * is + 'px',
     'mirror-across': across * (1 - is) + 'px',
@@ -86,7 +76,7 @@ export function hangStill(room: HTMLElement) {
     const place = placeOf()
     room.toggleAttribute('data-hung', !!place)
     if (!place) return
-    const screen: [number, number] = [stage.clientWidth, stage.clientHeight]
+    const screen: Screen = [stage.clientWidth, stage.clientHeight]
     const at = stillAt(place, screen)
     room.toggleAttribute('data-beyond', +at.faded > 0)
     const { width, height } = place.spot
