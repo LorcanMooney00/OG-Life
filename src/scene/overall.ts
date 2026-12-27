@@ -12,6 +12,8 @@ export type Overall = { part: number; look: readonly [number, number] }
 /** Right into the corner, halfway between both walls. */
 export const HALF_TURNED = QUARTER / 2
 
+type Corner = 'corner' | 'wall' | 'floor' | 'ceiling' | 'k'
+
 /** They stand no closer to either wall than this, for a `k` of 1. */
 const NEAREST = 1500
 
@@ -26,34 +28,41 @@ export function aimedAt({ at, turned }: Pose, { corner, wall }: Walls) {
   return { far, across: at[0] + far * x, back: at[2] + far * z }
 }
 
+/** What hangs there stays so far from the top of the screen, for the head of the page. */
+const HEAD = 72
+
+/** How far along its wall something goes from the corner, and how high it is. */
+export type Hangs = { far: number; top: number }
+
 /**
  * Where to stand for both walls to be as far away, and to look at the corner from there with
- * `first` of the one and `second` of the other in sight: they fill the picture from one side
- * to the other. The bookcase takes up less of its wall than the board does. So the corner
- * isn't in the middle, but nobody turns away from it for that, see `Aim`.
+ * what hangs on each of them in sight. In most windows that fills the picture from one side to
+ * the other. The bookcase takes up less of its wall than the board does. So the corner isn't in
+ * the middle, but nobody turns away from it for that, see `Aim`.
  */
 export function intoCorner(
-  {
-    corner,
-    wall,
-    floor,
-    ceiling,
-    k,
-  }: Pick<Plan, 'corner' | 'wall' | 'floor' | 'ceiling' | 'k'>,
-  [first, second]: [first: number, second: number],
-  width: number,
-  long: number,
+  { corner, wall, floor, ceiling, k }: Pick<Plan, Corner>,
+  hangs: [first: Hangs, second: Hangs],
+  [width, height, eye]: number[],
   lens: number,
 ): Pose {
+  const long = eye * lens
+  const eyes = (floor + ceiling) / 2
+  const [first, second] = hangs.map(({ far }) => far)
   // Something so far along a wall is seen `long * far / (2 * away - far)` beside the corner.
   const [sum, slope] = [(first + second) * (1 + width / long), width / long]
   const all =
     sum + Math.sqrt(sum * sum - 4 * slope * (slope + 2) * first * second)
-  const away = Math.max(NEAREST * k, all / slope / 4)
+  // Its far end is the closest to the eyes, and looks the highest.
+  const free = Math.max(height / 2 - HEAD, height / 4)
+  const high = hangs.map(
+    ({ far, top }) => (far + (Math.SQRT2 * (top - eyes) * long) / free) / 2,
+  )
+  const away = Math.max(NEAREST * k, all / slope / 4, ...high)
   const beside = (far: number) => (long * far) / (2 * away - far)
   return {
     ...STRAIGHT_AHEAD,
-    at: [corner - away, (floor + ceiling) / 2, wall + away],
+    at: [corner - away, eyes, wall + away],
     ...{ turned: HALF_TURNED, lens },
     aside: (beside(second) - beside(first)) / 2,
   }

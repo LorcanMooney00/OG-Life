@@ -65,6 +65,9 @@ describe.each(ALL)('right in the corner on a %s', (on, zoom) => {
     const board = drawn().map(([left]) => left)
     expect(first).toBeGreaterThan(0)
     expect(Math.max(...board)).toBeLessThan(renderer.width)
+    // Below the head of the page.
+    const [[, high]] = onScreen([[bookcase.left, bookcase.top, wall]])
+    expect(Math.min(high, ...drawn().map(([, top]) => top))).toBeGreaterThan(60)
     // And they take up most of it.
     expect(Math.max(...board) - first).toBeGreaterThan(0.85 * renderer.width)
   })

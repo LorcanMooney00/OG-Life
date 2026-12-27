@@ -120,7 +120,15 @@ export function standing(
     ...{ ...room, left, top, rail },
     ...{ width: spot.width, height: spot.height },
     /** The room for whoever has gone back as far as one can. */
-    whole: intoCorner(room, both, width, long, WIDE),
+    whole: intoCorner(
+      room,
+      [
+        { far: both[0], top: crown },
+        { far: both[1], top },
+      ],
+      [width, height, eye],
+      WIDE,
+    ),
     /** How far back the front of the board is. */
     plane: rear + HUNG * k,
     /** The page, once the reader stands in front of it. */
