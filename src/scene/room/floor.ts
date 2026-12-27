@@ -2,7 +2,9 @@ import type { Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
 import { OAK, boards } from './boards'
 import { overRoom } from './ceiling'
-import type { Side } from './fold'
+import { flat, type Side } from './fold'
+import { lampIn } from './lamp'
+import { lookIn } from './looks'
 import { paintFor, paintWith, tone } from './paint'
 import type { Painter, Plan } from './plan'
 import { varnish } from './varnish'
@@ -11,15 +13,29 @@ import { varnish } from './varnish'
 const SIDE: Side = 'board'
 
 /** The rest of the room, as its varnish mirrors it. */
-const WALL = tone('#d6c7ac', '#443f3c')
-const PANELS = tone('#e3dac9', '#47423f')
+const WALL = tone('#d6c7ac', '#4a3f37')
+const PANELS = tone('#e3dac9', '#4f423a')
 const WALNUT = tone('#7a5a42', '#4a3020')
 const ENAMEL = tone('#f0efea', '#17191c')
 
+/** How far the light of the bookcase goes on the floor before it, for a `k` of 1. */
+const CANDLES = 620
+/** The same for the pool that the lamp has there. */
+const POOL = 1350
+
 const main = `
 uniform vec3 colour;
+uniform vec4 pool;     // The middle of the pool of the lamp, one by how wide it is, and how strong.
+uniform vec4 candles;  // Where the lights on the bookcase are, from where to where, and one by how far they reach.
 ${boards}
 ${varnish}
+// What the lamp gives the floor in the evening on top of what it gives the walls, and what
+// comes from the bookcase.
+vec3 pools(vec3 p){
+  vec2 to = (p.xz - pool.xy) * pool.z, off = vec2(p.x - candles.x, p.z - clamp(p.z, candles.y, candles.z)) * candles.w;
+  float near = 1. / (1. + dot(to, to)), by = 1. / (1. + dot(off, off));
+  return lampTone * (pool.w * near * near) + glowTone * (.5 * by * by);
+}
 void main(){
   // How far it is from the skirting, the one of either wall.
   vec2 from = max(vec2(at.z - corner.y, abs(at.x - meets.x)) - 20. * laid.y, 0.) / laid.y;
@@ -33,7 +49,8 @@ void main(){
   float open_ = roomy(at).x * (1. - .5 * exp(-off / 3.)), worn = 1. / (1. + off * off / 7.e6);
   float glance = min(.29, 1.15 * mirrors(max(dot(n, v), 0.), rough)) * oak_.whole;
   vec3 window, wall = mirroredRoom(at, reflect(-v, n), rough, oak_.bent, window);
-  vec3 c = colour * oak_.tone * lit(at, vec3(0, 1, 0), 1., open_) * (1. - glance * worn);
+  vec3 light = lit(at, vec3(0, 1, 0), pool.w > 0. ? .4 : 1., open_) + pools(at) * open_;
+  vec3 c = colour * oak_.tone * light * (1. - glance * worn);
   c += (wall * worn + window) * glance * open_;
   // The foot of the skirting is so level that it would jump from one row of dots to the next.
   // So the last dot in front of it goes over into the paint.
@@ -75,6 +92,15 @@ export class Floor implements Painter {
       gl.uniform1f(at('inwards'), SIDE === 'board' ? 1 : -1)
       gl.uniform3f(at('caseFrom'), left, foot, wall)
       gl.uniform3f(at('caseTo'), right, top, front)
+      const { pool } = lookIn(plan)
+      const middle = lampIn(plan, SIDE).spot[0] - corner
+      gl.uniform4f(
+        at('pool'),
+        ...([corner + middle, wall + middle, 1 / (POOL * k), pool] as const),
+      )
+      const [near, , from] = flat(plan, SIDE, [right, 0, front])
+      const to = from + right - left
+      gl.uniform4f(at('candles'), near, from, to, 1 / (CANDLES * k))
       gl.uniform3fv(at('wallTone'), WALL(isDark))
       gl.uniform3fv(at('panelTone'), PANELS(isDark))
       gl.uniform3fv(at('woodTone'), WALNUT(isDark))
