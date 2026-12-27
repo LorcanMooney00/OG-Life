@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
+import { seenAs } from '../components/board/glide'
 
 const reduced = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -63,7 +64,8 @@ export function useShoppingMotion(items: readonly unknown[]) {
     for (const [row, top] of positions) {
       if (!row.isConnected) continue
       const delta = top - row.getBoundingClientRect().top
-      if (Math.abs(delta) > 1) shifts.push({ row, delta })
+      // It moves over the board, which may be larger or smaller than it is laid out.
+      if (Math.abs(delta) > 1) shifts.push({ row, delta: delta / seenAs(row) })
     }
     for (const { row, delta } of shifts) {
       row.animate([{ translate: '0 ' + delta + 'px' }, { translate: '0 0' }], {
