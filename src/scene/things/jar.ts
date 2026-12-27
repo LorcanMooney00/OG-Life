@@ -2,7 +2,7 @@ import { BRICK } from '../kinds'
 import { jarArt } from './jar/art'
 import { glass, GLASS_JAR } from './jar/glass'
 import { label } from './jar/label'
-import { shine } from './jar/light'
+import { shade, shine } from './jar/light'
 import { penSet } from './jar/pens'
 import type { Part } from './shapes'
 import type { Thing } from './thing'
@@ -16,6 +16,7 @@ export function jar(): Part[] {
   return [
     { mesh: penSet(), kind: BRICK, art: jarArt, grainScale: 0.5 },
     { mesh: label(), kind: BRICK, art: jarArt, grainScale: 1.7 },
+    shade(),
     shine(),
     glass(),
   ]
@@ -26,7 +27,8 @@ export function jar(): Part[] {
 export const markers: Record<string, Thing> = {
   markers: {
     ...{ make: jar, places: ({ jar }) => [jar], size: 1, lifts: true },
-    // Light goes through it, so only its thick floor darkens the shelf.
-    ...{ room: [60, JAR.high, 0], foot: [GLASS_JAR.round - 3, 12, 28] },
+    // The light that falls through it goes further back than the jar is wide. As that is so
+    // clear, only its thick floor darkens the shelf.
+    ...{ room: [86, JAR.high, 0], foot: [GLASS_JAR.round - 3, 12, 28] },
   },
 }

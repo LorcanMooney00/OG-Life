@@ -36,9 +36,10 @@ export function beside(
   const next = (side: number) => {
     const j = i + side
     if (j === bindings.length) {
-      // The row goes on with the jar, which is of glass, so only what is low in it counts.
+      // The row goes on with the jar. Light goes through its glass, so only the pens count,
+      // which stand further off than its side and lean out over it.
       const [across, , back] = jar.at
-      return [across + x - 27 * stout, back + z, deck + y + 40 * stout, 0]
+      return [across + x - 22 * stout, back + z, deck + y + 150 * stout, 0]
     }
     if (!bindings[j]) {
       // It begins at a bookend.
