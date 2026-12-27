@@ -16,6 +16,8 @@
   --more: calc(7.5vmax + 48px);
   /* From the edge of all that up to what is clear of the tab. */
   --foot: calc(var(--more) + var(--tab) + 14px);
+  /* How high the choices are that open under a line that is written on. */
+  --choices: 52px;
   /* How wide a column is, and how far from the next one across. With Goals in the middle
      of a phone there is a piece of the next one on either side, for everybody to see that
      the board goes on: as much of it as a box to tick takes. */
@@ -37,7 +39,7 @@
   /* What is brought into view is clear of the edges of the screen, and at its foot
      there is room for the choices that open under a line that is written on. */
   scroll-padding: calc(var(--more) + var(--clear-top) + 22px)
-    calc(var(--more) + 16px) calc(var(--foot) + 52px);
+    calc(var(--more) + 16px) calc(var(--foot) + var(--choices));
   scrollbar-width: none;
   outline: none;
 }

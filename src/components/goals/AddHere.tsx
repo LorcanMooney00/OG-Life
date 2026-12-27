@@ -1,5 +1,6 @@
 import { flushSync } from 'react-dom'
 import { ignoreSecondTap } from '../../lib/onePress'
+import { givePen } from '../board/showFocused'
 import { Icon } from '../Design'
 import type { GoalLineState } from './useGoalLine'
 
@@ -26,7 +27,8 @@ export function AddHere({
         ignoreSecondTap(e)
         // Phones only open the keyboard during the tap itself.
         flushSync(turn)
-        document.getElementById(id)?.focus()
+        const line = document.getElementById(id)
+        if (line) givePen(line as HTMLInputElement)
       }}
     >
       <Icon name="plus" size={17} /> {shown ? 'Close' : 'Add'}

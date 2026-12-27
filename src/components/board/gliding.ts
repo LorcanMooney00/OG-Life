@@ -8,6 +8,8 @@ export type Gliding = {
   began: number
   is: ((ms: number) => number)[]
   grown: (ms: number) => number
+  /** Whether it goes to a line that is written on, and then nowhere else across. */
+  isToPen?: boolean
 }
 
 /** How long it takes to walk up to the board from further away, or back. */

@@ -340,6 +340,19 @@ describe('made larger and smaller', () => {
     expect(mover.zoom).toBe(1)
     close(seenAt(under), [400, 350], 0)
   })
+  it('goes to a line with the pen, wherever a phone looks for that on the way', () => {
+    mover.enlarge(2, spot, 0)
+    show(1)
+    mover.goToPen([2100, 1600], 1.2)
+    expect(mover.goal).toBe(1.2)
+    show(10)
+    // It scrolls to where the line was, once its keyboard is there.
+    view.scrollLeft += 80
+    view.scrollTop += 30
+    show(60)
+    expect(mover.zoom).toBe(1.2)
+    expect(scrolled()).toEqual([100, 130])
+  })
   it('stays on the screen, and comes back there from beyond the end', () => {
     mover.enlarge(0.4, spot, 0)
     show(1)

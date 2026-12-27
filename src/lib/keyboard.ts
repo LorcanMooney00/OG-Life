@@ -34,12 +34,13 @@ export function closeKeyboard() {
 const CHOICES = 60
 
 /** Whether a line that is written on can be seen above a phone's keyboard, with what
- * opens under it. */
-export function isAboveKeyboard(line: Element) {
+ * opens under it. On the board both can be `large` times as large as usual. */
+export function isAboveKeyboard(line: Element, large = 1) {
   const { offsetTop, height } = window.visualViewport ?? {
     ...{ offsetTop: 0, height: innerHeight },
   }
-  return line.getBoundingClientRect().bottom + CHOICES < offsetTop + height
+  const { bottom } = line.getBoundingClientRect()
+  return bottom + large * CHOICES < offsetTop + height
 }
 
 /** The bars of a browser come and go as well, but are never this high. */

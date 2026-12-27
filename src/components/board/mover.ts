@@ -126,6 +126,10 @@ export class Mover {
   get isSmall() {
     return this.zoom < SMALL
   }
+  /** How large it is once it has got to where it goes by itself. */
+  get goal() {
+    return this.glides?.size ?? this.size
+  }
   /** Whether nothing more is above what is in sight. From there a finger pulls the page
    * down. */
   get isAtTop() {
@@ -212,6 +216,11 @@ export class Mover {
     })
     this.goTo(this.front(under))
   }
+  /** Goes there with whoever writes on a line. */
+  goToPen(to: Point, size: number) {
+    this.goTo(to, size)
+    if (this.glides) this.glides.isToPen = true
+  }
   /** Moves it on by so much with a wheel or a key, as far as there is any more of it. It
    * is almost there after three times as long as `slowly`, in milliseconds. */
   push(way: Point, slowly: number) {
@@ -280,6 +289,9 @@ export class Mover {
     const { scrollLeft, scrollTop } = this.view
     const slip = [scrollLeft - this.put[0], scrollTop - this.put[1]]
     this.put = [scrollLeft, scrollTop]
+    // Once its keyboard is there, a phone looks for the pen as well, wherever that is on
+    // the way.
+    if (this.glides?.isToPen) slip[0] = 0
     const along = (at: Point) => both((i) => at[i] + slip[i])
     this.seen = along(this.seen)
     if (slip.every((n) => Math.abs(n) < 1)) return
