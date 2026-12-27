@@ -4,7 +4,10 @@ import type { Place } from './place'
 import { hangStill, stillAt } from './still'
 
 vi.mock('./glide', () => ({ followMover: vi.fn(), placeOf: vi.fn() }))
-afterEach(() => void vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
 
 const place = (scale: number): Place => ({
   spot: { left: -700, top: 64, width: 1829, height: 780 },
@@ -40,6 +43,7 @@ it('leaves out a pen that nothing is written with', () => {
 })
 
 it('goes along with the board only while one can see it', () => {
+  vi.useFakeTimers()
   let isDrawn = false
   let change = () => {}
   const observe = vi.fn()
@@ -71,8 +75,12 @@ it('goes along with the board only while one can see it', () => {
   }
   const mirrors = () =>
     put.mock.calls.some(([name]) => name.startsWith('--mirror'))
-  expect(goesTo(-700)).toBe('-700px')
-  expect(mirrors()).toBe(true)
+  // It is laid out, and then put where it belongs.
+  for (const left of [-600, -700]) {
+    expect(goesTo(left)).toBe(left + 'px')
+    expect(mirrors()).toBe(true)
+  }
+  vi.advanceTimersByTime(1000)
   // All of the board would have to be painted again for that.
   expect(goesTo(-800)).toBe('-800px')
   expect(mirrors()).toBe(false)

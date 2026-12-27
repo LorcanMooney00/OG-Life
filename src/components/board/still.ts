@@ -9,6 +9,9 @@ import { seenFrom, type Screen } from './stillSeen'
 
 /** How far before the board its pens lie. */
 export const PENS = 24
+/** A board that has got another size is in its place on the screen by then, in
+ * milliseconds. */
+const SETTLES = 300
 
 /**
  * Where the pictures go on a screen of that size, for each of them to be where the scene
@@ -74,6 +77,7 @@ export function hangStill(room: HTMLElement) {
   /** What the laminate shows stays where it was at first, while the board is moved. Or all
    * of the board would have to be painted again for each step. */
   let mirrored = ''
+  let until = 0
   const follow = () => {
     // By then the scene has drawn the same over them, see `still.css`.
     if (stage.matches('[data-drawn]:not([data-still-there])'))
@@ -86,8 +90,9 @@ export function hangStill(room: HTMLElement) {
     room.toggleAttribute('data-beyond', +at.faded > 0)
     const { width, height } = place.spot
     const now = [...screen, width, height].join()
-    const mirror = now !== mirrored && mirrorAt(place, screen)
+    if (now !== mirrored) until = performance.now() + SETTLES
     mirrored = now
+    const mirror = performance.now() < until && mirrorAt(place, screen)
     for (const [name, is] of Object.entries({ ...at, ...mirror }))
       room.style.setProperty('--' + name, is)
   }
