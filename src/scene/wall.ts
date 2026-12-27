@@ -202,7 +202,7 @@ export class Wall extends Turn {
       const y = page.y + (middle - height / 2) * (far - page.far)
       this.before = { ...board, page: { ...page, y, far } }
       this.fresh = 1
-    } else if (this.place === 'between' && path && had) {
+    } else if (this.place === 'between' && path && had && was) {
       // Whatever comes on the board moves what was written there. Whoever has gone past
       // the bookcase stays in front of that, and before it is the bookcase that stays.
       const hasGrown = had.width !== board.width || had.height !== board.height

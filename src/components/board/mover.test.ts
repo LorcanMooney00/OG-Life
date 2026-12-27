@@ -416,5 +416,11 @@ describe('made larger and smaller', () => {
     mover.come(spot)
     show(3)
     expect(mover.zoom).toBe(1)
+    // They have come to the board, and the same two fingers are still there.
+    view.room = null
+    mover.pinch(1.2, spot)
+    show(1)
+    expect(mover.zoom).toBeCloseTo(1.2)
+    mover.letGo([0, 0])
   })
 })

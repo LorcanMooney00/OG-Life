@@ -153,7 +153,9 @@ export class Mover {
   /** Makes it `by` times as large while it is held, around what is at that spot of the
    * screen. */
   pinch(by: number, spot: Point) {
-    if (!this.isHeld || isAway(this.view)) return
+    if (isAway(this.view)) return
+    // The fingers were there before the reader had come to the board.
+    if (!this.isHeld) this.hold(true)
     const ways = this.ways()
     this.stepIn(ways)
     this.grow(this.sized(this.size, by, ways), this.inView(spot), ways)

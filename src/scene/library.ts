@@ -1,5 +1,6 @@
 import { animateBooks } from '../lib/bookAnimation'
 import type { Subject } from '../lib/bricks/album'
+import type { Pictures } from '../lib/bricks/pictures'
 import { heavy, isLeftOut } from '../lib/heavy'
 import type { Look } from '../lib/notebooks'
 import { painted } from '../lib/pause'
@@ -27,6 +28,7 @@ let loading: Promise<Library | null> | null = null
 const waiting: (() => void)[] = []
 let look: Look | null = null
 let onAlbum: Subject | undefined
+let inFrames: Pictures | undefined
 
 /** Binds the books with someone's own names, cloth, handwriting and paper. */
 export function dressLibrary(next: Look) {
@@ -39,6 +41,12 @@ export function dressLibrary(next: Look) {
 export function dressAlbum(subject?: Subject) {
   onAlbum = subject
   readyLibrary()?.dressAlbum(subject)
+}
+
+/** Shows how far the pictures in the frames around the books are. */
+export function dressFrames(pictures: Pictures) {
+  inFrames = pictures
+  readyLibrary()?.dressFrames(pictures)
 }
 
 /** Shaders take a while to build, so they start before the artwork is here, but after
@@ -90,6 +98,7 @@ export function prepareLibrary() {
       // Someone may have renamed a book in the meantime.
       made.dress(look!)
       made.dressAlbum(onAlbum)
+      if (inFrames) made.dressFrames(inFrames)
       library = made
       waiting.splice(0).forEach((go) => go())
       return made

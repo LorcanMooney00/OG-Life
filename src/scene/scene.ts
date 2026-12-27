@@ -58,9 +58,18 @@ export class Library {
     this.pictures.dress(look)
   }
 
-  /** The week that is on the cover of the album. */
+  /** The week that is on the cover of the album. One also sees that beside a small board,
+   * and the pictures around the books. */
   dressAlbum(subject?: Subject) {
     this.pictures.album.show(subject)
+    this.shelf.album.change()
+    this.drawing.wake()
+  }
+
+  /** How far the pictures around the books are. */
+  dressFrames(pictures: Pictures) {
+    this.shelf.gallery.show(pictures)
+    this.drawing.wake()
   }
 
   /** Whether a page beneath the canvas is still hidden, or on its way. */
@@ -145,11 +154,6 @@ export class Library {
       drawing.wake()
     }, MINUTE)
     return {
-      /** Shows how far the pictures are now. */
-      show: (pictures: Pictures) => {
-        gallery.show(pictures)
-        drawing.wake()
-      },
       /** Lights up what there are bricks for. */
       glow: (place: Place) => {
         gallery.glow(place)
@@ -323,6 +327,7 @@ export class Library {
     this.begin(true)
     this.picked = false
     shelf.wall.rest(1)
+    shelf.wall.arrange()
     drawing.paint()
     drawing.wake()
   }
@@ -390,6 +395,7 @@ export class Library {
       if (gently) return wall.go(1, { pace: HURRY })
       drawing.stop()
       wall.rest(1)
+      wall.arrange()
       drawing.paint()
       drawing.wake()
     }

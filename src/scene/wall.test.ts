@@ -297,6 +297,41 @@ describe('the wall with the board on it', () => {
     comesToRest()
   })
 
+  it('goes on to the board if the screen is turned on the way', () => {
+    const { gazed, look, page, renderer, wall } = setUp()
+    wall.rest(0)
+    wall.hang(page)
+    wall.go(1)
+    const step = () => {
+      const isMoving = wall.step(FRAME)
+      look()
+      return isMoving
+    }
+    while (wall.at < 0.5) step()
+    Object.assign(renderer, { width: HEIGHT, height: WIDTH })
+    wall.furnish(buildBookcase(renderer))
+    while (step()) expect(wall.view(gazed).every(Number.isFinite)).toBe(true)
+  })
+  it('is where the writing is for whoever ends the way while a list grows', () => {
+    const { drawn, look, page, stand, wall } = setUp()
+    wall.rest(0)
+    wall.hang(page)
+    wall.go(1)
+    while (wall.at < 0.8) {
+      wall.step(FRAME)
+      look()
+    }
+    stand.spot.height += 300
+    wall.step(FRAME)
+    look()
+    wall.rest(1)
+    wall.arrange()
+    const { x, y } = drawn()
+    expect([x, y]).toEqual([
+      expect.closeTo(stand.spot.left, 3),
+      expect.closeTo(stand.spot.top, 3),
+    ])
+  })
   it('does not jump if the lists come while the bookcase fills the screen', () => {
     const { gazed, look, page, stand, wall } = setUp()
     const eye = 2.3 * HEIGHT
