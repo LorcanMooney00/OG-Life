@@ -12,8 +12,11 @@ export type Gliding = {
   isToPen?: boolean
 }
 
-/** How long it takes to walk up to the board from further away, or back. */
+/** How long it takes to walk up to the board from further away, or back. Whoever is moved
+ * aside on the way walks on about as fast: they are almost there after three times the
+ * second of these. */
 const WALK = 520
+export const WALKS_ON = 130
 /** Nobody can tell this from being there. */
 const THERE = 0.2
 const AS_LARGE = 0.0003
