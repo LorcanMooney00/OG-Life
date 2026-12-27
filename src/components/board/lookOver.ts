@@ -59,6 +59,8 @@ export function lookOver(view: HTMLElement, mover: Mover) {
     function move(e: PointerEvent) {
       if (e.pointerId !== down.pointerId) return
       if (!e.buttons) return end(e)
+      // Two fingers have it, on a phone that tells of its touches first.
+      if (several.have()) return take()
       drag.move([spotOf(e)], e.timeStamp)
       if (isMouse && drag.isMoved) view.dataset.held ??= ''
     }

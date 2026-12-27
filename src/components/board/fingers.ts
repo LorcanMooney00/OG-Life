@@ -111,12 +111,12 @@ export function byFingers(view: HTMLElement, mover: Mover, take: () => void) {
     for (const touch of newly) come(touch, at)
     if (isAlone) return
     if (e.cancelable) e.preventDefault()
-    // Not through the board: a row that has left it in the meantime is still told, but
-    // nothing around that is.
-    const on = { signal: over.signal, passive: false }
-    for (const finger of [...fingers, ...resting])
+    // A row that has left the board in the meantime is still told, but nothing around
+    // that is. The window hears of all others, whatever they are told through.
+    const on = { signal: over.signal, capture: true, passive: false }
+    for (const { on: one } of [...fingers, ...resting, { on: window }])
       for (const type of ['touchmove', 'touchend', 'touchcancel'])
-        finger.on.addEventListener(type, follow, on)
+        one.addEventListener(type, follow, on)
     if (fingers.at(-1) !== last) begin(at)
   }
 
@@ -135,11 +135,12 @@ export function byFingers(view: HTMLElement, mover: Mover, take: () => void) {
     }
     if (!hand) return
     if (e.cancelable) e.preventDefault()
-    // It comes once for each thing that is under a finger, and tells of all of them.
+    // It comes more than once, and tells of all of them each time.
     if (!isNew) return
     if (!fingers.length) {
       hand.leave(at, e.type === 'touchcancel')
       hand = undefined
+      if (!resting.length) forget()
     } else if (fingers.length < before) begin(at + LEAVES)
     else
       hand.move(

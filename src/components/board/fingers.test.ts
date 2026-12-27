@@ -241,6 +241,11 @@ it('never stays held when something is lost', () => {
     expect(hung).toMatchObject({ isHeld: false, speed: [0, 0] })
     set({})
   }
+  // Something else was told that they have left than what they came down on.
+  pinch()
+  down = {}
+  tell([page], 'touchend', { touches: [], changedTouches: [] })
+  expect(hung).toMatchObject({ isHeld: false, speed: [0, 0] })
   // Nobody told that they have left. The next finger moves the board as ever.
   pinch()
   down = {}
@@ -260,6 +265,15 @@ it('does not take a new finger for one that has left with the same number', () =
   go({ 1: [1, 0], 2: [1, 0] })
   expect(hung.zoom).toBe(zoom)
   expect(hung.at[0]).toBeCloseTo(at[0] - 1)
+})
+it('moves the board only once, whichever a phone tells of first', () => {
+  set(two)
+  // The pointer of the first one comes after its touch.
+  point('pointerdown', '1', two[1])
+  go({ 1: [-60, 0], 2: [-60, 0] })
+  expect(hung.at[0]).toBeCloseTo(60)
+  set({})
+  expect(hung.isHeld).toBe(false)
 })
 it('leaves nothing to the browser but the first touch, which may be a tap', () => {
   const [one] = set({ 1: two[1] })
