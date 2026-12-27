@@ -37,7 +37,8 @@ vi.mock('./shelf', () => ({
         this.at = at
       },
       arrange: vi.fn(),
-      go() {},
+      go: vi.fn(),
+      left: 0,
     }
     things = { weather: { isStill: false } }
   },
@@ -168,4 +169,20 @@ test('a shelf whose graphics were lost is back as the reader had it', () => {
   gaze.to([1, 2], { held: true })
   open(setUp(true, gaze).library, lost)
   expect(gaze).toMatchObject({ ...usual, at: [1, 2] })
+})
+
+test('a turn to the shelf is hurried once, however often somebody asks', () => {
+  const { library } = setUp()
+  const how = { animate: true, isAgain: false, page: null }
+  const host = {} as HTMLElement
+  const scene = library.showShelf(host, {} as Pictures, () => {}, how)
+  expect(scene.hurry()).toBe(false)
+  const { wall } = (library as unknown as { shelf: { wall: object } }).shelf
+  const go = vi.fn()
+  Object.assign(wall, { place: 'between', left: 1500, go })
+  expect(scene.hurry()).toBe(true)
+  Object.assign(wall, { left: 160 })
+  expect(scene.hurry()).toBe(true)
+  expect(go).toHaveBeenCalledOnce()
+  scene.stop()
 })

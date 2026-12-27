@@ -375,6 +375,24 @@ describe('keys', () => {
       expect(size()).toBeGreaterThan(was * 1.05)
     }
   })
+  it('ask for the shelf like two fingers do, on the way from the board', () => {
+    room.isAway = true
+    const ways = [
+      larger,
+      () => turned({ deltaY: -9, ctrlKey: true }),
+      () => press('+'),
+    ]
+    for (const way of ways) {
+      room.hurry.mockClear()
+      way()
+      expect(room.hurry).toHaveBeenCalled()
+    }
+    expect(size()).toBe(1)
+    room.isAway = false
+    turned({ deltaY: -9, ctrlKey: true })
+    show()
+    expect(size()).toBeCloseTo(Math.exp(0.09))
+  })
   it('are for the list over the shelves while that is open', () => {
     host.querySelector = () => ({}) as never
     press('+')
