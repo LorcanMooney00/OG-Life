@@ -67,6 +67,30 @@ describe('the lists of a guest', () => {
     ])
   })
 
+  it('takes from each window only what was changed there', () => {
+    const [here, there] = [open(), open()]
+    const goal = newGoal({
+      title: 'Run',
+      kind: 'day',
+      creator: 'guest-1',
+      start: '2026-01-05',
+    })
+    const push = (held: typeof here, was: typeof goal, is: typeof goal) =>
+      held.push({ kind: 'goals', prev: [was], next: [is] })
+    here.push({ kind: 'goals', prev: [], next: [goal] })
+    const done = tick(goal, '2026-01-05')
+    push(there, goal, done)
+    // This one has not heard of the tick.
+    const renamed = { ...goal, title: 'Run far', until: '2026-02-01' }
+    push(here, goal, renamed)
+    expect(there.rows('goals')).toEqual([
+      { ...done, title: 'Run far', until: '2026-02-01' },
+    ])
+    // What it takes back is gone again, and the tick is still there.
+    push(here, renamed, goal)
+    expect(there.rows('goals')).toEqual([done])
+  })
+
   it('never waits for anything to be sent', () => {
     const held = open()
     held.push(add('milk'))

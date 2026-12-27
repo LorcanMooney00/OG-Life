@@ -189,12 +189,18 @@ export function createPages(me: string, store: Store) {
     version: () => version,
     shown,
     drafts: () => [...drafts.keys()].filter(draftOn),
-    /** The ids of pages for which the server has something to do. */
-    toSend: () =>
-      [...drafts.keys()].filter((id) => {
+    /** The ids of pages for which the server has something to do. It dates them as they
+     * come, so what was written first goes first. */
+    toSend() {
+      if (isAlone) return []
+      const waiting = [...drafts.keys()].flatMap((id) => {
         const draft = draftOn(id)
-        return !isAlone && draft && nextStep(draft)
-      }),
+        return draft && nextStep(draft) ? { id, at: draft.writtenAt } : []
+      })
+      return waiting
+        .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+        .map(({ id }) => id)
+    },
     /** Pages of a guest for which there still is no room, so nobody else has them. */
     homeless() {
       if (!isAlone || !inMemory.size) return []

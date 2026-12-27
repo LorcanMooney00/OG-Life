@@ -24,6 +24,30 @@ const reason = 'There is no room left on this device.'
 const keyOf = (userId: string, kind: Kind) => outboxKey(userId) + kind
 
 /**
+ * Another window can have changed the rest of a row since this one read it, and nobody
+ * else has it. So of a row that is there already, only what was changed goes in.
+ */
+function changedIn<T extends { id: string }>(
+  rows: T[],
+  { prev, next }: { prev: T[]; next: T[] },
+) {
+  const now = new Map(rows.map((row) => [row.id, row]))
+  const before = new Map(prev.map((row) => [row.id, row]))
+  return next.map((row) => {
+    const [is, was] = [now.get(row.id), before.get(row.id)]
+    if (!is || !was) return row
+    const names = Object.keys({ ...was, ...row }) as (keyof T)[]
+    const changed = names.filter(
+      (name) => JSON.stringify(row[name]) !== JSON.stringify(was[name]),
+    )
+    return {
+      ...is,
+      ...Object.fromEntries(changed.map((name) => [name, row[name]])),
+    }
+  })
+}
+
+/**
  * The outbox of a guest. No server has their lists, so a change is not sent but made
  * here, in the only copy there is. The rows are never loaded anew, so one can be from
  * an older version of the app: whatever a row gains later has to be optional.
@@ -61,11 +85,15 @@ export function createHeld(
           reason,
           kept: change.page.id,
         })
-      const { rows, version } = list(change.kind)
-      const next = { rows: applyChange(rows, change), version: version + 1 }
+      const { rows, version } = list<Kind>(change.kind)
+      const next = changedIn(rows, change)
+      const now = {
+        rows: applyChange(rows, { ...change, next }),
+        version: version + 1,
+      }
       revision++
       try {
-        store.setItem(keyOf(userId, change.kind), JSON.stringify(next))
+        store.setItem(keyOf(userId, change.kind), JSON.stringify(now))
       } catch {
         tell({ rejected: describeChange(change), reason, kept: undefined })
       }

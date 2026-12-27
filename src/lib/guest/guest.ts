@@ -69,13 +69,15 @@ export const asUser = ({ id, since }: Guest): User => ({
 /**
  * Whether somebody with an account has used this device. To them a planner with nothing
  * in it would look like a loss, so they are asked to sign in. Their choices stay when
- * they sign out, which is how it can be told.
+ * they sign out, which is how it can be told. Up to the end of 2026 there were only
+ * accounts, and whoever never chose anything left nothing but the key of heavy.ts.
  */
 export function hadAccount() {
   try {
     return Object.keys(localStorage).some(
       (key) =>
-        key.startsWith(choicesKey('')) && !key.startsWith(choicesKey(MARK)),
+        key === 'og:heavy-ends' ||
+        (key.startsWith(choicesKey('')) && !key.startsWith(choicesKey(MARK))),
     )
   } catch {
     return false

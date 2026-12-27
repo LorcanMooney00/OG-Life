@@ -56,6 +56,12 @@ it('knows that somebody had an account here', () => {
   expect(hadAccount()).toBe(true)
 })
 
+it('knows it also of somebody who signed out before there were guests', () => {
+  expect(hadAccount()).toBe(false)
+  device.rows['og:heavy-ends'] = '{}'
+  expect(hadAccount()).toBe(true)
+})
+
 it('leaves what somebody chose as it is', () => {
   device.rows['og:home:alex'] = '{"paper":"lined"}'
   rememberAccount('alex')
