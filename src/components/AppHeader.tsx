@@ -238,8 +238,9 @@ export function AppHeader({
       if (shelf.current?.open) setLifted(target(e))
     } else if (pressedAt.current - e.clientY > 12) pullOut()
   }
-  // The spines are unequal widths. Hit-test their live horizontal positions
-  // so a finger can stay below the titles while dragging across the shelf.
+  // The spines are unequal widths, and a finger can stay below the titles while it goes
+  // along the shelf. On the way from the board they only pass under it, so it is on the one
+  // that comes to stand there.
   function target(e: PointerEvent<HTMLButtonElement>) {
     // The shelf's own tab, as the one that was pressed goes away with the board.
     const tab = shelf.current?.querySelector(':scope > .hold-notch')
@@ -249,9 +250,11 @@ export function AppHeader({
       e.clientY > tab.getBoundingClientRect().top - 16
     )
       return -1
-    return Array.from(row.current.children).findIndex((child) => {
-      const rect = child.getBoundingClientRect()
-      return e.clientX >= rect.left && e.clientX < rect.right
+    const { children, offsetLeft } = row.current
+    return Array.from(children).findIndex((slot) => {
+      const spot = slot as HTMLElement
+      const left = offsetLeft + spot.offsetLeft
+      return e.clientX >= left && e.clientX < left + spot.offsetWidth
     })
   }
   function finish(e: PointerEvent<HTMLButtonElement>) {
