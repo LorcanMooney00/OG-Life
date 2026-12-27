@@ -45,12 +45,12 @@ const send = (type: string, more: object) => {
   return event
 }
 /** Taps, and says whether that presses what is there, and gives the pen to a field. */
-const tap = (by: object = finger, more: object = {}) => {
+const tap = (by: object = finger, more: object = {}, later = more) => {
   send('pointerdown', { ...by, ...more })
   now += 50
-  send('pointerup', { ...by, ...more })
+  send('pointerup', { ...by, ...later })
   const all = ['mousedown', 'click'].map((type) =>
-    send(type, { ...by, ...more }),
+    send(type, { ...by, ...later }),
   )
   return all.map((e) => !e.defaultPrevented)
 }
@@ -155,6 +155,17 @@ it('goes to the bookcase that is beside the board, at any size', () => {
   slip = {}
   expect(tap(finger, { clientX: 300 })).toEqual([true, true])
   expect(goToBookcase).toHaveBeenCalledTimes(2)
+})
+it('goes where the press began, for a hand that trembles beside the bookcase', () => {
+  hung.zoom = 0.8
+  vi.mocked(isOnBookcase).mockImplementation((_, [x]) => x < 60)
+  expect(tap(mouse, { clientX: 59 }, { clientX: 61 })).toEqual([false, false])
+  expect(goToBookcase).toHaveBeenCalledOnce()
+  // Another place, or it would be a double tap.
+  const [beside, on] = [61, 59].map((clientX) => ({ clientX, clientY: 300 }))
+  expect(tap(mouse, beside, on)).toEqual([true, true])
+  expect(goToBookcase).toHaveBeenCalledOnce()
+  expect(hung.come).not.toHaveBeenCalled()
 })
 it('shows under the mouse what a click does there', () => {
   send('pointermove', { ...mouse, buttons: 0 })
