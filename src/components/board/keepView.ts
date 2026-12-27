@@ -1,7 +1,8 @@
 import { Areas, type Area, type Column } from './areas'
 import { watchHands } from './hands'
 import { nearEnd, placed, rangeOf, waysOf } from './hanging'
-import { isAway, type Mover } from './mover'
+import type { Mover } from './mover'
+import { isAway } from './moving'
 import { drawnOf, type Drawn } from './place'
 import { between, type Box, type Point, type Span } from './rest'
 
