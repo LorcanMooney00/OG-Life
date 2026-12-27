@@ -107,6 +107,19 @@ const turned = (from: Dots) =>
 export const downwards = (from: Dots, lead: number) =>
   turned(across(turned(from), lead))
 
+/** Comes again without a seam where nothing comes before it, across or upwards. Its last dots
+ * go over into the first ones, which one sees there as if in a mirror. */
+export function endless(from: Dots, last: number, goesUp = false) {
+  const { wide, high } = from
+  return made(wide, high, (x, y) => {
+    const t = Math.max(0, 1 - ((goesUp ? y : wide - 1 - x) + 0.5) / last)
+    const here = at(from, x, y)
+    if (!t) return here
+    const first = goesUp ? at(from, x, high - 1 - y) : at(from, wide - 1 - x, y)
+    return mix(here, first, t * t * (3 - 2 * t))
+  })
+}
+
 /** Puts pictures into a larger one, at so many dots from its corner. */
 export function together(
   [wide, high]: Size,

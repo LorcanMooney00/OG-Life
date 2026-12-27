@@ -11,21 +11,23 @@ const UNDER = 36
 /** So far a corner goes on over the wood next to it, less and less of it, as that is in the
  * shade of the brass there. */
 const ON_WOOD = 24
-/** The grain of the wood comes again after so much, only a little higher each time, and goes
- * over into itself in this. */
-const GRAIN = 420
-const JOINT = 60
 /** The rails are cut from there on, and so far. That is what each kind of screen shows at the
- * start, on every board, so that nobody sees the grain change. still.css has the same
+ * start, on nearly every board, so that nobody sees the grain change. Further along a wide one
+ * the same comes again, so there can be nothing of a corner in it. still.css has the same
  * numbers. */
 export const CUT = {
-  narrow: { here: 240, long: 2 * GRAIN },
-  wide: { here: 19, long: 4 * GRAIN },
+  narrow: { here: 300, long: 1260 },
+  wide: { here: CORNER, long: 1880 },
 }
-/** The sides are cut from the corner at the foot up, where their grain begins, and so far. */
-const SIDES = 1000
-/** How high a board is that has more than that. */
-export const TALL = 1150
+/** The sides are cut from the corner at the foot up, and so far. The highest board that has
+ * one of them in sight at the start is no longer than that. */
+const SIDES = 1100
+/** In this the wood goes over into what comes again there. */
+const JOINT = 32
+/** How high a board is that has sides like that, and how high one is that shows how light the
+ * upper rail gets. */
+export const TALL = SIDES + 2 * CORNER + ON_WOOD
+export const HIGHER = 1000
 /** Dots for a pixel. */
 const FINE = 2
 /** How wide the frame is over the board, with the fine line of brass at the end of that,
@@ -91,6 +93,12 @@ function cutFrom(look: Look, { at, size, tilt }: From, isSunny = false) {
   return dots.cutOut(black, white)
 }
 
+/** What comes again and again would have a corner in the middle of the board. */
+function hasNoCorner(from: number, to: number, long: number) {
+  if (from < CORNER || to > long - CORNER)
+    throw new Error(`From ${from} to ${to} there is a corner of the frame`)
+}
+
 /** Puts parts into a picture that is so large, each at its place there. */
 const together = ([wide, high]: Size, parts: [Dots, x: number, y: number][]) =>
   dots.together(
@@ -147,17 +155,14 @@ export function cornersOf({ look, screen }: Part, shade: Shade) {
 export function sidesOf({ look, screen: { board, tilts } }: Part) {
   const [w, h] = board
   const wide = OVER + EDGE
-  const [left, right] = [-1, 1].map((way) =>
-    cutFrom(
-      look,
-      {
-        at: [way < 0 ? -OVER : w - EDGE, h - CORNER - SIDES],
-        size: [wide, SIDES],
-        tilt: [way * tilts.side, 0],
-      },
-      true,
-    ),
-  )
+  const from = h - CORNER - SIDES
+  hasNoCorner(from, h - CORNER, h)
+  const [left, right] = [-1, 1].map((way) => {
+    const at: Size = [way < 0 ? -OVER : w - EDGE, from]
+    const size: Size = [wide, SIDES]
+    const side = cutFrom(look, { at, size, tilt: [way * tilts.side, 0] }, true)
+    return dots.endless(side, JOINT * FINE, true)
+  })
   return together(
     [2 * wide, SIDES],
     [
@@ -180,10 +185,11 @@ export function railsOf(
   cut: (typeof CUT)['wide'],
 ) {
   const {
-    board: [, h],
+    board: [w, h],
     tilts: { up, down },
   } = long.screen
-  const middle = cut.here + (cut.long - JOINT) / 2
+  hasNoCorner(cut.here, cut.here + cut.long, w)
+  const middle = cut.here + cut.long / 2
   const asSeen = railsAlong(long, k, (x) => (x - middle) / eye, ['sun'])
   /** What there is that far down the board, or over it. */
   const kindOf = (y: number): keyof Along | undefined => {
@@ -195,8 +201,8 @@ export function railsOf(
     return y > h + LIP ? 'lip' : 'wood'
   }
   const rail = (y: number, high: number, tilt: number) => {
-    const at: Size = [cut.here - JOINT, y]
-    const size: Size = [cut.long + JOINT, high]
+    const at: Size = [cut.here, y]
+    const size: Size = [cut.long, high]
     const wood = cutFrom(long.look, { at, size, tilt: [0, tilt] })
     const strip = dots.each(wood, (dot, i, j) => {
       const [x, y] = [middleOf(at[0], i), middleOf(at[1], j)]
@@ -204,7 +210,7 @@ export function railsOf(
       const even = kind ? evened(dot, asSeen[kind], k, x, lightest[kind]) : dot
       return dots.overDot(even, shade(x, y))
     })
-    return dots.across(strip, JOINT * FINE)
+    return dots.endless(strip, JOINT * FINE)
   }
   const [high, low] = [OVER + CORNER, CORNER + UNDER]
   return together(

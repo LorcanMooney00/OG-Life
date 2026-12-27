@@ -32,6 +32,8 @@ export type Part = keyof typeof NAMES
 export type Screen = {
   size: [wide: number, high: number]
   board: [wide: number, high: number]
+  /** How high the one is that the bookcase goes by, if it isn't this one. */
+  beside?: number
   /** How far down the board begins, and where on it each pen lies. */
   top: number
   pens: Pens
@@ -83,13 +85,13 @@ export const TILE = 525
 let arranged: Plan | undefined
 
 /** Hangs the board there without the page, and says how to draw pieces of all that. */
-export function hang({ size, board, top, pens, isDark }: Screen) {
+export function hang({ size, board, beside, top, pens, isDark }: Screen) {
   document.documentElement.dataset.appearance = isDark ? 'dark' : 'light'
   renderer.resize(...size)
   shelf.build()
   arranged = undefined
   const [width, height] = board
-  const larger = sizeBeside(shelf.room!, height)
+  const larger = sizeBeside(shelf.room!, beside ?? height)
   const bookcase = hungIn(shelf.room!, larger)
   const spot = { left: 0, top, width, height }
   const held = { spot, zoom: 1, above: RAIL }
