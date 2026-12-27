@@ -29,7 +29,7 @@ const seen = (at: number[]) =>
 /** An area of the board that is a layer, and all that is written in it, 4 and 7 pixels
  * from its corner. */
 class Area {
-  static INSIDE = [4, 7]
+  inside: Point = [4, 7]
   style = { transform: '' }
   dataset: Record<string, string> = {}
   at: Point
@@ -56,12 +56,19 @@ class Area {
     const smaller = movedBy(this.style.transform).scale * mover.zoom * walked
     const from = [left, top].map((n, i) => {
       const corner = around[i] + large * (0 - around[i])
-      return n + smaller * (Area.INSIDE[i] + corner)
+      return n + smaller * (this.inside[i] + corner)
     })
     return boxAt(
       from,
       this.size.map((n) => n * large * smaller),
     )
+  }
+  /** How many dots its writing is from where it belongs, wherever it is painted. */
+  get off() {
+    const { left, top } = this.written()
+    const belongs = seen(this.at.map((n, i) => n + this.inside[i]))
+    const [x, y] = [left - belongs[0], top - belongs[1]]
+    return Math.max(Math.abs(x), Math.abs(y)) * DOTS
   }
   /** How many times as large as usual it is painted. */
   get painted() {
@@ -212,6 +219,30 @@ describe('the writing', () => {
     restAt(1.37)
     restAt(1.37)
     expect(says()).toBe(once)
+  })
+  it('is still where it belongs once there is another column beside it', () => {
+    start()
+    for (const zoom of [0.3, 0.7, 1.3, 2]) {
+      areas[1].inside = [4, 7]
+      restAt(zoom)
+      // The layer begins further out then, and what is written in it further in.
+      areas[1].inside = [28, 21]
+      mover.onRest()
+      expect(areas[1].off).toBeLessThanOrEqual(1)
+      // Once it was a little further away each time, until it was off the screen.
+      for (let i = 0; i < 9; i++) mover.onRest()
+      expect(areas[1].off).toBeLessThanOrEqual(1)
+    }
+  })
+  it('is still where it belongs if that has changed with its size', () => {
+    start()
+    restAt(2)
+    moveTo(1.4)
+    areas[1].inside = [28, 21]
+    areas[2].inside = [28, 21]
+    restAt(0.5)
+    for (const area of areas.slice(0, 3))
+      expect(area.off).toBeLessThanOrEqual(1)
   })
   it('is painted when something else has come on the board, too', () => {
     start()
