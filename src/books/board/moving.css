@@ -48,6 +48,12 @@
 .board[data-held] * {
   cursor: grabbing;
 }
+/* Two fingers have made the whole page larger elsewhere, or do so with a slip on top of
+   the board. Then they can make it small again, which only the browser does. */
+.board[data-larger-page],
+.board:has(dialog[open]) {
+  touch-action: pinch-zoom;
+}
 @media (max-width: 360px) {
   .board {
     --note: max(100vw - 90px, 256px);
