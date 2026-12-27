@@ -17,7 +17,10 @@ vi.mock('./snow/snowfall', () => ({
 }))
 vi.mock('./shelf', () => ({
   Shelf: class {
-    gaze = new Gaze()
+    gaze: Gaze
+    constructor(_: unknown, __: unknown, gaze: Gaze) {
+      this.gaze = gaze
+    }
     gallery = { show() {} }
     raised = [0, 0]
     wall = {
@@ -54,11 +57,11 @@ vi.mock('./drawing', () => ({
   },
 }))
 
-function setUp(hasSize = true) {
+function setUp(hasSize = true, gaze = new Gaze()) {
   const none = {} as unknown
   const library = new Library(
     ...([none as Look, none as Renderer] as const),
-    ...([none as Picture, none as Picture] as const),
+    ...([none as Picture, none as Picture, gaze] as const),
   )
   const page = {
     ...{ stage: { hasSize }, writing: {} },
@@ -129,19 +132,40 @@ test('it snows for whoever only sees the board, unless they want nothing to move
   expect(snowfall.close).toHaveBeenCalledTimes(2)
 })
 
+const small = { at: [0, 0], off: [40, 0], size: 0.3 } as const
+const usual = { at: [0, 0], off: [0, 0], size: 1, isFree: false } as const
+type How = Parameters<Library['showShelf']>[3]
+/** Opens the shelf, and closes it again. */
+const open = (library: Library, how: Partial<How>) => {
+  const all = { animate: false, isAgain: false, page: null, ...how }
+  const host = {} as HTMLElement
+  library.showShelf(host, {} as Pictures, () => {}, all).stop()
+}
+
 test('a small shelf is as it was left beside the board, and as usual anywhere else', () => {
-  const { library, page } = setUp()
-  const { gaze } = (library as unknown as { shelf: { gaze: Gaze } }).shelf
-  const small = { at: [0, 0], off: [40, 0], size: 0.3 } as const
+  const gaze = new Gaze()
+  const { library, page } = setUp(true, gaze)
   // A device that can't draw the board has none beside it, nor anything else around it.
   for (const [beside, left] of [
     [page, small],
-    [null, { off: [0, 0], size: 1, isFree: false }],
+    [null, usual],
   ] as const) {
     gaze.hold(small)
-    const how = { animate: false, isAgain: false, page: beside }
-    const host = {} as HTMLElement
-    library.showShelf(host, {} as Pictures, () => {}, how).stop()
+    open(library, { page: beside })
     expect(gaze).toMatchObject(left)
   }
+})
+
+test('a shelf whose graphics were lost is back as the reader had it', () => {
+  const gaze = new Gaze()
+  const lost = { isAgain: true, isBack: true }
+  gaze.hold(small)
+  open(setUp(true, gaze).library, lost)
+  expect(gaze).toMatchObject({ ...small, isFree: true })
+  // That is one that was drawn, and not one that somebody opened in the meantime.
+  open(setUp(true, gaze).library, { isAgain: true })
+  expect(gaze).toMatchObject(usual)
+  gaze.to([1, 2], { held: true })
+  open(setUp(true, gaze).library, lost)
+  expect(gaze).toMatchObject({ ...usual, at: [1, 2] })
 })
