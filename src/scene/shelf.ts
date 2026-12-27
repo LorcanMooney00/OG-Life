@@ -12,6 +12,7 @@ import { FURTHER } from './around'
 import { Gaze, type Way } from './gaze'
 import { BRASS, EDGES, LEATHER, PAPER, PLAIN, WOOD } from './kinds'
 import {
+  besideBoard,
   lookingDown,
   nearestTo,
   offFrom,
@@ -157,6 +158,11 @@ export class Shelf {
     const { end, crown, foot } = room!
     const whole = { left: -end, right: end, top: crown, foot }
     return { usual: usualOf(room!, renderer), whole }
+  }
+  /** How small somebody has it who sees the board beside it, if there is one. */
+  besideBoard() {
+    const { plan } = this.wall
+    return plan && besideBoard(plan, this.renderer)
   }
   /** Whether the reader sees anything past those. */
   private seesPast(which: 'usual' | 'whole') {

@@ -187,10 +187,15 @@ export class Library {
         /** What it is like from one of the usual places, and to go on from there next. */
         from: (at: Way) => shelf.from(at),
         begin: (at: Way) => shelf.hold(shelf.seen(), at),
-        /** How far there is to look, as usual and at all. */
+        /** How far there is to look, as usual and at all, and how small they have it who see
+         * the board beside it. */
         sides: () => shelf.sides(),
+        besideBoard: () => shelf.besideBoard(),
         /** Moves it right before the next picture, or not. */
         next: (step?: FrameRequestCallback) => drawing.after(step),
+        /** Whether that spot is on the board, which one sees beside a small bookcase. */
+        isOnBoard: (spot: [number, number]) =>
+          !!shelf.room && wall.isOnBoard(shelf.view(), spot),
       },
       whereIs: (x: number, y: number) =>
         shelf.room ? shelf.whereIs(x, y) : undefined,
