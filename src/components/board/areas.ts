@@ -90,18 +90,14 @@ export class Areas {
     const isPhone = clientWidth < PHONE
     const goals = areas[AREAS.indexOf('goals')].firstElementChild as HTMLElement
     const between = pixels(edge.columnGap)
-    const sides = pixels(edge.paddingLeft) + pixels(edge.paddingRight)
+    const step = goals.offsetWidth + between
+    const sides = pixels(edge.paddingLeft) + pixels(edge.paddingRight) - between
     return {
       least,
       furthest: isPhone ? least + GOALS_FURTHER * clientHeight : least,
       around: around + FRAME,
       apart: this.apart(),
-      widthOf: (columns) =>
-        FRAME +
-        Math.max(
-          wide,
-          columns * (goals.offsetWidth + between) - between + sides,
-        ),
+      widthOf: (columns) => FRAME + Math.max(wide, columns * step + sides),
     }
   }
 
