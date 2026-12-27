@@ -47,9 +47,16 @@ export function bindApart(
 }
 
 export const apart = `
+uniform float apart; // From 0 at the shelf to 1 for a reader who sees all of it on the wall.
 uniform vec3 inner; // Where the front is, one by how deep it is, and how much is lost at the back.
 uniform vec2 ends;  // Where its middle is, and how far from there its ends are.
 uniform vec3 cosy, gleam, walnut, rear;
+centroid in vec4 within;
+
+// Which way the surface faces, and how open it is. From further away a moulding is thinner
+// than a dot, and the middle of the dot is beside it. Both would be made up there, and
+// along a slanted edge that shows as a row of dark dots.
+vec4 faced(){ return apart > 0. ? within : vec4(facing, open); }
 
 // How far inside the bookcase this spot is, from 0 at the front to 1 at its back.
 float inside(){ return clamp((inner.x - at.z) * inner.y, 0., 1.); }

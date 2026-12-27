@@ -39,8 +39,6 @@ const toScreen = OUTPUT.map((row) =>
 )
 
 export const tone = `
-uniform float apart; // From 0 at the shelf to 1 for a reader who sees all of it on the wall.
-
 // Linear light as film would keep it.
 vec3 aces(vec3 c){
   vec3 v = ${times('c', toFilm)};
