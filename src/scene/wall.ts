@@ -1,25 +1,15 @@
 import { Arrival } from './arrival'
 import type { Room } from './bookcase'
-import { mix, smooth } from './easing'
-import { STRAIGHT_AHEAD, type Aim } from './eyes'
+import { QUARTER, STRAIGHT_AHEAD, type Aim } from './eyes'
 import type { Point } from './geometry'
 import { standOf, type LastBoard } from './lastBoard'
 import { seesFrom, type Renderer } from './renderer'
 import { planOf, type Pens, type Plan } from './room/plan'
+import { Route } from './route'
 import { isInSight, isOn } from './sight'
 import { hungIn, roomMoved, shelfMoved, sizeBeside } from './size'
 import { Turn } from './turn'
-import {
-  atBoard,
-  eyesFor,
-  poseBetween,
-  standing,
-  walk,
-  type Held,
-  type Path,
-  type Pose,
-  type Standing,
-} from './walk'
+import { eyesFor, standing, wayTo, type Held, type Standing } from './walk'
 import { writingAt } from './writing'
 
 /** How the reader has the board on the screen, in front of it. Where it is and how large is
@@ -49,9 +39,8 @@ export type BoardPage = {
   follow: (moved: () => void) => () => void
 }
 
-/** How long the reader takes to turn to a board that has grown on the way. */
-const EASES = 450
-/** How hard the bookcase is pulled after it, to be high enough in about the same time. */
+/** How hard the bookcase is pulled after a board that has grown, to be high enough in about
+ * half a second. */
 const PULL = 14
 /** A few pixels are no other line. */
 const CLOSE = 4
@@ -82,10 +71,8 @@ export class Wall extends Turn {
   private isAround = false
   /** Where everything in the room is. */
   plan?: Plan
-  /** The way that the reader was on when something came on the board, and how much of
-   * that is left, from 1 to 0. */
-  private before?: Path
-  private fresh = 0
+  /** The way to it. */
+  private route = new Route()
   /** What everything in the room was made for. */
   private arranged = ''
   private isSeen = true
@@ -104,6 +91,11 @@ export class Wall extends Turn {
    * from another line than it pressed. */
   get isComing() {
     return this.place === 'between' && !!this.goal && this.off >= CLOSE
+  }
+  /** How far the reader has turned past the corner, from 0 to 1. That isn't how much of the
+   * way is behind them, as most of a turn is done with the whole room in sight. */
+  get turned() {
+    return this.renderer.turned / QUARTER
   }
   private get size() {
     return this.growth.at
@@ -137,7 +129,7 @@ export class Wall extends Turn {
     const { stage, writing } = this.page
     writing.style.transform = ''
     delete stage.dataset.drawn
-    this.page = this.stand = this.board = this.before = undefined
+    this.page = this.stand = this.board = undefined
     this.rest(0)
     this.arrange()
   }
@@ -172,16 +164,9 @@ export class Wall extends Turn {
       this.lift.step(0, PULL, ms)
       this.arrange(true)
     }
-    const { left, fresh } = this
+    const { left } = this
     const isMoving = super.step(ms)
-    // It is all made up for when the reader gets there, or sooner.
-    const made = Math.min(
-      (fresh * this.left) / left,
-      fresh - (left - this.left) / EASES,
-    )
-    // In front of the board only the page knows how far the reader has stepped back.
-    const stays = this.place === 'board' ? fresh : 0
-    this.fresh = isMoving ? Math.max(0, made) : stays
+    if (isMoving) this.route.goOn(left, this.left)
     if (!isMoving && isOnTheWay) {
       this.rest(this.at)
       // The board may have grown on the way.
@@ -210,9 +195,8 @@ export class Wall extends Turn {
   }
 
   private look(stand: Stand, isSoft: boolean) {
-    const { room, renderer, board: had, size: was, place } = this
+    const { room, renderer, route, board: had, size: was, place } = this
     if (!room) return
-    const path = had && this.path()
     const { width, height, eye } = renderer
     const { spot, scale, middle, pens } = stand
     // When a list on the board grows, the bookcase only does so at once while nobody sees
@@ -241,17 +225,9 @@ export class Wall extends Turn {
     // Without the page nobody may ever see it, so it waits for that.
     if (this.page) this.make()
 
-    this.fresh = 0
-    const screen = [width, height, eye]
-    if (this.place === 'board') {
-      if (scale === 1) return
-      const { page } = board
-      const far = page.far / scale
-      const y = page.y + (middle - height / 2) * (far - page.far)
-      const view = { ...page, y, far }
-      this.before = { ...board, page: atBoard(board, view, screen) }
-      this.fresh = 1
-    } else if (this.place === 'between' && path && had && was) {
+    const size = [width, height, eye]
+    const way = wayTo(board, size)
+    if (place === 'between' && had && was) {
       // Whatever comes on the board moves what was written there. Whoever has gone past
       // the bookcase stays in front of that, and before it is the bookcase that stays.
       const hasGrown = had.width !== board.width || had.height !== board.height
@@ -259,18 +235,13 @@ export class Wall extends Turn {
       const [across, up] = (['x', 'y'] as const).map((way) =>
         goes ? board.page[way] - had.page[way] : 0,
       )
-      /** From where the bookcase looks the same as before, if that is larger now, or the
-       * writing in the same place. */
-      const grown = this.size / was
-      const again = ({ at: [x, y, z], ...aim }: Pose): Pose => ({
-        ...{ ...aim, at: [x * grown, y * grown + up, z * grown + across] },
-      })
-      this.before = {
-        ...{ corner: path.corner * grown, wall: path.wall * grown },
-        ...{ middle: again(path.middle), page: again(path.page) },
-      }
-      this.fresh = 1
+      return route.change(way, this.size / was, [0, up, across])
     }
+    if (place !== 'board' || scale === 1) return route.begin(way)
+    const { page } = board
+    const far = page.far / scale
+    const y = page.y + (middle - height / 2) * (far - page.far)
+    route.begin(way, wayTo(board, size, { ...page, y, far }))
   }
 
   /** Makes everything in the room for how that is by now. */
@@ -281,35 +252,16 @@ export class Wall extends Turn {
     this.renderer.arrange(this.plan!)
   }
 
-  /** The way to the board, which goes over from the one before to that of now. */
-  private path(): Path {
-    const { before, renderer } = this
-    const { width, height, eye } = renderer
-    const board = this.board!
-    const now: Path = {
-      ...board,
-      page: atBoard(board, board.page, [width, height, eye]),
-    }
-    const old = smooth(this.fresh)
-    if (!before || !old) return now
-    return {
-      corner: mix(now.corner, before.corner, old),
-      wall: mix(now.wall, before.wall, old),
-      middle: poseBetween(now.middle, before.middle, old),
-      page: poseBetween(now.page, before.page, old),
-    }
-  }
-
-  /** How the bookcase is moved for a reader who has turned that far from the shelves:
-   * across, up, and back. `gazed` is the same before that, and `aim` how they look then.
-   * The renderer is told how they look from there. */
+  /** How the bookcase is moved for a reader who has gone that far from the shelves: across,
+   * up, and back. `gazed` is the same before that, and `aim` how they look then. The renderer
+   * is told how they look from there. */
   view(gazed: Point, aim: Aim = STRAIGHT_AHEAD): Point {
-    const { at, board, renderer, size } = this
+    const { at, board, renderer, route, size } = this
+    const { width, height, eye } = renderer
     this.aim(aim)
     if (!at || !board) return gazed
-    const { eye } = renderer
     const from = { ...aim, at: eyesFor(roomMoved(gazed, eye, size), eye) }
-    const pose = walk(this.path(), from, at)
+    const pose = route.at(at, from, [width, height, eye])
     this.aim(pose)
     return shelfMoved(eyesFor(pose.at, eye), eye, size)
   }

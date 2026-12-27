@@ -118,7 +118,7 @@ export class Shelf {
    * who turns to the board. */
   private looking() {
     const { at, off } = this.gaze
-    const left = 1 - along(this.wall.at)
+    const left = 1 - along(this.wall.turned)
     const { look, ...rest } = lookingDown(this.room!.rows, at[1] * left)
     return { ...rest, look: look - off[1] * left }
   }
@@ -305,10 +305,13 @@ export class Shelf {
   /** The light it is in: that of the lamp over the books, and of the one in the room
    * for a reader who has stepped back. */
   light(entrance = 1): Light {
-    const { at, plan } = this.wall
+    const { plan, turned } = this.wall
     const own = this.ownLight(entrance)
     const small = (FURTHER - 1 / this.seen().far) / (FURTHER - SMALL)
-    const far = Math.max(smooth(clamp(small)), Math.min(1, along(at) * SOONER))
+    const far = Math.max(
+      smooth(clamp(small)),
+      Math.min(1, along(turned) * SOONER),
+    )
     return far && plan ? between(own, onBookcase(plan, this.view()), far) : own
   }
 
