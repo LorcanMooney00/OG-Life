@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import { useReopened } from './useReopened'
 
 /** The newest ticks can arrive a moment after the page has opened. */
-const OPENING_MS = 3_000
+export const OPENING_MS = 3_000
 
 /**
  * What is left to do comes before what is done, as things stood when the page
