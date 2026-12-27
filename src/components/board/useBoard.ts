@@ -14,6 +14,7 @@ import { letPageShrink } from '../../lib/hands/largerPage'
 import { lookOver } from './lookOver'
 import { Mover } from './mover'
 import { sharpen } from './sharpen'
+import { useKeptBoard } from './useKeptBoard'
 
 /** How large the reader had it when they went to another book. */
 let had = 1
@@ -24,6 +25,8 @@ export function useBoard() {
   const kept = useRef<ReturnType<typeof keepView>>(null)
   const moves = useRef<Mover>(null)
 
+  // Before anything below stops, as it is still there then.
+  useKeptBoard(board)
   useLayoutEffect(() => {
     const mover = new Mover(board.current!, had)
     const view = keepView(board.current!, mover)
