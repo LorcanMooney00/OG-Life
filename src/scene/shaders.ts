@@ -113,7 +113,7 @@ Surface material(){
   } else if (kind == EDGES) {
     float w = fwidth(st.y);
     float line = noise(vec2(floor(st.y * .9), 3.)) * .5 + noise(vec2(floor(st.y * .37), 9.)) * .5;
-    s.base *= mix(1., .7 + .42 * line, clamp(1.4 - w, 0., 1.));
+    s.base *= mix(1., .7 + .42 * line, clamp(1.4 - w, 0., 1.) * grainScale);
   } else if (kind == WOOD) {
     s.print = texture(art, st);
     s.height = s.print.g;

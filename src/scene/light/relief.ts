@@ -95,6 +95,7 @@ const float FLAT = .65;     // How smooth the foil itself is.
 const float PORES = .7;     // Depth of the pores in the walnut.
 const float BRUSHED = .5;   // Brush lines along the brass. Deeper looks like wood grain.
 const float SHEETS = 2.2;   // Shade between the sheets at the edge of the pages.
+const float LEAVES = .32;   // The same between single ones, from close by.
 const float WEAVE = .2;     // Threads in the cloth and rings on the pot.
 const vec3 ABOVE = vec3(-.5, 1., 0.); // Soft light from above, so relief shows in shade.
 
@@ -142,7 +143,8 @@ void relief(inout Surface s){
   } else if (kind == EDGES) {
     // Single sheets when close, and the bundles they fall into from further away.
     // Mostly shade between them: this side of a book hardly sees the lamp.
-    float pile = texture(noises, st * vec2(.0009, .009)).b + texture(noises, st * vec2(.0007, .003) + .37).b - 1.;
+    float pile = grainScale * (texture(noises, st * vec2(.0009, .009)).b + texture(noises, st * vec2(.0007, .003) + .37).b - 1.);
+    if (grainScale < 1.) pile += (1. - grainScale) * LEAVES * (texture(noises, st * vec2(.0004, .03)).b - .5);
     s.base *= max(.4, 1. + pile * SHEETS);
     // Paper changes tone where it turns away from the lamp, and tilting it across
     // that line would look torn.
