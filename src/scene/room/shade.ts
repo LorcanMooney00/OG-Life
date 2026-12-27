@@ -58,7 +58,6 @@ uniform vec3 boxFrom[3], boxTo[3]; // The bookcase, the board, and the ledge und
 // which the boxes have under them.
 uniform vec4 corner;
 uniform vec2 meets;  // How far across the other wall is, and how far up the ceiling.
-uniform float fine;  // The size of a dot, for each unit that it is away.
 const float LARGE = ${SOFTNESS};
 
 // From 0 at -1 to 1 at 1, and so smooth that the eye finds neither end.

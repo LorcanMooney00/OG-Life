@@ -60,8 +60,9 @@ export const shader = `
 const float from[${ROWS.length}] = float[](${ROWS.map(({ from }) => n(from)).join(', ')});
 ${satin}
 void main(){
-  float k = measure.w, dot_ = fine * away(at) / k;
+  float k = measure.w;
   // Everything from here on is in the joiner's own measure.
+  vec2 dot_ = dotOn(at) / k;
   vec2 q = vec2(mod(at.x - field.x + .5 * measure.x, measure.x) - .5 * measure.x, at.y - field.y) / k;
   vec2 half_ = field.zw / k;
   // There is no field before the first one, only the upright in the corner.
@@ -74,17 +75,17 @@ void main(){
   vec3 n;
   if (top > ${n(CORNICE[0][0] - 20)}) {
     // It is so light under a white ceiling that its hollow never gets dark.
-    wood = section(top, 3, dot_) * vec4(.55, 1, .5, 1) + vec4(0, 0, .5, 0);
+    wood = section(top, 3, dot_.y) * vec4(.55, 1, .5, 1) + vec4(0, 0, .5, 0);
     n = vec3(0, wood.xy);
   } else if (up > ${n(RAIL[0][0])}) {
-    wood = section(up, 0, dot_);
+    wood = section(up, 0, dot_.y);
     n = vec3(0, wood.xy);
   } else if (low < ${n(SKIRTING.at(-1)![0])}) {
-    wood = section(low, 1, dot_);
+    wood = section(low, 1, dot_.y);
     n = vec3(0, wood.xy);
   } else {
-    wood = section(min(inside.x, inside.y), 2, dot_);
-    float side = clamp((inside.y - inside.x) / dot_ + .5, 0., 1.);
+    float side = clamp((inside.y - inside.x) / dot_.x + .5, 0., 1.);
+    wood = section(min(inside.x, inside.y), 2, mix(dot_.y, dot_.x, side));
     n = vec3(-sign(q) * vec2(side, 1. - side) * wood.x, wood.y);
   }
   float free = wood.z, out_ = wood.w, even = length(n);
@@ -94,9 +95,9 @@ void main(){
   float joint = 0.;
   if (inside.y < ${OUTSIDE}) {
     upright = inside.x < 0. && up < ${UNDER} && low > ${OVER};
-    if (up < ${UNDER} && low > ${OVER}) joint = clamp((1. + dot_ - 2. * abs(inside.x)) / (2. * dot_), 0., min(1., 1. / dot_));
+    if (up < ${UNDER} && low > ${OVER}) joint = clamp((1. + dot_.x - 2. * abs(inside.x)) / (2. * dot_.x), 0., min(1., 1. / dot_.x));
   }
-  vec3 strokes = brushed((upright ? at.yx : at.xy) / k, dot_);
+  vec3 strokes = brushed((upright ? at.yx : at.xy) / k, max(dot_.x, dot_.y));
   n = normalize(n / even - vec3(upright ? strokes.yx : strokes.xy, 0));
 
   // The lamp, past the bookcase, and then past the wood itself.
@@ -107,10 +108,10 @@ void main(){
   float rise = way.z / max(way.y, .01), run = way.z / max(abs(way.x), .01);
   // From above: the nose of the rail, the bead over the field and that under it.
   float high = ${n(BEAD[1])} - out_, x = q.x * -sign(way.x);
-  float over_ = over(${n(NOSE[0])} - up, ${n(NOSE[1])} - out_, rise, dot_);
-  over_ *= mix(1., over(bead.y - q.y, high, rise, dot_) * over(-bead.y - q.y, high, rise, dot_), beside.x);
+  float over_ = over(${n(NOSE[0])} - up, ${n(NOSE[1])} - out_, rise, dot_.y);
+  over_ *= mix(1., over(bead.y - q.y, high, rise, dot_.y) * over(-bead.y - q.y, high, rise, dot_.y), beside.x);
   // From the side that the lamp is on: the beads to the left and right of it.
-  over_ *= mix(1., over(x + bead.x, high, run, dot_) * over(x - bead.x, high, run, dot_), beside.y);
+  over_ *= mix(1., over(x + bead.x, high, run, dot_.x) * over(x - bead.x, high, run, dot_.x), beside.y);
   seen *= over_;
 
   // No two pieces of wood take the paint alike, and there is a hair between them.

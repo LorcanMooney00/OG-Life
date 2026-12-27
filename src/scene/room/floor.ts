@@ -44,10 +44,10 @@ void main(){
   float quiet = smoothstep(900., 3600., off);
   Boards oak_ = boardsAt(at, quiet);
   vec3 n = normalize(vec3(-oak_.bent, 1, 0)), v = normalize(viewer - at);
-  float rough = clamp(.33 + .12 * oak_.dull, .2, .6);
+  float rough = clamp(.27 + .12 * oak_.dull, .18, .6);
   // Right at the skirting hardly any light gets in. Far from there the varnish is worn.
   float open_ = roomy(at).x * (1. - .5 * exp(-off / 3.)), worn = 1. / (1. + off * off / 7.e6);
-  float glance = min(.29, 1.15 * mirrors(max(dot(n, v), 0.), rough)) * oak_.whole;
+  float glance = min(.35, 1.55 * mirrors(max(dot(n, v), 0.), rough)) * oak_.whole;
   vec3 window, wall = mirroredRoom(at, reflect(-v, n), rough, oak_.bent, window);
   vec3 light = lit(at, vec3(0, 1, 0), pool.w > 0. ? .4 : 1., open_) + pools(at) * open_;
   vec3 c = colour * oak_.tone * light * (1. - glance * worn);
