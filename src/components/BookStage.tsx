@@ -24,8 +24,9 @@ import { TurnProvider } from './shelf/board'
 import { useCovers } from './useCovers'
 import './Turn.css'
 
-/** Ignores the click that belongs to the press happening now, and the next ones
- * for as long as the page is still on its way. */
+/** Ignores the press happening now, and the next ones for as long as the page is
+ * still on its way. A line to write on doesn't get the pen from it either, or a
+ * phone would come up with its keyboard. */
 function dropClick(root: HTMLElement) {
   function drop(e: MouseEvent) {
     if (!e.detail) return
@@ -34,10 +35,11 @@ function dropClick(root: HTMLElement) {
   }
   function next() {
     if (readyLibrary()?.covering) return
-    root.removeEventListener('click', drop, true)
+    for (const half of halves) root.removeEventListener(half, drop, true)
     window.removeEventListener('pointerdown', next, true)
   }
-  root.addEventListener('click', drop, true)
+  const halves = ['mousedown', 'click'] as const
+  for (const half of halves) root.addEventListener(half, drop, true)
   window.addEventListener('pointerdown', next, true)
 }
 

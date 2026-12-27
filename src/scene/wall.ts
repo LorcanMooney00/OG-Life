@@ -49,6 +49,8 @@ export type BoardPage = {
 const PULL = 14
 /** A few pixels are no other line. */
 const CLOSE = 4
+/** Nobody moves the board any further than this from one picture to the next. */
+const HAND = 120
 
 /**
  * The walls that the bookcase and the whiteboard hang on, and where the reader is. The scene
@@ -239,14 +241,20 @@ export class Wall extends Turn {
     const size = [width, height, eye]
     const way = wayTo(board, size)
     if (place === 'between' && had && was) {
+      const hasGrown = had.width !== board.width || had.height !== board.height
+      const [across, up] = (['x', 'y'] as const).map(
+        (way) => board.page[way] - had.page[way],
+      )
+      // It goes along with the hand of a reader who moves it on the way.
+      const by = Math.hypot(across, up) * stand.zoom
+      if (!hasGrown && this.at < 1 && by < HAND) return route.move(way)
       // Whatever comes on the board moves what was written there. Whoever has gone past
       // the bookcase stays in front of that, and before it is the bookcase that stays.
-      const hasGrown = had.width !== board.width || had.height !== board.height
       const goes = hasGrown && !this.isSeen
-      const [across, up] = (['x', 'y'] as const).map((way) =>
-        goes ? board.page[way] - had.page[way] : 0,
+      return route.change(
+        ...([way, this.size / was] as const),
+        goes ? [0, up, across] : [0, 0, 0],
       )
-      return route.change(way, this.size / was, [0, up, across])
     }
     if (place !== 'board' || scale === 1) return route.begin(way)
     const { page } = board
