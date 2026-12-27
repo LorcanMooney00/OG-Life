@@ -1,6 +1,7 @@
 import { BookStage } from './BookStage'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { SpaceProvider } from '../contexts/SpaceProvider'
+import type { Arrival } from '../lib/account/goingOn'
 import { useAuth } from '../lib/auth'
 import { isGuest } from '../lib/guest/guest'
 import { isSupabaseConfigured } from '../lib/supabaseClient'
@@ -35,14 +36,12 @@ export function RequireAuth() {
     )
   }
 
-  if (!user) {
-    return (
-      <Navigate
-        to="/login"
-        replace
-        state={{ from: location.pathname + location.search }}
-      />
-    )
+  // This is what a link from an email adds that is too old, or was used before.
+  const linkFailed = location.hash.includes('error_code=')
+  if (!user || (linkFailed && isGuest(user.id))) {
+    const from = location.pathname + location.search
+    const arrival: Arrival = { from, linkFailed }
+    return <Navigate to="/login" replace state={arrival} />
   }
 
   const planner = (

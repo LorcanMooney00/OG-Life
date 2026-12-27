@@ -7,11 +7,7 @@ import {
   type PushStatus,
 } from '../../lib/onesignal'
 import { useSpace } from '../../lib/space'
-
-/** The button that was pressed is gone, and the focus with it. */
-const catchFocus = (words: HTMLElement | null) => {
-  if (document.activeElement === document.body) words?.focus()
-}
+import { catchFocus } from '../catchFocus'
 
 /** Says so when alerts don't get through to this device, and what to do. */
 export function DeviceAlerts() {

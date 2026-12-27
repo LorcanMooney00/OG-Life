@@ -114,6 +114,10 @@
 .auth-content h1 {
   font-size: clamp(32px, 3vw, 42px);
 }
+/* It is only somewhere to carry on from. */
+.auth-content h1:focus {
+  outline: none;
+}
 .auth-content > p {
   font-size: 17px;
   color: var(--muted);
@@ -140,8 +144,8 @@
   min-height: 50px;
 }
 .auth-content .text-action {
-  min-height: 36px;
-  margin-block: -6px;
+  min-height: 44px;
+  margin-block: -10px;
   font-size: 15px;
 }
 .auth-switch {
@@ -152,6 +156,9 @@
 }
 .auth-switch button {
   margin-left: 3px;
+}
+.auth-switch + .auth-switch {
+  margin-top: 20px;
 }
 @media (max-width: 760px) {
   .auth-page {
