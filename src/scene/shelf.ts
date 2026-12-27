@@ -298,8 +298,12 @@ export class Shelf {
       isSeen ? this.items(place([x, y, z + closer])) : [],
       this.pictures.grain,
       this.light(entrance),
-      this.wall.around([x, y, z]),
+      this.around([x, y, z]),
     )
+  }
+  /** The room, with the bookcase moved like that, if any of it is in sight. */
+  around(moved: Point) {
+    return this.wall.place === 'books' ? undefined : this.wall.around(moved)
   }
 
   /** The same for the buttons over the books, which are as the reader starts. */

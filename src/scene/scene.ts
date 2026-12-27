@@ -6,6 +6,7 @@ import { ALBUM } from './album/artwork'
 import type { Stock } from './art'
 import { Drawing, nothing } from './drawing'
 import type { Motion, Way } from './gaze'
+import type { LastBoard } from './lastBoard'
 import { playOpening } from './opening/play'
 import { planShot } from './opening/shot'
 import { Pictures as Artwork } from './pictures'
@@ -70,6 +71,11 @@ export class Library {
   dressFrames(pictures: Pictures) {
     this.shelf.gallery.show(pictures)
     this.drawing.wake()
+  }
+
+  /** The board as somebody left it, which is how it hangs beside the books. */
+  dressBoard(last?: LastBoard) {
+    this.shelf.wall.remember(last)
   }
 
   /** Whether a page beneath the canvas is still hidden, or on its way. */
@@ -139,7 +145,11 @@ export class Library {
     things.weather.isStill = !animate
     drawing.placed = () => place(shelf.spots())
     drawing.moved = () => host.style.setProperty('--view', shelf.viewOnPage())
-    if (!page) drawing.open(host)
+    if (!page) {
+      drawing.open(host)
+      // It may have got dark in the room.
+      wall.arrange()
+    }
     // The window may have become lower since the board was opened.
     drawing.arrange()
     const isTurning = !!page && animate && !isAgain

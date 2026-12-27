@@ -44,6 +44,10 @@ export function pensOf(columns: Column[], edge: number): Pens {
   return pens
 }
 
+/** How far over the rail on the wall the board ends. */
+export const railUnder = (el: HTMLElement) =>
+  parseFloat(getComputedStyle(el).getPropertyValue('--rail'))
+
 /** How the board is laid out right now. */
 export function drawnOf(view: HTMLElement, columns: Column[]): Drawn {
   const board = view.querySelector<HTMLElement>('.whiteboard')!
