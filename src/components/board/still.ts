@@ -11,16 +11,19 @@ export const PENS = 24
  * Where the pictures go on a screen of that size, for each of them to be where the scene
  * draws the same. As in the room, the wall goes past a little slower than the board, and
  * the pens a little faster: they look smaller and larger, around the middle of the screen.
+ * That is also how it is for a reader who has the board larger, as somebody who is closer
+ * to it. So all of them are laid out as at its usual size, with the same in the middle.
  */
 export function stillAt(
-  { spot, scale, pens }: Place,
+  { spot, zoom, scale, pens }: Place,
   [width, height]: [number, number],
 ) {
   const { k } = scaleOf(width, height)
   const eye = eyeAt(width, height)
-  const seen = (before: number) => 1 / (1 / scale - before / eye)
+  const seen = (before: number) => 1 / (1 / (scale * zoom) - before / eye)
   const px = (n?: number) => (n === undefined ? '' : n + 'px')
-  const { left, top } = spot
+  const left = width / 2 + (spot.left - width / 2) / zoom
+  const top = height / 2 + (spot.top - height / 2) / zoom
   return {
     ...{ left: px(left), top: px(top) },
     ...{ wide: px(spot.width), high: px(spot.height) },
@@ -30,7 +33,7 @@ export function stillAt(
     m: px(k),
     /** How large each of them looks. */
     'wall-is': seen(-HUNG * k) + '',
-    'board-is': scale + '',
+    'board-is': scale * zoom + '',
     'pens-are': seen(PENS) + '',
     ...{ blue: px(pens.blue), green: px(pens.green), black: px(pens.black) },
   }
