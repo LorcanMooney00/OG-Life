@@ -1,4 +1,5 @@
 import { seenAs, showLine } from './glide'
+import { makeRoom } from './overKeyboard'
 
 /** Whether a line gets the pen from `givePen` right now, which shows it as well. */
 let isGiven = false
@@ -6,9 +7,10 @@ let isGiven = false
 /** Moves the board to what the keyboard goes to, if not all of that is in sight. */
 export function showFocused(el: Element) {
   const column = el.closest<HTMLElement>('dialog, .board-column')
+  if (!column?.matches('.board-column')) return
+  makeRoom()
   // A finger or a mouse is already where it wants to be.
-  if (!column?.matches('.board-column') || !el.matches(':focus-visible')) return
-  if (!isGiven) showLine(el)
+  if (!isGiven && el.matches(':focus-visible')) showLine(el)
 }
 
 /**
