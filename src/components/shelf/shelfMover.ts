@@ -85,7 +85,7 @@ export class ShelfMover extends Mover<Edges> {
     return both((i) => rangeOf(ways[i], size))
   }
   protected leastOf(ways: [Edges, Edges]) {
-    return leastOf(ways)
+    return leastOf(ways, this.hand.besideBoard())
   }
   protected ask(step: FrameRequestCallback) {
     this.hand.next(step)

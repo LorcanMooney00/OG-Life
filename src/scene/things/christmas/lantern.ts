@@ -38,14 +38,19 @@ export function lantern(): Part[] {
         { at: [x, y, -187], size: [300, 260], bright: 0.8 },
         { at: [x, y, -186], size: [170, 170], bright: 0.4 },
         { at: [x, 0.8, 10], size: [240, 140], bright: 1, form: 'lying' },
-        { at: [x, y - 10, z - 20], size: [70, 90], bright: 0.4 },
-        { at: [x, y + 4, z + 20], size: [34, 46], bright: 1 },
-        { at: [x, y - 6, z + 20.5], size: [17, 66], bright: 1, form: 'flame' },
-        { at: [x, y, 80], size: [150, 150], bright: 0.3 },
+        { at: [x, y - 10, z - 20], size: [70, 90], bright: 0.4, about: FIRE },
+        { at: [x, y + 4, z + 20], size: [34, 46], bright: 1, about: FIRE },
+        {
+          ...{ at: [x, y - 6, z + 20.5], size: [17, 66], bright: 1 },
+          ...{ form: 'flame', about: FIRE },
+        },
+        { at: [x, y, 80], size: [150, 150], bright: 0.3, about: FIRE },
       ],
       '#d9691c',
     ),
-    flame([x, TOP + 2, z + 21], [9, 38], { colour: '#ffae48', heart: 0.8 }),
+    flame([x, TOP + 2, z + 21], [9, 38], {
+      ...{ colour: '#ffae48', heart: 0.8, about: FIRE },
+    }),
     { mesh: glass, kind: GLASS },
   ]
 }

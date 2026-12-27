@@ -1,7 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { followMover, placeOf } from './glide'
 import type { Place } from './place'
-import { hangStill, stillAt } from './still'
+import { ACROSS, REACH } from '../../scene/whiteboard/opposite'
+import { OUT } from '../../scene/whiteboard/shapes'
+import { hangStill, mirrorAt, stillAt } from './still'
 
 vi.mock('./glide', () => ({ followMover: vi.fn(), placeOf: vi.fn() }))
 afterEach(() => void vi.unstubAllGlobals())
@@ -66,6 +68,38 @@ it('has the wall closer for whoever has the board larger, as the room has it', (
   for (const zoom of [0.2, 2])
     expect(wallIs(zoom)).toBeCloseTo(eye / (eye / (0.9 * zoom) + 30 * k), 6)
 })
+it('has the other side of the room where one would see it in the laminate', () => {
+  for (const zoom of [0.4, 1, 2])
+    for (const [left, top] of [
+      [-700, 64],
+      [-200, -300],
+    ]) {
+      const { spot } = place(1)
+      const from = { ...place(0.9), zoom, spot: { ...spot, left, top } }
+      const [wide, across, down] = Object.values(mirrorAt(from, SCREEN)).map(
+        (px) => parseFloat(px),
+      )
+      /** Where the page shows a spot of that wall, from the corner of the board. */
+      const shown = (x: number, y: number) => [
+        1829 / 2 + across + (x / (2 * REACH * k)) * wide,
+        down + (0.5 - y / (2 * REACH * k)) * wide,
+      ]
+      // It looks as if it were as far behind the board as it is before it.
+      const [x0, y0] = [(195 - left) / zoom, (422 - top) / zoom]
+      const far = eye / (0.9 * zoom)
+      const seen = (x: number, y: number) =>
+        [
+          [x0, 1829 / 2 + x],
+          [y0, -OUT - y],
+        ].map(([a, b]) => a + ((b - a) * far) / (far + ACROSS * k))
+      for (const [x, y] of [
+        [0, 0],
+        [880 * k, 330 * k],
+        [-960 * k, -800 * k],
+      ])
+        shown(x, y).forEach((n, i) => expect(n).toBeCloseTo(seen(x, y)[i], 6))
+    }
+})
 it('leaves out a pen that nothing is written with', () => {
   const { green, blue } = stillAt(place(1), SCREEN)
   expect([green, blue]).toEqual(['914px', ''])
@@ -99,13 +133,20 @@ it('goes along with the board only while one can see it', () => {
     moved()
     return put.mock.calls.find(([name]) => name === '--left')?.[1]
   }
+  const mirrors = () =>
+    put.mock.calls.some(([name]) => name.startsWith('--mirror'))
   expect(goesTo(-700)).toBe('-700px')
+  expect(mirrors()).toBe(true)
+  // All of the board would have to be painted again for that.
+  expect(goesTo(-800)).toBe('-800px')
+  expect(mirrors()).toBe(false)
   isDrawn = true
   expect(goesTo(-900)).toBeUndefined()
   // The device has taken the graphics away.
   isDrawn = false
   change()
   expect(put).toHaveBeenCalledWith('--left', '-900px')
+  expect(mirrors()).toBe(true)
   const [, { attributeFilter }] = observe.mock.calls[0]
   expect(attributeFilter).toEqual(['data-drawn'])
 })

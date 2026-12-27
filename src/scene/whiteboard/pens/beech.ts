@@ -9,7 +9,7 @@ export const COLOURS = {
   beech: tone('#dcb480', '#d3a869'),
   depths: tone('#38342f', '#2a2724'),
   threads: tone('#b8afa2', '#a09890'),
-  blue: tone('#1a49a6', '#7fa9da'),
+  blue: tone('#17429a', '#7fa9da'),
   black: tone('#24282b', '#cfd0ca'),
 }
 
