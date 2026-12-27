@@ -236,10 +236,11 @@ export class Library {
         drawing.isLeaving = true
         drawing.wake()
       },
-      /** Has a turn from the board over with quickly. Says whether there is one. */
+      /** Has a turn from the board over with quickly. Says whether there is one. Asked
+       * again, it only goes on. */
       hurry: () => {
         if (wall.place !== 'between') return false
-        wall.go(0, { pace: HURRY })
+        if (wall.left > HURRY) wall.go(0, { pace: HURRY })
         return true
       },
       /** The same, before `done`. */

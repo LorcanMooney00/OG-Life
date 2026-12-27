@@ -6,7 +6,7 @@ import type { ShelfScene } from '../../scene/library'
 import { leastOf, rangeOf, type Edges } from './limits'
 
 type Hand = ShelfScene['hand']
-type Scene = Pick<ShelfScene, 'at' | 'hand' | 'reach'>
+type Scene = Pick<ShelfScene, 'at' | 'hand' | 'hurry' | 'reach'>
 
 /** Any smaller, and a finger is larger than a book. */
 const SMALL = 0.55
@@ -126,6 +126,11 @@ export class ShelfMover extends Mover<Edges> {
   }
   letGo(speed: Point) {
     if (this.isHeld) super.letGo(speed)
+  }
+  enlarge(by: number, spot: Point, slowly: number) {
+    // Then it is a wish to be there, and what is left of it counts from there on.
+    if (this.hand.isAway()) this.scene.hurry()
+    super.enlarge(by, spot, slowly)
   }
 
   /** Goes to one of the usual places. Whoever has them larger than from there, or `as`

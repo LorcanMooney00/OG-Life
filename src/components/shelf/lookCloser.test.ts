@@ -263,6 +263,16 @@ describe('at any other size', () => {
     expect(arrived).toHaveBeenLastCalledWith([0, 1])
     expect(size()).toBeCloseTo(1 / room.from([0, 1]).far, 3)
   })
+  it('shows a mouse what a click does there, for as long as it does that', () => {
+    smaller()
+    point('pointermove', 1, [40, 700])
+    expect(host.has).toEqual(new Set(['data-small', 'data-free']))
+    room.board = -Infinity
+    point('pointermove', 1, [40, 700])
+    expect(host.has).toContain('data-whiteboard')
+    shelf.stop()
+    expect(host.has.size).toBe(0)
+  })
   it('walks up to that also for somebody who taps twice', () => {
     smaller()
     const spot: Spot = [196, 400 + 520 * size()]
@@ -364,6 +374,24 @@ describe('keys', () => {
       show()
       expect(size()).toBeGreaterThan(was * 1.05)
     }
+  })
+  it('ask for the shelf like two fingers do, on the way from the board', () => {
+    room.isAway = true
+    const ways = [
+      larger,
+      () => turned({ deltaY: -9, ctrlKey: true }),
+      () => press('+'),
+    ]
+    for (const way of ways) {
+      room.hurry.mockClear()
+      way()
+      expect(room.hurry).toHaveBeenCalled()
+    }
+    expect(size()).toBe(1)
+    room.isAway = false
+    turned({ deltaY: -9, ctrlKey: true })
+    show()
+    expect(size()).toBeCloseTo(Math.exp(0.09))
   })
   it('are for the list over the shelves while that is open', () => {
     host.querySelector = () => ({}) as never
