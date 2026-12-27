@@ -8,10 +8,18 @@ import { blow, fragment, vertex, type Ball } from './flurry'
 
 /** Any less of the ball than this at the edge of the screen shows no snow. */
 const LEAST = 6
+/** Nor does what is any further from its middle than this part of the way to the glass. */
+const RIM = 0.9
 
 /** Where the ball is, and from where to where across the screen nothing stands before it, as
  * the pane knows nothing of that. */
 export type InSight = Pick<Ball, 'model'> & { free?: Pair }
+
+/** How far what one sees of the ball is from its middle, as a part of the way to its end. */
+function offMiddle([from, to]: number[], first: number, last: number) {
+  const [middle, half] = [(from + to) / 2, (to - from) / 2]
+  return Math.max(0, first - middle, middle - last) / half
+}
 
 /** The part of the picture that the ball is in, in its dots from the upper left. */
 export function partOf(
@@ -32,13 +40,19 @@ export function partOf(
     return [off - wide, off + wide].map((n) => from + (n / deep) * eye * lens)
   }
   const [first, last] = free
-  const [left, right] = ends(width / 2 - aside, at.left).map((n) =>
+  const across = ends(width / 2 - aside, at.left)
+  const down = ends(height / 2 - low, at.top)
+  const [left, right] = across.map((n) =>
     Math.min(width, last, Math.max(0, first, n)),
   )
-  const [top, bottom] = ends(height / 2 - low, at.top).map((n) =>
-    Math.min(height, Math.max(0, n)),
-  )
+  const [top, bottom] = down.map((n) => Math.min(height, Math.max(0, n)))
   if (right - left < LEAST || bottom - top < LEAST) return
+  // In a corner of the screen there may be nothing but its rim.
+  const beside = Math.hypot(
+    offMiddle(across, left, right),
+    offMiddle(down, top, bottom),
+  )
+  if (beside > RIM) return
   const [l, t] = [left, top].map((n) => Math.floor(n * ratio))
   const [r, b] = [right, bottom].map((n) => Math.ceil(n * ratio))
   return { left: l, top: t, width: r - l, height: b - t }

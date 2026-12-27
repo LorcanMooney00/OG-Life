@@ -108,6 +108,22 @@ it.each([
   near(part.top + part.height, Math.max(...tops))
 })
 
+it('makes nothing for a globe that has only its rim in a corner of the screen', () => {
+  const [width, height, size] = [1470, 830, 125]
+  const screen = {
+    ...{ ...STRAIGHT_AHEAD, width, height, eye: eyeAt(width, height) },
+  }
+  const inCorner = (beside: number) => {
+    const by = beside * size * Math.SQRT1_2
+    const at: Point = [width / 2 + by, -height / 2 - by, 0]
+    return partOf({ model: place(at, size / ROOM) }, screen, 1)
+  }
+  expect(inCorner(0.97)).toBeUndefined()
+  const { left, top } = inCorner(0.8)!
+  expect(width - left).toBeGreaterThan(40)
+  expect(height - top).toBeGreaterThan(40)
+})
+
 it('snows all over the globe for whoever stands before that', () => {
   for (const screen of [LAPTOP, PHONE])
     for (const degrees of [0, 20]) {
