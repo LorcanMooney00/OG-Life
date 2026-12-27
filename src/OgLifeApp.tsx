@@ -9,6 +9,7 @@ import { useIntoView } from './components/calendar/useIntoView'
 import { GoalsBook } from './components/goals/GoalsBook'
 import { HomeView } from './components/HomeView'
 import { LeftOut } from './components/LeftOut'
+import { NoFullscreen } from './components/NoFullscreen'
 import { fetchWritingSoon } from './components/notes/editor/fetchWriting'
 import { NotesBook } from './components/notes/NotesBook'
 import { PullToRefreshIndicator } from './components/PullToRefreshIndicator'
@@ -258,6 +259,7 @@ export default function OgLifeApp() {
                 : undefined,
           }}
         >
+          {screen === 'home' && <NoFullscreen />}
           <SyncNotice
             sync={sync}
             failed={data.failed}
