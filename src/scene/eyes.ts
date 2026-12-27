@@ -39,13 +39,17 @@ export function waysOf({ turned }: Pick<Aim, 'turned'>) {
   return last.ways
 }
 
+/** Nothing is drawn that is closer to the eyes than this, in so many times the way to the
+ * page. Through a wide lens one sees a wall beside oneself from closer by. */
+const CLOSEST = 0.2
+
 /** How the scene lands on the screen, for whoever sees that far. */
 export function cameraOf(
   { eye, width, height, lens, aside, low, ...aim }: Screen,
   until: number,
 ): Matrix {
   const { ahead, right } = waysOf(aim)
-  const [near, far] = [eye * 0.2, eye * until]
+  const [near, far] = [eye * CLOSEST * lens, eye * until]
   const deep = (far + near) / (far - near)
   const [wide, high] = [(2 * eye * lens) / width, (2 * eye * lens) / height]
   const [over, up] = [(2 * aside) / width, (2 * low) / height]

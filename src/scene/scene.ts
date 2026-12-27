@@ -165,7 +165,7 @@ export class Library {
     // The clock goes on while nobody touches the shelf, and so does the year.
     const minute = setInterval(() => {
       if (things.isOld) drawing.arrange()
-      drawing.wake()
+      drawing.again()
     }, MINUTE)
     return {
       /** Lights up what there are bricks for. */

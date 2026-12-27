@@ -14,6 +14,8 @@ import { ShelfMover } from './shelfMover'
 const PRESSED = 'button, a, input'
 /** The tab at the foot has a drag of its own. */
 const TAB = '.hold-notch'
+/** Whoever has tapped to come closer is there by then. Many tap twice for that. */
+const WALKED = 700
 /** What a tap opens, however small it is. */
 const BOOKS = '.book-slot > button:first-child, .shelf-album'
 
@@ -81,6 +83,10 @@ export function lookCloser(
   /** Which place is there, if any, or else what is looked at. */
   const placeAt = (x: number, y: number) => whereIs(x, y) ?? hand.lookedAt()
 
+  /** When somebody last tapped. That may have them walk up to it, and a second tap doesn't
+   * stop them on the way. */
+  let tapped = -Infinity
+
   /** Every finger that is down, for none of them to press what it is on any more. */
   const fingers = new Set<number>()
   const hold = () => {
@@ -96,6 +102,7 @@ export function lookCloser(
     byHands(host, mover, {
       isElsewhere: covered,
       leaves: (down) => !isFree() || !!(down.target as Element).closest(TAB),
+      goesOn: (down) => down.timeStamp - tapped < WALKED,
       moves: hold,
       takes() {
         usual.leave()
@@ -137,6 +144,7 @@ export function lookCloser(
     isFar = isBeside || (isByHand(e) && isSmall(e))
   }
   const drop = (e: MouseEvent) => {
+    tapped = e.timeStamp
     if (!isFar || !e.detail || e.button) return
     isFar = false
     e.preventDefault()

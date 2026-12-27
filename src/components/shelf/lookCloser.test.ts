@@ -235,6 +235,33 @@ describe('at any other size', () => {
     expect(arrived).toHaveBeenLastCalledWith([0, 1])
     expect(size()).toBeCloseTo(1 / room.from([0, 1]).far, 3)
   })
+  it('walks up to that also for somebody who taps twice', () => {
+    smaller()
+    const spot: Spot = [196, 400 + 520 * size()]
+    now += 1000
+    vi.runAllTimers()
+    for (const pictures of [6, 200]) {
+      for (const type of ['pointerdown', 'pointerup', 'click'])
+        point(type, 1, spot)
+      now += 16 * pictures
+      show(pictures)
+    }
+    expect(shelf.isFree()).toBe(false)
+    expect(room.gaze.at).toEqual([0, 1])
+    expect(size()).toBeCloseTo(1 / room.from([0, 1]).far, 3)
+  })
+  it('stops under a finger while it glides', () => {
+    larger()
+    now += 1000
+    press('ArrowDown')
+    show(3)
+    point('pointerdown', 1, [196, 420])
+    const { y } = room.seen()
+    show()
+    expect(room.seen().y).toBeCloseTo(y, 0)
+    point('pointerup', 1, [196, 420])
+    expect(point('click', 1, [196, 420], books).defaultPrevented).toBe(true)
+  })
   it('looks at another place at the size that a larger one has', () => {
     larger()
     const was = size()
