@@ -14,7 +14,7 @@ import { animateBooks } from '../lib/bookAnimation'
 import { weekNumber } from '../lib/calendarGrid'
 import { formatLongDate, parseYmd } from '../lib/date'
 import { haptic } from '../lib/haptics'
-import { books, volumes, type VolumeId } from '../lib/notebooks'
+import { row as slots, tabs, volumes, type VolumeId } from '../lib/notebooks'
 import { ignoreSecondTap, ONE_PRESS, type Tap } from '../lib/onePress'
 import { useSpace } from '../lib/space'
 import { readyLibrary } from '../scene/library'
@@ -267,7 +267,7 @@ export function AppHeader({
     clearTimeout(hold.current)
     if (dragging.current && shelf.current?.open && since(openedAt) > SEEN) {
       const index = target(e)
-      if (index >= 0) choose(books[index].url)
+      if (index >= 0) choose(slots[index].url)
     }
   }
   /** What brings a book out of the row while a finger or a mouse is on it. */
@@ -295,7 +295,7 @@ export function AppHeader({
           {prefs.title.trim() || 'OG Life'}
         </Link>
         <nav className="book-tabs" aria-label="Books">
-          {books.map((book, i) => (
+          {tabs.map((book) => (
             <Link
               key={book.id}
               to={book.url}
@@ -303,7 +303,7 @@ export function AppHeader({
               replace={false}
               aria-current={book.id === screen ? 'page' : undefined}
             >
-              {covers[i].name}
+              {covers[indexOf(book.id)].name}
             </Link>
           ))}
         </nav>
@@ -425,12 +425,17 @@ export function AppHeader({
               }}
             >
               <div className="book-row" ref={row}>
-                {books.map((book, i) => {
+                {slots.map((book, i) => {
                   return (
                     <div
                       key={book.id}
                       className="book-slot"
-                      style={spots?.books[i] ?? { background: covers[i].cloth }}
+                      data-jar={book.id === 'home' || undefined}
+                      style={
+                        spots
+                          ? (spots.books[i] ?? spots.jar)
+                          : { background: covers[i].cloth }
+                      }
                     >
                       <button
                         aria-current={book.id === screen ? 'page' : undefined}

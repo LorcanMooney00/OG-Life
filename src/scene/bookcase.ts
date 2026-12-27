@@ -18,6 +18,8 @@ import type { Block } from './light/crowd'
 import { nestle, shadePot, type Making } from './light/nestle'
 import { deskMesh } from './light/noise'
 import type { Renderer } from './renderer'
+import { JAR } from './things/jar'
+import type { Place } from './things/thing'
 import { footprints } from './things/things'
 
 type Scale = {
@@ -38,8 +40,8 @@ const THUMB = 38.5
 export function scaleOf(width: number, height: number): Scale {
   const k = Math.min(width / 372, height / 800)
   const thick = bindings.map((b) => b.thick)
-  const sum = thick.reduce((a, b) => a + b)
-  const spaces = thick.length - 1
+  const sum = thick.reduce((a, b) => a + b, JAR.wide)
+  const spaces = thick.length
   const close = 3.5 * k
   const stout = Math.min(
     Math.max(k, THINNEST),
@@ -75,9 +77,14 @@ export type Room = Scale & {
   whole: Record<'boards' | 'planks', () => Making>
   /** The middle of each spine, and how far forward it stands. */
   books: { x: number; z: number }[]
+  /** The jar with the pens for the board, at the end of the row. */
+  jar: Place
   /** Where the vase stands, if there is room for one. */
   vase?: Point
 } & Around
+
+/** How far back the middle of the jar is. */
+const JAR_BACK = -42
 
 /** Where the cornice is, in screens over the middle of the books. */
 const CAP = 0.7
@@ -149,8 +156,12 @@ export function buildBookcase(renderer: Renderer): Room {
     x += thick * stout + gap
     return spot
   })
-  const total = x - gap
+  const total = x + JAR.wide * stout
   for (const book of books) book.x -= total / 2
+  const jar: Place = {
+    at: [(total - JAR.wide * stout) / 2, deck, JAR_BACK * k],
+    larger: stout / k,
+  }
   // Wide enough for the pot, too, where the whole of it is in the picture.
   const potted = width / 2 > total / 2 + 226 * k
   const post = Math.max(430 * k, total / 2 + 258 * k)
@@ -202,7 +213,18 @@ export function buildBookcase(renderer: Renderer): Room {
     crown: crown * k,
     under: foot - DOWN * k,
   }
-  const places = { k, stout, gap, deck, top, books, vase, ...edges, ...around }
+  const places = {
+    k,
+    stout,
+    gap,
+    deck,
+    top,
+    books,
+    jar,
+    vase,
+    ...edges,
+    ...around,
+  }
   const lid = (crown - 46) * k
   const sizes = {
     ...{ k, end, last, bay, back, front, rows },

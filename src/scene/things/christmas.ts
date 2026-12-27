@@ -15,6 +15,7 @@ import { tail } from './christmas/tail'
 import { tree } from './christmas/tree'
 import { inVase, vase } from './christmas/vase'
 import { onCrown, trimming, wreath } from './christmas/wreath'
+import { markers } from './jar'
 import { beyond, on, type Thing } from './thing'
 
 /** Those at the ends of the shelves are fetched where there is room for them. */
@@ -99,5 +100,6 @@ export const christmas: Record<string, Thing> = {
       },
     ]),
   ),
+  ...markers,
   ...atop,
 }

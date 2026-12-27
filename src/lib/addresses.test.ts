@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { addressNow, addressOf, bookAt, placeAt, todosIn } from './addresses'
 import { parseYmd } from './date'
-import { books } from './notebooks'
+import { row } from './notebooks'
 
 describe('the address of each book', () => {
   it('opens the book it belongs to', () => {
-    for (const { id, url } of books)
+    for (const { id, url } of row)
       if (id !== 'settings') expect(bookAt(url.split('?')[1] ?? '')).toBe(id)
   })
 

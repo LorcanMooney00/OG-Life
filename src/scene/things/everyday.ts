@@ -2,6 +2,7 @@ import { atop } from './atop'
 import { paintbrushes } from './brushes'
 import { camera } from './camera'
 import { clock } from './clock'
+import { markers } from './jar'
 import { plant } from './plant'
 import { beyond, on, type Thing } from './thing'
 
@@ -50,5 +51,6 @@ export const everyday: Record<string, Thing> = {
     ...{ fetch, places: beyond(1, 2, [0, -110]), size: 1.06 },
     ...{ room: [105, 160, 0], foot: [90, 60, 44] },
   },
+  ...markers,
   ...atop,
 }

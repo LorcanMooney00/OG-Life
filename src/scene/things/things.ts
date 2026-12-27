@@ -15,6 +15,9 @@ import type { Make, Place, Room, Thing } from './thing'
 
 const { thick, tall, wide } = albumBinding
 
+/** As far up as a book comes out of the row. */
+const LIFT = 15
+
 /** A spot where it is, from where to where it goes there, and how far back. */
 type Space = { spot: Place; extent: Extent; back: number }
 type One = { name: string; thing: Thing; spaces: Space[] }
@@ -73,6 +76,8 @@ export class Things {
   flakes?: Mesh
   /** Leaves the snow out of the picture, as it falls on a pane before it. */
   isApart = false
+  /** How far the one is lifted that opens something, from 0 to 1. */
+  lifted = 0
   /** Told once there is more to be made. */
   come = () => {}
   private renderer: Renderer
@@ -248,9 +253,11 @@ export class Things {
         if (!matters(renderer, model, room!, extent, far)) continue
         const all = stood.get(spot) ?? this.stand(one, spot, wood)
         if (!all) continue
+        const up = one.thing.lifts ? LIFT * room!.k * this.lifted : 0
         for (const { item, home } of all) {
           for (let i = 0; i < 3; i++)
             item.model[12 + i] = home[i] + model[12 + i]
+          item.model[13] += up
           if (item.weather) this.snow(item.model, model)
           if (!item.weather || !this.isApart) items.push(item)
         }

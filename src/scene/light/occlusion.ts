@@ -1,5 +1,6 @@
 import { bindings } from '../../lib/bindings'
 import type { Point } from '../geometry'
+import type { Place } from '../things/thing'
 
 // How much light things take from each other when they are close. 0 is none.
 /** Between the books, and at their feet. */
@@ -16,6 +17,7 @@ type Room = {
   stout: number
   deck: number
   books: { x: number; z: number }[]
+  jar: Place
 }
 
 /**
@@ -24,7 +26,7 @@ type Room = {
  * much all of it counts). The one going `out` leaves more and more room.
  */
 export function beside(
-  { k, stout, deck, books }: Room,
+  { k, stout, deck, books, jar }: Room,
   raised: number[],
   i: number,
   [x, y, z]: Point,
@@ -33,8 +35,13 @@ export function beside(
 ) {
   const next = (side: number) => {
     const j = i + side
+    if (j === bindings.length) {
+      // The row goes on with the jar, which is round and not as high.
+      const [across, , back] = jar.at
+      return [across + x - 27 * stout, back + z, deck + y + 98 * stout, 0]
+    }
     if (!bindings[j]) {
-      // The row ends at a bookend.
+      // It begins at a bookend.
       const edge = side * ((bindings[i].thick * stout) / 2 + 5.5 * k)
       return [books[i].x + x + edge, z - 8 * k, deck + y + 178 * k, 0]
     }

@@ -1,4 +1,5 @@
 import { albumBinding, bindings } from '../lib/bindings'
+import { indexOf } from '../lib/addresses'
 import { volumes } from '../lib/notebooks'
 import { Album } from './album/album'
 import { ALBUM } from './album/artwork'
@@ -25,6 +26,7 @@ import {
   type Sides,
 } from './view'
 import { along, atShelf, eyesFor, type View } from './walk'
+import { JAR } from './things/jar'
 import { Things } from './things/things'
 import { place, type Matrix, type Point } from './geometry'
 import { between, EVENING, type Evening } from './light/lamp'
@@ -36,7 +38,9 @@ import { isClear, type Item, type Light, type Renderer } from './renderer'
 import { Wall } from './wall'
 
 type Box = { left: number; top: number; width: number; height: number }
-export type ShelfSpots = { books: Box[]; card: Box; album: Box }
+export type ShelfSpots = { books: Box[]; jar: Box; card: Box; album: Box }
+
+const BOARD = indexOf('home')
 
 /**
  * The pool of lamplight on the books: how far across and up from the middle of
@@ -360,6 +364,7 @@ export class Shelf {
     })
     const { wood } = this.pictures
     items.push(...this.parts.items(model, wood, isBack, this.away()))
+    this.things.lifted = this.raised[BOARD]
     items.push(...this.things.items(model, wood, isBack))
     items.push(...this.gallery.items(model))
     if (skip !== ALBUM)
@@ -449,7 +454,8 @@ export class Shelf {
 
   /** Where each book and the card are on screen, for the buttons over them. */
   spots(): ShelfSpots {
-    const { deck, gap, k, stout, books, top, album, back, rows } = this.room!
+    const { deck, gap, k, stout, books, jar, top, album, back, rows } =
+      this.room!
     const { wide, tall } = albumBinding
     const { eye, width, height } = this.renderer
     // The album is only looked at from its own shelf, and it stands further away.
@@ -468,6 +474,13 @@ export class Shelf {
     return {
       books: bindings.map(({ thick, tall }, i) =>
         box(books[i].x, deck, thick * stout + gap, tall * k, books[i].z),
+      ),
+      jar: box(
+        jar.at[0],
+        deck,
+        JAR.wide * stout + gap,
+        JAR.high * stout,
+        jar.at[2],
       ),
       card: box(0, top - 22 * k, 164 * k, 64 * k, 43 * k),
       album: {

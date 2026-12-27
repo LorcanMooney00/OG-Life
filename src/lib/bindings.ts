@@ -11,14 +11,6 @@ type Binding = {
 // in gold foil on a 100 x 100 grid.
 export const bindings = [
   {
-    thick: 49,
-    tall: 368,
-    out: 0,
-    cloth: '#6d2a26',
-    emblem:
-      'M8 72H92M20 82H80M34 92H66M26 72A24 24 0 0 1 74 72M50 38V20M33 43 24 27M67 43 76 27M21 56 6 47M79 56 94 47',
-  },
-  {
     thick: 45,
     tall: 392,
     out: -5,
@@ -70,5 +62,12 @@ export const albumBinding = {
     'M65 22A15 15 0 1 0 35 22A15 15 0 1 0 65 22M91.6 41.3A15 15 0 1 0 61.6 41.3A15 15 0 1 0 91.6 41.3M81.5 72.7A15 15 0 1 0 51.5 72.7A15 15 0 1 0 81.5 72.7M48.5 72.7A15 15 0 1 0 18.5 72.7A15 15 0 1 0 48.5 72.7M38.4 41.3A15 15 0 1 0 8.4 41.3A15 15 0 1 0 38.4 41.3M58 50A8 8 0 1 0 42 50A8 8 0 1 0 58 50',
 }
 
+/** The tab at the foot of the board is of this cloth. There is no book for that, but a jar
+ * with pens at the end of the row. */
+const boardCloth = '#6d2a26'
+
 export const bindingOf = (index: number): Binding =>
   bindings[index] ?? albumBinding
+/** The cloth that belongs to each of `volumes`. */
+export const clothOf = (index: number) =>
+  index === bindings.length ? boardCloth : bindingOf(index).cloth

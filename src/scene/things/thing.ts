@@ -9,6 +9,8 @@ export type Room = {
   crown: number
   rear: number
   vase?: Point
+  /** Where the jar of pens is, in the row of books. */
+  jar: Place
 } & Pick<Around, 'side' | 'out' | 'rows' | 'album'>
 /** One spot where a thing is, how it is turned, how much larger it is there, and
  * whether it is the other way round, as in a mirror. */
@@ -30,6 +32,8 @@ export type Thing = {
   room: [wide: number, high: number, hangs: number]
   /** On the crown or at an end of the bookcase, so none of it is in sight from the books. */
   isAround?: boolean
+  /** Comes up a little under a finger, as it opens something. */
+  lifts?: boolean
   /** Those with the same name here are one thing that takes long to make. */
   set?: string
   /** What of it stands on the shelf, for the shade around its foot. */

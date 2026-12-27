@@ -1,8 +1,7 @@
-import { bindingOf } from './bindings'
+import { clothOf } from './bindings'
 import type { Person, Preferences } from './space'
 
 export const books = [
-  { id: 'home', label: 'Overview', url: '/app' },
   { id: 'calendar', label: 'Calendar', url: '/app?screen=calendar' },
   { id: 'shopping', label: 'Shopping', url: '/app?screen=shopping' },
   { id: 'notes', label: 'Notes', url: '/app?screen=notes' },
@@ -10,14 +9,19 @@ export const books = [
   { id: 'settings', label: 'Settings', url: '/app/settings' },
 ] as const
 export type BookId = (typeof books)[number]['id']
+/** It is on the whiteboard, and at the end of the row of books is a jar with pens for that. */
+export const overview = { id: 'home', label: 'Overview', url: '/app' } as const
+/** What stands in a row on the shelf, and what the head of a wide page has. */
+export const row = [...books, overview] as const
+export const tabs = [overview, ...books] as const
 /** The picture album has a shelf of its own, below the row of books. */
 const album = {
   id: 'album',
   label: 'Picture album',
   url: '/app?screen=album',
 } as const
-/** Whatever opens from the shelves: the row of books, and then the album. */
-export const volumes = [...books, album] as const
+/** Whatever opens from the shelves: the row with the books, and then the album. */
+export const volumes = [...row, album] as const
 export type VolumeId = (typeof volumes)[number]['id']
 
 /** Every cloth is dark enough for gold lettering. */
@@ -75,12 +79,11 @@ export function lookOf(
   const owner = together([me.name, ...partners.map((p) => p.name)])
   return {
     covers: volumes.map(({ id, label }, i) => {
-      const { name, cloth } = (id !== 'album' && prefs.books?.[id]) || {}
+      const { name, cloth } =
+        (id !== 'album' && id !== 'home' && prefs.books?.[id]) || {}
       return {
         name: name?.trim() || label,
-        cloth:
-          cloths.find(([, colour]) => colour === cloth)?.[1] ??
-          bindingOf(i).cloth,
+        cloth: cloths.find(([, colour]) => colour === cloth)?.[1] ?? clothOf(i),
         owner,
         plate: prefs.title.trim() || owner,
       }

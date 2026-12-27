@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { indexOf } from './addresses'
-import { albumBinding, bindings } from './bindings'
-import { books, cloths, lookOf, together } from './notebooks'
+import { bindings, clothOf } from './bindings'
+import { books, cloths, lookOf, tabs, together, volumes } from './notebooks'
 
 const me = { name: 'Alex' }
 const sam = { name: 'Sam' }
@@ -21,7 +21,7 @@ describe('notebooks', () => {
   it('keeps the original books until something is changed', () => {
     const look = lookOf({ title: '' }, me, [sam])
     expect(look.covers.map((c) => c.cloth)).toEqual(
-      [...bindings, albumBinding].map((b) => b.cloth),
+      volumes.map((_, i) => clothOf(i)),
     )
     expect(look.covers[indexOf('shopping')]).toMatchObject({
       name: 'Shopping',
@@ -45,6 +45,14 @@ describe('notebooks', () => {
       owner: 'Alex & Sam',
     })
   })
+  it('has no book for the Overview, whatever that was called once', () => {
+    expect(books.map(({ label }) => label)).not.toContain('Overview')
+    expect(tabs[0].label).toBe('Overview')
+    const saved = { home: { name: 'Hub', cloth: cloths[6][1] } }
+    const prefs = { title: '', books: saved } as Parameters<typeof lookOf>[0]
+    const { name, cloth } = lookOf(prefs, me, []).covers[indexOf('home')]
+    expect([name, cloth]).toEqual(['Overview', '#6d2a26'])
+  })
   it('offers lined paper', () => {
     expect(lookOf({ title: '', paper: 'lined' }, me, []).paper).toBe('lined')
   })
@@ -53,13 +61,13 @@ describe('notebooks', () => {
       title: '',
       hand: 'toString',
       paper: 'gone',
-      books: { home: { name: '  ', cloth: 'red' } },
+      books: { goals: { name: '  ', cloth: 'red' } },
     } as unknown as Parameters<typeof lookOf>[0]
     const look = lookOf(saved, me, [])
     expect([look.hand, look.paper]).toEqual(['everyday', 'plain'])
-    expect(look.covers[indexOf('home')]).toMatchObject({
-      name: 'Overview',
-      cloth: bindings[indexOf('home')].cloth,
+    expect(look.covers[indexOf('goals')]).toMatchObject({
+      name: 'Goals',
+      cloth: bindings[indexOf('goals')].cloth,
     })
   })
 })

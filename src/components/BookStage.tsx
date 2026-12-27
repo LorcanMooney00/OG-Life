@@ -139,7 +139,8 @@ export function BookStage({ children }: { children: ReactNode }) {
         index,
         {
           launch,
-          side: Math.sign(index - from),
+          // Overview comes before the books, in the head of the page.
+          side: from === indexOf('home') ? 1 : Math.sign(index - from),
           stock: {
             leaf: colour('--leaf'),
             ink: colour('--ink'),

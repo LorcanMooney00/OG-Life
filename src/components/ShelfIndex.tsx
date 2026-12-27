@@ -5,7 +5,7 @@ import { collectOccurrencesInRange } from '../lib/calendarOccurrences'
 import { addDays, formatLongDate, parseYmd } from '../lib/date'
 import { goalIndex } from '../lib/goalIndex'
 import type { Goal } from '../lib/goals'
-import { books } from '../lib/notebooks'
+import { books, overview } from '../lib/notebooks'
 import { linesOf, wordsIn } from '../lib/notes/lines'
 import { nameOf } from '../lib/notes/names'
 import { asked } from '../lib/notes/search'
@@ -47,6 +47,7 @@ export function ShelfIndex({
   const today = new Date()
   const words = asked(query)
   const matches = [
+    { heading: 'Whiteboard', title: overview.label, url: overview.url },
     ...books.map((b, i) => ({
       // A renamed book can still be found by what it is.
       heading: covers[i].name === b.label ? 'Book' : 'Book · ' + b.label,

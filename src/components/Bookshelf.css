@@ -242,6 +242,13 @@
   font: 550 18px var(--serif);
   writing-mode: vertical-rl;
 }
+.shelf-stage:not([data-drawn]) .book-slot[data-jar] {
+  flex-basis: 84px;
+  height: 34%;
+  border-radius: 3px 3px 10px 10px;
+  font-size: 15px;
+  writing-mode: horizontal-tb;
+}
 .book-slot .invite-dot {
   position: absolute;
   bottom: 2%;
