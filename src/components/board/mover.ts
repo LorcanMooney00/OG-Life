@@ -1,4 +1,5 @@
 import { animateBooks } from '../../lib/bookAnimation'
+import { haptic } from '../../lib/haptics'
 import {
   grownAt,
   LARGEST,
@@ -8,15 +9,13 @@ import {
   waysOf,
   type Way,
 } from './hanging'
+import { followTo, reached, swingTo, walkTo, type Gliding } from './gliding'
 import { Notch } from './notch'
 import {
   between,
   both,
-  glideAt,
-  goneAfter,
   reachFrom,
   restOf,
-  timeOf,
   type Point,
   type Range,
   type Span,
@@ -31,8 +30,6 @@ const STILL = 4
 const SAME = 0.01
 /** Without any movement for so long, a wheel or a key has done its work. */
 const QUIET = 140
-/** How long it takes to walk up to the board from further away, or back. */
-const WALK = 520
 /** Any smaller, and a finger is larger than what it means to press. */
 const SMALL = 0.6
 
@@ -40,15 +37,6 @@ const SMALL = 0.6
  * scene moves the board then. */
 export const isAway = (view: HTMLElement) =>
   !!view.closest('[data-drawn]:not([data-drawn="board"])')
-
-/** Where it goes by itself, how large it is there, and how it gets there. */
-type Glide = {
-  to: Point
-  size: number
-  began: number
-  is: ((ms: number) => number)[]
-  grown: (ms: number) => number
-}
 
 /**
  * Moves the board on its wall, makes it larger and smaller, and steps back from it on the
@@ -82,7 +70,7 @@ export class Mover {
   private isHeld = false
   /** With two fingers, which make it as large as they like. */
   private isPinched = false
-  private glides?: Glide
+  private glides?: Gliding
   /** Where the scroller was put, or found, and where it was in the last picture. */
   private put: Point = [0, 0]
   private shown: Point = [0, 0]
@@ -93,10 +81,12 @@ export class Mover {
   private last = 0
   private quiet = 0
 
-  constructor(view: HTMLElement) {
+  constructor(view: HTMLElement, size = 1) {
     this.view = view
     this.room = view.querySelector('.board-room')!
     this.board = view.querySelector('.whiteboard')!
+    this.size = size
+    this.enlarged()
     const { signal } = this.over
     view.addEventListener('scroll', this.wake, { passive: true, signal })
   }
@@ -163,7 +153,10 @@ export class Mover {
     const ways = this.ways()
     this.stepIn(ways)
     this.isPinched = true
-    this.grow(this.sized(this.size, by, ways), this.inView(spot), ways)
+    const size = this.sized(this.size, by, ways)
+    // A finger can feel that this is the usual size again.
+    if (size === 1 && this.size !== 1) haptic('light')
+    this.grow(size, this.inView(spot), ways)
     this.wake()
   }
   /** Lets go of it, and it goes on as fast as the hand did, slower and slower. */
@@ -184,12 +177,11 @@ export class Mover {
       this.at = to
       return this.halt()
     }
-    const { size } = this
-    const is = both((i) => this.at[i]).map((from, i) =>
-      glideAt(from, to[i], speed[i], timeOf(to[i] - from, speed[i])),
-    )
-    this.glides = { to, size, began: 0, is, grown: () => size }
-    this.pushed = undefined
+    this.pushed = this.glides = undefined
+    // One that is only put down is at rest right away.
+    const isThere = to.every((n, i) => Math.abs(n - this.at[i]) < 1)
+    if (isThere && !speed.some(Boolean)) this.at = to
+    else this.glides = swingTo(this.at, to, this.size, speed)
     this.wake()
   }
   /** Goes there, and is that large then. */
@@ -204,7 +196,8 @@ export class Mover {
       return this.halt()
     }
     this.stepIn(this.ways())
-    this.walk(to, size, glideAt(0, 1, 0, WALK))
+    this.glides = walkTo(this.at, to, [this.size, size])
+    this.wake()
   }
   /** Walks up to that spot of the screen until it is as large as usual there. */
   come(spot: Point) {
@@ -230,11 +223,7 @@ export class Mover {
     const ranges = this.ranges()
     const ways = (this.pushed ??= both((i) => reachFrom(at[i], ranges[i])))
     const to = both((i) => between(from[i] + way[i], ...ways[i]))
-    const is = both((i) => at[i] - to[i]).map(
-      (left, i) => (ms: number) => to[i] + left * Math.exp(-ms / slowly),
-    )
-    if (animateBooks())
-      this.glides = { to, size, began: 0, is, grown: () => size }
+    if (animateBooks()) this.glides = followTo(at, to, size, slowly)
     else this.at = to
     this.wake()
   }
@@ -253,9 +242,8 @@ export class Mover {
     const ranges = this.ranges(ways, size)
     const to = both((i) => between(grown[i], ...ranges[i].wall))
     if (slowly && animateBooks())
-      return this.walk(to, size, (ms) => 1 - Math.exp(-ms / slowly))
-    this.at = to
-    this.size = size
+      this.glides = walkTo(at, to, [was, size], slowly)
+    else [this.at, this.size] = [to, size]
     this.wake()
   }
   /** It stands still where it is, and nobody has stepped back from it. */
@@ -334,18 +322,12 @@ export class Mover {
     this.grow(this.size * scale, middle, ways)
     this.stand.rest()
   }
-  /** Goes there in a straight line, as somebody walks up to it, or away. */
-  private walk(to: Point, size: number, done: (ms: number) => number) {
-    const { at, size: was } = this
-    const ratio = size / was
-    const is = both((i) => to[i] - at[i]).map(
-      (way, i) => (ms: number) => at[i] + way * goneAfter(done(ms), ratio),
-    )
-    const grown = (ms: number) => was * ratio ** done(ms)
-    this.glides = { to, size, began: 0, is, grown }
-    this.wake()
+  private enlarged() {
+    const { size, room } = this
+    if (size === this.zoom) return
+    room.style.transform = size === 1 ? '' : `scale(${size})`
+    this.zoom = size
   }
-
   private show() {
     const { view, size } = this
     const ways = this.ways()
@@ -355,10 +337,7 @@ export class Mover {
     this.stand.length = between((size - least) / (1 - least), 0, 1)
     const { scale } = this
     // First, for the scroller to have room for where it goes.
-    if (size !== this.zoom) {
-      this.room.style.transform = size === 1 ? '' : `scale(${size})`
-      this.zoom = size
-    }
+    this.enlarged()
     const inside = both((i) => between(this.at[i], ...ranges[i].wall))
     this.put = both((i) => Math.round(inside[i]))
     if (view.scrollLeft !== this.put[0]) view.scrollLeft = this.put[0]
@@ -389,14 +368,8 @@ export class Mover {
     const { glides } = this
     if (glides) {
       glides.began ||= now - ms
-      const gone = now - glides.began
-      const at = both((i) => glides.is[i](gone))
-      const size = glides.grown(gone)
-      const isThere =
-        at.every((n, i) => Math.abs(n - glides.to[i]) < 0.2) &&
-        Math.abs(size / glides.size - 1) < 0.0003
-      this.at = isThere ? glides.to : at
-      this.size = isThere ? glides.size : size
+      const { at, size, isThere } = reached(glides, now)
+      ;[this.at, this.size] = [at, size]
       if (isThere) this.glides = undefined
     }
     const [x, y] = both((i) => this.at[i] - this.shown[i])

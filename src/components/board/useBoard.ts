@@ -12,6 +12,10 @@ import { keepView } from './keepView'
 import { lookOver } from './lookOver'
 import { Mover } from './mover'
 
+/** How large the reader had it when they went to another book. One that they only wanted to
+ * see all of is as large as usual again. */
+let had = 1
+
 /** Where on the board the reader looks, and the ways to look elsewhere. */
 export function useBoard() {
   const board = useRef<HTMLDivElement>(null)
@@ -19,7 +23,7 @@ export function useBoard() {
   const moves = useRef<Mover>(null)
 
   useLayoutEffect(() => {
-    const mover = new Mover(board.current!)
+    const mover = new Mover(board.current!, had)
     const view = keepView(board.current!, mover)
     Object.assign(mover, { written: view.written, front: view.front })
     moves.current = mover
@@ -31,6 +35,7 @@ export function useBoard() {
       byWheel(board.current!, mover),
     ]
     return () => {
+      had = mover.isSmall ? 1 : mover.zoom
       view.stop()
       for (const stop of leave) stop()
       mover.stop()
