@@ -34,8 +34,10 @@ function clear(isGoing: (key: string) => boolean) {
 export const clearCache = (userId: string) =>
   clear((key) => key.startsWith(cacheKey(userId)))
 
-/** What somebody else left here whose session ended without signing out. */
-export const clearOtherCaches = (userId: string) =>
+/** What somebody left here whose session ended without signing out. Not of these. */
+export const clearOtherCaches = (...userIds: string[]) =>
   clear(
-    (key) => key.startsWith('og:cache:') && !key.startsWith(cacheKey(userId)),
+    (key) =>
+      key.startsWith('og:cache:') &&
+      !userIds.some((id) => key.startsWith(cacheKey(id))),
   )

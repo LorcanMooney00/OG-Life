@@ -75,7 +75,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!account?.id) return
     rememberAccount(account.id)
-    clearOtherCaches(account.id)
+    // What a guest has half-written is nowhere else, and can still come along.
+    clearOtherCaches(account.id, guestHere()?.id ?? account.id)
     void syncWidgetSessionFromSupabase()
   }, [account?.id])
 

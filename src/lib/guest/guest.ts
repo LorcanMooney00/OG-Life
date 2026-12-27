@@ -53,6 +53,11 @@ export function awaitEmail(email: string | undefined) {
   }
 }
 
+/** Only an account that was made here is surely of whoever wrote here. Two people can
+ * share a device, and what one of them wrote is not for the other. */
+export const isMadeHere = (account: { email?: string }, { email }: Guest) =>
+  !!email && email.trim().toLowerCase() === account.email?.toLowerCase()
+
 /** The last thing to go, once nothing of theirs is left. */
 export const farewell = () => localStorage.removeItem(KEY)
 

@@ -3,6 +3,7 @@ import {
   type SupabaseClient,
   type User,
 } from '@supabase/supabase-js'
+import { linkForAnother } from './account/linkForAnother'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -58,7 +59,12 @@ const steadyFetch: typeof fetch = async (input, init) => {
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(url, anonKey, {
-      auth: { storageKey },
+      auth: {
+        storageKey,
+        detectSessionInUrl: ({ hash }, said) =>
+          !linkForAnother(hash, rememberedUser()) &&
+          Boolean(said.access_token || said.error_description),
+      },
       // A connection that hangs must not hold up everything behind it.
       db: { timeout: 15_000 },
       global: { fetch: steadyFetch },

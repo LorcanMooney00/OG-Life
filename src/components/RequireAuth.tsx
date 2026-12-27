@@ -2,9 +2,11 @@ import { BookStage } from './BookStage'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { SpaceProvider } from '../contexts/SpaceProvider'
 import type { Arrival } from '../lib/account/goingOn'
+import { linkForAnother } from '../lib/account/linkForAnother'
 import { useAuth } from '../lib/auth'
 import { isGuest } from '../lib/guest/guest'
 import { isSupabaseConfigured } from '../lib/supabaseClient'
+import { ConfirmedOnly } from './account/ConfirmedOnly'
 import { LeftHere } from './LeftHere'
 
 export function RequireAuth() {
@@ -51,5 +53,13 @@ export function RequireAuth() {
       </BookStage>
     </SpaceProvider>
   )
-  return isGuest(user.id) ? planner : <LeftHere user={user}>{planner}</LeftHere>
+  if (isGuest(user.id)) return planner
+  const confirmed = linkForAnother(location.hash, user)
+  if (confirmed)
+    return <ConfirmedOnly email={confirmed.email} me={user.email} />
+  return (
+    <LeftHere key={user.id} user={user}>
+      {planner}
+    </LeftHere>
+  )
 }

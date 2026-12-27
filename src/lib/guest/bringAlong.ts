@@ -8,15 +8,16 @@ import { notesFor } from '../notes/saving/store'
 import { outboxKey, type Change } from '../outbox'
 import { asTitleAndNotes } from '../reminderWords'
 import { outboxFor } from '../sync'
-import { choicesKey, farewell, guestHere, type Guest } from './guest'
+import {
+  choicesKey,
+  farewell,
+  guestHere,
+  isMadeHere,
+  type Guest,
+} from './guest'
 import { heldFor, kinds } from './held'
 
 // What becomes of a guest's planner when they sign in.
-
-/** Only an account that was made here is surely of whoever wrote here. Two people can
- * share a device, and what one of them wrote is not for the other. */
-const isMadeHere = (user: User, { email }: Guest) =>
-  !!email && email.trim().toLowerCase() === user.email?.toLowerCase()
 
 const keysWith = (start: string) =>
   Object.keys(localStorage).filter((key) => key.startsWith(start))
