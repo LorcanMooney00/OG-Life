@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { goToBookcase, isOnBookcase } from './bookcase'
 import { lookOver } from './lookOver'
 import type { Mover } from './mover'
+
+vi.mock('./bookcase', () => ({ isOnBookcase: vi.fn(), goToBookcase: vi.fn() }))
 
 /** The part of a mover that a tap needs. */
 class Hung {
@@ -67,6 +70,8 @@ beforeEach(() => {
   })
   hung = new Hung()
   blur.mockClear()
+  vi.mocked(isOnBookcase).mockReset().mockReturnValue(false)
+  vi.mocked(goToBookcase).mockReset()
   now += 5_000
   lookOver(board as HTMLElement, hung as unknown as Mover)
 })
@@ -136,10 +141,26 @@ it('leaves a slip on top of the board alone', () => {
   expect(tap()).toEqual([true, true])
   expect(hung.come).not.toHaveBeenCalled()
 })
+it('goes to the bookcase that is beside the board, at any size', () => {
+  vi.mocked(isOnBookcase).mockReturnValue(true)
+  for (const zoom of [0.4, 0.8]) {
+    hung.zoom = zoom
+    // Another place each time, or it would be a double tap.
+    expect(tap(finger, { clientX: 100 * zoom })).toEqual([false, false])
+    now += 5_000
+    vi.runAllTimers()
+  }
+  expect(goToBookcase).toHaveBeenCalledTimes(2)
+  expect(hung.come).not.toHaveBeenCalled()
+  slip = {}
+  expect(tap(finger, { clientX: 300 })).toEqual([true, true])
+  expect(goToBookcase).toHaveBeenCalledTimes(2)
+})
 it('shows under the mouse what a click does there', () => {
   send('pointermove', { ...mouse, buttons: 0 })
   expect(says.has('data-small')).toBe(true)
   hung.zoom = 1
+  vi.mocked(isOnBookcase).mockReturnValue(true)
   send('pointermove', { ...mouse, buttons: 0 })
-  expect(says.has('data-small')).toBe(false)
+  expect([...says]).toEqual(['data-bookcase'])
 })

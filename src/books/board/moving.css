@@ -53,6 +53,10 @@
   .board[data-small] * {
     cursor: zoom-in;
   }
+  /* One on the bookcase beside it goes there. */
+  .board[data-bookcase] {
+    cursor: pointer;
+  }
 }
 .board[data-held],
 .board[data-held] * {

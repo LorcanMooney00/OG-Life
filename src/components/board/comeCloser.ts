@@ -1,4 +1,5 @@
-import { isSamePlace, type Tap } from '../../lib/onePress'
+import { ignoreSecondTap, isSamePlace, type Tap } from '../../lib/onePress'
+import { goToBookcase, isOnBookcase } from './bookcase'
 import { dropPress, isByHand } from './dropPress'
 import type { Mover } from './mover'
 
@@ -7,11 +8,11 @@ const WALKED = 700
 
 /**
  * Where the board is too small for a finger to press what it means to, a tap or a click
- * walks up to that spot, and presses nothing. Keys and screen readers press what they are
- * on, however small.
+ * walks up to that spot, and presses nothing. On the bookcase beside it one goes there, at
+ * any size. Keys and screen readers press what they are on, however small.
  */
 export function comeCloser(view: HTMLElement, mover: Mover) {
-  /** Whether the press that goes on now began on a board that small. */
+  /** Whether the press that goes on now began on a board that small, or on the bookcase. */
   let isFar = false
   let tapped: (Tap & { timeStamp: number }) | undefined
   const isComing = (e: Event) =>
@@ -20,8 +21,12 @@ export function comeCloser(view: HTMLElement, mover: Mover) {
   const isSmall = (e: Event) =>
     mover.isSmall && !(e.target as Element).closest('dialog')
 
+  const isBookcase = (e: MouseEvent) =>
+    !(e.target as Element).closest('dialog') &&
+    isOnBookcase(view, [e.clientX, e.clientY])
+
   function press(e: PointerEvent) {
-    isFar = isSmall(e) && isByHand(e)
+    isFar = (isSmall(e) || isBookcase(e)) && isByHand(e)
     // Many tap twice for this, and that is no press on what has come to stand there.
     if (isComing(e) && isSamePlace(tapped!, e) && isByHand(e)) dropPress()
   }
@@ -33,11 +38,19 @@ export function comeCloser(view: HTMLElement, mover: Mover) {
     const { activeElement } = document
     if (e.type === 'mousedown') return (activeElement as HTMLElement)?.blur()
     isFar = false
+    if (isBookcase(e)) {
+      // Or it would pick the book that comes to stand there.
+      ignoreSecondTap(e)
+      return goToBookcase(view)
+    }
     tapped = e
     mover.come([e.clientX, e.clientY])
   }
   /** The mouse shows what a click does there. */
-  const show = (e: Event) => view.toggleAttribute('data-small', isSmall(e))
+  const show = (e: PointerEvent) => {
+    view.toggleAttribute('data-small', isSmall(e))
+    view.toggleAttribute('data-bookcase', isBookcase(e))
+  }
 
   const life = new AbortController()
   const on = { capture: true, signal: life.signal }
