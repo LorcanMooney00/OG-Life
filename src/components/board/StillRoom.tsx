@@ -14,6 +14,7 @@ export function StillRoom() {
       <StillFloor />
       <div className="still-wall" />
       <div className="still-board" />
+      <div className="still-sides" />
       <div className="still-corners" />
       <div className="still-pens" />
     </div>

@@ -39,7 +39,7 @@
   inset: 0;
   background:
     var(--on-floor) 0 var(--floor-at) / 100% 100% no-repeat,
-    var(--on-paint) calc(var(--wall-left) - 240px * var(--wall-is)) 0 / 9999px
+    var(--on-paint) calc(var(--wall-left) - 2000px * var(--wall-is)) 0 / 9999px
       100% no-repeat,
     var(--field) calc(var(--wall-left) - 288 * var(--one)) var(--rail-at) /
       calc(520 * var(--one)) calc(560 * var(--one)) repeat-x,
@@ -81,7 +81,8 @@
   --from: calc(var(--around) - 320 * var(--one));
   --under-rail: calc(108px * var(--wall-is));
   background:
-    var(--on-paint) 0 100% / 100% var(--under-rail) no-repeat,
+    var(--on-paint) calc(-1760px * var(--wall-is)) 100% / 9999px
+      var(--under-rail) no-repeat,
     var(--panelling) 0 100% / calc(8px * var(--wall-is)) var(--under-rail)
       repeat-x,
     var(--bare) left var(--from) bottom var(--from) / calc(3200 * var(--one))
@@ -111,8 +112,8 @@
   mask-composite: intersect;
 }
 
-/* There is wood under the sides of its frame as well. Those are in pieces, and the white of
-   the board would come through wherever one of them ends between two dots. */
+/* There is wood under the sides of its frame as well, or the white of the board would come
+   through wherever one of its corners ends between two dots. */
 .still-room > .still-board {
   --side: var(--wood) 17px, transparent 17px;
   transform: scale(var(--board-is));
@@ -147,12 +148,26 @@
     var(--on-lip) 0 71px / 100% 8px no-repeat,
     var(--rails) var(--cut) -54px / var(--cut-long) 136px repeat-x;
 }
-/* The corners go over into the rails, and between them stands what comes again and again.
-   Safari shows none of that without a background. */
+/* Both sides of it are in one picture as well, from the corner at the foot up. */
+.still-room > .still-sides {
+  transform: scale(var(--board-is));
+}
+.still-sides::before,
+.still-sides::after {
+  content: '';
+  inset: 46px auto 46px -8px;
+  width: 26px;
+  background: var(--sides) 0 100% / 52px 1000px repeat-y;
+}
+.still-sides::after {
+  inset: 46px -8px 46px auto;
+  background-position-x: -26px;
+}
+/* The corners go over into the wood beside them, and between them is only the shade of the
+   sides on the enamel. Safari shows none of that without a background. */
 .still-room > .still-corners {
   transform: scale(var(--board-is));
-  border-image: var(--corners) 108 192 164 / 54px 96px 82px / 8px 26px 36px
-    repeat;
+  border-image: var(--corners) 156 192 164 / 78px 96px 82px / 8px 26px 36px;
   background: linear-gradient(transparent, transparent);
 }
 
@@ -183,9 +198,10 @@
 .still-room {
   --mirrored: url('/board/mirrored.webp');
   --corners: url('/board/frame.webp');
+  --sides: url('/board/sides.webp');
   --rails: url('/board/rails.webp');
   --on-wall: url('/board/light.webp');
-  --cut: calc(426px - 46px);
+  --cut: calc(240px - 46px);
   --cut-long: 840px;
   --bare: url('/board/bare.webp');
   --plaster: url('/board/plaster.webp');
@@ -195,9 +211,9 @@
   --black-one: url('/board/black.webp');
   /* All of them, for whoever needs them before there is anything to see. */
   --pictures:
-    var(--mirrored), var(--corners), var(--rails), var(--on-wall), var(--bare),
-    var(--plaster), var(--panelling), var(--blue-one), var(--green-one),
-    var(--black-one);
+    var(--mirrored), var(--corners), var(--sides), var(--rails), var(--on-wall),
+    var(--bare), var(--plaster), var(--panelling), var(--blue-one),
+    var(--green-one), var(--black-one);
   /* What its frame is made of. */
   --wood: rgb(121 84 62);
   /* What is further away from the board: a field of the panelling, and the light on the
@@ -208,6 +224,7 @@
 :root[data-appearance='dark'] .still-room {
   --mirrored: url('/board/mirrored-dark.webp');
   --corners: url('/board/frame-dark.webp');
+  --sides: url('/board/sides-dark.webp');
   --rails: url('/board/rails-dark.webp');
   --on-wall: url('/board/light-dark.webp');
   --bare: url('/board/bare-dark.webp');
