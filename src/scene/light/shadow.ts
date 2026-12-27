@@ -204,7 +204,7 @@ export class Shadows {
   }
 
   /** Runs before the picture is drawn. */
-  draw({ items, eye, width, height, lamp, view }: Frame) {
+  draw({ items, eye, width, height, low: down, lamp, view }: Frame) {
     const { gl } = this.stage
     this.away = view.apart?.part ?? 0
     this.sheets.lay(items, lamp)
@@ -251,7 +251,8 @@ export class Shadows {
     }
     const reader = land.map((axis) => axis[2] * eye - dot(axis, from))
     const corners = [-1, 1, -1, 1].map((side, i) => {
-      const ray = [(side * width) / 2, ((i < 2 ? 1 : -1) * height) / 2, -eye]
+      const up = ((i < 2 ? 1 : -1) * height) / 2 - down
+      const ray = [(side * width) / 2, up, -eye]
       return land.map((axis) => dot(axis, ray) / dot(z, ray))
     })
     // The part of the map the reader can see between two heights.

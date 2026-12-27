@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
+import { seenAs } from '../components/board/glide'
+import { staysStill } from '../components/board/sharpen'
 
 const reduced = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -38,7 +40,7 @@ export function useShoppingMotion(items: readonly unknown[]) {
   const root = useRef<HTMLElement>(null)
   const before = useRef<Map<HTMLElement, number> | null>(null)
   function capture() {
-    if (!root.current || reduced()) return
+    if (!root.current || reduced() || staysStill(root.current)) return
     const positions = new Map<HTMLElement, number>()
     for (const row of root.current.querySelectorAll<HTMLElement>(
       '[data-shop-row]',
@@ -63,7 +65,8 @@ export function useShoppingMotion(items: readonly unknown[]) {
     for (const [row, top] of positions) {
       if (!row.isConnected) continue
       const delta = top - row.getBoundingClientRect().top
-      if (Math.abs(delta) > 1) shifts.push({ row, delta })
+      // It moves over the board, which may be larger or smaller than it is laid out.
+      if (Math.abs(delta) > 1) shifts.push({ row, delta: delta / seenAs(row) })
     }
     for (const { row, delta } of shifts) {
       row.animate([{ translate: '0 ' + delta + 'px' }, { translate: '0 0' }], {

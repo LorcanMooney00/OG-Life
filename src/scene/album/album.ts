@@ -61,6 +61,11 @@ export class Album {
     renderer.solid('photo' + ALBUM, insetMesh(volume, inset, 0.3))
   }
 
+  /** Another week is on its cover. */
+  change() {
+    this.todo.push(() => this.photo())
+  }
+
   /** Makes the next part of it, and says whether there was one to make. */
   prepare() {
     const next = this.todo.shift()

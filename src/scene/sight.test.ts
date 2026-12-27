@@ -47,6 +47,19 @@ describe.each([
     expect(isTaken(1.5 * w, -1.5 * h, [0, 0, -eye])).toBe(true)
   })
 
+  it('is further down for a reader who looks down', () => {
+    const [low, model] = [height / 4, place([0, 0, 0])]
+    const isIn = (y: number) => {
+      const extent = { left: -1, right: 1, low: y - 1, high: y + 1 }
+      return matters({ width, height, eye, low }, model, room, extent)
+    }
+    expect(isIn(-1.5 * h)).toBe(true)
+    expect(isIn(-1.5 * h - 3)).toBe(false)
+    // Over what they see something may still throw its shadow down there.
+    expect(isIn(0.5 * h + 200 * room.k)).toBe(true)
+    expect(isIn(0.5 * h + 260 * room.k)).toBe(false)
+  })
+
   it('is nothing out of sight to the right or below, from in front of the shelves', () => {
     // Their lamp throws a shadow further that way than one looks past the edge.
     const lamp = lampWay(SHELF)

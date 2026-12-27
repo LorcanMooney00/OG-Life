@@ -7,7 +7,7 @@ import { lightCss, type Light } from './light'
 import { pensOf } from './pens'
 import { hang, type Screen } from './scene'
 import { SCREENS } from './screens'
-import { lightOnWall, paintOf, panellingOf, plasterOf } from './wall'
+import { fieldOf, lightOnWall, paintOf, panellingOf, plasterOf } from './wall'
 
 const keep = (name: string, body?: BodyInit) =>
   fetch('/keep/' + name, { method: 'POST', body })
@@ -55,6 +55,7 @@ async function make(form: string, isDark: boolean): Promise<Light> {
       of('panelling'),
       panellingOf(look, k, screen, wall, paint),
     )
+    await keepPicture(of('field'), fieldOf(look, k, screen, paint))
     for (const pen of ['blue', 'green', 'black'] as const)
       await keepPicture(of(pen), pensOf(look, k, screen, wood, pen))
   }

@@ -2,14 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Shelf } from '../shelf'
 import { Snowfall } from './snowfall'
 
-/** A shelf that only counts how often it is drawn, with and without its snow. */
-function setUp({ isStill = false, isInSight = true, works = true } = {}) {
+/** A shelf that only counts how often it is drawn, with and without its snow. The globe on
+ * it is so `large` on the screen. */
+function setUp({ isStill = false, large = 200, works = true } = {}) {
   const drawn: string[] = []
   const weather = {
     ...{ isStill, isLively: false, isSettled: false },
     ...{ step: vi.fn(), touch: vi.fn() },
   }
-  const things = { weather, ball: isInSight ? {} : null, isApart: false }
+  const things = { weather, ball: large ? { large } : null, isApart: false }
   const pane = {
     ...{ show: vi.fn(() => true), hide: vi.fn(), close: vi.fn() },
     draw: vi.fn((): boolean => works),
@@ -81,18 +82,19 @@ describe('the snow while the shelf rests', () => {
 
   it.each([
     ['with reduced motion', { isStill: true }],
-    ['while the globe is out of sight', { isInSight: false }],
+    ['while the globe is out of sight', { large: 0 }],
+    ['from too far away to make out any', { large: 23 }],
   ])('never starts %s', (_, how) => {
     const { snowfall, drawn, make } = setUp(how)
-    snowfall.start()
+    expect(snowfall.start()).toBe(false)
     vi.advanceTimersByTime(1000)
     expect(make).not.toHaveBeenCalled()
     expect(drawn).toEqual([])
   })
 
   it('goes back into the picture as soon as the shelf moves', () => {
-    const { snowfall, things, pane, count } = setUp()
-    snowfall.start()
+    const { snowfall, things, pane, count } = setUp({ large: 41 })
+    expect(snowfall.start()).toBe(true)
     expect(count(1000)).toBeGreaterThan(10)
     expect(things.isApart).toBe(true)
     snowfall.stop()

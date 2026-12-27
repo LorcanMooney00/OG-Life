@@ -12,6 +12,7 @@ import type { Goal } from '../../lib/goals'
 import { haptic } from '../../lib/haptics'
 import type { Way } from '../../scene/gaze'
 import {
+  dressFrames,
   readyLibrary,
   showOnCanvas,
   type ShelfScene,
@@ -26,6 +27,22 @@ import { stopAt, ways, type Stop } from './places'
 import { useBricks } from './useBricks'
 
 const books: Way = [0, 0]
+/** So long after the page with the board has come, it is there to read. */
+const LATER = 600
+
+/** Whether that has been so for a moment. */
+function useLater(is: boolean) {
+  const [isLater, setLater] = useState(false)
+  useEffect(() => {
+    if (!is) return
+    const later = setTimeout(() => setLater(true), LATER)
+    return () => {
+      clearTimeout(later)
+      setLater(false)
+    }
+  }, [is])
+  return isLater
+}
 
 /**
  * The bookcase while it is open: where the books are, where the reader looks,
@@ -35,11 +52,14 @@ export function useShelf(
   host: RefObject<HTMLElement | null>,
   goals: Goal[] | undefined,
   open: boolean,
+  /** Whether it stands beside the board, where one sees it from further away too. */
+  isBeside: boolean,
   /** Told whenever the shelves move under whatever points at them. */
   moved: () => void,
 ) {
-  const { pictures, keep } = useBricks(goals, open)
-  const { pages, stone } = useAlbum(goals, open)
+  const isSeen = useLater(isBeside) || open
+  const { pictures, keep } = useBricks(goals, isSeen)
+  const { pages, stone } = useAlbum(goals, isSeen)
   const [spots, setSpots] = useState<ShelfSpots | null>(null)
   const [at, setAt] = useState(books)
   const scene = useRef<ShelfScene | null>(null)
@@ -88,7 +108,7 @@ export function useShelf(
     return showOnCanvas((library, isAgain) => show(library, isAgain || isLate))
   }, [open, host])
   useEffect(() => {
-    if (pictures) scene.current?.show(pictures)
+    if (pictures) dressFrames(pictures)
   }, [pictures])
 
   function build(place: Place) {

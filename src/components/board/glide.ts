@@ -1,6 +1,7 @@
+import { bringLine } from './bringLine'
 import type { Mover } from './mover'
 import type { Drawn, Place } from './place'
-import type { Point } from './rest'
+import { both, type Point } from './rest'
 
 /** What knows how the board is laid out, and makes a place that is a few pixels beside
  * a column straight. */
@@ -28,11 +29,15 @@ export function followMover(moved: () => void) {
 export function placeOf(): Place | undefined {
   if (!mover || !laid) return
   mover.find()
-  const [x, y] = mover.seen
-  const { spot, ...drawn } = laid.drawn()
+  const { zoom, scale, seen } = mover
+  const { spot, within, ...drawn } = laid.drawn()
+  // It grows from where the wall right around it begins.
+  const [x, y] = both((i) => seen[i] - (zoom - 1) * within[i])
   const { left, top } = spot
-  const { scale } = mover
-  return { ...drawn, spot: { ...spot, left: left - x, top: top - y }, scale }
+  return {
+    ...{ ...drawn, zoom, scale },
+    spot: { ...spot, left: left - x, top: top - y },
+  }
 }
 
 /** Moves the board gently to where `go` would bring it at once. */
@@ -45,10 +50,21 @@ export function glide(board: HTMLElement, go: () => void) {
   go()
   const to = spotOf()
   board.scrollTo({ left, top, behavior: 'instant' })
-  // Nobody asked for more than that.
-  const x = to[0] === left ? left : laid.straight(to[0])
-  mover.glide([x, to[1]])
+  // Nobody asked for more than that. On a large board a column can be wider than the screen,
+  // and the line may begin right at the edge.
+  const isThere = to[0] === left || mover.zoom > 1
+  mover.glide([isThere ? to[0] : laid.straight(to[0]), to[1]])
 }
 
-/** Has the board stand still at once, as large as ever, and says how large it was. */
-export const halt = () => mover?.halt() ?? 1
+/** Brings a line of the board into sight, with room for the choices under it. */
+export const showLine = (line: Element) => mover && bringLine(line, mover)
+
+/** Has the board stand still at once, and nobody step back from it any more. */
+export const halt = () => mover?.halt()
+
+/** How many times as large as it is laid out something is on the screen now. Only what is
+ * on the board is any larger or smaller, and nothing that opens over that. */
+export const seenAs = (el: Element) =>
+  mover && el.closest('dialog, .board')?.matches('.board')
+    ? mover.zoom * mover.scale
+    : 1

@@ -8,7 +8,11 @@ import type { BoardPage } from './wall'
 vi.mock('../lib/heavy', () => ({ heavy: () => {} }))
 vi.mock('./pictures', () => ({ Pictures: class {} }))
 vi.mock('./snow/pane', () => ({ Pane: class {} }))
-vi.mock('./snow/snowfall', () => ({ Snowfall: class {} }))
+vi.mock('./snow/snowfall', () => ({
+  Snowfall: class {
+    close = vi.fn()
+  },
+}))
 vi.mock('./shelf', () => ({
   Shelf: class {
     wall = {
@@ -23,14 +27,16 @@ vi.mock('./shelf', () => ({
       rest(at: number) {
         this.at = at
       },
+      arrange: vi.fn(),
       go() {},
     }
-    things = {}
+    things = { weather: { isStill: false } }
   },
 }))
 vi.mock('./drawing', () => ({
   nothing: () => {},
   Drawing: class {
+    arrival = { rest() {} }
     open = (stage: { hasSize: boolean }) => stage.hasSize
     mind() {}
     complete() {}
@@ -41,18 +47,23 @@ vi.mock('./drawing', () => ({
   },
 }))
 
-/** The reader turns from the shelf to the board. The page waits until that is `done`. */
-function turn(hasSize = true) {
+function setUp(hasSize = true) {
   const none = {} as unknown
   const library = new Library(
     ...([none as Look, none as Renderer] as const),
     ...([none as Picture, none as Picture] as const),
   )
-  const done = vi.fn()
   const page = {
     ...{ stage: { hasSize }, writing: {} },
     follow: () => () => {},
   } as unknown as BoardPage
+  return { library, page }
+}
+
+/** The reader turns from the shelf to the board. The page waits until that is `done`. */
+function turn(hasSize = true) {
+  const { library, page } = setUp(hasSize)
+  const done = vi.fn()
   const stop = library.turnToBoard(page, true, done)
   const { shelf } = library as unknown as { shelf: { wall: { at: number } } }
   return { library, done, stop, at: shelf.wall.at }
@@ -67,7 +78,12 @@ test('a turn is over once the graphics are lost on the way', () => {
 
 test('a turn that the reader has ended is not ended again', () => {
   const { library, done, stop } = turn()
+  const { shelf } = library as unknown as {
+    shelf: { wall: { arrange: () => void } }
+  }
   stop()
+  // Something may have come on the board on the way.
+  expect(shelf.wall.arrange).toHaveBeenCalledOnce()
   library.leaveBoard()
   expect(done).toHaveBeenCalledOnce()
 })
@@ -76,4 +92,19 @@ test('nobody waits for a turn in a page without a size, which has the board once
   const { done, at } = turn(false)
   expect(done).toHaveBeenCalledOnce()
   expect(at).toBe(1)
+})
+
+test('it snows for whoever only sees the board, unless they want nothing to move', () => {
+  const { library, page } = setUp(false)
+  const { shelf, snowfall } = library as unknown as {
+    shelf: { things: { weather: { isStill: boolean } } }
+    snowfall: { close: () => void }
+  }
+  for (const animate of [false, true]) {
+    library.stand(page, animate)
+    expect(shelf.things.weather.isStill).toBe(!animate)
+    library.leaveBoard()
+  }
+  // Nobody sees the globe any more.
+  expect(snowfall.close).toHaveBeenCalledTimes(2)
 })

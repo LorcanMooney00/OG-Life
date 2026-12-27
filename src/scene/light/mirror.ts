@@ -190,7 +190,7 @@ export class Mirror {
 
   /** Finds the first polished wood the reader can see the face of, and returns
    * what stands on it, which is everything after it in the list. */
-  private aim({ items, eye, width, height }: Frame) {
+  private aim({ items, eye, width, height, low }: Frame) {
     for (const [i, { varnish, model }] of items.entries()) {
       if (!varnish) continue
       const [spot, way] = varnish
@@ -205,7 +205,7 @@ export class Mirror {
         : [(2 * p[1] * eye) / (eye - p[2]) / height, STRETCH]
       this.varnish = [...n, w]
       this.fades = 1 / eye / (desk ? DESK_REACH : SHELF_REACH)
-      this.band = [middle, taller]
+      this.band = [middle + (2 * low) / height, taller]
       this.fit = [
         1 / width,
         taller / height,

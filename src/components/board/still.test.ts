@@ -10,6 +10,7 @@ const place = (scale: number): Place => ({
   spot: { left: -700, top: 64, width: 1829, height: 780 },
   middle: 422,
   pens: { green: 914 },
+  zoom: 1,
   scale,
 })
 const SCREEN: [number, number] = [390, 844]
@@ -33,6 +34,37 @@ it('makes all of it smaller for whoever steps back', () => {
   const at = stillAt(place(0.93), SCREEN)
   expect(at['board-is']).toBe('0.93')
   expect(+at['wall-is']).toBeCloseTo(eye / (eye / 0.93 + 30 * k), 6)
+})
+it('lies right under the writing, however large that is and from anywhere', () => {
+  for (const zoom of [0.2, 0.7, 1, 2])
+    for (const scale of [1, 0.87]) {
+      const { spot } = place(scale)
+      const at = stillAt({ ...place(scale), zoom }, SCREEN)
+      const [x, y] = at.middle.split(' ').map(parseFloat)
+      /** How `.still-board` shows something so far from its corner. */
+      const shown = (across: number, down: number) => [
+        parseFloat(at.left) + x + (across - x) * +at['board-is'],
+        parseFloat(at.top) + y + (down - y) * +at['board-is'],
+      ]
+      /** Where the writing on it is, for whoever has stepped back like that. */
+      const written = (across: number, down: number) => [
+        195 + (spot.left + across * zoom - 195) * scale,
+        422 + (spot.top + down * zoom - 422) * scale,
+      ]
+      for (const [across, down] of [
+        [0, 0],
+        [1829, 780],
+      ])
+        shown(across, down).forEach((n, i) =>
+          expect(n).toBeCloseTo(written(across, down)[i], 6),
+        )
+    }
+})
+it('has the wall closer for whoever has the board larger, as the room has it', () => {
+  const wallIs = (zoom: number) =>
+    +stillAt({ ...place(0.9), zoom }, SCREEN)['wall-is']
+  for (const zoom of [0.2, 2])
+    expect(wallIs(zoom)).toBeCloseTo(eye / (eye / (0.9 * zoom) + 30 * k), 6)
 })
 it('leaves out a pen that nothing is written with', () => {
   const { green, blue } = stillAt(place(1), SCREEN)

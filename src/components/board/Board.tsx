@@ -8,9 +8,10 @@ import { useBoard } from './useBoard'
 /**
  * The whiteboard on the wall beside the bookcase, with all there is to know on it. It
  * is wider than the screen, and moves under a finger with the wall and the `head` of
- * the page that hangs there. Each area is as many columns wide as it takes, with Goals
- * in the middle, see `Areas`, and nothing on the board scrolls by itself. This is only
- * the writing: the board and the wall are drawn under that.
+ * the page that hangs there. Two fingers make it larger and smaller. Each area is as many
+ * columns wide as it takes, with Goals in the middle, see `Areas`, and nothing on the
+ * board scrolls by itself. This is only the writing: the board and the wall are drawn
+ * under that.
  */
 export function Board({ head, ...areas }: Record<Area | 'head', ReactNode>) {
   const { board, press } = useBoard()
@@ -34,16 +35,18 @@ export function Board({ head, ...areas }: Record<Area | 'head', ReactNode>) {
       onFocus={(e) => showFocused(e.target)}
       onKeyDown={press}
     >
-      <div className="board-room">
-        <div className="whiteboard">
-          {head}
-          <div className="board-surface">
-            <div className="board-plans">
-              {written('today')}
-              {written('soon')}
+      <div className="board-wall">
+        <div className="board-room">
+          <div className="whiteboard">
+            <div className="board-head">{head}</div>
+            <div className="board-surface">
+              <div className="board-plans">
+                {written('today')}
+                {written('soon')}
+              </div>
+              {written('goals')}
+              {written('shopping')}
             </div>
-            {written('goals')}
-            {written('shopping')}
           </div>
         </div>
       </div>

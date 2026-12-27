@@ -50,7 +50,11 @@ it('leaves them for later if something else comes first', () => {
 it('knows every picture of the room, by day and in the dark', () => {
   const [, list] = css.match(/--pictures:([^;]+)/)!
   const named = new Set(all(/(--[\w-]+): url\('\/board\//g))
-  expect(all(/var\((.+?)\)/g, list).sort()).toEqual([...named].sort())
+  // Nobody sees the whole wall as soon as the app opens.
+  const later = ['--field']
+  expect([...all(/var\((.+?)\)/g, list), ...later].sort()).toEqual(
+    [...named].sort(),
+  )
   const there = Object.keys(import.meta.glob('/public/board/*.webp'))
   const asked = all(/url\('(.+?)'\)/g).map((file) => '/public' + file)
   expect(asked.sort()).toEqual(there.sort())

@@ -5,12 +5,18 @@ import {
   type KeyboardEvent,
 } from 'react'
 import { useArrival } from '../../hooks/useArrival'
-import { pressKey } from './byKeys'
+import { pressKey, takeKeys } from './byKeys'
+import { byTrackpad } from './byTrackpad'
 import { byWheel } from './byWheel'
-import { glide, setMover } from './glide'
+import { followMover, setMover } from './glide'
 import { keepView } from './keepView'
+import { letPageShrink } from './largerPage'
 import { lookOver } from './lookOver'
 import { Mover } from './mover'
+import { sharpen } from './sharpen'
+
+/** How large the reader had it when they went to another book. */
+let had = 1
 
 /** Where on the board the reader looks, and the ways to look elsewhere. */
 export function useBoard() {
@@ -19,18 +25,25 @@ export function useBoard() {
   const moves = useRef<Mover>(null)
 
   useLayoutEffect(() => {
-    const mover = new Mover(board.current!)
-    const view = keepView(board.current!, () => mover.tell())
-    mover.written = view.written
+    const mover = new Mover(board.current!, had)
+    const view = keepView(board.current!, mover)
+    Object.assign(mover, { written: view.written, front: view.front })
     moves.current = mover
     kept.current = view
     setMover(mover, view)
-    const leave = lookOver(board.current!, mover)
-    const unwheel = byWheel(board.current!, mover)
+    const leave = [
+      followMover(view.look),
+      sharpen(board.current!, mover),
+      lookOver(board.current!, mover),
+      byWheel(board.current!, mover),
+      byTrackpad(board.current!, mover),
+      takeKeys(board.current!, mover),
+      letPageShrink(board.current!),
+    ]
     return () => {
+      had = mover.later
       view.stop()
-      leave()
-      unwheel()
+      for (const stop of leave) stop()
       mover.stop()
       setMover()
     }
@@ -38,13 +51,12 @@ export function useBoard() {
   // Before it is painted, and before anything new on it is brought into view.
   useLayoutEffect(() => kept.current!.settle())
 
-  // Picked while it is open, it starts again, as any book does.
+  // Picked while it is open, it starts again, as any book does: at Goals, and as large as
+  // usual.
   const arrival = useArrival()
   const opened = useRef(arrival)
   const startAgain = useEffectEvent(() =>
-    glide(board.current!, () =>
-      board.current!.scrollTo({ behavior: 'instant', ...kept.current!.home() }),
-    ),
+    moves.current!.goTo(kept.current!.home()),
   )
   useLayoutEffect(() => {
     if (opened.current === arrival) return

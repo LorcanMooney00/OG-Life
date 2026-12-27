@@ -9,17 +9,20 @@ const INKS: Record<Area, keyof Pens> = {
 export type Pens = Partial<Record<'blue' | 'green' | 'black', number>>
 export type Spot = Record<'left' | 'top' | 'width' | 'height', number>
 
-/** The board, for whoever draws it under the writing. */
+/** The board as it is laid out, for whoever draws it under the writing. */
 export type Drawn = {
   /** Where it would be on the screen if nobody had moved it, and how large it is. */
   spot: Spot
+  /** How far in it begins on the wall right around it, across and down. */
+  within: [number, number]
   /** How far down the middle of what one sees of it is. */
   middle: number
   pens: Pens
 }
-/** And where it is in this picture. Whoever has stepped back sees it smaller by
- * `scale`, around that middle, which `spot` knows nothing of. */
-export type Place = Drawn & { scale: number }
+/** And where it is in this picture: that corner of it, which the reader sees `zoom` times
+ * as large as it is laid out. Whoever has stepped back from that for a moment sees it
+ * smaller by `scale`, around that middle, which `spot` knows nothing of. */
+export type Place = Omit<Drawn, 'within'> & { zoom: number; scale: number }
 
 /** Where something is in the room, however far the board is moved. */
 export function cornerOf(view: HTMLElement, el: HTMLElement): [number, number] {
@@ -50,6 +53,7 @@ export function drawnOf(view: HTMLElement, columns: Column[]): Drawn {
       ...{ left: view.offsetLeft + x, top: view.offsetTop + y },
       ...{ width: board.offsetWidth, height: board.offsetHeight },
     },
+    within: [board.offsetLeft, board.offsetTop],
     middle: view.offsetTop + view.offsetHeight / 2,
     pens: pensOf(columns, x),
   }

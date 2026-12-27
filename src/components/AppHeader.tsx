@@ -96,7 +96,8 @@ export function AppHeader({
   const [find, setFind] = useState('')
   const [lifted, setLifted] = useState(-1)
   const [open, setOpen] = useState(false)
-  const around = useShelf(shelf, goals, open, () => setLifted(-1))
+  const isBeside = screen === 'home'
+  const around = useShelf(shelf, goals, open, isBeside, () => setLifted(-1))
   const turnToBoard = useTurn()
   const { spots, pictures, stop } = around
   const hold = useRef<number | undefined>(undefined)
@@ -237,8 +238,9 @@ export function AppHeader({
       if (shelf.current?.open) setLifted(target(e))
     } else if (pressedAt.current - e.clientY > 12) pullOut()
   }
-  // The spines are unequal widths. Hit-test their live horizontal positions
-  // so a finger can stay below the titles while dragging across the shelf.
+  // The spines are unequal widths, and a finger can stay below the titles while it goes
+  // along the shelf. On the way from the board they only pass under it, so it is on the one
+  // that comes to stand there.
   function target(e: PointerEvent<HTMLButtonElement>) {
     // The shelf's own tab, as the one that was pressed goes away with the board.
     const tab = shelf.current?.querySelector(':scope > .hold-notch')
@@ -248,9 +250,11 @@ export function AppHeader({
       e.clientY > tab.getBoundingClientRect().top - 16
     )
       return -1
-    return Array.from(row.current.children).findIndex((child) => {
-      const rect = child.getBoundingClientRect()
-      return e.clientX >= rect.left && e.clientX < rect.right
+    const { children, offsetLeft } = row.current
+    return Array.from(children).findIndex((slot) => {
+      const spot = slot as HTMLElement
+      const left = offsetLeft + spot.offsetLeft
+      return e.clientX >= left && e.clientX < left + spot.offsetWidth
     })
   }
   function finish(e: PointerEvent<HTMLButtonElement>) {
@@ -329,6 +333,8 @@ export function AppHeader({
         onPointerCancel={() => {
           clearTimeout(hold.current)
           dragging.current = false
+          // The thumb may still move, with another finger that is on the board.
+          pressedAt.current = -Infinity
         }}
         onContextMenu={(e) => e.preventDefault()}
         onClick={(e) => {
