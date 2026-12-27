@@ -263,6 +263,16 @@ describe('at any other size', () => {
     expect(arrived).toHaveBeenLastCalledWith([0, 1])
     expect(size()).toBeCloseTo(1 / room.from([0, 1]).far, 3)
   })
+  it('shows a mouse what a click does there, for as long as it does that', () => {
+    smaller()
+    point('pointermove', 1, [40, 700])
+    expect(host.has).toEqual(new Set(['data-small', 'data-free']))
+    room.board = -Infinity
+    point('pointermove', 1, [40, 700])
+    expect(host.has).toContain('data-whiteboard')
+    shelf.stop()
+    expect(host.has.size).toBe(0)
+  })
   it('walks up to that also for somebody who taps twice', () => {
     smaller()
     const spot: Spot = [196, 400 + 520 * size()]

@@ -57,11 +57,11 @@ export function comeCloser(
     if (isBeside) turn()
     else come([e.clientX, e.clientY])
   }
-  /** The mouse shows what a click does there. */
-  const show = (e: PointerEvent) => {
-    host.toggleAttribute('data-small', isWall(e))
-    host.toggleAttribute('data-free', isFree())
-    host.toggleAttribute('data-whiteboard', isBoard(e))
+  /** The mouse shows what a click does there, if it does anything of this. */
+  const show = (e?: PointerEvent) => {
+    host.toggleAttribute('data-small', !!e && isWall(e))
+    host.toggleAttribute('data-free', !!e && isFree())
+    host.toggleAttribute('data-whiteboard', !!e && isBoard(e))
   }
 
   const life = new AbortController()
@@ -72,6 +72,10 @@ export function comeCloser(
   return {
     /** Whether the reader may still be on the way there. A second tap doesn't stop them. */
     isComing: (e: Event) => e.timeStamp - tapped < WALKED,
-    stop: () => life.abort(),
+    stop() {
+      life.abort()
+      // The plain shelf may be what is left.
+      show()
+    },
   }
 }
