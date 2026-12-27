@@ -49,6 +49,7 @@ export function byFingers(view: HTMLElement, mover: Mover, take: () => void) {
 
   /** Takes the board for those that count by now, from where they are. */
   function begin(at: number) {
+    // Beside the board they only press something, unless another one is on it.
     if (fingers.every(({ presses }) => presses)) return
     const [first, second] = fingers.map(({ spot }) => spot)
     take()
@@ -127,6 +128,7 @@ export function byFingers(view: HTMLElement, mover: Mover, take: () => void) {
       for (const type of ['touchmove', 'touchend', 'touchcancel'])
         one.addEventListener(type, follow, on)
     if (fingers.at(-1) !== last) begin(at)
+    // Or the browser would do something of its own with them.
     const isOurs = hand || view.contains(e.target as Node)
     if (isOurs && e.cancelable) e.preventDefault()
   }
