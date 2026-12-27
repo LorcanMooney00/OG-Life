@@ -56,6 +56,10 @@
   background: var(--color-surface);
   box-shadow: 0 2px 8px #24150459;
 }
+/* One after the other, or the next one would lie over the first lines. */
+.workspace:has(.board) > .notice ~ .notice {
+  display: none;
+}
 /* The ring of the scroller would be out of sight. */
 .app-scroll:has(.board:focus-visible)::after {
   content: '';

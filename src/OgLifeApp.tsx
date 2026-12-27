@@ -259,6 +259,8 @@ export default function OgLifeApp() {
                 : undefined,
           }}
         >
+          {/* The more important, the earlier: over the board only the first is shown. This
+              one answers what was pressed just now. */}
           {screen === 'home' && <NoFullscreen />}
           <SyncNotice
             sync={sync}
