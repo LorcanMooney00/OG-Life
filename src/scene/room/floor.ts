@@ -1,3 +1,4 @@
+import { PANELS, WALL } from './colours'
 import type { Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
 import { ENAMEL } from '../whiteboard/laminate'
@@ -14,8 +15,6 @@ import { varnish } from './varnish'
 const SIDE: Side = 'board'
 
 /** The rest of the room, as its varnish mirrors it, next to the white of the board. */
-const WALL = tone('#d6c7ac', '#4a3f37')
-const PANELS = tone('#e3dac9', '#4f423a')
 const WALNUT = tone('#7a5a42', '#4a3020')
 
 /** How far the light of the bookcase goes on the floor before it, for a `k` of 1. */

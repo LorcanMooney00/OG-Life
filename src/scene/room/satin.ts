@@ -128,7 +128,9 @@ void main(){
 
   vec3 v = normalize(viewer - at);
   float rough = .4 - .12 * strokes.z + .5 * (1. - even), glance = pow(1. - clamp(dot(n, v), 0., 1.), 5.);
-  c += around(reflect(-v, n), at, rough) * (.045 + .3 * glance) * free * mix(.35, 1., seen);
+  // What it mirrors is a room that is green all round, or dark paint would look dusty.
+  vec3 mirrored = around(reflect(-v, n), at, rough) * vec3(.6, .88, .76);
+  c += mirrored * (.028 + .24 * glance) * free * mix(.35, 1., seen);
   // In the evening the lamp shines along every edge that is turned to it, and the softer, the
   // more of the wood a dot has in it.
   if (shining > 0.) {

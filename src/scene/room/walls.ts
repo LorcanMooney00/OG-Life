@@ -4,10 +4,10 @@ import { endsOf } from './ends'
 import { wallsSeen, type Side } from './fold'
 import { Further } from './further'
 import { lines, net } from './net'
-import { paintFor, paintWith, tone } from './paint'
+import { WALL } from './colours'
+import { paintFor, paintWith } from './paint'
 import type { Painter, Plan } from './plan'
 
-const PAINT = tone('#d6c7ac', '#4a3f37')
 /** How much of the wall a metre is. */
 const METRE = 700
 
@@ -45,10 +45,12 @@ void main(){
   float off = abs(at.x - meets.x);
   vec3 room = softOn(n, soft_.xy * vec2(seen.y, 1));
   // Close to the corner some of it comes from the other wall, and has the colour of that.
-  room *= mix(vec3(1), vec3(1.05, 1., .88), takes(vec3(off), 8. * corner.z).x);
-  vec3 light = lampOn(n, lamp_.xyz, lamp_.w * seen.x) + room + glowOn(n, soft_.zw) + sunny(at, n);
-  // It is dull, but not quite: even in the shade it shows a little of the warm room.
-  vec3 c = colour * (1. + .12 * cloud) * light + vec3(.017, .0145, .012) * room;
+  room *= mix(vec3(1), vec3(.94, 1.02, .98), takes(vec3(off), 8. * corner.z).x);
+  // The sun has to stand out on dark paint.
+  vec3 light = lampOn(n, lamp_.xyz, lamp_.w * seen.x) + room + glowOn(n, soft_.zw) + 1.7 * sunny(at, n);
+  // It is dull, but not quite: even in the shade it shows a little of the room. More of that
+  // would make a dark colour look dusty.
+  vec3 c = colour * (1. + .12 * cloud) * light + vec3(.005, .006, .0055) * room;
   // The two walls meet in a fine dark line.
   result = shown(c * (1. - .3 * crease(off, 1.2, fwidth(at.x))));
 }`
@@ -188,7 +190,7 @@ export class Walls implements Painter {
     for (const side of wallsSeen(plan, frame, shift)) {
       const picture = { frame, shift, plan, side }
       const { draw, made } = paintWith(renderer, program, picture, (gl, at) => {
-        gl.uniform3fv(at('colour'), PAINT(plan.isDark))
+        gl.uniform3fv(at('colour'), WALL(plan.isDark))
         gl.uniform1f(at('metre'), 1 / (METRE * plan.k))
         gl.uniform2f(at('hung'), plan.board.left, plan.board.foot)
       })

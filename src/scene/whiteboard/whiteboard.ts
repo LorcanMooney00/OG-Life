@@ -1,3 +1,4 @@
+import { WALL } from '../room/colours'
 import { Mesh, type Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
 import { lines, net } from '../room/net'
@@ -17,7 +18,6 @@ import { walnut } from './walnut'
 const PARTS = [20, 10]
 /** How the wall, the thin line of brass, the enamel, the wall in the shadow under the
  * ledge, and the wood of the frame look on the whole, for what is right beside them. */
-const WALL = tone('#cdb99e', '#42382f')
 const LINE = tone('#ae8549', '#6a4d25')
 const UNDER = tone('#7f6548', '#130d09')
 const WOOD = tone('#855c42', '#613b21')

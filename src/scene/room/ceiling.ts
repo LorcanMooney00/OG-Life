@@ -1,12 +1,12 @@
+import { CEILING } from './colours'
 import { Mesh, type Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
 import type { Side } from './fold'
-import { paintFor, paintWith, tone } from './paint'
+import { paintFor, paintWith } from './paint'
 import type { Painter, Plan } from './plan'
 
 /** How far it goes on from each wall into the room, out of everyone's sight. */
 export const DEEP = 30000
-const PAINT = tone('#ece6da', '#443b33')
 
 /** What it gets all over, and how much more right over the lamp, or beside the windows by day.
  * How far that goes, for a `k` of 1. */
@@ -51,7 +51,7 @@ export class Ceiling implements Painter {
     const { draw } = paintWith(renderer, program, picture, (gl, at) => {
       const { isDark, k } = plan
       const { low, more, wide } = LIGHT[isDark ? 'dark' : 'light']
-      gl.uniform3fv(at('colour'), PAINT(isDark))
+      gl.uniform3fv(at('colour'), CEILING(isDark))
       gl.uniform3fv(at('low'), low)
       gl.uniform3fv(at('more'), more)
       gl.uniform1f(at('wide'), 1 / (wide * k))

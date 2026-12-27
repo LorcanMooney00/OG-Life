@@ -2,10 +2,10 @@
    magnet on either side of that, and notices. */
 :root {
   /* The colour of the wall. */
-  --paint: #dfcab1;
+  --paint: #33493d;
 }
 :root[data-appearance='dark'] {
-  --paint: #4c392b;
+  --paint: #273c2d;
 }
 /* Behind Safari's toolbar the wall goes on. */
 :root:has(.board) {
@@ -75,6 +75,13 @@
   pointer-events: none;
 }
 
+/* What is written on the wall is light, by day as well. */
+.app-frame:has(.board) .running-head {
+  --ink: #f4eddc;
+  --muted: #c6cfc3;
+  --pine: #a8dfba;
+  color: var(--ink);
+}
 /* On a phone the head of the page hangs on the wall, over Goals. */
 .app-frame:has(.board) {
   --clear-top: max(10px, env(safe-area-inset-top));
