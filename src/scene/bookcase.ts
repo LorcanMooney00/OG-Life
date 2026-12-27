@@ -2,7 +2,14 @@ import { bindings } from '../lib/bindings'
 import { backMesh, coverMesh, pagesMesh, spineMesh, type Volume } from './book'
 import { aroundOf, type Around } from './around'
 import { blocksOf } from './bookcase/blocks'
-import { boardsOf, LID, planksOf } from './bookcase/boards'
+import {
+  boardsOf,
+  dimAtWall,
+  LID,
+  planksOf,
+  thinPlanksOf,
+} from './bookcase/boards'
+import { bookends } from './bookcase/bookends'
 import { DOWN } from './bookcase/brackets'
 import { crownOf } from './bookcase/crown'
 import { POST, type Case } from './bookcase/joinery'
@@ -176,7 +183,9 @@ export function buildBookcase(renderer: Renderer): Room {
   const seenUp =
     ((height / 2) * (renderer.eye + further - 24 * k)) / renderer.eye +
     rows[1].look * 0.09
+  const ends = total / 2 + 9 * k
   const body: Case = {
+    books: ends / k,
     ...{ end: end / k, rear: back / k, top: top / k },
     brow: seenUp / k + 4,
     ...{ under: rows[2].y / k - 36, low: low / k, foot: foot / k },
@@ -202,26 +211,7 @@ export function buildBookcase(renderer: Renderer): Room {
   const frame = boardsOf(sizes)
   const wall = planksOf(sizes, half)
 
-  // A bookend on each side, with a foot where the screen has room for one.
-  const brass = new Mesh()
-  for (const side of [-1, 1]) {
-    const at = side * (total / 2 + 9 * k)
-    brass.box(
-      [at - 3.5 * k, deck, -150 * k],
-      [at + 3.5 * k, deck + 178 * k, -8 * k],
-      2 * k,
-      760 * k,
-    )
-    const foot = [at, at + side * 62 * k].sort((a, b) => a - b)
-    if (width > 700)
-      brass.box(
-        [foot[0], deck, -150 * k],
-        [foot[1], deck + 6 * k, -8 * k],
-        2 * k,
-        760 * k,
-      )
-  }
-
+  const brass = bookends(k, ends, deck, width > 700)
   const pot = new Mesh()
   if (vase) pot.lathe(potOutline(k), ...vase, 72)
   const wider = 1 + further / renderer.eye
@@ -267,10 +257,11 @@ export function buildBookcase(renderer: Renderer): Room {
     boards: () => {
       const mesh = boardsOf({ ...sizes, cap: (brow + 40) * k })
       const around = { ...shelves, frame: mesh, boards: all }
-      return { mesh, steps: nestle(places, around).frame }
+      const { frame: steps } = nestle(places, around)
+      return { mesh, steps: [...steps, () => dimAtWall(mesh, sizes)] }
     },
     planks: () => {
-      const mesh = planksOf({ ...sizes, low: (under + 20) * k }, half)
+      const mesh = thinPlanksOf({ ...sizes, low: (under + 20) * k }, half)
       const around = { ...shelves, wall: mesh, boards: all }
       return { mesh, steps: nestle(places, around).wall }
     },

@@ -1,5 +1,7 @@
 import { expect, test, vi } from 'vitest'
+import type { Pictures } from '../lib/bricks/pictures'
 import type { Look } from '../lib/notebooks'
+import { Gaze } from './gaze'
 import type { Picture, Renderer } from './renderer'
 import { Library } from './scene'
 import type { BoardPage } from './wall'
@@ -15,8 +17,15 @@ vi.mock('./snow/snowfall', () => ({
 }))
 vi.mock('./shelf', () => ({
   Shelf: class {
+    gaze: Gaze
+    constructor(_: unknown, __: unknown, gaze: Gaze) {
+      this.gaze = gaze
+    }
+    gallery = { show() {} }
+    raised = [0, 0]
     wall = {
       isHung: false,
+      place: 'books',
       hang() {
         this.isHung = true
       },
@@ -28,7 +37,8 @@ vi.mock('./shelf', () => ({
         this.at = at
       },
       arrange: vi.fn(),
-      go() {},
+      go: vi.fn(),
+      left: 0,
     }
     things = { weather: { isStill: false } }
   },
@@ -38,6 +48,7 @@ vi.mock('./drawing', () => ({
   Drawing: class {
     arrival = { rest() {} }
     open = (stage: { hasSize: boolean }) => stage.hasSize
+    arrange() {}
     mind() {}
     complete() {}
     paint() {}
@@ -47,11 +58,11 @@ vi.mock('./drawing', () => ({
   },
 }))
 
-function setUp(hasSize = true) {
+function setUp(hasSize = true, gaze = new Gaze()) {
   const none = {} as unknown
   const library = new Library(
     ...([none as Look, none as Renderer] as const),
-    ...([none as Picture, none as Picture] as const),
+    ...([none as Picture, none as Picture, gaze] as const),
   )
   const page = {
     ...{ stage: { hasSize }, writing: {} },
@@ -120,4 +131,58 @@ test('it snows for whoever only sees the board, unless they want nothing to move
   }
   // Nobody sees the globe any more.
   expect(snowfall.close).toHaveBeenCalledTimes(2)
+})
+
+const small = { at: [0, 0], off: [40, 0], size: 0.3 } as const
+const usual = { at: [0, 0], off: [0, 0], size: 1, isFree: false } as const
+type How = Parameters<Library['showShelf']>[3]
+/** Opens the shelf, and closes it again. */
+const open = (library: Library, how: Partial<How>) => {
+  const all = { animate: false, isAgain: false, page: null, ...how }
+  const host = {} as HTMLElement
+  library.showShelf(host, {} as Pictures, () => {}, all).stop()
+}
+
+test('a small shelf is as it was left beside the board, and as usual anywhere else', () => {
+  const gaze = new Gaze()
+  const { library, page } = setUp(true, gaze)
+  // A device that can't draw the board has none beside it, nor anything else around it.
+  for (const [beside, left] of [
+    [page, small],
+    [null, usual],
+  ] as const) {
+    gaze.hold(small)
+    open(library, { page: beside })
+    expect(gaze).toMatchObject(left)
+  }
+})
+
+test('a shelf whose graphics were lost is back as the reader had it', () => {
+  const gaze = new Gaze()
+  const lost = { isAgain: true, isBack: true }
+  gaze.hold(small)
+  open(setUp(true, gaze).library, lost)
+  expect(gaze).toMatchObject({ ...small, isFree: true })
+  // That is one that was drawn, and not one that somebody opened in the meantime.
+  open(setUp(true, gaze).library, { isAgain: true })
+  expect(gaze).toMatchObject(usual)
+  gaze.to([1, 2], { held: true })
+  open(setUp(true, gaze).library, lost)
+  expect(gaze).toMatchObject({ ...usual, at: [1, 2] })
+})
+
+test('a turn to the shelf is hurried once, however often somebody asks', () => {
+  const { library } = setUp()
+  const how = { animate: true, isAgain: false, page: null }
+  const host = {} as HTMLElement
+  const scene = library.showShelf(host, {} as Pictures, () => {}, how)
+  expect(scene.hurry()).toBe(false)
+  const { wall } = (library as unknown as { shelf: { wall: object } }).shelf
+  const go = vi.fn()
+  Object.assign(wall, { place: 'between', left: 1500, go })
+  expect(scene.hurry()).toBe(true)
+  Object.assign(wall, { left: 160 })
+  expect(scene.hurry()).toBe(true)
+  expect(go).toHaveBeenCalledOnce()
+  scene.stop()
 })

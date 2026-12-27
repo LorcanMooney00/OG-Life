@@ -1,4 +1,5 @@
 import { gloss } from './gloss'
+import { withInk } from './inked'
 import { laminate } from './laminate'
 
 /** It hangs in clear light, which hardly changes from one end to the other. So it is
@@ -16,6 +17,7 @@ uniform vec3 colour, edging;
 in vec3 light;
 ${gloss}
 ${laminate}
+${withInk}
 const float STRAIGHT = .04; // How much it throws back of what is straight before it.
 
 void main(){
@@ -39,4 +41,5 @@ void main(){
   // A dot that is partly over the line of brass shows some of that.
   c = mix(beside_[1], c, across(in_, dot_));
   result = shown(c);
+  result.rgb = withInk(result.rgb, at.xy);
 }`

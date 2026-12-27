@@ -102,7 +102,7 @@ float roomy(vec3 p);
 // How much of the room's soft light reaches this spot, from 0 to 1. \`falloff\` is
 // how much of the lamp's does.
 float occlude(Surface s, float falloff){
-  float o = open;
+  float o = faced().w;
   if (kind == WOOD) {
     if (isDesk()) return o * roomy(at);
     // The bookcase has no light but the lamp's, so what the room throws back is

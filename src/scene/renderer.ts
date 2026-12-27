@@ -1,5 +1,6 @@
 import { pause } from '../lib/pause'
 import { isChristmas } from '../lib/season'
+import { cameraOf, STRAIGHT_AHEAD, type Aim } from './eyes'
 import { Mesh, place, type Matrix, type Point } from './geometry'
 import { plain } from './image'
 import { GLASS, GLOW, LEATHER, PLAIN, SNOW, WINDOW, WOOD } from './kinds'
@@ -14,6 +15,7 @@ import type { Sheet } from './light/sheet'
 import * as whole from './light/whole'
 import { buffers, build, orderOf, type Program } from './program'
 import { built, drawn, leaveOut } from './ready'
+import { Ceiling } from './room/ceiling'
 import { Floor } from './room/floor'
 import { Panelling } from './room/panelling'
 import type { Materials } from './room/materials'
@@ -21,6 +23,7 @@ import { SOME_ROOM, type Painter, type Plan } from './room/plan'
 import { Walls } from './room/walls'
 import * as flurry from './snow/flurry'
 import { Weather } from './snow/weather'
+import type { Inked } from './whiteboard/inked'
 import { Pens } from './whiteboard/pens'
 import { Whiteboard } from './whiteboard/whiteboard'
 import { fragment, vertex } from './shaders'
@@ -83,16 +86,15 @@ export type Light = {
 
 export type { Program }
 /** One moment to draw, shared by every pass. */
-export type Frame = ReturnType<typeof hang> & {
-  items: Item[]
-  view: Light
-  camera: Matrix
-  eye: number
-  width: number
-  height: number
-  /** See `Renderer`. */
-  low: number
-}
+export type Frame = ReturnType<typeof hang> &
+  Aim & {
+    items: Item[]
+    view: Light
+    camera: Matrix
+    eye: number
+    width: number
+    height: number
+  }
 /** What a pass in `light` may use. */
 export type Stage = {
   gl: WebGL2RenderingContext
@@ -138,17 +140,19 @@ export const SEES = { shelf: 9, room: 12 }
 /** The same for whoever stands even further back in the room, so far from its wall. */
 export const seesFrom = (wall: number) => Math.max(SEES.room, 1.02 * wall)
 
-export class Renderer {
+export class Renderer implements Aim {
   readonly canvas = document.createElement('canvas')
   width = 0
   height = 0
   /** Distance from the reader to the page. */
   eye = 2000
-  /** How far the reader looks down in the room, in pixels of the screen. They keep their
-   * head level for it, so nothing leans: all of the picture is only that much further up. */
+  /** How the reader looks at the room. */
+  turned = 0
+  lens = 1
+  aside = 0
   low = 0
   /** How the last picture was drawn, which a pane before it has to match. */
-  last!: Pick<Frame, 'camera' | 'view'>
+  last!: Pick<Frame, 'camera' | 'eye' | 'view'>
   private gl: WebGL2RenderingContext
   private main: Program
   private whole: Program
@@ -170,6 +174,8 @@ export class Renderer {
   readonly painters: Painter[] = []
   /** What those are made of. */
   materials!: Materials
+  /** What is written on the board while its page isn't there, which `Wall` knows. */
+  inked?: Inked
 
   constructor(light: boolean) {
     this.light = light
@@ -237,7 +243,7 @@ export class Renderer {
   /** Makes the room, bit by bit, as the page stands still for as long as each of them takes.
    * What is in front goes first, for nothing to be worked out twice. */
   async furnish() {
-    for (const Part of [Pens, Whiteboard, Panelling, Walls, Floor]) {
+    for (const Part of [Pens, Whiteboard, Panelling, Walls, Floor, Ceiling]) {
       await pause()
       this.painters.push(new Part(this))
     }
@@ -532,15 +538,16 @@ export class Renderer {
   }
 
   /** With a `room` that is drawn around it as well, moved by its `shift` and as far as one
-   * sees `until`. */
+   * sees `until`, and seen by somebody who looks at it like that. */
   draw(
     items: Item[],
     grain: Picture,
     view: Light,
     room?: { shift: Point; until: number },
+    aim?: Aim,
   ) {
     if (this.lost) return
-    const frame = this.frame(items, view, room?.until, room && this.low)
+    const frame = this.frame(items, view, room?.until, aim)
     if (items.length) {
       this.shadows.draw(frame)
       this.mirror?.draw(frame)
@@ -549,25 +556,17 @@ export class Renderer {
     this.paint(frame, grain, room?.shift)
   }
 
-  /** How the reader sees the scene, as far as that, if they look so far down. */
-  camera(until = SEES.shelf, low = 0): Matrix {
+  private frame(
+    items: Item[],
+    view: Light,
+    until = SEES.shelf,
+    { turned, lens, aside, low }: Aim = STRAIGHT_AHEAD,
+  ): Frame {
     const { eye, width, height } = this
-    const [near, far] = [eye * 0.2, eye * until]
-    const a = (far + near) / (far - near)
-    const up = (2 * low) / height
-    return new Float32Array([
-      ...[(2 * eye) / width, 0, 0, 0],
-      ...[0, (2 * eye) / height, 0, 0],
-      ...[0, -up, -a, -1],
-      ...[0, up * eye, a * eye - (2 * far * near) / (far - near), eye],
-    ])
-  }
-
-  private frame(items: Item[], view: Light, until?: number, low = 0): Frame {
-    const { eye, width, height } = this
-    const camera = this.camera(until, low)
-    this.last = { camera, view }
-    return { items, view, camera, eye, width, height, low, ...hang(view) }
+    const screen = { eye, width, height, turned, lens, aside, low }
+    const camera = cameraOf(screen, until)
+    this.last = { camera, eye, view }
+    return { items, view, camera, ...screen, ...hang(view) }
   }
 
   /** The room, and the whiteboard on its wall. */
@@ -590,10 +589,10 @@ export class Renderer {
     gl.clearColor(0, 0, 0, shift ? 0 : 1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     if (shift) this.room(frame, shift)
-    const { width: wide } = this.canvas
+    const { height: high } = this.canvas
     for (const { model, weather } of items)
       if (weather)
-        flurry.blow(gl, this.flurries(), frame, { model, weather }, wide)
+        flurry.blow(gl, this.flurries(), frame, { model, weather }, high)
     gl.useProgram(main.program)
     gl.uniform4fv(main.at('camera'), camera)
     bindLamp(gl, main, frame)

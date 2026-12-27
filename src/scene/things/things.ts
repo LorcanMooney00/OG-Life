@@ -1,11 +1,12 @@
 import { albumBinding } from '../../lib/bindings'
 import { isChristmas } from '../../lib/season'
+import { beside, type Edges, type Shelves } from '../bookcase/beside'
 import { place, type Matrix, type Mesh, type Point } from '../geometry'
 import { PAPER } from '../kinds'
 import type { Item, Picture, Renderer } from '../renderer'
-import { matters } from '../sight'
+import { between, matters } from '../sight'
 import type { Ball } from '../snow/flurry'
-import { partOf } from '../snow/pane'
+import { partOf, type InSight } from '../snow/pane'
 import { Weather } from '../snow/weather'
 import { christmas } from './christmas'
 import { everyday } from './everyday'
@@ -50,7 +51,7 @@ function albumFoot({ k, album: [x, y, z] }: Room) {
 export class Things {
   readonly weather = new Weather()
   /** Where it snows, if that is in sight, and how large that is on the screen. */
-  ball: (Ball & { large: number }) | null = null
+  ball: (Ball & InSight & { large: number }) | null = null
   /** All of the snow. */
   flakes?: Mesh
   /** Leaves the snow out of the picture, as it falls on a pane before it. */
@@ -58,7 +59,9 @@ export class Things {
   /** Told once there is more to be made. */
   come = () => {}
   private renderer: Renderer
-  private room: Room | null = null
+  private room: (Room & Shelves) | null = null
+  /** What may stand before the globe, to its left and to its right. */
+  private edges?: Edges
   private season?: Record<string, Thing>
   /** What has a place in this room. */
   private things: One[] = []
@@ -79,8 +82,9 @@ export class Things {
     this.art = new Map([['tones', tones]])
   }
 
-  arrange(room: Room) {
+  arrange(room: Room & Shelves) {
     this.room = room
+    this.edges = undefined
     this.stood.clear()
     this.season = thingsNow()
     this.things = Object.entries(this.season)
@@ -158,25 +162,32 @@ export class Things {
     isBack: boolean,
   ) {
     const scale = thing.size * larger * this.room!.k
-    const [wide, high, hangs] = thing.room.map((n) => n * scale)
+    const [out, up, hangs] = thing.room
     const [x, y, z] = at
+    const wide = out * scale
     const extent = {
-      ...{ left: x - wide, right: x + wide },
-      ...{ low: y - hangs, high: y + high },
+      left: x - wide,
+      right: x + wide,
+      low: y - hangs * scale,
+      high: y + up * scale,
     }
     // None goes further back than to either side.
     const back = isBack ? undefined : z - wide
     return matters(this.renderer, model, this.room!, extent, back)
   }
 
-  /** Lets it snow there, for as long as it did not do so yet. */
-  private snow(model: Matrix) {
+  /** Lets it snow there, for as long as it did not do so yet, on shelves that are moved by
+   * `moved`. */
+  private snow(model: Matrix, moved: Matrix) {
+    const { renderer, room, weather } = this
+    this.edges ??= beside(room!, model[12] - moved[12])
+    const free = between(renderer, this.edges, moved)
     // One that is only near throws its shadow, but nobody sees it snow in there.
-    const part = partOf({ model }, this.renderer, 1)
+    const part = partOf({ model, free }, renderer, 1)
     if (!part) return
-    const { weather } = this
     weather.step(performance.now(), [model[12], model[13], model[14]])
-    this.ball = { model, weather, large: Math.max(part.width, part.height) }
+    const large = Math.max(part.width, part.height)
+    this.ball = { model, free, weather, large }
   }
 
   /** Puts one of them in its place on the shelf. From picture to picture all of it is
@@ -243,7 +254,7 @@ export class Things {
         for (const { item, home } of all) {
           for (let i = 0; i < 3; i++)
             item.model[12 + i] = home[i] + model[12 + i]
-          if (item.weather) this.snow(item.model)
+          if (item.weather) this.snow(item.model, model)
           if (!item.weather || !this.isApart) items.push(item)
         }
       }

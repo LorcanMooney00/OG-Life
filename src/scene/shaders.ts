@@ -1,6 +1,6 @@
 // Every surface is lit by the same lamp, so covers, pages and wood agree. Each
 // kind of light has its own file in `light`; this puts them together.
-import { head, LEATHER } from './kinds'
+import { GLASS, GLOW, head, LEATHER } from './kinds'
 import { aloft } from './light/aloft'
 import { apart } from './light/apart'
 import { bloom } from './light/bloom'
@@ -18,6 +18,7 @@ import { shadow } from './light/shadow'
 import { sheet } from './light/sheet'
 import { along, surface } from './light/surface'
 import { tone } from './light/tone'
+import { toReader } from './light/toReader'
 
 export const vertex = `#version 300 es
 ${along}
@@ -29,16 +30,27 @@ uniform vec4 model[4], camera[4];
 uniform mediump int kind;
 uniform float shelter;
 ${row}
+${toReader}
 out vec3 at, facing;
 out vec2 st;
 out float open;
+centroid out vec4 within; // Facing and open, but never from beyond the edge of a face.
 void main(){
   vec4 world = ALONG(model, position) + model[3];
-  at = world.xyz;
   facing = ALONG(model, normal).xyz;
+  // What shines says how far it is from its middle, as it faces nothing by itself. A ball of
+  // glass was only made to be seen from the front, and tells how large it is.
+  if (kind == ${GLOW}) world.xyz += toReader(facing, world.xyz - facing);
+  else if (kind == ${GLASS} && uv.x > 1.) {
+    vec3 turned = toReader(facing, world.xyz - facing * uv.x);
+    world.xyz += turned * uv.x;
+    facing += turned;
+  }
+  at = world.xyz;
   st = uv;
   open = occlusion;
   if (kind == ${LEATHER}) open *= row(at, normalize(facing), shelter);
+  within = vec4(facing, open);
   gl_Position = ALONG(camera, world) + camera[3];
 }`
 
@@ -84,7 +96,7 @@ float foil(float gold){
 // The plain material, before any light reaches it.
 Surface material(){
   Surface s;
-  s.n = normalize(facing);
+  s.n = normalize(faced().xyz);
   bool behind = !gl_FrontFacing;
   if (kind == PAPER && behind) s.n = -s.n;
   s.flat_ = s.n;
@@ -102,7 +114,7 @@ Surface material(){
   } else if (kind == EDGES) {
     float w = fwidth(st.y);
     float line = noise(vec2(floor(st.y * .9), 3.)) * .5 + noise(vec2(floor(st.y * .37), 9.)) * .5;
-    s.base *= mix(1., .7 + .42 * line, clamp(1.4 - w, 0., 1.));
+    s.base *= mix(1., .7 + .42 * line, clamp(1.4 - w, 0., 1.) * grainScale);
   } else if (kind == WOOD) {
     s.print = texture(art, st);
     s.height = s.print.g;
@@ -129,6 +141,8 @@ void main(){
   float deep = inside();
   float lit = mix(shade(s.flat_), kind == WOOD ? past(at) : 1., shelter), ao = occlude(s, falloff) * (1. - inner.z * deep);
   vec3 way = toward(at);
+  float own = averted(s.flat_, way);
+  lit *= 1. - own;
   float toLamp = dot(s.n, way);
   if (kind == PAPER) falloff = onPaper(falloff);
   vec3 bulb = lampColour() * falloff;
@@ -153,8 +167,9 @@ void main(){
   float d = a2 / (3.14159 * pow(nh * nh * (a2 - 1.) + 1., 2.));
   float fresnel = s.gloss + (1. - s.gloss) * pow(1. - max(dot(half_, v), 0.), 5.);
   vec3 shine = bulb * key * lit * nl * d * fresnel / (4. * mix(nl, 1., .5) * mix(nv, 1., .5));
-  // The room itself is dimmer wherever the lamp does not reach.
-  float dusk = ao * (.35 + .65 * lit);
+  // The room itself is dimmer wherever the lamp does not reach, but for an end, which looks
+  // out on all of the rest of it.
+  float dusk = ao * (.35 + .65 * max(lit, own));
   vec3 seen = kind == PAPER ? vec3(0) : around(reflect(-v, s.n), way, s.rough);
   vec3 sheen = (seen * falloff * (1. - apart) + gleam) * dusk * (s.gloss * .7 + .4 * (1. - s.rough) * pow(1. - nv, 5.));
   vec3 sweep = vec3(0);

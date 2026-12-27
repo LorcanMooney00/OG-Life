@@ -1,6 +1,6 @@
 import { divide, keepColumns, tallOf, under } from './divide'
 import { cornerOf } from './place'
-import type { Box } from './rest'
+import type { Box } from '../../lib/hands/rest'
 import { rowsOf, type Written } from './rowsOf'
 import { shapeOf, type Wall } from './shape'
 

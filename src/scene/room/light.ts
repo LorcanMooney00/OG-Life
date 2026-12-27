@@ -3,19 +3,21 @@ import { bindDaylight, daylight } from './daylight'
 import { bindGlow, glow } from './glow'
 import { bindLamp, lamp } from './lamp'
 import { lookIn } from './looks'
+import type { Side } from './fold'
 import type { Plan } from './plan'
 import { bindShade, shade } from './shade'
 import { bindSky, sky } from './sky'
 
 const parts = [bindLamp, bindSky, bindShade, bindDaylight, bindGlow]
 
-/** Hands a shader all of the light, and what keeps it off. */
+/** Hands a shader all of the light on one of the walls, and what keeps it off. */
 export function bindLight(
   gl: WebGL2RenderingContext,
   program: Program,
   plan: Plan,
+  side: Side,
 ) {
-  for (const bind of parts) bind(gl, program, plan)
+  for (const bind of parts) bind(gl, program, plan, side)
   gl.uniform1f(program.at('lively'), lookIn(plan).lively)
 }
 
@@ -26,7 +28,19 @@ export function bindLight(
  */
 export const light = `
 uniform vec3 viewer; // Where the reader's eyes are.
+uniform vec3 ahead;  // Which way they look.
+uniform float fine;  // The size of a dot, for each unit that it is away.
 uniform float lively;
+
+// How far ahead of them something is, which is what its size on the screen goes by.
+float away(vec3 p){ return dot(p - viewer, ahead); }
+// How far a dot goes there on a wall, across and up. Whoever looks along the wall has more of
+// it in one.
+vec2 dotOn(vec3 p){
+  vec3 to = p - viewer;
+  float along_ = ahead.x / min(to.z, -1.);
+  return fine * away(p) * vec2(abs(ahead.z + to.x * along_), length(vec2(1, to.y * along_)));
+}
 
 ${lamp}${sky}${shade}${daylight}${glow}
 // The light on a spot that faces that way, with so much of the lamp in sight, and so open

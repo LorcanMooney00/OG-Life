@@ -1,5 +1,5 @@
 import { waysOf } from './hanging'
-import { both, type Point } from './rest'
+import { both, type Point } from '../../lib/hands/rest'
 
 /**
  * Shows the board where it is. It is an ordinary scroller for whatever looks for a line.

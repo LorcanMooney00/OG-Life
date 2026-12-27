@@ -1,14 +1,13 @@
 import { Mesh, type Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
 import { endsOf } from './ends'
+import { wallsSeen, type Side } from './fold'
 import { Further } from './further'
 import { lines, net } from './net'
 import { paintFor, paintWith, tone } from './paint'
 import type { Painter, Plan } from './plan'
 
-/** How far it goes on over the bookcase, out of everyone's sight. */
-const HIGH = 9000
-const PAINT = tone('#d6c7ac', '#443f3c')
+const PAINT = tone('#d6c7ac', '#4a3f37')
 /** How much of the wall a metre is. */
 const METRE = 700
 
@@ -43,10 +42,15 @@ void main(){
   vec3 n = normalize(vec3(slope, 1));
   vec2 seen = vec2(1);
   if (byBoard(at)) seen = vec2(pastBoard(at, toLamp(at)), boardLeaves(at));
+  float off = abs(at.x - meets.x);
   vec3 room = softOn(n, soft_.xy * vec2(seen.y, 1));
+  // Close to the corner some of it comes from the other wall, and has the colour of that.
+  room *= mix(vec3(1), vec3(1.05, 1., .88), takes(vec3(off), 8. * corner.z).x);
   vec3 light = lampOn(n, lamp_.xyz, lamp_.w * seen.x) + room + glowOn(n, soft_.zw) + sunny(at, n);
   // It is dull, but not quite: even in the shade it shows a little of the warm room.
-  result = shown(colour * (1. + .12 * cloud) * light + vec3(.017, .0145, .012) * room);
+  vec3 c = colour * (1. + .12 * cloud) * light + vec3(.017, .0145, .012) * room;
+  // The two walls meet in a fine dark line.
+  result = shown(c * (1. - .3 * crease(off, 1.2, fwidth(at.x))));
 }`
 
 /** It goes on a little way behind the bookcase, or one could see past the edges of that.
@@ -57,7 +61,8 @@ const EDGE = 0.1
 type Lines = Parameters<typeof lines>
 
 /** Where the lines of its net go up: under the bookcase, beside it, and over it. */
-function risesOf({ k, size, rail, bookcase }: Plan): [Lines, Lines, Lines] {
+function risesOf(plan: Plan): [Lines, Lines, Lines] {
+  const { k, size, rail, ceiling, bookcase } = plan
   const { top, foot } = bookcase
   const own = k * size
   return [
@@ -68,7 +73,27 @@ function risesOf({ k, size, rail, bookcase }: Plan): [Lines, Lines, Lines] {
       [top - 340 * own, 24],
       [top + EDGE],
     ],
-    [[top + EDGE, 12], [top + 2000 * k, 7], [top + HIGH]],
+    [
+      [top + EDGE, 14],
+      [ceiling - Math.min(NOOK * k, (ceiling - top) / 2), 12],
+      [ceiling],
+    ],
+  ]
+}
+
+/** So close to the corner of the room the light changes fast, and as far down from the
+ * ceiling. */
+const NOOK = 260
+
+/** Lines from the bookcase to the corner. The shade of a large one goes on up to there. */
+function toCorner({ k, size, corner, bookcase: { right } }: Plan): Lines {
+  const gap = corner - right
+  const own = k * size
+  return [
+    [right + EDGE, 26],
+    [right + Math.min(264 * own, 0.4 * gap), 10],
+    [corner - Math.min(NOOK * k, 0.4 * gap), 14],
+    [corner],
   ]
 }
 
@@ -78,7 +103,7 @@ function risesOf({ k, size, rail, bookcase }: Plan): [Lines, Lines, Lines] {
 export function wallNet(plan: Plan) {
   const { k, size, wall, bookcase } = plan
   const { left, right, top, foot } = bookcase
-  const [from, to] = endsOf(plan)
+  const [from] = endsOf(plan)
   const own = k * size
   // The shadow falls to the right and down, and has its soft edges there. On a wide screen
   // the lamp is over the left end of the bookcase, and some of it falls to the left.
@@ -87,23 +112,18 @@ export function wallNet(plan: Plan) {
     [left - 600 * own, 8],
     [left - 160 * own, 16],
   ]
-  const corner: Lines = [
+  const across: Lines = [
     [left, 26],
     [left + 264 * own, 16],
   ]
-  const after: Lines = [
-    [right + EDGE, 26],
-    [right + 264 * own, 11],
-    [right + 700 * own, 30],
-    [to],
-  ]
+  const after = toCorner(plan)
   const [under, beside, over] = risesOf(plan)
   const [l, r] = [left + BEHIND, right - BEHIND]
   const sheets: [Lines, Lines][] = [
     [[...before, [left - EDGE], [l]], beside],
     [[[r], ...after], beside],
-    [[...before, ...corner, ...after], under],
-    [[[from, 64], [to]], over],
+    [[...before, ...across, ...after], under],
+    [[[from, 40], ...after], over],
     // Behind its lower and its upper edge.
     [
       [[l, 16], [r]],
@@ -120,6 +140,16 @@ export function wallNet(plan: Plan) {
   return mesh
 }
 
+/** The same for the wall with the board, which has no hole, as nothing shines through that. */
+export function boardNet(plan: Plan) {
+  const { k, corner, wall } = plan
+  const [, to] = endsOf(plan)
+  const across = lines([corner, 16], [corner + NOOK * k, 40], [to])
+  const mesh = new Mesh()
+  for (const up of risesOf(plan)) net(mesh, across, lines(...up), wall)
+  return mesh
+}
+
 /** More of it past an end of the room. Its lines go on from those there, or one could see
  * through between the two. */
 export function wallBetween(plan: Plan, from: number, to: number) {
@@ -133,31 +163,37 @@ export function wallBetween(plan: Plan, from: number, to: number) {
 export class Walls implements Painter {
   programs: Program[]
   private renderer: Renderer
-  private further: Further
+  private further: Record<Side, Further>
   private plan?: Plan
 
   constructor(renderer: Renderer) {
     this.renderer = renderer
-    this.further = new Further(renderer, 'plaster', wallBetween)
+    this.further = {
+      books: new Further(renderer, 'plaster', 'books', wallBetween),
+      board: new Further(renderer, 'plaster', 'board', wallBetween),
+    }
     this.programs = [paintFor(renderer, main, spread)]
   }
 
   arrange(plan: Plan) {
     this.plan = plan
-    this.renderer.solid('plaster', wallNet(plan))
+    this.renderer.solid('plaster books', wallNet(plan))
+    this.renderer.solid('plaster board', boardNet(plan))
   }
 
   draw(frame: Frame, shift: Point) {
     const { plan, renderer, programs } = this
     if (!plan) return
     const [program] = programs
-    const picture = { frame, shift, plan }
-    const { draw, made } = paintWith(renderer, program, picture, (gl, at) => {
-      gl.uniform3fv(at('colour'), PAINT(plan.isDark))
-      gl.uniform1f(at('metre'), 1 / (METRE * plan.k))
-      gl.uniform2f(at('hung'), plan.board.left, plan.board.foot)
-    })
-    made('plaster')
-    draw('plaster', ...this.further.inSight(plan, frame, shift))
+    for (const side of wallsSeen(plan, frame, shift)) {
+      const picture = { frame, shift, plan, side }
+      const { draw, made } = paintWith(renderer, program, picture, (gl, at) => {
+        gl.uniform3fv(at('colour'), PAINT(plan.isDark))
+        gl.uniform1f(at('metre'), 1 / (METRE * plan.k))
+        gl.uniform2f(at('hung'), plan.board.left, plan.board.foot)
+      })
+      made('plaster')
+      draw('plaster ' + side, ...this.further[side].inSight(plan, frame, shift))
+    }
   }
 }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { isByHand } from './dropPress'
+import { isByHand } from '../../lib/hands/dropPress'
 import { lookOver } from './lookOver'
 import type { Mover } from './mover'
 

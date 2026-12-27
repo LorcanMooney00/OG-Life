@@ -6,17 +6,32 @@ import { EDGE, spineDepth, type Volume } from './book'
 import { buildBookcase, shelved, type Room } from './bookcase'
 import { Parts } from './bookcase/parts'
 import { Gallery } from './bricks/gallery'
-import { mix } from './easing'
-import { Gaze, type Way } from './gaze'
+import { clamp, mix, smooth } from './easing'
+import { rayOf } from './eyes'
+import { FURTHER } from './around'
+import type { Gaze, Way } from './gaze'
 import { BRASS, EDGES, LEATHER, PAPER, PLAIN, WOOD } from './kinds'
-import { lookingDown, viewFrom } from './view'
-import { along } from './walk'
+import {
+  besideBoard,
+  lookedAt,
+  lookingDown,
+  middleOf,
+  nearestTo,
+  offFrom,
+  seenFrom,
+  seesPast,
+  usualOf,
+  viewFrom,
+  type Sides,
+} from './view'
+import { along, atShelf, eyesFor, type View } from './walk'
 import { Things } from './things/things'
 import { place, type Matrix, type Point } from './geometry'
 import { between, EVENING, type Evening } from './light/lamp'
 import { beside } from './light/occlusion'
 import type { Pictures } from './pictures'
 import { onBookcase } from './room/shelfLight'
+import { onWall } from './onWall'
 import { isClear, type Item, type Light, type Renderer } from './renderer'
 import { Wall } from './wall'
 
@@ -47,8 +62,12 @@ const REACH = 0.2
 /** How much wider it gets for a reader who is twice as far away, on the way to the
  * board. From there one sees the bookcase as a whole, in the light of the room. */
 const WIDER = 1
-/** The light of the room is there by the time that all of the bookcase is in sight. */
+/** The light of the room is there by the time that all of the bookcase is in sight. That is
+ * on the way to the board, or once somebody has it this large. */
 const SOONER = 2.5
+const SMALL = 0.52
+/** From this size on one can look down on the books. */
+const LEAFY = 1.35
 /** How bright it is, at first and in the end. */
 const LIGHT_FIRST = 0.4
 const SHELF_LIGHT = 1.38
@@ -60,7 +79,7 @@ export const CLOSER = 260
 /** The bookcase as it looks right now, with the books standing in it. */
 export class Shelf {
   room: Room | null = null
-  readonly gaze = new Gaze()
+  readonly gaze: Gaze
   /** How far each book is lifted out of the row, from 0 to 1, and the album. */
   raised = volumes.map(() => 0)
   readonly gallery: Gallery
@@ -71,11 +90,13 @@ export class Shelf {
   private renderer: Renderer
   private pictures: Pictures
 
-  constructor(renderer: Renderer, pictures: Pictures) {
+  constructor(renderer: Renderer, pictures: Pictures, gaze: Gaze) {
+    this.gaze = gaze
     this.gallery = new Gallery(renderer, pictures.tones)
     this.album = new Album(renderer, pictures)
     this.things = new Things(renderer, pictures.tones)
     this.wall = new Wall(renderer)
+    this.wall.inked.come = () => this.things.come()
     this.parts = new Parts(renderer)
     this.renderer = renderer
     this.pictures = pictures
@@ -83,6 +104,7 @@ export class Shelf {
 
   build() {
     this.room = buildBookcase(this.renderer)
+    this.gaze.fit(this.room.k)
     this.parts.arrange(this.room)
     this.gallery.arrange(this.room)
     this.things.arrange(this.room)
@@ -104,23 +126,78 @@ export class Shelf {
   /** Where in the bookcase the lamp is, which goes back to the books with a reader
    * who turns to the board. */
   private looking() {
-    const left = 1 - along(this.wall.at)
-    return lookingDown(this.room!.rows, this.gaze.at[1] * left)
+    const { at, off } = this.gaze
+    const left = 1 - along(this.wall.turned)
+    const { look, ...rest } = lookingDown(this.room!.rows, at[1] * left)
+    return { ...rest, look: look - off[1] * left }
   }
 
-  /** How all of it is moved by where the reader looks: across, up, and back. */
+  /** What the reader has in front of them on the shelves, and from how far away. */
+  seen(): View {
+    return seenFrom(this.room!, this.gaze, this.renderer.eye)
+  }
+  /** The same for one of the usual places. */
+  from(at: Way) {
+    const usual = { at, off: [0, 0], size: 1 } as const
+    return seenFrom(this.room!, usual, this.renderer.eye)
+  }
+  /** What stands in the middle of the view, more or less, and the middle of any place. */
+  lookedAt() {
+    return lookedAt(this.room!, this.seen(), this.renderer)
+  }
+  middleOf(at: Way) {
+    return middleOf(this.room!, at)
+  }
+  /** Has it like that, until somebody goes somewhere on the shelves. That may begin at one
+   * of the usual places close by, which it is as good as at. */
+  hold(view: View, near?: Way) {
+    const { gaze, renderer, room } = this
+    const { eye } = renderer
+    if (near) gaze.hold(offFrom(room!, view, near, eye), true)
+    else gaze.hold(nearestTo(room!, view, eye))
+  }
+
+  /** How all of it is moved by where the reader looks: across, up, and back. The renderer is
+   * told how they look from there. */
   view(): Point {
-    return this.wall.view(viewFrom(this.room!, this.gaze.at))
+    const { renderer, wall } = this
+    const { at, ...aim } = atShelf(this.seen(), renderer, wall.plan)
+    return wall.view(eyesFor(at, renderer.eye), aim)
+  }
+
+  /** How much the leaves of a book look like the bundles that they fall into. Nobody sees
+   * them from above but from so close by that each is on its own. */
+  get bundles() {
+    return 1 - clamp((1 / this.seen().far - 1) / (LEAFY - 1))
+  }
+
+  /** The edges of what there is to see of the shelves as usual, and of the bookcase. */
+  sides(): Record<'usual' | 'whole', Sides> {
+    const { renderer, room } = this
+    const { end, crown, foot } = room!
+    const whole = { left: -end, right: end, top: crown, foot }
+    return { usual: usualOf(room!, renderer), whole }
+  }
+  /** How small somebody has it who sees the board beside it, if there is one. */
+  besideBoard() {
+    const { plan } = this.wall
+    return plan && besideBoard(plan, this.renderer)
+  }
+  /** Whether the reader sees anything past those. */
+  private seesPast(which: 'usual' | 'whole') {
+    if (this.wall.place !== 'books') return true
+    return seesPast(this.sides()[which], this.seen(), this.renderer)
   }
 
   /** The column and the shelf that a spot on the screen belongs to, if any. */
   whereIs(left: number, top: number): Way | undefined {
     const { side, half, tall, k, rows } = this.room!
-    const { eye, width, height } = this.renderer
+    const { renderer } = this
     const [x, y, z] = this.view()
-    const far = (eye - z + 100 * k) / eye
-    const across = (left - width / 2) * far - x
-    const up = (height / 2 - top) * far - y
+    const far = renderer.eye - z + 100 * k
+    const ray = rayOf(renderer, [left, top])
+    const across = ray[0] * far - x
+    const up = ray[1] * far - y
     const down = rows.findIndex((row) => up > row.y - 36 * k)
     // The bare wall over the lower shelves.
     if (down > 0 && up > rows[down].y + tall) return
@@ -154,8 +231,8 @@ export class Shelf {
     const { deck, k, stout, top } = this.room!
     const get = (name: string) => this.renderer.saved(name)
     const shift: Point = [model[12], model[13], model[14]]
-    // On the way to the board more of the bookcase is in sight than from the books.
-    const isBack = this.wall.place !== 'books'
+    // From further away more of the bookcase is in sight than from the books.
+    const isBack = this.seesPast('usual')
     const [boards, planks] = this.parts.boards(isBack)
     const items: Item[] = [
       {
@@ -239,24 +316,37 @@ export class Shelf {
           shelter,
           crowd,
         })),
-        { solid: get('pages' + i), model: at, kind: EDGES, colour: EDGE },
+        {
+          solid: get('pages' + i),
+          model: at,
+          kind: EDGES,
+          colour: EDGE,
+          grainScale: this.bundles,
+        },
       )
     })
-    items.push(...this.parts.items(model, this.pictures.wood, isBack))
-    items.push(...this.things.items(model, this.pictures.wood, isBack))
+    const { wood } = this.pictures
+    items.push(...this.parts.items(model, wood, isBack, this.away()))
+    items.push(...this.things.items(model, wood, isBack))
     items.push(...this.gallery.items(model))
     if (skip !== ALBUM)
-      items.push(...this.album.items(model, this.raised[ALBUM]))
+      items.push(...this.album.items(model, this.raised[ALBUM], this.bundles))
     return items.sort((a, b) => Number(isClear(a)) - Number(isClear(b)))
   }
 
   /** The light it is in: that of the lamp over the books, and of the one in the room
    * for a reader who has stepped back. */
   light(entrance = 1): Light {
-    const { at, plan } = this.wall
+    const { plan } = this.wall
     const own = this.ownLight(entrance)
-    const far = Math.min(1, along(at) * SOONER)
-    return at && plan ? between(own, onBookcase(plan, this.view()), far) : own
+    const far = this.away()
+    return far && plan ? between(own, onBookcase(plan, this.view()), far) : own
+  }
+  /** How much of the way it is to where one sees all of the bookcase in that of the room. */
+  private away() {
+    const small = (FURTHER - 1 / this.seen().far) / (FURTHER - SMALL)
+    const turned = along(this.wall.turned) * SOONER
+    return Math.max(smooth(clamp(small)), Math.min(1, turned))
   }
 
   /** The lamp over the books, which comes up as the shelf arrives. */
@@ -291,22 +381,37 @@ export class Shelf {
 
   paint(entrance: number) {
     const [x, y, z] = this.view()
-    const isSeen = this.wall.follow([x, y, z])
-    if (!isSeen) this.things.ball = null
     const closer = CLOSER * this.room!.k * (1 - entrance)
+    const moved: Point = [x, y, z + closer]
+    const room = this.around(moved)
+    const isSeen = this.wall.follow([x, y, z], !!room)
+    if (!isSeen) this.things.ball = null
     this.renderer.draw(
-      isSeen ? this.items(place([x, y, z + closer])) : [],
+      isSeen ? this.items(place(moved)) : [],
       this.pictures.grain,
       this.light(entrance),
-      this.wall.around([x, y, z]),
+      room,
+      this.renderer,
     )
+  }
+  /** The room, with the bookcase moved like that, if any of it is in sight. */
+  around(moved: Point) {
+    return this.seesPast('whole') ? this.wall.around(moved) : undefined
   }
 
   /** The same for the buttons over the books, which are as the reader starts. */
   viewOnPage() {
     const [x, y, z] = this.view()
-    const { eye } = this.renderer
-    return `scale(${eye / (eye - z)}) translate(${x}px, ${-y}px)`
+    const { renderer } = this
+    const { aside, eye, height, lens, low, turned, width } = renderer
+    if (turned) {
+      // They are moved from the middle of the screen.
+      const spot = { left: width / 2, top: height / 2 }
+      return onWall(renderer, [x, y, z], [1, 0, 0], { spot, zoom: 1 }).moves
+    }
+    const near = (eye * lens) / (eye - z)
+    const moved = `scale(${near}) translate(${x}px, ${-y}px)`
+    return aside || low ? `translate(${-aside}px, ${-low}px) ${moved}` : moved
   }
 
   /** Where each book and the card are on screen, for the buttons over them. */

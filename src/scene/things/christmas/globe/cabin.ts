@@ -64,26 +64,32 @@ const facing = [0, 1, 2].map(
   (i) => turned[i] * ASIDE[0] + turned[8 + i] * ASIDE[2],
 ) as Point
 
-/** What of each can be seen, in its own light, all around this point. */
-function lit(middle: Point, parts: [Mesh, Omit<Where, 'facing'>][]) {
+/** What of each can be seen, in its own light, all around this point, or the rest. */
+function lit(
+  middle: Point,
+  parts: [Mesh, Omit<Where, 'facing'>][],
+  isRest?: boolean,
+) {
   const all = new Mesh()
   for (const [part, where] of parts) {
     const start = all.data.length
-    light(seen(part, all), { ...where, facing }, start)
+    light(seen(part, all, isRest), { ...where, facing }, start)
   }
   move(all.data, 0, place(middle, 1, TURN))
   return all
 }
 
+const wood = firs.map(({ at: [a, b], ...how }) => {
+  const [x, , z] = apply(turned, [a, 0, b])
+  return { at: [x, z] as [number, number], ...how }
+})
+const feet = wood.map(({ at, tall }) => ({ at, wide: tall * 0.16 }))
+const snow = (mesh: Mesh) => paint(mesh, 'snow', (m) => ground(m, feet))
+const inTheCold = { lights: out, cold: evening, keeps: 0.3 }
+
 /** The snow, the firs and what of the cabin is out in the cold. */
 export function outside(middle: Point) {
-  const mesh = new Mesh()
-  const wood = firs.map(({ at: [a, b], ...how }) => {
-    const [x, , z] = apply(turned, [a, 0, b])
-    return { at: [x, z] as [number, number], ...how }
-  })
-  const feet = wood.map(({ at, tall }) => ({ at, wide: tall * 0.16 }))
-  paint(mesh, 'snow', (m) => ground(m, feet))
+  const mesh = snow(new Mesh())
   steps(mesh)
   for (const { at, ...how } of wood)
     fir(mesh, [at[0], groundAt(...at) - 1, at[1]], how)
@@ -91,8 +97,11 @@ export function outside(middle: Point) {
   roof(mesh)
   stack(mesh)
   sideWindow(mesh)
-  return lit(middle, [[mesh, { lights: out, cold: evening, keeps: 0.3 }]])
+  return lit(middle, [[mesh, inTheCold]])
 }
+/** The snow along the back of the glass. */
+export const snowBehind = (middle: Point) =>
+  lit(middle, [[snow(new Mesh()), inTheCold]], true)
 
 /** The two rooms, one over the other. */
 export function inside(middle: Point) {

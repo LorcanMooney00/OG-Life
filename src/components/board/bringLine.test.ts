@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { bringLine, largeFor } from './bringLine'
 import { placed, waysOf } from './hanging'
 import type { Mover } from './mover'
-import type { Point } from './rest'
+import type { Point } from '../../lib/hands/rest'
 
 /** There are 100 pixels of the view past each edge of the screen, which is 800 wide. */
 const SCREEN = { clientWidth: 800, clientHeight: 700 }

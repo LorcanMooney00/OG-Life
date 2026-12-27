@@ -3,8 +3,9 @@ export type Point = [x: number, y: number]
 export type Span = [least: number, most: number]
 export type Box = { left: number; top: number; right: number; bottom: number }
 
-/** How far the board can be moved one way: for as long as something `written` is in the
- * middle of the view, from one of its ends to the other, and on over the wall around it. */
+/** How far the board or the shelf can be moved one way: for as long as something `written`
+ * is in the middle of the view, from one of its ends to the other, and on over the wall
+ * around it. */
 export type Range = { written: Span; board: Span; wall: Span }
 
 /** How far a flick goes on by itself, in pixels: so far for one of a pixel in each
@@ -33,7 +34,7 @@ export const reachFrom = (at: number, range: Range): Span => {
   ]
 }
 
-/** Where the board comes to rest that a hand lets go of: wherever that is. */
+/** Where something comes to rest that a hand lets go of: wherever that is. */
 export function restOf(at: number, speed: number, range: Range) {
   const on = Math.sign(speed) * REACH * Math.abs(speed) ** HARDER
   return Math.round(between(at + on, ...reachFrom(at, range)))
@@ -65,8 +66,8 @@ export function glideAt(from: number, to: number, speed: number, time: number) {
 }
 
 /**
- * How much of the way is behind somebody who has done that `part` of the steps up to a
- * board that is `ratio` times as large from there. Each step makes it larger by the same
+ * How much of the way is behind somebody who has done that `part` of the steps up to
+ * something that is `ratio` times as large from there. Each step makes it larger by the same
  * factor, and all of them go in one straight line.
  */
 export const goneAfter = (part: number, ratio: number) =>

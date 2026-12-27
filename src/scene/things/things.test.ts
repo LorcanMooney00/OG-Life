@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { buildBookcase } from '../bookcase'
+import { STRAIGHT_AHEAD } from '../eyes'
 import type { Way } from '../gaze'
 import { place, STRIDE } from '../geometry'
 import { eyeAt, type Picture, type Renderer } from '../renderer'
@@ -21,7 +22,8 @@ const GLOBE: Way = [1, 1]
 function setUp(width: number, height: number) {
   const made: string[] = []
   const renderer = {
-    ...{ width, height, eye: eyeAt(width, height), picture: () => ({}) },
+    ...{ ...STRAIGHT_AHEAD, width, height, eye: eyeAt(width, height) },
+    picture: () => ({}),
     solid: (name: string) => void made.push(name),
     saved: (name: string) => name,
   } as unknown as Renderer

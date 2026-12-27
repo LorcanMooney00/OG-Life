@@ -2,10 +2,11 @@ import { Drag } from './drag'
 import { dropPress } from './dropPress'
 import { isPageLarger } from './largerPage'
 import type { Mover } from './mover'
+import { onSlip, type IsElsewhere } from './onSlip'
 import { Pinch } from './pinch'
 import type { Point } from './rest'
 
-/** How far a finger goes before it moves the board. */
+/** How far a finger goes before it moves anything. */
 export const FIRM = 10
 /** One that rests so near to the side of the screen, by less than half its own width, may
  * only hold the phone. So it doesn't count until it goes somewhere, unless it came together
@@ -21,7 +22,7 @@ type Finger = {
   from: Point
   came: number
   spot: Point
-  /** What it presses beside the board, until it has a part in moving that. */
+  /** What it presses beside the view, until it has a part in moving that. */
   presses?: EventTarget
 }
 
@@ -36,21 +37,26 @@ function othersOf({ touches, changedTouches }: TouchEvent) {
 }
 
 /**
- * What several fingers do on the board: two of them move it, and make it larger and
- * smaller. One alone is up to `lookOver`, until another one comes. Then these `take` the
- * board from there and have it until the last of them has left. One of the two may be
+ * What several fingers do: two of them move the board or the shelf, and make it larger and
+ * smaller. One alone is up to whoever calls this, until another one comes. Then these
+ * `take` it from there and have it until the last of them has left. One of the two may be
  * beside the board: a thumb is soon on the tab at the foot of a phone.
  */
-export function byFingers(view: HTMLElement, mover: Mover, take: () => void) {
+export function byFingers(
+  view: HTMLElement,
+  mover: Pick<Mover, 'hold' | 'drag' | 'pinch' | 'letGo' | 'at' | 'scale'>,
+  take: () => void,
+  isElsewhere: IsElsewhere = onSlip,
+) {
   /** Those that count, two at the most, and those that only hold the phone. */
   let fingers: Finger[] = []
   let resting: Finger[] = []
   let hand: Drag | Pinch | undefined
   let over = new AbortController()
 
-  /** Takes the board for those that count by now, from where they are. */
+  /** Takes it for those that count by now, from where they are. */
   function begin(at: number) {
-    // Beside the board they only press something, unless another one is on it.
+    // Beside it they only press something, unless another one is on it.
     if (fingers.every(({ presses }) => presses)) return
     const [first, second] = fingers.map(({ spot }) => spot)
     take()
@@ -111,7 +117,7 @@ export function byFingers(view: HTMLElement, mover: Mover, take: () => void) {
     const touches = Array.from(e.touches)
     const isAlone = touches.length === 1
     if (isAlone) forget()
-    if ((e.target as Element).closest('dialog')) return
+    if (isElsewhere(e.target as Element)) return
     // They make that smaller again, which is up to the browser.
     if (!isAlone && isPageLarger()) {
       take()
@@ -122,8 +128,8 @@ export function byFingers(view: HTMLElement, mover: Mover, take: () => void) {
     const last = fingers.at(-1)
     for (const touch of Array.from(e.changedTouches)) come(touch, at)
     if (isAlone) return
-    // The window hears of a finger, unless the row that it came down on has left the
-    // board since. Then only that row does.
+    // The window hears of a finger, unless the row that it came down on has left the page
+    // since. Then only that row does.
     const on = { signal: over.signal, capture: true, passive: false }
     for (const one of [window, ...touches.map(({ target }) => target)])
       for (const type of ['touchmove', 'touchend', 'touchcancel'])
@@ -171,7 +177,7 @@ export function byFingers(view: HTMLElement, mover: Mover, take: () => void) {
   for (const type of ['blur', 'visibilitychange'])
     window.addEventListener(type, forget, { signal })
   return {
-    /** Whether they have the board. */
+    /** Whether they have it. */
     have: () => !!hand,
     stop() {
       forget()

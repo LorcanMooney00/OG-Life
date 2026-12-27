@@ -40,7 +40,7 @@ void weather(inout Surface s){
     s.base *= 1. + loose * (MOTTLE * n.r * vec3(.8, 1., 1.3) + FIBRE * n.b);
   } else if (kind == EDGES) {
     vec4 n = texture(noises, st * vec2(.0016, .011)) - .5;
-    s.base *= 1. + loose * (STRATA * n.b + .4 * n.r);
+    s.base *= 1. + loose * grainScale * (STRATA * n.b + .4 * n.r);
   } else if (kind == BRASS) {
     vec4 n = texture(noises, st * vec2(3.6, 2.3)) - .5;
     s.gold = 1. - TARNISH * smoothstep(-.05, .3, n.a);

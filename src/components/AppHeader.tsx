@@ -97,12 +97,17 @@ export function AppHeader({
   const [lifted, setLifted] = useState(-1)
   const [open, setOpen] = useState(false)
   const isBeside = screen === 'home'
-  const around = useShelf(shelf, goals, open, isBeside, () => setLifted(-1))
+  const dragging = useRef(false)
+  const around = useShelf(shelf, goals, open, {
+    isBeside,
+    isPicking: () => dragging.current,
+    moved: () => setLifted(-1),
+    toBoard: () => choose(addressOf('home')),
+  })
   const turnToBoard = useTurn()
   const { spots, pictures, stop } = around
   const hold = useRef<number | undefined>(undefined)
   const pressedAt = useRef(0)
-  const dragging = useRef(false)
   const fade = useRef<Animation | undefined>(undefined)
   const openedAt = useRef(-Infinity)
   const closedAt = useRef(-Infinity)

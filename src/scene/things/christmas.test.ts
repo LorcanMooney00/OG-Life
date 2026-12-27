@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { buildBookcase } from '../bookcase'
+import { STRAIGHT_AHEAD } from '../eyes'
 import { place, type Point } from '../geometry'
 import type { Picture, Renderer } from '../renderer'
 import { viewFrom } from '../view'
@@ -33,7 +34,8 @@ it.each([
   (width, height) => {
     const eye = 2.3 * Math.max(height, width * 0.62)
     const renderer = {
-      ...{ width, height, eye, solid: () => {}, picture: () => ({}) },
+      ...{ ...STRAIGHT_AHEAD, width, height, eye },
+      ...{ solid: () => {}, picture: () => ({}) },
       saved: (name: string) => name,
     } as unknown as Renderer
     const room = buildBookcase(renderer)

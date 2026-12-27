@@ -10,6 +10,7 @@ import { bookAt, indexOf } from '../lib/addresses'
 import { animateBooks } from '../lib/bookAnimation'
 import { hasReplaced } from '../lib/newVersion'
 import { ONE_PRESS } from '../lib/onePress'
+import { useSpace } from '../lib/space'
 import {
   dressLibrary,
   drawBoard,
@@ -17,13 +18,15 @@ import {
   readyLibrary,
 } from '../scene/library'
 import { boardIn } from './board/boardIn'
+import { hangLast } from './board/keepBoard'
 import { StillRoom } from './board/StillRoom'
 import { TurnProvider } from './shelf/board'
 import { useCovers } from './useCovers'
 import './Turn.css'
 
-/** Ignores the click that belongs to the press happening now, and the next ones
- * for as long as the page is still on its way. */
+/** Ignores the press happening now, and the next ones for as long as the page is
+ * still on its way. A line to write on doesn't get the pen from it either, or a
+ * phone would come up with its keyboard. */
 function dropClick(root: HTMLElement) {
   function drop(e: MouseEvent) {
     if (!e.detail) return
@@ -32,10 +35,11 @@ function dropClick(root: HTMLElement) {
   }
   function next() {
     if (readyLibrary()?.covering) return
-    root.removeEventListener('click', drop, true)
+    for (const half of halves) root.removeEventListener(half, drop, true)
     window.removeEventListener('pointerdown', next, true)
   }
-  root.addEventListener('click', drop, true)
+  const halves = ['mousedown', 'click'] as const
+  for (const half of halves) root.addEventListener(half, drop, true)
   window.addEventListener('pointerdown', next, true)
 }
 
@@ -51,6 +55,9 @@ export function BookStage({ children }: { children: ReactNode }) {
   const dressed = JSON.stringify(look)
   // Before the opening below, so the book that opens is the one they made.
   useLayoutEffect(() => dressLibrary(JSON.parse(dressed)), [dressed])
+  const { me, prefs } = useSpace()
+  const { wallpaper } = prefs
+  useLayoutEffect(() => hangLast(me.id, wallpaper), [me.id, wallpaper])
   // The Overview is no book but the board that hangs beside the bookcase.
   const isBoard = index === indexOf('home')
   const previous = useRef(index)

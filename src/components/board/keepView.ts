@@ -1,10 +1,9 @@
 import { Areas, PHONE, type Area, type Column } from './areas'
 import { watchHands } from './hands'
 import { nearEnd, placed, rangeOf, waysOf } from './hanging'
-import type { Mover } from './mover'
-import { isAway } from './moving'
+import { isAway, type Mover } from './mover'
 import { drawnOf, type Drawn } from './place'
-import { between, type Box, type Point, type Span } from './rest'
+import { between, type Box, type Point, type Span } from '../../lib/hands/rest'
 
 /** A line begins further in than its column. */
 const BESIDE = 24

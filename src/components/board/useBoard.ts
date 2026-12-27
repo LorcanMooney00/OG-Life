@@ -6,24 +6,27 @@ import {
 } from 'react'
 import { useArrival } from '../../hooks/useArrival'
 import { pressKey, takeKeys } from './byKeys'
-import { byTrackpad } from './byTrackpad'
-import { byWheel } from './byWheel'
+import { byTrackpad } from '../../lib/hands/byTrackpad'
+import { byWheel } from '../../lib/hands/byWheel'
 import { followMover, setMover } from './glide'
 import { keepView } from './keepView'
-import { letPageShrink } from './largerPage'
+import { letPageShrink } from '../../lib/hands/largerPage'
 import { lookOver } from './lookOver'
 import { Mover } from './mover'
 import { sharpen } from './sharpen'
+import { useKeptBoard } from './useKeptBoard'
 
 /** How large the reader had it when they went to another book. */
 let had = 1
 
 /** Where on the board the reader looks, and the ways to look elsewhere. */
-export function useBoard() {
+export function useBoard(isWhole: boolean) {
   const board = useRef<HTMLDivElement>(null)
   const kept = useRef<ReturnType<typeof keepView>>(null)
   const moves = useRef<Mover>(null)
 
+  // Before anything below stops, as it is still there then.
+  useKeptBoard(board, isWhole)
   useLayoutEffect(() => {
     const mover = new Mover(board.current!, had)
     const view = keepView(board.current!, mover)

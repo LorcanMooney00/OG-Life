@@ -27,6 +27,19 @@
       // looks like the start screen until there is something on it, see page-basics.css.
       if (window.androidBridge) document.documentElement.dataset.installed = ''
 
+      // Dark from the first picture on. src/lib/appearance.ts has it the same way, but the
+      // browser may have painted the page once before that is there.
+      function isDark() {
+        const system = matchMedia('(prefers-color-scheme: dark)').matches
+        try {
+          const saved = localStorage.getItem('og-life:appearance')
+          return saved === 'dark' || (system && saved !== 'light')
+        } catch {
+          return system
+        }
+      }
+      document.documentElement.dataset.appearance = isDark() ? 'dark' : 'light'
+
       // A new version can take the files of this one away while the page opens. Loaded
       // again it is the new one, unless the page that is kept here is still the old.
       async function openAgain({ target }) {

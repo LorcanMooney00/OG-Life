@@ -88,6 +88,7 @@ describe('for a reader who moves the board', () => {
       [390, 844],
     )
     drawing.open(host)
+    renderer.hold.mockClear()
     Object.assign(shelf.wall, { place: 'board', refresh: () => true })
     const { paint, wall } = shelf
     return { ...snowfall, drawing, paint, renderer, wall }
@@ -139,5 +140,85 @@ describe('for a reader who moves the board', () => {
     expect(paint).toHaveBeenCalledTimes(2)
     expect(start).toHaveBeenCalledOnce()
     vi.useRealTimers()
+  })
+})
+
+describe('for a reader at the shelf', () => {
+  function sit() {
+    const it = setUp({ width: 390, height: 844 }, [390, 844])
+    let next: FrameRequestCallback | undefined
+    vi.stubGlobal('requestAnimationFrame', (step: FrameRequestCallback) => {
+      next = step
+      return 1
+    })
+    Object.assign(it.shelf, { ...still, prepare: () => false })
+    it.drawing.open(it.host)
+    it.drawing.arrival.rest(1)
+    it.renderer.hold.mockClear()
+    /** The next picture, if anyone has asked for one. */
+    const go = () => {
+      const step = next
+      next = undefined
+      step?.(performance.now())
+    }
+    return { ...it, go }
+  }
+  /** Nothing on it moves by itself. */
+  const still = {
+    ...{ gallery: { step: () => false }, gaze: { step: () => false } },
+    ...{ raised: [0, 0], wall: { place: 'books', step: () => false } },
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.stubGlobal('window', globalThis)
+  })
+  afterEach(() => void vi.useRealTimers())
+
+  it('makes it sharp again once it rests, on a device that is slow', () => {
+    const { drawing, go, paint, renderer, snowfall } = sit()
+    renderer.isCoarse = true
+    drawing.wake()
+    go()
+    expect(snowfall.start).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1000)
+    expect(renderer.hold.mock.calls).toEqual([[false], [true]])
+    expect(paint).toHaveBeenCalledTimes(2)
+    expect(snowfall.start).toHaveBeenCalledOnce()
+  })
+
+  it('draws it only once on any other', () => {
+    const { drawing, go, paint, snowfall } = sit()
+    drawing.wake()
+    go()
+    vi.advanceTimersByTime(1000)
+    expect(paint).toHaveBeenCalledOnce()
+    expect(snowfall.start).toHaveBeenCalledOnce()
+  })
+
+  it('stays sharp while the clock goes on', () => {
+    const { drawing, renderer, paint } = sit()
+    renderer.isCoarse = true
+    drawing.again()
+    expect(paint).toHaveBeenCalledOnce()
+    expect(renderer.hold.mock.calls).toEqual([[true]])
+  })
+
+  it('leaves a shelf alone that moves, or goes away', () => {
+    const { drawing, paint } = sit()
+    drawing.wake()
+    drawing.again()
+    expect(paint).not.toHaveBeenCalled()
+    drawing.stop()
+    drawing.isLeaving = true
+    drawing.again()
+    expect(paint).not.toHaveBeenCalled()
+  })
+
+  it('has a book that opens move as smoothly as anything', () => {
+    const { drawing, host, renderer } = sit()
+    drawing.again()
+    drawing.mount(host)
+    expect(renderer.hold.mock.calls).toEqual([[true], [false]])
   })
 })

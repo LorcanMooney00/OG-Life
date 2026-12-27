@@ -1,12 +1,18 @@
 /** How bright a small light is once the shelf is lit, and that is its `dim`. */
 export const FULL = 1.38
+/** The least that such a light is from its middle to its edge, in dots. */
+const LEAST = 1.2
 
 // What shows what is behind it. The colour is light that is added, and the last
 // number is how much it hides.
 export const clear = `
 vec4 litUp(){
   float far = length(st), near = max(1. - far, 0.);
-  float heart = grainScale > 0. ? 1. - smoothstep(grainScale * .6, grainScale, far) : 0.;
+  // From further away a light is finer than a dot, and would go on and off as it moves from
+  // one to the next. There it is as large as that, and fainter instead.
+  float heart = 0., dot_ = ${LEAST.toFixed(1)} * apart * fwidth(st.x);
+  if (grainScale > 0.) heart = 1. - smoothstep(max(grainScale, dot_) * .6, max(grainScale, dot_), far);
+  if (dot_ > grainScale) heart *= grainScale / dot_;
   vec3 tint = pow(colour, vec3(1. / 2.2));
   float on = min(dim / ${FULL.toFixed(2)}, 1.) * (1. - settle);
   return vec4(tint * near * near * near * .5 + mix(tint, vec3(1), .45) * heart, heart) * on;

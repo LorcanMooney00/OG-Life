@@ -5,7 +5,8 @@ import type { Look } from '../lib/notebooks'
 import { ALBUM } from './album/artwork'
 import type { Stock } from './art'
 import { Drawing, nothing } from './drawing'
-import type { Motion, Way } from './gaze'
+import type { Gaze, Motion, Way } from './gaze'
+import type { LastBoard } from './lastBoard'
 import { playOpening } from './opening/play'
 import { planShot } from './opening/shot'
 import { Pictures as Artwork } from './pictures'
@@ -14,6 +15,7 @@ import { Shelf, type ShelfSpots } from './shelf'
 import { Pane } from './snow/pane'
 import { Snowfall } from './snow/snowfall'
 import { HURRY } from './turn'
+import type { View } from './walk'
 import type { BoardPage } from './wall'
 
 /** How quickly the room takes the place of a page that was open, or of the pictures that
@@ -42,10 +44,16 @@ export class Library {
   /** Ends hearing of it when the reader moves the board, or something on it changes. */
   private unfollow = nothing
 
-  constructor(look: Look, renderer: Renderer, wood: Picture, grain: Picture) {
+  constructor(
+    look: Look,
+    renderer: Renderer,
+    wood: Picture,
+    grain: Picture,
+    gaze: Gaze,
+  ) {
     this.renderer = renderer
     this.pictures = new Artwork(look, renderer, wood, grain)
-    const shelf = (this.shelf = new Shelf(renderer, this.pictures))
+    const shelf = (this.shelf = new Shelf(renderer, this.pictures, gaze))
     this.snowfall = new Snowfall(
       shelf,
       (lost) => new Pane(renderer, shelf.things.flakes!, lost),
@@ -70,6 +78,11 @@ export class Library {
   dressFrames(pictures: Pictures) {
     this.shelf.gallery.show(pictures)
     this.drawing.wake()
+  }
+
+  /** The board as somebody left it, which is how it hangs beside the books. */
+  dressBoard(last?: LastBoard) {
+    this.shelf.wall.remember(last)
   }
 
   /** Whether a page beneath the canvas is still hidden, or on its way. */
@@ -109,12 +122,18 @@ export class Library {
     {
       animate,
       isAgain,
+      isBack = false,
+      isPicking = false,
       page,
     }: {
       animate: boolean
       /** The shelf was open already, as a plain one until the scene was ready, or was drawn
        * until the device took the graphics away. So nothing moves now. */
       isAgain: boolean
+      /** Whether it was drawn, which it is again as the reader had it. */
+      isBack?: boolean
+      /** A finger goes along the books already, as they usually stand. */
+      isPicking?: boolean
       /** The board beside it, if that is where the reader turns from. */
       page: BoardPage | null
     },
@@ -128,18 +147,23 @@ export class Library {
       wall.rest(1)
       this.hang(page)
     }
-    // Whoever turns back halfway to the board does so from there.
-    if (wall.place === 'between') gaze.to([0, 0])
-    else {
-      shelf.raised.fill(0)
-      gaze.rest()
-    }
+    // Whoever turns back halfway to the board does so from there. A shelf that they have
+    // made larger or smaller before they turned is as they left it.
+    const isLeft =
+      isBack || (!!page && !isPicking && gaze.isFree && !gaze.isUsual)
+    if (wall.place !== 'between') shelf.raised.fill(0)
+    else if (!isLeft) gaze.to([0, 0])
+    if (wall.place !== 'between' && !isLeft) gaze.rest()
     drawing.arrival.rest(animate && !isAgain && !page ? 0 : 1)
     gallery.show(pictures)
     things.weather.isStill = !animate
     drawing.placed = () => place(shelf.spots())
     drawing.moved = () => host.style.setProperty('--view', shelf.viewOnPage())
-    if (!page) drawing.open(host)
+    if (!page) {
+      drawing.open(host)
+      // It may have got dark in the room.
+      wall.arrange()
+    }
     // The window may have become lower since the board was opened.
     drawing.arrange()
     const isTurning = !!page && animate && !isAgain
@@ -151,7 +175,7 @@ export class Library {
     // The clock goes on while nobody touches the shelf, and so does the year.
     const minute = setInterval(() => {
       if (things.isOld) drawing.arrange()
-      drawing.wake()
+      drawing.again()
     }, MINUTE)
     return {
       /** Lights up what there are bricks for. */
@@ -169,8 +193,38 @@ export class Library {
         gaze.to(way, motion)
         drawing.wake()
       },
-      /** Where the view is right now. */
+      /** Where the view is right now, or which of the usual ones is next to it, and where
+       * it is going. */
       at: () => gaze.at,
+      goal: () => gaze.goal,
+      /** For whoever makes the shelf larger or smaller: what is in front of the reader, on
+       * the front of the shelves, and from how far away, and to have it like that. */
+      hand: {
+        /** Whether it was left like that, and not in one of the usual places. */
+        isFree: () => gaze.isFree,
+        /** Whether they are still on their way from the board. */
+        isAway: () => wall.place !== 'books',
+        seen: () => shelf.seen(),
+        show: (view: View) => {
+          shelf.hold(view)
+          drawing.wake()
+        },
+        /** What it is like from one of the usual places, and to go on from there next. */
+        from: (at: Way) => shelf.from(at),
+        begin: (at: Way) => shelf.hold(shelf.seen(), at),
+        /** What they look at, more than at anything else, and the middle of any of that. */
+        lookedAt: () => shelf.lookedAt(),
+        middleOf: (at: Way) => shelf.middleOf(at),
+        /** How far there is to look, as usual and at all, and how small they have it who see
+         * the board beside it. */
+        sides: () => shelf.sides(),
+        besideBoard: () => shelf.besideBoard(),
+        /** Moves it right before the next picture, or not. */
+        next: (step?: FrameRequestCallback) => drawing.after(step),
+        /** Whether that spot is on the board, which one sees beside a small bookcase. */
+        isOnBoard: (spot: [number, number]) =>
+          !!shelf.room && wall.isOnBoard(shelf.view(), spot),
+      },
       whereIs: (x: number, y: number) =>
         shelf.room ? shelf.whereIs(x, y) : undefined,
       /** How far there is to look across, and down to each shelf. */
@@ -182,10 +236,11 @@ export class Library {
         drawing.isLeaving = true
         drawing.wake()
       },
-      /** Has a turn from the board over with quickly. Says whether there is one. */
+      /** Has a turn from the board over with quickly. Says whether there is one. Asked
+       * again, it only goes on. */
       hurry: () => {
         if (wall.place !== 'between') return false
-        wall.go(0, { pace: HURRY })
+        if (wall.left > HURRY) wall.go(0, { pace: HURRY })
         return true
       },
       /** The same, before `done`. */

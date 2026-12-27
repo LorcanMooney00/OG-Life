@@ -23,9 +23,13 @@ import { takePhotos } from '../album/photos'
 import { useAlbum } from '../album/useAlbum'
 import { followMover, isSmaller } from '../board/glide'
 import { boardBeside } from './board'
-import { lookAround } from './lookAround'
+import { lookCloser } from './lookCloser'
 import { stopAt, ways, type Stop } from './places'
 import { useBricks } from './useBricks'
+
+/** Whether it is on show already, and whether it was drawn until the device took the graphics
+ * away. */
+type Again = { isAgain: boolean; isBack: boolean }
 
 const books: Way = [0, 0]
 /** So long after the page with the board has come, whatever the start took is given back.
@@ -63,10 +67,21 @@ export function useShelf(
   host: RefObject<HTMLElement | null>,
   goals: Goal[] | undefined,
   open: boolean,
-  /** Whether it stands beside the board, where one sees it from further away too. */
-  isBeside: boolean,
-  /** Told whenever the shelves move under whatever points at them. */
-  moved: () => void,
+  {
+    isBeside,
+    isPicking,
+    moved,
+    toBoard,
+  }: {
+    /** Whether it stands beside the board, where one sees it from further away too. */
+    isBeside: boolean
+    /** Whether the finger that opens it goes along the books already. */
+    isPicking: () => boolean
+    /** Told whenever the shelves move under whatever points at them. */
+    moved: () => void
+    /** Goes to the board, which one sees beside a small bookcase. */
+    toBoard: () => void
+  },
 ) {
   const isSeen = useSoon(isBeside) || open
   const { pictures, keep } = useBricks(goals, isSeen)
@@ -74,7 +89,7 @@ export function useShelf(
   const [spots, setSpots] = useState<ShelfSpots | null>(null)
   const [at, setAt] = useState(books)
   const scene = useRef<ShelfScene | null>(null)
-  const around = useRef<ReturnType<typeof lookAround> | null>(null)
+  const around = useRef<ReturnType<typeof lookCloser> | null>(null)
   const stop = stopAt(at)
 
   /** Whoever looks at the album may open it, on its newest page. */
@@ -82,21 +97,20 @@ export function useShelf(
     const newest = pages.at(-1)
     if (newest) takePhotos(newest, stone)
   })
-  const show = useEffectEvent((library: Library, isAgain: boolean) => {
+  const turn = useEffectEvent(toBoard)
+  const show = useEffectEvent((library: Library, how: Again) => {
     const element = host.current!
-    const drawn = library.showShelf(element, pictures!, setSpots, {
-      ...{ isAgain, animate: animateBooks() },
+    const placed = (spots: ShelfSpots) => {
+      setSpots(spots)
+      around.current?.arranged()
+    }
+    const drawn = library.showShelf(element, pictures!, placed, {
+      ...{ ...how, isPicking: isPicking(), animate: animateBooks() },
       page: boardBeside(element),
     })
     scene.current = drawn
-    around.current = lookAround(element, {
-      look(way, motion) {
-        drawn.look(way, motion)
-        moved()
-      },
-      view: drawn.at,
-      whereIs: drawn.whereIs,
-      reach: drawn.reach,
+    around.current = lookCloser(element, drawn, {
+      ...{ moved, turn: () => turn() },
       arrived(at) {
         setAt(at)
         const stop = stopAt(at)
@@ -116,7 +130,9 @@ export function useShelf(
     if (!open || !host.current) return
     // Whoever has the plain shelf in front of them may be about to press something.
     const isLate = !readyLibrary()
-    return showOnCanvas((library, isAgain) => show(library, isAgain || isLate))
+    return showOnCanvas((library, isBack) =>
+      show(library, { isAgain: isBack || isLate, isBack }),
+    )
   }, [open, host])
   useEffect(() => {
     if (pictures) dressFrames(pictures)
@@ -146,7 +162,8 @@ export function useShelf(
     tapped(x: number, y: number) {
       if (around.current?.tapped(x, y)) return true
       if (stop && stop !== 'album') build(stop)
-      return at.some(Boolean)
+      // Nobody means to close a shelf that they have made larger or smaller to look at it.
+      return at.some(Boolean) || !!around.current?.isFree()
     },
   }
 }

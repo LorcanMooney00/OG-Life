@@ -1,11 +1,15 @@
-import { between, type Point, type Range, type Span } from './rest'
+import type { Hangs } from '../../lib/hands/moving'
+import { between, type Range, type Span } from '../../lib/hands/rest'
 
-/** As large as the board gets, and as small on a large screen. On any other it gets so
- * small that all of it is in sight, with so much of the wall on either side, but never any
- * smaller than the last of these. */
-export const LARGEST = 2
-const SMALLEST = 0.45
-const BESIDE = 20
+/** As small as the board gets on a large screen. */
+const SMALLEST = 0.3
+/** On any other it gets so small that the bookcase is in sight beside it, or nobody would
+ * find the way there. That begins so far from the board, around the corner. */
+const APART = 330
+/** How much of the screen it takes there: nearly a third of it on a laptop, and hardly
+ * anything on a phone, which has no room for more. */
+const bookcaseOn = (screen: number) => 0.32 * screen - 104
+/** But never any smaller than this. */
 const TINIEST = 0.1
 /** From the ends of the board one can look on over the wall, so much further to either
  * side, up and down, as parts of the screen. On a phone the headings are still there
@@ -20,15 +24,13 @@ const FAR = 0.5
 
 /** How the board hangs in its scroller, across or down, as it is laid out. However large
  * the reader has it, that stays the same. */
-export type Way = {
-  /** Where the wall right around it begins. All of it grows from there. */
-  from: number
-  /** How far in there the board begins, how large it is, and what comes after it. */
+export type Way = Hangs & {
+  /** All of it grows from where the wall right around the board begins. How far in there
+   * that is, how large it is, and what comes after it. */
   before: number
   size: number
   after: number
-  /** How much the scroller shows, and the screen in the middle of that. */
-  sight: number
+  /** How much of what the scroller shows is the screen, in the middle of that. */
   screen: number
   /** How far one can look on over the wall at either end. */
   look: Span
@@ -100,29 +102,15 @@ export function rangeOf(way: Way, zoom: number, written?: Span): Range {
   }
 }
 
-/** How small the reader can make it: until all of it is in sight. */
-export function leastOf([across, down]: [Way, Way]) {
+/** How small the reader can make it: until all of it is in sight, and beside it the
+ * bookcase. */
+export function leastOf([{ screen, size: wide }, down]: [Way, Way]) {
   const { sight, before, after, size } = down
   const least = Math.min(
     SMALLEST,
-    (across.screen - 2 * BESIDE) / across.size,
+    (screen / 2 - bookcaseOn(screen)) / (wide / 2 + APART),
     (sight - before - after) / size,
   )
   // A window may have no room for any of it, as with a keyboard on a phone on its side.
   return Math.max(TINIEST, least)
-}
-
-/** Where the scroller is once the board has become `by` times as large around a spot of
- * the view, with the board under that where it was. */
-export const grownAt = (
-  at: Point,
-  by: number,
-  spot: Point,
-  ways: [Way, Way],
-): Point => {
-  const grown = (i: 0 | 1) => {
-    const { from } = ways[i]
-    return from + by * (spot[i] + at[i] - from) - spot[i]
-  }
-  return [grown(0), grown(1)]
 }

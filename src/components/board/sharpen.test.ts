@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { followMover } from './glide'
 import type { Mover } from './mover'
-import type { Point } from './rest'
+import type { Point } from '../../lib/hands/rest'
 import { sharpen, staysStill, toDot } from './sharpen'
 
 vi.mock('./glide', () => ({ followMover: vi.fn(() => () => {}) }))

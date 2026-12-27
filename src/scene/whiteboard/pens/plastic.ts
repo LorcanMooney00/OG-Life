@@ -60,7 +60,7 @@ void main(){
   float turn = st.y * 6.2831853, each = fwidth(st.y);
   vec4 tone = tones[int(clamp(column, 0., ${names.length - 1}.))];
   // Its words run into each other before they could flicker.
-  float dot_ = fine * (viewer.z - at.z);
+  float dot_ = fine * away(at);
   vec2 on = vec2(part, st.y);
   float print = max(texture(label, on).r, texture(label, on, 2.5 * smoothstep(.6, 1.6, dot_)).g);
   float isLabel = step(${DOWN / 2}., st.y);

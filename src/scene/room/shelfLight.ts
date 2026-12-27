@@ -2,7 +2,6 @@ import { isChristmas } from '../../lib/season'
 import type { Point } from '../geometry'
 import { EVENING, lampWay } from '../light/lamp'
 import type { Light } from '../renderer'
-import { lampIn } from './lamp'
 import type { Block, Plan } from './plan'
 
 /**
@@ -42,11 +41,32 @@ const WIDER = 1.3
 /** How high over a floor it hangs for the lamp, whatever is under it in the room. */
 const HANGS = 700
 
+/** Where the lamp over the bookcase is, from the right side of that, over the floor and
+ * before the wall, and how far across it goes on a phone, in its own units. */
+const PLACE = [-2890, 5654, 6651]
+const NARROW = 691
+/** Where on the wall it points, from there as well, and how far its light reaches. For all
+ * that the bookcase is longer than on a phone it points further to the left and reaches
+ * further, or the far end would be in the dark. */
+const POINTS = {
+  light: { aim: [979, 859, 0], reach: 6720, longer: [0, 3] },
+  dark: { aim: [-805, 1861, 0], reach: 2745, longer: [0.77, 1.6] },
+}
+function lampOver({ bookcase, floor, wall, k, isDark }: Plan) {
+  const { aim, reach, longer } = POINTS[isDark ? 'dark' : 'light']
+  const more = Math.max(0, bookcase.right - NARROW * k)
+  const from = [bookcase.right, floor, wall]
+  const at = from.map((n, i) => n + PLACE[i] * k)
+  const spot = from.map((n, i) => n + aim[i] * k)
+  spot[0] -= longer[0] * more
+  const far = Math.hypot(...at.map((n, i) => n - spot[i]))
+  return { at, spot, far, reach: reach * k + longer[1] * more }
+}
+
 /**
  * The room in the units of the bookcase, as if that were as large there as in those. So its
  * lamp is as much closer to it, and has as much smaller a pool, as the bookcase is smaller.
- * The one that lights the wall points past it now, and would leave it darker, but has to
- * stay where it is right for the board.
+ * The one that lights the walls is much further off.
  */
 function around(plan: Plan): Plan {
   const { k, size, wall } = plan
@@ -59,7 +79,7 @@ function around(plan: Plan): Plan {
 /** That light for a reader who has the bookcase moved like that. */
 export function onBookcase(plan: Plan, [x, y, z]: Point): Light {
   const room = around(plan)
-  const { at, spot, far, reach } = lampIn(room)
+  const { at, spot, far, reach } = lampOver(room)
   const { bookcase, wall, isDark } = room
   const { dim, soft, shut, gleam, cosy } = LOOKS[isDark ? 'dark' : 'light']
   // By day it reaches everywhere, so there it can point at the bookcase as well.
@@ -81,6 +101,7 @@ export function onBookcase(plan: Plan, [x, y, z]: Point): Light {
       part: 1,
       front: bookcase.front + z,
       deep: bookcase.front - wall,
+      ends: [x, bookcase.right],
       ...{ shut, gleam, walnut: WALNUT, rear: REAR },
       cosy: isChristmas(new Date()) ? cosy : [0, 0, 0],
     },

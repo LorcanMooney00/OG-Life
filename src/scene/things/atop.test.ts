@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { buildBookcase } from '../bookcase'
+import { STRAIGHT_AHEAD } from '../eyes'
 import { place, STRIDE, type Matrix, type Point } from '../geometry'
 import type { Picture, Renderer } from '../renderer'
 import { viewFrom } from '../view'
@@ -55,7 +56,7 @@ describe('what is kept on top of the bookcase', () => {
   it.each(screens)('is only seen from further back, on %i by %i', (w, h) => {
     const eye = 2.3 * Math.max(h, w * 0.62)
     const renderer = {
-      ...{ width: w, height: h, eye },
+      ...{ ...STRAIGHT_AHEAD, width: w, height: h, eye },
       ...{ solid: () => {}, saved: () => ({}) },
     } as unknown as Renderer
     const room = buildBookcase(renderer)

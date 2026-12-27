@@ -56,7 +56,7 @@ export class Whiteboard implements Painter {
   draw(frame: Frame, shift: Point) {
     const { plan, renderer, programs } = this
     if (!plan) return
-    const picture = { frame, shift, plan }
+    const picture = { frame, shift, plan, side: 'board' as const }
     for (const [i, name] of (
       ['brass', 'walnut', 'enamel'] as const
     ).entries()) {
@@ -75,6 +75,8 @@ export class Whiteboard implements Painter {
         bindLaminate(gl, program, plan)
       })
       if (name !== 'brass') made(name)
+      if (name === 'enamel')
+        renderer.inked?.show(program, plan.board, plan.isDark)
       renderer.stage.texture(program, 1, 'noises', renderer.noises)
       draw('board-' + name)
     }

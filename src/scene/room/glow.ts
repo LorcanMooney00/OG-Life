@@ -1,5 +1,7 @@
 import { isChristmas } from '../../lib/season'
+import type { Point } from '../geometry'
 import type { Program } from '../program'
+import { flat, type Side } from './fold'
 import { lookIn } from './looks'
 import type { Plan } from './plan'
 
@@ -14,14 +16,17 @@ export function bindGlow(
   gl: WebGL2RenderingContext,
   { at }: Program,
   plan: Plan,
+  side: Side,
 ) {
   const { bookcase, wall } = plan
   const { glow } = lookIn(plan)
   const k = plan.k * plan.size
   const [low, high] = [FROM, TO].map((n) => bookcase.foot + n * k)
-  const across = bookcase.right + BEYOND * k
+  const line = [bookcase.right + BEYOND * k, 0, wall + BEFORE * k] as Point
+  // Around the corner they shine on the other wall from further off.
+  const [across, , out] = flat(plan, side, line)
   gl.uniform3fv(at('glowTone'), isChristmas(new Date()) ? glow : [0, 0, 0])
-  gl.uniform4f(at('glowAt'), across, low, high, wall + BEFORE * k)
+  gl.uniform4f(at('glowAt'), across, low, high, out)
   gl.uniform1f(at('glowNear'), BEFORE * k)
 }
 

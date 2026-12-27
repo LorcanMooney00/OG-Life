@@ -157,9 +157,34 @@
   background: #1d100a;
   overscroll-behavior: contain;
 }
-/* A finger looks around the shelves instead of scrolling. */
+/* A finger looks around the shelves instead of scrolling, and two make them larger and
+   smaller. The whole page may be larger, from elsewhere. Then they can make that small
+   again, which only the browser does. */
 .bookshelf:not(:has(.shelf-index)) {
   touch-action: none;
+}
+.bookshelf[data-larger-page]:not(:has(.shelf-index)) {
+  touch-action: pinch-zoom;
+}
+@media (pointer: fine) {
+  /* A larger or a smaller one is moved by hand, in any direction. */
+  .bookshelf[data-free] {
+    cursor: grab;
+  }
+  /* On a small one a click beside the books walks up to what it is on. */
+  .bookshelf[data-small],
+  .bookshelf[data-small] * {
+    cursor: zoom-in;
+  }
+  /* One on the board beside it goes there. */
+  .bookshelf[data-whiteboard],
+  .bookshelf[data-whiteboard] * {
+    cursor: pointer;
+  }
+}
+.bookshelf[data-held],
+.bookshelf[data-held] * {
+  cursor: grabbing;
 }
 .bookshelf::backdrop {
   background: transparent;

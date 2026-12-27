@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { aroundOf } from '../../around'
 import { scaleOf } from '../../bookcase'
+import { STRAIGHT_AHEAD } from '../../eyes'
 import { place, type Point } from '../../geometry'
 import { partOf } from '../../snow/pane'
 import { christmas } from '../christmas'
@@ -15,6 +16,8 @@ const screens = [
   [1280, 800],
   [2560, 1080],
 ]
+/** In the ball, no snow falls any lower than this, or any nearer to the reader. */
+const [LOW, NEAR] = [-61, 78]
 
 // The snow falls on a pane before the resting shelf, which knows nothing of what
 // may be in front of the globe there.
@@ -38,8 +41,11 @@ it.each(screens)('has nothing before it at %i x %i', (width, height) => {
     const size = globe.size * k
     const middle = at.map((n, axis) => n + MIDDLE[axis] * size) as Point
     const ball = { model: place(seen(middle), size) }
-    const part = partOf(ball, { width, height, eye }, 1)
+    const part = partOf(ball, { ...STRAIGHT_AHEAD, width, height, eye }, 1)
     if (!part) continue
+    const [, up, back] = seen(middle)
+    const ground =
+      height / 2 - ((up + LOW * size) * eye) / (eye - back - NEAR * size)
     for (const { places, size, room: takes } of Object.values(others))
       for (const { at: spot, larger = 1 } of places(room)) {
         if (spot[2] <= at[2]) continue
@@ -52,7 +58,7 @@ it.each(screens)('has nothing before it at %i x %i', (width, height) => {
         // It hangs over the globe, or stands on the shelf below.
         const low = height / 2 - (y - hangs) * near
         const high = height / 2 - (y + takes[1] * size * larger * k) * near
-        const isClear = low < part.top || high > part.top + part.height
+        const isClear = low < part.top || high > ground
         expect(isClear).toBe(true)
       }
   }

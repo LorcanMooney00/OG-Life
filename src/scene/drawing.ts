@@ -35,6 +35,8 @@ export class Drawing {
   private shelf: Shelf
   private snowfall: Snowfall
   private watch = new ResizeObserver(() => this.fit())
+  /** Moves what the reader has in their hand, right before the next picture. */
+  private hand?: FrameRequestCallback
   /** The next picture, and when the last one was, while they follow each other. */
   private frame = 0
   private last = 0
@@ -56,6 +58,11 @@ export class Drawing {
   wake() {
     if (this.host) this.frame ||= requestAnimationFrame(this.tick)
   }
+  /** Draws one more once that is done, or not. */
+  after(hand?: FrameRequestCallback) {
+    this.hand = hand
+    if (hand) this.wake()
+  }
   /** Asks for a picture of something else. */
   ask(tick: (now: number) => void) {
     this.frame = requestAnimationFrame(tick)
@@ -74,7 +81,10 @@ export class Drawing {
     if (took) renderer.pace(took)
     this.last = now
     const { place } = shelf.wall
-    let isMoving = this.move(took || 16)
+    const { hand } = this
+    this.hand = undefined
+    hand?.(now)
+    let isMoving = this.move(took || 16) || !!this.hand
     // Whatever was out of sight is made once nothing moves, one at a time.
     if (!isMoving) {
       this.last = 0
@@ -83,7 +93,8 @@ export class Drawing {
     this.paint()
     if (shelf.wall.place !== place) this.arrived()
     if (isMoving) this.wake()
-    else this.settle()
+    // Something in the picture may have asked for another one.
+    else if (!this.frame) this.settle()
   }
 
   /** Moves everything on by so many milliseconds. Says whether any of it still moves. */
@@ -115,20 +126,20 @@ export class Drawing {
   }
   /** Nothing moves any more but the snow, if that is in sight. */
   private settle() {
-    const { isLeaving, renderer, shelf, snowfall } = this
-    if (shelf.wall.place !== 'board') {
-      if (!isLeaving) snowfall.start()
-      return
-    }
+    if (this.isLeaving) return
+    if (!this.renderer.isCoarse) return this.rest()
+    this.calm = window.setTimeout(() => this.again(), CALM)
+  }
+  private rest() {
+    const { shelf, snowfall } = this
     // From the board one only sees the globe if that is small, and often never again.
-    const rest = () => {
-      if (!snowfall.start()) snowfall.close()
-    }
-    if (!renderer.isCoarse) return rest()
-    this.calm = window.setTimeout(() => {
-      this.paint(true)
-      rest()
-    }, CALM)
+    if (!snowfall.start() && shelf.wall.place === 'board') snowfall.close()
+  }
+  /** Draws what stands still once more, as sharp as it gets. */
+  again() {
+    if (!this.host || this.frame || this.isLeaving) return
+    this.paint(true)
+    this.rest()
   }
 
   /** The reader has moved the board, or a list on it has grown. It is drawn in the same
@@ -161,6 +172,8 @@ export class Drawing {
     const { renderer, shelf } = this
     const { canvas } = renderer
     this.snowfall.stop()
+    // What comes next may move, as a book that opens.
+    renderer.hold(false)
     if (canvas.parentElement !== host) host.prepend(canvas)
     canvas.style.opacity = ''
     const { width, height } = host.getBoundingClientRect()

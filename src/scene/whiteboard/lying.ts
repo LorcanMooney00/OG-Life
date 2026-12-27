@@ -97,7 +97,7 @@ vec3 along(vec3 v, vec2 turn){ return vec3(v.x * turn.x - v.z * turn.y, v.y, v.x
 
 vec2 among(vec3 p, vec3 n, vec3 way){
   vec2 left = vec2(1);
-  float least = max(.5, fine * (viewer.z - p.z));
+  float least = max(.5, fine * away(p));
   for (int i = 0; i < ${MOST}; i++) {
     vec4 bar = bars[i], bend = bends[i];
     // There is no pen of a colour that nothing is written in.
