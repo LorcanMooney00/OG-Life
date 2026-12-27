@@ -1,5 +1,9 @@
+import { useSpace } from '../lib/space'
+import { StartsEmpty } from './account/StartsEmpty'
+
 /** How to get as close to full screen as an iPhone allows. */
 export function HomeScreenSteps() {
+  const { hasAccount } = useSpace()
   return (
     <div className="home-screen-steps">
       <p>
@@ -13,11 +17,15 @@ export function HomeScreenSteps() {
         </li>
         <li>Scroll down and tap Add to Home Screen.</li>
         <li>If you see Open as Web App, leave it on. Then tap Add.</li>
-        <li>Open OG Life from its new icon, and sign in if it asks.</li>
+        <li>
+          Open OG Life from its new icon{hasAccount && ', and sign in there'}.
+        </li>
       </ol>
+      <StartsEmpty />
       <p>
-        The clock and battery stay at the top. Notifications on an iPhone only
-        work from the Home Screen too.
+        The clock and battery stay at the top.
+        {hasAccount &&
+          ' Notifications on an iPhone only work from the Home Screen too.'}
       </p>
     </div>
   )

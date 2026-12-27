@@ -122,6 +122,7 @@
   font-size: 17px;
   color: var(--muted);
   margin: 14px 0 36px;
+  overflow-wrap: anywhere;
 }
 .auth-content .form-stack {
   gap: 24px;

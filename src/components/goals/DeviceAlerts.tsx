@@ -7,11 +7,22 @@ import {
   type PushStatus,
 } from '../../lib/onesignal'
 import { useSpace } from '../../lib/space'
+import { AlertsNeedAccount } from '../account/AlertsNeedAccount'
 import { catchFocus } from '../catchFocus'
 
 /** Says so when alerts don't get through to this device, and what to do. */
 export function DeviceAlerts() {
-  const { id } = useSpace().me
+  const { hasAccount, me } = useSpace()
+  return hasAccount ? (
+    <OnThisDevice id={me.id} />
+  ) : (
+    <p>
+      <AlertsNeedAccount />
+    </p>
+  )
+}
+
+function OnThisDevice({ id }: { id: string }) {
   const [status, setStatus] = useState<PushStatus>()
   // Once turned on it says so, as the button would be gone without a word.
   const [asked, setAsked] = useState(false)

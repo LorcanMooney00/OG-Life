@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useAuth } from '../lib/auth'
 import { useSpace, type Person } from '../lib/space'
 import { supabase } from '../lib/supabaseClient'
 import { Sheet, SheetClose } from './Design'
@@ -211,8 +212,14 @@ export function Customize() {
     </div>
   )
 }
+/** What the server says when nobody has that email, and what we say. */
+const NOBODY = 'Enter the email of another confirmed OG Life account.'
+const nobodyYet =
+  'There’s no account with that email yet. Once your partner has made one and opened the link we send them, invite them again.'
+
 export function Partners() {
   const { partners, invites, refresh, online, ready } = useSpace()
+  const mine = useAuth().user?.email
   const [email, setEmail] = useState('')
   const [unlink, setUnlink] = useState<Person | null>(null)
   const [busy, setBusy] = useState(false)
@@ -230,9 +237,11 @@ export function Partners() {
       const { error } = await supabase.rpc(rpc, args)
       if (error) {
         setMessage(
-          error.code === 'P0001'
-            ? error.message
-            : 'Couldn’t update your space. Check your connection and try again.',
+          error.message === NOBODY
+            ? nobodyYet
+            : error.code === 'P0001'
+              ? error.message
+              : 'Couldn’t update your space. Check your connection and try again.',
         )
         return
       }
@@ -301,9 +310,12 @@ export function Partners() {
           className="form-stack"
           onSubmit={(e) => {
             e.preventDefault()
+            const theirs = email.trim()
+            if (theirs.toLowerCase() === mine)
+              return setMessage('That’s your own email. Enter your partner’s.')
             void action(
               'invite_to_space',
-              { email_address: email.trim() },
+              { email_address: theirs },
               'Invitation sent in OG Life. It expires in 7 days.',
             )
           }}
@@ -318,6 +330,10 @@ export function Partners() {
               onChange={(e) => setEmail(e.target.value)}
             />
           </label>
+          <p className="series-note">
+            Your partner needs an account too. They open OG Life, tap “Connect
+            with a partner” and make one.
+          </p>
           <p className="series-note">
             Once accepted, you can both see and edit each other’s calendar,
             shopping list, notes and reminders.

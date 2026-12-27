@@ -35,7 +35,7 @@ export function AlertSheet({
   onChange: (goal: Goal, undo?: string) => void
   onClose: () => void
 }) {
-  const { partners } = useSpace()
+  const { hasAccount, partners } = useSpace()
   const [first] = useState(() => ({
     goal: goal!,
     now,
@@ -140,9 +140,11 @@ export function AlertSheet({
         ) : (
           <>
             <div className="alert-news">
-              <p role="status" data-none={!comes || undefined}>
-                {time ? alertWords(next, now) : 'Choose a time.'}
-              </p>
+              {hasAccount && (
+                <p role="status" data-none={!comes || undefined}>
+                  {time ? alertWords(next, now) : 'Choose a time.'}
+                </p>
+              )}
               {names && (
                 <p>
                   {shared

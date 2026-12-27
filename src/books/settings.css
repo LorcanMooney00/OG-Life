@@ -128,7 +128,10 @@
 }
 
 /* When the second button drops to its own line it starts at the margin. */
-.app-frame .settings-book .settings-card > .secondary:has(+ .text-action) {
+.app-frame
+  .settings-book
+  .settings-card
+  > :is(.primary, .secondary):has(+ .text-action) {
   margin-right: 20px;
 }
 .app-frame .settings-book .settings-card > .secondary + .text-action {
