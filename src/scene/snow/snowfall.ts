@@ -6,6 +6,9 @@ const LIVELY = 33.3
 const CALM = 50
 /** A screen shows pictures at moments of its own, which are not off by more. */
 const NEARLY = 6
+/** From so far away that the globe is any smaller on the screen, in pixels, nobody can
+ * make out that it snows. */
+const SMALL = 30
 /** How long the pane is kept once the shelf is closed, as many come back soon. */
 const KEPT = 4000
 
@@ -37,14 +40,16 @@ export class Snowfall {
     this.makePane = makePane
   }
 
-  /** The shelf has come to rest. */
+  /** The shelf has come to rest. Says whether one sees it snow from there. */
   start() {
     this.stop()
     const { ball, weather } = this.shelf.things
-    if (!ball || weather.isStill || this.isBroken) return
+    if (!ball || ball.large < SMALL || weather.isStill || this.isBroken)
+      return false
     clearTimeout(this.closing)
     this.listen(true)
     this.wait()
+    return true
   }
 
   /** The shelf is about to be drawn, with its snow in it. */
@@ -61,6 +66,7 @@ export class Snowfall {
     this.stop()
     this.listen(false)
     clearTimeout(this.closing)
+    if (!this.pane) return
     this.closing = setTimeout(() => {
       this.pane?.close()
       this.pane = undefined

@@ -303,10 +303,11 @@ export class Library {
   }
 
   /** Draws the room around the board, for a reader who stands in front of that and has
-   * only seen the pictures of it so far. */
-  stand(page: BoardPage) {
+   * only seen the pictures of it so far. Without `animate` it doesn't snow there. */
+  stand(page: BoardPage, animate: boolean) {
     const { drawing, shelf } = this
     if (shelf.wall.isHung) return
+    shelf.things.weather.isStill = !animate
     drawing.arrival.rest(1)
     shelf.wall.rest(1)
     if (!this.hang(page)) return
@@ -340,6 +341,7 @@ export class Library {
     this.giveWay()
     this.unfollow()
     wall.clear()
+    this.snowfall.close()
     this.drawing.close()
   }
 

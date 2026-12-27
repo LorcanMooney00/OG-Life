@@ -1,6 +1,11 @@
 import type { Matrix } from './geometry'
 import type { Renderer } from './renderer'
 
+/** What the reader sees all of it on, and how far they look down, if they do. */
+export type Screen = Pick<Renderer, 'eye' | 'width' | 'height'> & {
+  low?: number
+}
+
 /** From where to where something goes, across and up. */
 export type Extent = Record<'left' | 'right' | 'low' | 'high', number>
 
@@ -18,7 +23,7 @@ const REACH = 240
  * doesn't matter, and it is enough to look as far back as the thing itself goes: `back`.
  */
 export function matters(
-  { eye, width, height }: Pick<Renderer, 'eye' | 'width' | 'height'>,
+  { eye, width, height, low: down = 0 }: Screen,
   model: Matrix,
   { k, rear }: { k: number; rear: number },
   { left, right, low, high }: Extent,
@@ -29,8 +34,8 @@ export function matters(
   const [w, h] = [width / 2, height / 2]
   return (
     left + x < w * own &&
-    high + y > -h * own &&
+    high + y > -(h + down) * own &&
     right + x > -w * wall - REACH * k &&
-    low + y < h * wall + REACH * k
+    low + y < (h - down) * wall + REACH * k
   )
 }

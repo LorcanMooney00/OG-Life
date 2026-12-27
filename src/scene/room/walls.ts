@@ -1,6 +1,7 @@
 import { Mesh, type Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
 import { endsOf } from './ends'
+import { Further } from './further'
 import { lines, net } from './net'
 import { paintFor, paintWith, tone } from './paint'
 import type { Painter, Plan } from './plan'
@@ -53,15 +54,32 @@ void main(){
 const BEHIND = 4
 const EDGE = 0.1
 
+type Lines = Parameters<typeof lines>
+
+/** Where the lines of its net go up: under the bookcase, beside it, and over it. */
+function risesOf({ k, size, rail, bookcase }: Plan): [Lines, Lines, Lines] {
+  const { top, foot } = bookcase
+  const own = k * size
+  return [
+    [[rail, 10], [foot - EDGE]],
+    [
+      [foot - EDGE, 15],
+      [top - 700 * own, 14],
+      [top - 340 * own, 24],
+      [top + EDGE],
+    ],
+    [[top + EDGE, 12], [top + 2000 * k, 7], [top + HIGH]],
+  ]
+}
+
 /** Its net, with a hole for the bookcase, or that would shine through between its boards.
  * The lines are close together where the light changes fast, which is as far from the
  * bookcase as that is large. */
 export function wallNet(plan: Plan) {
-  const { k, size, wall, rail, bookcase } = plan
+  const { k, size, wall, bookcase } = plan
   const { left, right, top, foot } = bookcase
   const [from, to] = endsOf(plan)
   const own = k * size
-  type Lines = Parameters<typeof lines>
   // The shadow falls to the right and down, and has its soft edges there. On a wide screen
   // the lamp is over the left end of the bookcase, and some of it falls to the left.
   const before: Lines = [
@@ -79,14 +97,7 @@ export function wallNet(plan: Plan) {
     [right + 700 * own, 30],
     [to],
   ]
-  const beside: Lines = [
-    [foot - EDGE, 15],
-    [top - 700 * own, 14],
-    [top - 340 * own, 24],
-    [top + EDGE],
-  ]
-  const under: Lines = [[rail, 10], [foot - EDGE]]
-  const over: Lines = [[top + EDGE, 12], [top + 2000 * k, 7], [top + HIGH]]
+  const [under, beside, over] = risesOf(plan)
   const [l, r] = [left + BEHIND, right - BEHIND]
   const sheets: [Lines, Lines][] = [
     [[...before, [left - EDGE], [l]], beside],
@@ -109,14 +120,25 @@ export function wallNet(plan: Plan) {
   return mesh
 }
 
+/** More of it past an end of the room. Its lines go on from those there, or one could see
+ * through between the two. */
+export function wallBetween(plan: Plan, from: number, to: number) {
+  const mesh = new Mesh()
+  for (const up of risesOf(plan))
+    net(mesh, lines([from, 24], [to]), lines(...up), plan.wall)
+  return mesh
+}
+
 /** The plaster over the rail. */
 export class Walls implements Painter {
   programs: Program[]
   private renderer: Renderer
+  private further: Further
   private plan?: Plan
 
   constructor(renderer: Renderer) {
     this.renderer = renderer
+    this.further = new Further(renderer, 'plaster', wallBetween)
     this.programs = [paintFor(renderer, main, spread)]
   }
 
@@ -136,6 +158,6 @@ export class Walls implements Painter {
       gl.uniform2f(at('hung'), plan.board.left, plan.board.foot)
     })
     made('plaster')
-    draw('plaster')
+    draw('plaster', ...this.further.inSight(plan, frame, shift))
   }
 }

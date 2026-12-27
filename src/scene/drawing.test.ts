@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Drawing } from './drawing'
 import type { Renderer } from './renderer'
 import type { Shelf } from './shelf'
@@ -30,7 +30,8 @@ function setUp(size: { width: number; height: number }, was = [0, 0]) {
     getBoundingClientRect: () => size,
   } as unknown as HTMLElement
   const renderer = {
-    ...{ canvas, width: was[0], height: was[1], hold() {} },
+    ...{ canvas, width: was[0], height: was[1], hold: vi.fn(), pace() {} },
+    isCoarse: false,
     resize(width: number, height: number) {
       Object.assign(renderer, { width, height })
     },
@@ -40,13 +41,14 @@ function setUp(size: { width: number; height: number }, was = [0, 0]) {
     ...{ room: was[1] ? {} : null, build: () => void (shelf.room = {}) },
     paint: vi.fn(),
   }
+  const snowfall = { start: vi.fn(() => true), stop() {}, close: vi.fn() }
   const drawing = new Drawing(
     renderer as unknown as Renderer,
     shelf as unknown as Shelf,
-    { stop() {} } as Snowfall,
+    snowfall as unknown as Snowfall,
   )
   drawing.placed = vi.fn()
-  return { drawing, host, paint: shelf.paint }
+  return { drawing, host, paint: shelf.paint, renderer, shelf, snowfall }
 }
 
 it.each([
@@ -77,4 +79,40 @@ it('draws nothing in what was closed before it had a size', () => {
   drawing.arrange()
   drawing.paint()
   expect(paint).not.toHaveBeenCalled()
+})
+
+describe('for a reader who moves the board', () => {
+  function stand() {
+    const { drawing, host, renderer, shelf, snowfall } = setUp(
+      { width: 390, height: 844 },
+      [390, 844],
+    )
+    drawing.open(host)
+    Object.assign(shelf.wall, { place: 'board', refresh: () => true })
+    return { ...snowfall, drawing, paint: shelf.paint, renderer }
+  }
+
+  it('lets it snow for as long as the globe is in sight', () => {
+    const { drawing, start, close } = stand()
+    drawing.follow()
+    expect(start).toHaveBeenCalledOnce()
+    expect(close).not.toHaveBeenCalled()
+    start.mockReturnValue(false)
+    drawing.follow()
+    expect(close).toHaveBeenCalledOnce()
+  })
+
+  it('makes a picture sharp again before that', () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('window', globalThis)
+    const { drawing, paint, renderer, start } = stand()
+    renderer.isCoarse = true
+    drawing.follow()
+    expect(start).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1000)
+    expect(renderer.hold.mock.calls).toEqual([[false], [true]])
+    expect(paint).toHaveBeenCalledTimes(2)
+    expect(start).toHaveBeenCalledOnce()
+    vi.useRealTimers()
+  })
 })

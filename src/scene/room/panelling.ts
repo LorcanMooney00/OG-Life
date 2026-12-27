@@ -1,6 +1,7 @@
 import type { Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
 import { endsOf } from './ends'
+import { Further } from './further'
 import { paintFor, paintWith, tone } from './paint'
 import type { Painter, Plan } from './plan'
 import { ROWS, shader } from './satin'
@@ -10,10 +11,17 @@ import { divided, type Fields, SOFT, STILE, wainscot } from './wainscot'
 /** A little darker than it looks, as what shines on it comes on top. */
 const PAINT = tone('#ddd5c1', '#403c3b')
 
+/** The numbers of the fields that are there between two places, or partly. */
+const numbers = ({ first, pitch }: Fields, from: number, to: number) => [
+  Math.floor((from - first) / pitch),
+  Math.ceil((to - first) / pitch),
+]
+
 /** The painted wood from the rail down to the floor. */
 export class Panelling implements Painter {
   programs: Program[]
   private renderer: Renderer
+  private further: Further
   private sections: WebGLTexture
   private plan?: Plan
   private fields?: Fields
@@ -23,6 +31,11 @@ export class Panelling implements Painter {
 
   constructor(renderer: Renderer) {
     this.renderer = renderer
+    // Where the last field is there twice, both look the same.
+    this.further = new Further(renderer, 'panelling', (plan, from, to) => {
+      const fields = divided(plan)
+      return wainscot(plan, fields, numbers(fields, from, to))
+    })
     this.programs = [paintFor(renderer, shader)]
     this.sections = sectionsOf(
       renderer.stage,
@@ -33,10 +46,8 @@ export class Panelling implements Painter {
   arrange(plan: Plan) {
     this.plan = plan
     const fields = (this.fields = divided(plan))
-    const [left, right] = endsOf(plan).map(
-      (x) => (x - fields.first) / fields.pitch,
-    )
-    const [from, to] = [Math.floor(left), Math.ceil(right)]
+    const [left, right] = endsOf(plan)
+    const [from, to] = numbers(fields, left, right)
     const key = [plan.k, plan.wall, from, ...Object.values(fields)].join()
     // What is there may go on further than it has to, if the board was wider before.
     if (key === this.built && to <= this.to) return
@@ -70,6 +81,6 @@ export class Panelling implements Painter {
     const { gl } = renderer.stage
     gl.activeTexture(gl.TEXTURE1)
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, sections)
-    draw('panelling')
+    draw('panelling', ...this.further.inSight(plan, frame, shift))
   }
 }

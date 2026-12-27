@@ -1,6 +1,7 @@
 import type { Mesh } from '../geometry'
 import { buffers, build, type Program } from '../program'
 import type { Renderer } from '../renderer'
+import type { Screen } from '../sight'
 import { ROOM } from './drift'
 import { blow, fragment, vertex, type Ball } from './flurry'
 
@@ -10,13 +11,13 @@ const LEAST = 6
 /** The part of the picture that the ball is in, in its dots from the upper left. */
 export function partOf(
   { model }: Pick<Ball, 'model'>,
-  { width, height, eye }: Pick<Renderer, 'width' | 'height' | 'eye'>,
+  { width, height, eye, low = 0 }: Screen,
   ratio: number,
 ) {
   const [x, y, z, size] = [model[12], model[13], model[14], model[0] * ROOM]
   const near = eye / (eye - z - size)
   const across = [x - size, x + size].map((n) => width / 2 + n * near)
-  const down = [y + size, y - size].map((n) => height / 2 - n * near)
+  const down = [y + size, y - size].map((n) => height / 2 - low - n * near)
   const [left, right] = across.map((n) => Math.min(width, Math.max(0, n)))
   const [top, bottom] = down.map((n) => Math.min(height, Math.max(0, n)))
   if (right - left < LEAST || bottom - top < LEAST) return
@@ -97,7 +98,7 @@ export class Pane {
     const { gl, program, ball, renderer } = this
     if (!ball || gl.isContextLost() || renderer.lost) return false
     gl.clear(gl.COLOR_BUFFER_BIT)
-    blow(gl, program, renderer.camera(), ball, renderer.canvas.width)
+    blow(gl, program, renderer.last, ball, renderer.canvas.width)
     gl.drawElements(gl.TRIANGLES, this.count, gl.UNSIGNED_INT, 0)
     return true
   }
