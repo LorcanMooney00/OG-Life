@@ -93,7 +93,7 @@ vec4 jar(vec3 v, vec3 n, bool behind){
   } else {
     float across = st.x * 2. - 1., foot = up * 11.1;
     c = green * (.012 + .55 * line * lit + .04 * dark + .2 * again * lit * steep + .34 * above + .05 * below)
-      + vec3(1., .97, .9) * (.3 * other + spark) + vec3(.92, .98, 1.) * .9 * window;
+      + vec3(1., .97, .9) * (.3 * other + spark) + vec3(.92, .98, 1.) * .6 * window;
     c += thick * (1. - slab) * green * .06;
     // The floor from the side.
     float gathers = smoothstep(-.3, .75, across) * (1. - smoothstep(.75, 1., across));
