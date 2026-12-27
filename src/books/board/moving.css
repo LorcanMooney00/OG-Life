@@ -98,12 +98,14 @@
     --note: clamp(320px, 26vw, 380px);
   }
 }
-/* With several columns on any side they are narrower, as wide as on a phone at the least.
-   So the board isn't too wide for how high it is, and most of it is in sight from Goals.
-   On a large screen there soon is room for five of them with the frame around. */
+/* With several columns on any side they are narrower, as wide as on a phone at the least,
+   and closer together. So the board isn't too wide for how high it is, the pens under it
+   are in sight on a laptop, and so is most of it from Goals. On a large screen there soon
+   is room for five of them with the frame around. */
 @media (min-width: 1080px), (min-width: 681px) and (orientation: landscape) {
   .board:has(.board-surface[data-beside]) {
-    --note: clamp(290px, 20vw - 67px, 380px);
+    --note: clamp(290px, 20vw - 60px, 380px);
+    --between: 36px;
   }
 }
 
