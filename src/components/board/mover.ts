@@ -1,5 +1,4 @@
 import { animateBooks } from '../../lib/bookAnimation'
-import { haptic } from '../../lib/haptics'
 import {
   grownAt,
   LARGEST,
@@ -10,7 +9,6 @@ import {
   type Way,
 } from './hanging'
 import { followTo, reached, swingTo, walkTo, type Gliding } from './gliding'
-import { Notch } from './notch'
 import {
   between,
   both,
@@ -66,11 +64,11 @@ export class Mover {
   private room: HTMLElement
   private board: HTMLElement
   private stand = new StepBack()
-  private notch = new Notch()
   /** How large it is by now where it is `at`. The next picture shows both. */
   private size = 1
   private isHeld = false
-  /** With two fingers, which make it as large as they like. */
+  /** With two fingers. Nobody steps back then, for what is under each of them to stay
+   * there. */
   private isPinched = false
   private glides?: Gliding
   /** Where the scroller was put, or found, and where it was in the last picture. */
@@ -138,13 +136,13 @@ export class Mover {
     return this.at[1] < this.ranges()[1].wall[0] + 1
   }
 
-  /** Takes hold of it wherever it is. */
-  hold() {
+  /** Takes hold of it wherever it is, with one finger or two. */
+  hold(isPinched = false) {
     this.find()
     this.glides = undefined
     this.isHeld = true
-    this.isPinched = false
-    this.notch.leave()
+    this.isPinched = isPinched
+    if (isPinched) this.stand.stay()
     this.wake()
   }
   /** Moves it along with a hand. */
@@ -158,11 +156,7 @@ export class Mover {
     if (!this.isHeld || isAway(this.view)) return
     const ways = this.ways()
     this.stepIn(ways)
-    this.isPinched = true
-    const size = this.sized(this.size, by, ways)
-    // A finger can feel that this is the usual size again.
-    if (size === 1 && this.size !== 1) haptic('light')
-    this.grow(size, this.inView(spot), ways)
+    this.grow(this.sized(this.size, by, ways), this.inView(spot), ways)
     this.wake()
   }
   /** Lets go of it, and it goes on as fast as the hand did, slower and slower. */
@@ -271,7 +265,6 @@ export class Mover {
   private settle() {
     const ranges = this.ranges()
     this.stand.rest()
-    this.notch.leave()
     this.at = both((i) => between(Math.round(this.at[i]), ...ranges[i].wall))
     this.show()
     this.shown = this.at
@@ -321,9 +314,8 @@ export class Mover {
   }
   /** How large it gets that is made `by` times as large, and no more than that. */
   private sized(size: number, by: number, ways: [Way, Way]) {
-    const to = this.notch.next(size, by)
     const least = Math.min(size, leastOf(ways))
-    return between(to, least, Math.max(size, LARGEST))
+    return between(size * by, least, Math.max(size, LARGEST))
   }
   private grow(size: number, around: Point, ways: [Way, Way]) {
     this.at = grownAt(this.at, size / this.size, around, ways)
@@ -395,9 +387,9 @@ export class Mover {
     this.shown = this.at
     const isBusy = isSized || moved || glides || this.isHeld
     this.quiet = isBusy ? 0 : this.quiet + ms
-    if (animateBooks()) {
+    if (animateBooks() && !this.isPinched) {
       const field = document.activeElement?.matches('input, textarea')
-      const stays = isSized || this.isPinched || (!!field && !this.isHeld)
+      const stays = isSized || (!!field && !this.isHeld)
       this.stand.step(moved, ms, this.isHeld, stays)
     }
     this.show()
