@@ -1,17 +1,11 @@
 import { image } from '../image'
+import { drawPhoto } from './drawPhoto'
 import { colourOf, type Ink } from './ink'
 
 /** It is so many dots across, or down if that is more. */
 const LARGE = 2048
 /** So many milliseconds of a picture of the room go into this one, while it is drawn. */
 const TAKES = 4
-/** The photo: how far it is turned, its white edge, what it looks like at dusk, and the
- * magnet that holds it. */
-const TURNED = (1.4 * Math.PI) / 180
-const EDGE = 6
-const PAPER = ['#fdfaf1', '#e6dfd0']
-const DUSK = '#72445a'
-const MAGNET = { colour: '#3a4145', round: 10, down: 3 }
 
 type Pen = CanvasRenderingContext2D
 type Light = { isDark: boolean; photo?: HTMLImageElement }
@@ -24,7 +18,7 @@ function* all(c: Pen, ink: Ink, place: Place, { isDark, photo }: Light) {
   if (ink.photo && photo) {
     const { spot, isDusk } = ink.photo
     place(spot[0], spot[1], 1, 1)
-    hang(c, [spot[2], spot[3]], photo, { isDark, isDusk })
+    drawPhoto(c, [spot[2], spot[3]], photo, { isDark, isDusk })
     yield
   }
   let had = -1
@@ -54,33 +48,6 @@ function* all(c: Pen, ink: Ink, place: Place, { isDark, photo }: Light) {
     } else c.fill(paths[nth], how)
     yield
   }
-}
-
-function hang(
-  c: Pen,
-  [wide, high]: [number, number],
-  photo: HTMLImageElement,
-  { isDark, isDusk }: { isDark: boolean; isDusk: boolean },
-) {
-  c.translate(wide / 2, high / 2)
-  c.rotate(TURNED)
-  c.translate(-wide / 2, -high / 2)
-  c.fillStyle = PAPER[+isDark]
-  c.fillRect(0, 0, wide, high)
-  const { naturalWidth, naturalHeight } = photo
-  const [w, h] = [wide - 2 * EDGE, high - 2 * EDGE]
-  // It fills all that is within the edge, and what is more than that is cut off.
-  const by = Math.max(w / naturalWidth, h / naturalHeight)
-  const from = [naturalWidth - w / by, naturalHeight - h / by].map((n) => n / 2)
-  c.fillStyle = DUSK
-  c.fillRect(EDGE, EDGE, w, h)
-  if (isDusk) c.globalCompositeOperation = 'luminosity'
-  c.drawImage(photo, from[0], from[1], w / by, h / by, EDGE, EDGE, w, h)
-  c.globalCompositeOperation = 'source-over'
-  c.fillStyle = MAGNET.colour
-  c.beginPath()
-  c.arc(wide / 2, MAGNET.down, MAGNET.round, 0, 2 * Math.PI)
-  c.fill()
 }
 
 const nextPicture = () =>

@@ -105,6 +105,15 @@ describe('what is written on the board, from the shelves', () => {
     expect(inked.ink).toBeUndefined()
   })
 
+  it('is left out where there is no memory for it', async () => {
+    drawInk.mockRejectedValue(new Error('no canvas'))
+    const { inked, paint } = setUp()
+    inked.isCovered = true
+    for (let i = 0; i < 5; i++) expect(await paint()).toBe(0)
+    expect(inked.isThere).toBe(false)
+    expect(drawInk).toHaveBeenCalledTimes(1)
+  })
+
   it('is drawn with the other pens in the evening', async () => {
     const { drop, inked, paint } = setUp()
     while (!inked.isThere) await paint()
