@@ -107,29 +107,37 @@ it('leaves those keys to whoever writes, to the browser, and to a slip', () => {
 })
 
 afterEach(() => vi.unstubAllGlobals())
-it('takes the keys that nothing on the page has, but not under a slip', () => {
+it('takes the keys that are pressed beside it as well, but not under a slip', () => {
   const page = new EventTarget()
   const body = { closest: () => null }
+  const line = { ...body }
+  const tab = { closest: (names: string) => (/button/.test(names) ? {} : null) }
   let slip: object | null = null
   vi.stubGlobal('window', page)
-  vi.stubGlobal('document', { body, querySelector: () => slip })
+  vi.stubGlobal('document', { querySelector: () => slip })
   const push = vi.fn()
-  const view = { parentElement: { clientWidth: 1000, clientHeight: 800 } }
+  const view = {
+    parentElement: { clientWidth: 1000, clientHeight: 800 },
+    contains: (el: object) => el === line,
+  }
   const mover = { isTall: true, push } as unknown as Mover
-  const stop = takeKeys(view as HTMLElement, mover)
-  const type = (target: object) => {
-    const event = Object.assign(new Event('keydown'), { key: 'ArrowDown' })
+  const stop = takeKeys(view as unknown as HTMLElement, mover)
+  const type = (target: object, key = 'ArrowDown') => {
+    const event = Object.assign(new Event('keydown'), { key })
     Object.defineProperty(event, 'target', { value: target })
     page.dispatchEvent(event)
   }
   type(body)
-  expect(push).toHaveBeenCalledTimes(1)
+  type(tab)
+  expect(push).toHaveBeenCalledTimes(2)
+  // This one opens the shelf.
+  type(tab, ' ')
   // The board hears of these by itself.
-  type({ ...body })
+  type(line)
   slip = {}
   type(body)
   slip = null
   stop()
   type(body)
-  expect(push).toHaveBeenCalledTimes(1)
+  expect(push).toHaveBeenCalledTimes(2)
 })

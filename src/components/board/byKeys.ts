@@ -89,12 +89,12 @@ export function pressKey(e: Press, view: HTMLElement, mover: Mover) {
   mover.push(way, SLOWLY)
 }
 
-/** Has the board take the keys that nothing on the page has, as when it was only just
- * opened. */
+/** Has the board take the keys that are pressed on nothing in it, as when it was only just
+ * opened, or after a click on the head of the page or on the tab. */
 export function takeKeys(view: HTMLElement, mover: Mover) {
   const press = (e: KeyboardEvent) => {
-    const isFree = e.target === document.body
-    if (isFree && !document.querySelector('dialog[open]'))
+    const isElsewhere = !view.contains(e.target as Node)
+    if (isElsewhere && !document.querySelector('dialog[open]'))
       pressKey(e, view, mover)
   }
   window.addEventListener('keydown', press)
