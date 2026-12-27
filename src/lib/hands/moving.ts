@@ -129,12 +129,15 @@ export abstract class Moving<Way extends Hangs = Hangs> {
   /** It stands still where it is, and nobody has stepped back from it. */
   halt() {
     this.find()
-    this.pushed = undefined
+    this.leave()
+    this.settle()
+  }
+  /** Nothing here moves it any more. */
+  protected leave() {
+    this.pushed = this.glides = undefined
     this.drop(this.frame)
     this.frame = this.last = 0
     this.isHeld = this.isPinched = false
-    this.glides = undefined
-    this.settle()
   }
   /** Between two dots of the screen the writing would be blurred. */
   private settle() {

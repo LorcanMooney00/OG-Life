@@ -59,5 +59,10 @@ export function lamplight(
     },
     settle: zoom,
     dim: mix(blend(from.dim, DESK_LIGHT), 1, calm),
+    // That of the room, around a small shelf.
+    apart: from.apart && {
+      ...from.apart,
+      part: from.apart.part * (1 - swing),
+    },
   }
 }

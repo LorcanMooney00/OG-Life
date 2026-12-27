@@ -23,7 +23,7 @@ import { takePhotos } from '../album/photos'
 import { useAlbum } from '../album/useAlbum'
 import { followMover, isSmaller } from '../board/glide'
 import { boardBeside } from './board'
-import { lookAround } from './lookAround'
+import { lookCloser } from './lookCloser'
 import { stopAt, ways, type Stop } from './places'
 import { useBricks } from './useBricks'
 
@@ -74,7 +74,7 @@ export function useShelf(
   const [spots, setSpots] = useState<ShelfSpots | null>(null)
   const [at, setAt] = useState(books)
   const scene = useRef<ShelfScene | null>(null)
-  const around = useRef<ReturnType<typeof lookAround> | null>(null)
+  const around = useRef<ReturnType<typeof lookCloser> | null>(null)
   const stop = stopAt(at)
 
   /** Whoever looks at the album may open it, on its newest page. */
@@ -89,14 +89,8 @@ export function useShelf(
       page: boardBeside(element),
     })
     scene.current = drawn
-    around.current = lookAround(element, {
-      look(way, motion) {
-        drawn.look(way, motion)
-        moved()
-      },
-      view: drawn.at,
-      whereIs: drawn.whereIs,
-      reach: drawn.reach,
+    around.current = lookCloser(element, drawn, {
+      moved,
       arrived(at) {
         setAt(at)
         const stop = stopAt(at)
@@ -146,7 +140,8 @@ export function useShelf(
     tapped(x: number, y: number) {
       if (around.current?.tapped(x, y)) return true
       if (stop && stop !== 'album') build(stop)
-      return at.some(Boolean)
+      // Nobody means to close a shelf that they have made larger or smaller to look at it.
+      return at.some(Boolean) || !!around.current?.isFree()
     },
   }
 }
