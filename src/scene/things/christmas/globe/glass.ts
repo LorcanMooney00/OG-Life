@@ -24,19 +24,20 @@ function half(
   })
 }
 
-/** The front, with a little of the cabin's light on it low down. */
+/** The front, with a little of the cabin's light on it low down. It is made of so many
+ * pieces that its outline has no corners, however close somebody comes. */
 export const glass = (middle: Point) =>
   half(
     middle,
     1,
-    [28, 18],
+    [56, 40],
     ([x, y]) => 1 + 0.5 * Math.max(0, -y) * (0.3 + 0.7 * x * x),
   )
 
 /** The back, which holds back most of what is behind it, as the evening in there
  * is dark. It thins out towards the edge, or it would not look like glass. */
 export const night = (middle: Point) =>
-  half(middle, -1, [24, 12], ([, y, z]) => {
+  half(middle, -1, [48, 40], ([, y, z]) => {
     const deep = Math.min(1, -z * 8)
     return 1 - 0.95 * deep * (1 - 0.1 * Math.max(0, y))
   })
