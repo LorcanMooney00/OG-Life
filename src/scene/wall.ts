@@ -18,8 +18,10 @@ import {
 
 /** How the reader has the board on the screen, in front of it. */
 export type Stand = {
-  /** Where it is, and how large, without the step back. */
+  /** Where its corner is, without the step back, and how large it is laid out. */
   spot: Spot
+  /** How many times as large as that the reader has it. */
+  zoom: number
   /** How much smaller all of it is for a reader who has stepped back a little, and how
    * far down the middle is that it gets smaller towards. A keyboard moves that up. */
   scale: number

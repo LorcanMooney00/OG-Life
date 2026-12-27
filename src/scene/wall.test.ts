@@ -22,7 +22,13 @@ function setUp() {
   const room = buildBookcase(renderer)
   const stand: Stand = {
     spot: { left: -600, top: 77, width: 2600, height: 1150 },
-    ...{ scale: 1, middle: HEIGHT / 2, pens: { blue: 300 }, above: 132 },
+    ...{
+      zoom: 1,
+      scale: 1,
+      middle: HEIGHT / 2,
+      pens: { blue: 300 },
+      above: 132,
+    },
   }
   const stage = { dataset: {} as DOMStringMap }
   const writing = { style: { transform: '' } }

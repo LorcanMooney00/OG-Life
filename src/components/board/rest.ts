@@ -63,3 +63,11 @@ export function glideAt(from: number, to: number, speed: number, time: number) {
     return to - (way + (4 * way - speed * time) * done) * (1 - done) ** 4
   }
 }
+
+/**
+ * How much of the way is behind somebody who has done that `part` of the steps up to a
+ * board that is `ratio` times as large from there. Each step makes it larger by the same
+ * factor, and all of them go in one straight line.
+ */
+export const goneAfter = (part: number, ratio: number) =>
+  Math.abs(ratio - 1) < 0.01 ? part : (ratio ** part - 1) / (ratio - 1)

@@ -10,6 +10,7 @@ const place = (scale: number): Place => ({
   spot: { left: -700, top: 64, width: 1829, height: 780 },
   middle: 422,
   pens: { green: 914 },
+  zoom: 1,
   scale,
 })
 const SCREEN: [number, number] = [390, 844]

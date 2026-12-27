@@ -1,6 +1,6 @@
 import type { Mover } from './mover'
 import type { Drawn, Place } from './place'
-import type { Point } from './rest'
+import { both, type Point } from './rest'
 
 /** What knows how the board is laid out, and makes a place that is a few pixels beside
  * a column straight. */
@@ -28,11 +28,15 @@ export function followMover(moved: () => void) {
 export function placeOf(): Place | undefined {
   if (!mover || !laid) return
   mover.find()
-  const [x, y] = mover.seen
-  const { spot, ...drawn } = laid.drawn()
+  const { zoom, scale, seen } = mover
+  const { spot, within, ...drawn } = laid.drawn()
+  // It grows from where the wall right around it begins.
+  const [x, y] = both((i) => seen[i] - (zoom - 1) * within[i])
   const { left, top } = spot
-  const { scale } = mover
-  return { ...drawn, spot: { ...spot, left: left - x, top: top - y }, scale }
+  return {
+    ...{ ...drawn, zoom, scale },
+    spot: { ...spot, left: left - x, top: top - y },
+  }
 }
 
 /** Moves the board gently to where `go` would bring it at once. */
@@ -50,5 +54,5 @@ export function glide(board: HTMLElement, go: () => void) {
   mover.glide([x, to[1]])
 }
 
-/** Has the board stand still at once, as large as ever, and says how large it was. */
-export const halt = () => mover?.halt() ?? 1
+/** Has the board stand still at once, and nobody step back from it any more. */
+export const halt = () => mover?.halt()

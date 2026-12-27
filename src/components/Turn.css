@@ -16,17 +16,20 @@
 /* `wall` moves the writing to where the board is in the room. Each area of it is a layer
    of its own, as one for all of the board would be nearly empty and take up memory for
    what is far out of sight as well. */
+.board-room,
 .whiteboard {
   transform-origin: 0 0;
 }
+.board-room,
 .whiteboard,
 .board-column {
   will-change: transform;
 }
-/* `Mover` and `wall` move these two for a while. Safari paints all of the writing anew
-   when one of them gets a transform or loses it, so they always have one, also before the
-   room is there. */
+/* `Mover` and `wall` move and scale these for a while. Safari paints all of the writing
+   anew when one of them gets a transform or loses it, so they always have one, also before
+   the room is there. */
 .board,
+.board-room,
 .whiteboard {
   transform: translate(0);
 }

@@ -7,7 +7,7 @@ import {
 import { useArrival } from '../../hooks/useArrival'
 import { pressKey } from './byKeys'
 import { byWheel } from './byWheel'
-import { glide, setMover } from './glide'
+import { followMover, setMover } from './glide'
 import { keepView } from './keepView'
 import { lookOver } from './lookOver'
 import { Mover } from './mover'
@@ -20,17 +20,19 @@ export function useBoard() {
 
   useLayoutEffect(() => {
     const mover = new Mover(board.current!)
-    const view = keepView(board.current!, () => mover.tell())
-    mover.written = view.written
+    const view = keepView(board.current!, mover)
+    Object.assign(mover, { written: view.written, front: view.front })
     moves.current = mover
     kept.current = view
     setMover(mover, view)
-    const leave = lookOver(board.current!, mover)
-    const unwheel = byWheel(board.current!, mover)
+    const leave = [
+      followMover(view.look),
+      lookOver(board.current!, mover),
+      byWheel(board.current!, mover),
+    ]
     return () => {
       view.stop()
-      leave()
-      unwheel()
+      for (const stop of leave) stop()
       mover.stop()
       setMover()
     }
@@ -38,13 +40,12 @@ export function useBoard() {
   // Before it is painted, and before anything new on it is brought into view.
   useLayoutEffect(() => kept.current!.settle())
 
-  // Picked while it is open, it starts again, as any book does.
+  // Picked while it is open, it starts again, as any book does: at Goals, and as large as
+  // usual.
   const arrival = useArrival()
   const opened = useRef(arrival)
   const startAgain = useEffectEvent(() =>
-    glide(board.current!, () =>
-      board.current!.scrollTo({ behavior: 'instant', ...kept.current!.home() }),
-    ),
+    moves.current!.goTo(kept.current!.home()),
   )
   useLayoutEffect(() => {
     if (opened.current === arrival) return

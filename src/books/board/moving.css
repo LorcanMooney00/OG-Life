@@ -11,12 +11,6 @@
   --over: calc(64px + env(safe-area-inset-top));
   --rail: 132px;
   --under: calc(var(--tab) + 66px);
-  /* From there one can look on over the wall, so much further to either side, up, and
-     down. The bookcase would come into sight only after that, and on a phone the headings
-     are still there then. */
-  --look-aside: min(28vw, 18vh);
-  --look-up: 13vh;
-  --look-down: 9vh;
   /* So much of the wall is there on each side beyond the screen, for whoever steps
      back or pulls at the end of it. */
   --more: calc(7.5vmax + 48px);
@@ -33,9 +27,8 @@
   overscroll-behavior: none;
   /* It keeps its place by itself. */
   overflow-anchor: none;
-  /* `lookOver` moves it, in any direction, and steps back with this. Two fingers make
-     the page larger, as anywhere. */
-  touch-action: pinch-zoom;
+  /* `lookOver` moves it, in any direction, and makes it larger and smaller. */
+  touch-action: none;
   /* A finger that rests on the words before it moves would pick them up, and the
      browser would keep it. */
   user-select: none;
@@ -91,26 +84,33 @@
   }
 }
 
-/* The wall right around the board, and the board on it. This is only how large they are.
-   What they look like is drawn under the writing. */
-.board-room {
-  position: relative;
-  margin: var(--look-up) 0 0 var(--look-aside);
-  display: flex;
+/* So much of the wall is around that on all sides that the board can be anywhere on the
+   screen, however small it is. How far it really goes is up to `rangeOf`. */
+.board-wall {
+  display: grid;
+  box-sizing: content-box;
   width: max-content;
   min-width: 100%;
   min-height: 100%;
+  padding: 200vh 100vw 100vh 200vw;
+}
+/* The wall right around the board, and the board on it. This is only how large they are.
+   What they look like is drawn under the writing. `Mover` makes all of it larger and
+   smaller from its corner, and nothing in there is laid out any other way for that. */
+.board-room {
+  position: relative;
+  display: flex;
   padding: calc(var(--more) + var(--over)) calc(var(--more) + var(--aside))
     calc(var(--more) + var(--under));
 }
-/* On the right and at the foot a margin wouldn't count as something to look at. */
+/* When it is larger, there is more of the wall after it as well. */
 .board-room::after {
   content: '';
   position: absolute;
   top: 100%;
   left: 100%;
-  width: var(--look-aside);
-  height: var(--look-down);
+  width: 40vw;
+  height: 40vh;
 }
 .whiteboard {
   position: relative;
