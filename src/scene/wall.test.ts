@@ -77,7 +77,7 @@ function setUp(zoom = 1) {
   }
   return {
     ...{ comesToRest, drawn, gazed, look, page, plans, stand, stage },
-    ...{ renderer, wall, writing },
+    ...{ renderer, room, wall, writing },
   }
 }
 type Seen = ReturnType<ReturnType<typeof setUp>['look']>
@@ -390,6 +390,109 @@ describe('the wall with the board on it', () => {
     // That is made up for in front of the board, before they go back.
     while (wall.step(FRAME)) look()
     expect(higher()).toBeCloseTo(HIGHER)
+  })
+
+  describe('if the board grows on the way there', () => {
+    /** What a reader sees who has just got there. A small one has the bookcase beside it. */
+    function arrived(zoom = 0.3) {
+      const set = setUp(zoom)
+      const { drawn, look, page, plans, stand, wall } = set
+      if (zoom < 1) stand.spot.left = 160
+      wall.rest(0)
+      wall.hang(page)
+      wall.go(1)
+      while (wall.at < 0.6) {
+        wall.step(FRAME)
+        look()
+      }
+      stand.spot.height += 240
+      let isMoving = true
+      while (wall.place === 'between') {
+        isMoving = wall.step(FRAME)
+        look()
+      }
+      /** How high the bookcase is on the screen, and how many times as high as the board. */
+      const high = () => {
+        const { bookcase, board } = plans.at(-1)!
+        const all = bookcase.top - bookcase.foot
+        return [zoom * all, all / (board.top - board.foot)]
+      }
+      /** The first of these after one more picture, if anything still moves. */
+      const next = () => {
+        const goesOn = wall.step(FRAME)
+        look()
+        const { left: x, top: y } = stand.spot
+        const now = drawn()
+        expect(now.x).toBeCloseTo(x, 6)
+        expect(now.y).toBeCloseTo(y, 6)
+        expect(now.size).toBeCloseTo(zoom, 9)
+        return goesOn && high()[0]
+      }
+      return { ...set, high, isMoving, next }
+    }
+
+    it('has a bookcase that softly grows after a small one', () => {
+      const { high, isMoving, next } = arrived()
+      expect(isMoving).toBe(true)
+      const all = 0.3 * HIGHER * 240
+      let [was] = high()
+      const goal = was + all
+      const steps: number[] = []
+      for (let now = next(); now; now = next()) {
+        steps.push(now - was)
+        was = now
+      }
+      const [is, higher] = high()
+      expect(is).toBeCloseTo(goal)
+      expect(higher).toBeCloseTo(HIGHER)
+      expect(steps[0]).toBeLessThan(all / 30)
+      expect(Math.max(...steps)).toBeLessThan(all / 10)
+      expect(is - was).toBeLessThan(all / 100)
+      expect(steps.length * FRAME).toBeGreaterThan(400)
+      expect(steps.length * FRAME).toBeLessThan(650)
+    })
+
+    it('has it as high at once if nobody sees that', () => {
+      const { high, isMoving, plans } = arrived(1)
+      expect(isMoving).toBe(false)
+      expect(high()[1]).toBeCloseTo(HIGHER)
+      const sizes = plans.map(({ bookcase }) => bookcase.top - bookcase.foot)
+      expect(new Set(sizes).size).toBe(2)
+    })
+
+    it('leaves it as it is by then for whoever turns back', () => {
+      const { high, look, next, wall } = arrived()
+      for (let i = 0; i < 8; i++) next()
+      const now = high()
+      wall.go(0)
+      while (wall.at > 0.5) {
+        wall.step(FRAME)
+        look()
+        expect(high()).toEqual(now)
+      }
+      while (wall.step(FRAME)) look()
+      expect(high()[1]).toBeCloseTo(HIGHER)
+    })
+
+    it('has it as high at once if the room is built anew meanwhile', () => {
+      const { high, next, room, wall } = arrived()
+      for (let i = 0; i < 8; i++) next()
+      wall.furnish(room)
+      expect(high()[1]).toBeCloseTo(HIGHER)
+      expect(next()).toBe(false)
+      expect(high()[1]).toBeCloseTo(HIGHER)
+    })
+
+    it('has it keep up with what else comes on the board meanwhile', () => {
+      const { high, next, stand, wall } = arrived()
+      next()
+      const [before] = high()
+      stand.spot.height += 100
+      wall.refresh()
+      expect(high()[0]).toBe(before)
+      while (next());
+      expect(high()[1]).toBeCloseTo(HIGHER)
+    })
   })
 
   it('puts the board in its place once, and again when it changes', () => {
