@@ -152,7 +152,7 @@ export class Renderer implements Aim {
   aside = 0
   low = 0
   /** How the last picture was drawn, which a pane before it has to match. */
-  last!: Pick<Frame, 'camera' | 'view'>
+  last!: Pick<Frame, 'camera' | 'eye' | 'view'>
   private gl: WebGL2RenderingContext
   private main: Program
   private whole: Program
@@ -565,7 +565,7 @@ export class Renderer implements Aim {
     const { eye, width, height } = this
     const screen = { eye, width, height, turned, lens, aside, low }
     const camera = cameraOf(screen, until)
-    this.last = { camera, view }
+    this.last = { camera, eye, view }
     return { items, view, camera, ...screen, ...hang(view) }
   }
 
