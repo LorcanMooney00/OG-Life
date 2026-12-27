@@ -97,10 +97,17 @@ export function BookStage({ children }: { children: ReactNode }) {
       stop?.(true)
       finish()
     }
+    /** Two fingers on a trackpad want to be at the board, as they do on a phone. */
+    function hurry(e: WheelEvent) {
+      if (!isBoard || !e.ctrlKey) return
+      stop?.(true)
+      finish()
+    }
     function finish() {
       stop?.()
       root!.classList.remove('opening-book')
       root!.removeEventListener('pointerdown', skip, true)
+      root!.removeEventListener('wheel', hurry)
       window.removeEventListener('keydown', finish)
       document.removeEventListener('visibilitychange', finish)
       clearTimeout(waiting)
@@ -142,6 +149,7 @@ export function BookStage({ children }: { children: ReactNode }) {
     }
     root.classList.add('opening-book')
     root.addEventListener('pointerdown', skip, true)
+    root.addEventListener('wheel', hurry, { passive: true })
     window.addEventListener('keydown', finish)
     document.addEventListener('visibilitychange', finish)
     // Show the page rather than wait for artwork on a slow connection.
