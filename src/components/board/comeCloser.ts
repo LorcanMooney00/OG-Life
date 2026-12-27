@@ -12,7 +12,8 @@ const WALKED = 700
  * any size. Keys and screen readers press what they are on, however small.
  */
 export function comeCloser(view: HTMLElement, mover: Mover) {
-  /** Whether the press that goes on now began on a board that small, or on the bookcase. */
+  /** Whether the press that goes on now began on the bookcase, or anywhere that small. */
+  let isThere = false
   let isFar = false
   let tapped: (Tap & { timeStamp: number }) | undefined
   const isComing = (e: Event) =>
@@ -26,7 +27,8 @@ export function comeCloser(view: HTMLElement, mover: Mover) {
     isOnBookcase(view, [e.clientX, e.clientY])
 
   function press(e: PointerEvent) {
-    isFar = (isSmall(e) || isBookcase(e)) && isByHand(e)
+    isThere = isByHand(e) && isBookcase(e)
+    isFar = isThere || (isByHand(e) && isSmall(e))
     // Many tap twice for this, and that is no press on what has come to stand there.
     if (isComing(e) && isSamePlace(tapped!, e) && isByHand(e)) dropPress()
   }
@@ -38,7 +40,7 @@ export function comeCloser(view: HTMLElement, mover: Mover) {
     const { activeElement } = document
     if (e.type === 'mousedown') return (activeElement as HTMLElement)?.blur()
     isFar = false
-    if (isBookcase(e)) {
+    if (isThere) {
       // Or it would pick the book that comes to stand there.
       ignoreSecondTap(e)
       return goToBookcase(view)

@@ -56,7 +56,8 @@
     cursor: zoom-in;
   }
   /* One on the bookcase beside it goes there. */
-  .board[data-bookcase] {
+  .board[data-bookcase],
+  .board[data-bookcase] * {
     cursor: pointer;
   }
 }
