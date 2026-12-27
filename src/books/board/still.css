@@ -41,7 +41,7 @@
     var(--on-floor) 0 var(--floor-at) / 100% 100% no-repeat,
     var(--on-paint) calc(var(--wall-left) - 240px * var(--wall-is)) 0 / 9999px
       100% no-repeat,
-    var(--field) calc(var(--wall-left) - 120 * var(--one)) var(--rail-at) /
+    var(--field) calc(var(--wall-left) - 288 * var(--one)) var(--rail-at) /
       calc(520 * var(--one)) calc(560 * var(--one)) repeat-x,
     var(--on-plaster),
     var(--plaster) var(--wall-left)

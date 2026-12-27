@@ -8,7 +8,7 @@ export const BOARDS = 8
  * two boards of the floor meet. */
 const RAIL = 132
 const PANELS = 560
-const UPRIGHT = 120
+const UPRIGHT = 288
 /** Whoever has the board high up would be under the floor. As in the room their eyes stay
  * over it, by this part of the screen at least, and they look down from there. */
 const DOWN = 0.32
