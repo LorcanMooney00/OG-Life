@@ -36,10 +36,11 @@ function begin() {
   shelf = lookCloser(host as unknown as HTMLElement, room.scene, told)
 }
 
-/** What is under a finger: the shelves, or one of the books on them. */
-const books = {
-  closest: (what: string) => (what.includes('.book-slot') ? {} : null),
-}
+/** What is under a finger: the shelves, or something on them. */
+const on = (name: string) => ({
+  closest: (what: string) => (what.includes(name) ? {} : null),
+})
+const [books, album] = [on('.book-slot'), on('.shelf-album')]
 /** The page hears of it first, and then the shelf, as long as nobody keeps it. */
 function send(type: string, more: object, target: object = host) {
   const event = Object.assign(new Event(type, { cancelable: true }), more)
@@ -49,12 +50,18 @@ function send(type: string, more: object, target: object = host) {
   if (!event.cancelBubble) host.dispatchEvent(event)
   return event
 }
-const point = (type: string, id: number, [x, y]: Spot, target?: object) =>
+const point = (
+  type: string,
+  id: number,
+  [x, y]: Spot,
+  target?: object,
+  pointerType = 'touch',
+) =>
   send(
     type,
     {
       ...{ clientX: x, clientY: y, pointerId: id, isPrimary: id === 1 },
-      ...{ button: 0, buttons: 1, detail: 1, pointerType: 'touch' },
+      ...{ button: 0, buttons: 1, detail: 1, pointerType },
       ...{ width: 20, pressure: 0.5 },
     },
     target,
@@ -128,11 +135,11 @@ function swipe([x, y]: Spot) {
   point('click', 1, [from[0] + x, from[1] + y])
   show()
 }
-/** Whether a tap gets through to what is there. */
-function tap(spot: Spot, on?: object) {
+/** Whether a tap gets through to what is there, or a click with a `mouse`. */
+function tap(spot: Spot, on?: object, by?: string) {
   now += 1000
   vi.runAllTimers()
-  for (const type of ['pointerdown', 'pointerup']) point(type, 1, spot, on)
+  for (const type of ['pointerdown', 'pointerup']) point(type, 1, spot, on, by)
   const { defaultPrevented } = point('click', 1, spot, on)
   show()
   return !defaultPrevented
@@ -244,12 +251,22 @@ describe('at any other size', () => {
     larger()
     expect(size()).toBeGreaterThan(1.1)
   })
-  it('opens a book with a tap, however small that is', () => {
+  it('opens a book with a click, however small that is, and the album with a tap', () => {
     smaller()
     expect(size()).toBeLessThan(0.4)
-    expect(tap([190, 400], books)).toBe(true)
+    expect(tap([190, 400], books, 'mouse')).toBe(true)
+    expect(tap([190, 520], album)).toBe(true)
+    expect(shelf.isFree()).toBe(true)
+  })
+  it('walks up to small books for a finger, which may be on the wrong one', () => {
+    smaller()
+    expect(tap([190, 400], books)).toBe(false)
+    expect(shelf.isFree()).toBe(false)
+    expect(size()).toBeCloseTo(1)
+    // Not right there, as Node never stops ignoring the second tap.
+    expect(tap([240, 400], books)).toBe(true)
     larger()
-    expect(tap([190, 400], books)).toBe(true)
+    expect(tap([240, 400], books)).toBe(true)
   })
   it('walks up to what else is tapped on a small one, and presses nothing', () => {
     smaller()
