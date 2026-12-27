@@ -104,7 +104,7 @@ export class Shelf {
   /** Where in the bookcase the lamp is, which goes back to the books with a reader
    * who turns to the board. */
   private looking() {
-    const left = 1 - along(this.wall.at)
+    const left = 1 - along(this.wall.turned)
     return lookingDown(this.room!.rows, this.gaze.at[1] * left)
   }
 
@@ -253,10 +253,10 @@ export class Shelf {
   /** The light it is in: that of the lamp over the books, and of the one in the room
    * for a reader who has stepped back. */
   light(entrance = 1): Light {
-    const { at, plan } = this.wall
+    const { plan } = this.wall
     const own = this.ownLight(entrance)
-    const far = Math.min(1, along(at) * SOONER)
-    return at && plan ? between(own, onBookcase(plan, this.view()), far) : own
+    const far = Math.min(1, along(this.wall.turned) * SOONER)
+    return far && plan ? between(own, onBookcase(plan, this.view()), far) : own
   }
 
   /** The lamp over the books, which comes up as the shelf arrives. */
