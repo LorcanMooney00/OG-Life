@@ -7,7 +7,8 @@ import { tone } from './paint'
 
 /** The plaster over the rail. */
 export const WALL = tone('#561b24', '#45192a')
-export const CEILING = tone('#4a1920', '#371420')
+/** White. The lamp is so warm that only a cold white looks like one in the evening. */
+export const CEILING = tone('#f1ece2', '#bfcee2')
 /** The panelling under it, and the cornice: how the walnut of the bookcase is stained for
  * them, and what that looks like from further away. */
 export const STAIN: Point = [0.82, 0.72, 0.66]
