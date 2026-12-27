@@ -7,6 +7,7 @@ import { givePen, showFocused } from './showFocused'
 /** Where the board was when it was told to go to a line. */
 let from: number[][]
 vi.mock('./bringLine', () => ({ bringLine: vi.fn() }))
+vi.mock('./overKeyboard', () => ({ makeRoom: vi.fn() }))
 
 const hung = { zoom: 2, scale: 1 }
 const board = {

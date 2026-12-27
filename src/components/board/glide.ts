@@ -1,3 +1,4 @@
+import { behindKeyboard } from '../../lib/keyboard'
 import { bringLine } from './bringLine'
 import type { Mover } from './mover'
 import type { Drawn, Place } from './place'
@@ -6,6 +7,9 @@ import { both, type Point } from './rest'
 /** What knows how the board is laid out, and makes a place that is a few pixels beside
  * a column straight. */
 type Laid = { straight: (x: number) => number; drawn: () => Drawn }
+
+/** It is almost there after three times as long, in milliseconds. */
+const GENTLY = 160
 
 /** There is only one board. */
 let mover: Mover | undefined
@@ -58,6 +62,15 @@ export function glide(board: HTMLElement, go: () => void) {
 
 /** Brings a line of the board into sight, with room for the choices under it. */
 export const showLine = (line: Element) => mover && bringLine(line, mover)
+
+/** Has it go up for what a phone's keyboard hides of those, as far as it goes, and says
+ * whether it did. While the reader walks up to a line, that stays as high up on the screen.
+ * On any other way nobody knows yet what will be hidden. */
+export function raise(line: Element) {
+  if (mover?.isMoving && mover.goal === mover.zoom) return false
+  mover?.push([0, behindKeyboard(line, mover.goal)], GENTLY)
+  return true
+}
 
 /** Whether the reader has it any smaller than usual. */
 export const isSmaller = () => !!mover && mover.zoom < 1
