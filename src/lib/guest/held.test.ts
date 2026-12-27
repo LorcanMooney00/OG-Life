@@ -3,7 +3,7 @@ import type { ShoppingItem } from '../../types'
 import { newGoal, tick } from '../goals'
 import type { Change } from '../outbox'
 import { fakeStorage } from './fakeStorage'
-import { createHeld } from './held'
+import { createHeld, isHeldList } from './held'
 
 const item = (id: string, name = id): ShoppingItem => ({
   id,
@@ -65,6 +65,13 @@ describe('the lists of a guest', () => {
       'milk',
       'bread',
     ])
+  })
+
+  it('can be told from all else that is kept, as other windows look for them', () => {
+    open().push(add('milk'))
+    expect(Object.keys(device.rows).map(isHeldList)).toEqual([true])
+    for (const key of ['og:outbox:alex:1', 'og:draft:guest-1:a', 'og:guest'])
+      expect(isHeldList(key)).toBe(false)
   })
 
   it('takes from each window only what was changed there', () => {

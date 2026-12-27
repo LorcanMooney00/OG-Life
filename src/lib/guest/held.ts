@@ -6,6 +6,7 @@ import {
   type OutboxState,
 } from '../outbox'
 import { applyChange } from '../planner'
+import { isGuest } from './guest'
 
 /** In the order in which a server takes them: a tick needs its plan. */
 export const kinds = [
@@ -22,6 +23,11 @@ type List<K extends Kind> = { rows: RowOf<K>[]; version: number }
 const reason = 'There is no room left on this device.'
 
 const keyOf = (userId: string, kind: Kind) => outboxKey(userId) + kind
+/** Whether a list of a guest is kept there. An account has its changes in such a place. */
+export function isHeldList(key: string) {
+  const start = outboxKey('').slice(0, -1)
+  return key.startsWith(start) && isGuest(key.slice(start.length))
+}
 
 /**
  * Another window can have changed the rest of a row since this one read it, and nobody
