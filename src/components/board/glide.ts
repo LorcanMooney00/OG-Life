@@ -1,3 +1,4 @@
+import { bringLine } from './bringLine'
 import type { Mover } from './mover'
 import type { Drawn, Place } from './place'
 import { both, type Point } from './rest'
@@ -49,10 +50,21 @@ export function glide(board: HTMLElement, go: () => void) {
   go()
   const to = spotOf()
   board.scrollTo({ left, top, behavior: 'instant' })
-  // Nobody asked for more than that.
-  const x = to[0] === left ? left : laid.straight(to[0])
-  mover.glide([x, to[1]])
+  // Nobody asked for more than that. On a large board a column can be wider than the screen,
+  // and the line may begin right at the edge.
+  const isThere = to[0] === left || mover.zoom > 1
+  mover.glide([isThere ? to[0] : laid.straight(to[0]), to[1]])
 }
+
+/** Brings a line of the board into sight, with room for the choices under it. */
+export const showLine = (line: Element) => mover && bringLine(line, mover)
 
 /** Has the board stand still at once, and nobody step back from it any more. */
 export const halt = () => mover?.halt()
+
+/** How many times as large as it is laid out something is on the screen now. Only what is
+ * on the board is any larger or smaller, and nothing that opens over that. */
+export const seenAs = (el: Element) =>
+  mover && el.closest('dialog, .board')?.matches('.board')
+    ? mover.zoom * mover.scale
+    : 1

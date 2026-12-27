@@ -5,13 +5,15 @@ import { glide } from '../board/glide'
 /** Where the line of a to-do is on the page. */
 export const todoLine = (id: string) => `.cal-todos [data-plan="${id}"]`
 
-/** Another side of the board comes right in front of the reader. What can be read already
- * stays where it is, and is only moved clear of what is over or under it. */
-function showOnBoard(board: HTMLElement, line: Element) {
+/** Another side of the board comes right in front of the reader, or the beginning of a
+ * line that is wider than the screen on a large board. What can be read already stays
+ * where it is, and is only moved clear of what is over or under it. */
+export function showOnBoard(board: HTMLElement, line: Element) {
   const { left, width } = line.getBoundingClientRect()
   const { scrollLeft } = board
   line.scrollIntoView({
-    ...{ block: 'nearest', inline: 'center', behavior: 'instant' },
+    ...{ block: 'nearest', behavior: 'instant' },
+    inline: width > innerWidth ? 'start' : 'center',
   })
   if (left >= 0 && left + width / 2 <= innerWidth) board.scrollLeft = scrollLeft
 }

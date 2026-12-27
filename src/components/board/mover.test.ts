@@ -235,6 +235,12 @@ it('is brought to what is looked for, right in front of its column', () => {
   glide(view as unknown as HTMLElement, () => (view.scrollTop = 1540))
   show(60)
   expect(gone()).toEqual([709, 40])
+  // A column may be wider than the screen there, and the line begins at its edge.
+  mover.enlarge(1.5, [300, 260], 0)
+  show(1)
+  glide(view as unknown as HTMLElement, () => (view.scrollLeft = 3000))
+  show(60)
+  expect(gone()[0]).toBe(1000)
 })
 
 it('is let go of with something written still in sight, and goes on from there', () => {
@@ -356,6 +362,19 @@ describe('made larger and smaller', () => {
     show(90)
     expect(mover.zoom).toBe(1)
     close(seenAt(under), [400, 350], 0)
+  })
+  it('goes to a line with the pen, wherever a phone looks for that on the way', () => {
+    mover.enlarge(2, spot, 0)
+    show(1)
+    mover.goToPen([2100, 1600], 1.2)
+    expect(mover.goal).toBe(1.2)
+    show(10)
+    // It scrolls to where the line was, once its keyboard is there.
+    view.scrollLeft += 80
+    view.scrollTop += 30
+    show(60)
+    expect(mover.zoom).toBe(1.2)
+    expect(scrolled()).toEqual([100, 130])
   })
   it('stays on the screen, and comes back there from beyond the end', () => {
     mover.enlarge(0.4, spot, 0)

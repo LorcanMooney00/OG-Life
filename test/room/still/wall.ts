@@ -19,6 +19,11 @@ import type { Look, Screen } from './scene'
  * is so far under it. still.css has the same numbers. */
 const BESIDE = 240
 const RAIL = 132
+/** How the panelling under that is divided, for each `k`: how far down the floor is, how
+ * wide a field, and where the first one begins. `stillBeyond` has the same numbers. */
+const FLOOR = 560
+const FIELD = 520
+const FIRST = -120
 /** The light is in nine parts, too. Its corners go so far inside the board, as shadows
  * begin near there, and are as large as this for each dot. In between it hardly changes. */
 const INSIDE = 120
@@ -138,4 +143,25 @@ export function panellingOf(
   return made(8, high * FINE, (_, y) =>
     lit(mean(seen, [0, y], [wide * FINE, 1]), by),
   )
+}
+
+/** One of its fields, which come again and again, from the rail down to the floor. It is as
+ * light as if the lamp were right before it. */
+export function fieldOf(
+  look: Look,
+  k: number,
+  { board: [, h] }: Screen,
+  paint: Dot[],
+): Dots {
+  const long = FIELD * k
+  const from = FIRST * k + long - JOINT
+  const seen = look({
+    ...{ from: [from, h + RAIL], size: [long + JOINT, FLOOR * k], dots: FINE },
+    ...{ tilt: [0, 0.1], parts: ['panelling'], on: 'wall', isPlain: true },
+  })
+  const lightest = brightest(paint)
+  const even = each(seen, (dot, x) =>
+    relit(dot, between(paint, (from + x / FINE) / k), lightest),
+  )
+  return across(even, JOINT * FINE)
 }

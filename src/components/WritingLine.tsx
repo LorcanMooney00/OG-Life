@@ -8,6 +8,7 @@ import {
 import { haptic } from '../lib/haptics'
 import { isAboveKeyboard } from '../lib/keyboard'
 import { ignoreSecondTap } from '../lib/onePress'
+import { seenAs, showLine } from './board/glide'
 import { PenChoices } from './PenChoices'
 
 type Draft<R> = {
@@ -65,8 +66,8 @@ export function WritingLine<R extends string>({
     const line = field.current!
     const { top } = line.getBoundingClientRect()
     const scroller = line.closest('[data-scrolls], .app-scroll')!
-    if (scroller.matches('.board') && isAboveKeyboard(line))
-      line.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    if (scroller.matches('.board') && isAboveKeyboard(line, seenAs(line)))
+      showLine(line)
     else scroller.scrollTop += top - place.current
     place.current = null
   })
