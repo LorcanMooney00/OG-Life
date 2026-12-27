@@ -40,6 +40,7 @@ beforeEach(() => {
   const visualViewport = { scale: 1 }
   page = Object.assign(new EventTarget(), { visualViewport })
   vi.stubGlobal('window', page)
+  vi.stubGlobal('devicePixelRatio', 2)
   frame = new EventTarget()
   const view = { closest: () => frame } as unknown as HTMLElement
   stop = byTrackpad(view, { enlarge } as unknown as Mover)

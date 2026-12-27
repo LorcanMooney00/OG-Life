@@ -32,6 +32,7 @@ beforeEach(() => {
   now += 1000
   down = 200
   isOnSlip = false
+  vi.stubGlobal('devicePixelRatio', 2)
   board = Object.assign(new EventTarget(), { clientHeight: 900 })
   const mover = {
     push,
@@ -82,6 +83,18 @@ it('goes sideways with a wheel that clicks where there is nothing above or below
     [100, 0],
     [4.000244140625, 0],
     [0, 25],
+  ])
+})
+it('knows them apart in a page that Chrome has made larger, too', () => {
+  down = 0
+  vi.stubGlobal('devicePixelRatio', 2.2)
+  // It makes both numbers smaller then, and the older one a whole one.
+  turn(0, 7 / 1.1, { wheelDeltaY: -19 })
+  now += 1000
+  click(4.000244140625 / 1.1, { wheelDeltaY: -109 })
+  expect(gone()).toEqual([
+    [0, 7 / 1.1],
+    [4.000244140625 / 1.1, 0],
   ])
 })
 it('goes sideways while the shift key is held', () => {
