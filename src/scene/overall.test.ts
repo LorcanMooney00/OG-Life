@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { QUARTER, seenAt } from './eyes'
 import { apart, hangBoard, type On } from './forTests'
 import type { Point } from './geometry'
+import { lookFrom } from '../lib/hands/overall'
 import { HALF_TURNED, partOf, type Overall } from './overall'
 import { atBoard, atShelf, type Pose } from './walk'
 
@@ -56,20 +57,30 @@ describe.each(ALL)('right in the corner on a %s', (on, zoom) => {
     expect(corner - at[0]).toBeCloseTo(at[2] - wall)
   })
 
-  it('one has all of the bookcase and all of the board in sight', () => {
+  it('one has all of the bookcase in sight, and most of the board', () => {
     const hung = setUp(on, zoom, inCorner)
     const { onScreen, plans, renderer, drawn } = hung
     const { bookcase, wall } = plans.at(-1)!
     const middle = (bookcase.top + bookcase.foot) / 2
     const [[first]] = onScreen([[bookcase.left, middle, wall]])
     const board = drawn().map(([left]) => left)
+    const [from, to] = [Math.min(...board), Math.max(...board)]
     expect(first).toBeGreaterThan(0)
-    expect(Math.max(...board)).toBeLessThan(renderer.width)
+    expect((renderer.width - from) / (to - from)).toBeGreaterThan(0.5)
     // Below the head of the page.
     const [[, high]] = onScreen([[bookcase.left, bookcase.top, wall]])
     expect(Math.min(high, ...drawn().map(([, top]) => top))).toBeGreaterThan(60)
     // And they take up most of it.
-    expect(Math.max(...board) - first).toBeGreaterThan(0.85 * renderer.width)
+    expect(to - first).toBeGreaterThan(renderer.width)
+  })
+
+  it('one gets to see the far end of the board by looking aside', () => {
+    const { width, height } = setUp(on, zoom).renderer
+    const look = lookFrom([9999, 0], [0, 0], [width, height])
+    const { drawn } = setUp(on, zoom, { part: 1, look })
+    const end = Math.max(...drawn().map(([left]) => left))
+    expect(end / width).toBeLessThan(1)
+    expect(end / width).toBeGreaterThan(0.6)
   })
 
   it('it is the same from the shelves', () => {
@@ -84,7 +95,10 @@ describe.each(ALL)('right in the corner on a %s', (on, zoom) => {
     const { at, ...aim } = poseOf(hung, inCorner)
     const { at: other, ...same } = there
     other.forEach((n, i) => expect(n * plan!.size).toBeCloseTo(at[i]))
-    expect(same).toEqual(aim)
+    expect(same.turned).toBe(aim.turned)
+    expect(same.lens).toBe(aim.lens)
+    expect(same.aside).toBeCloseTo(aim.aside)
+    expect(same.low).toBeCloseTo(aim.low)
   })
 
   it('the writing is on the board, at any angle on the way', () => {
@@ -144,11 +158,16 @@ describe.each(ALL)('right in the corner on a %s', (on, zoom) => {
   })
 
   it('a wall is still one for whoever looks to one side by hand', () => {
-    const beside = 0.3 * setUp(on, zoom).renderer.width
-    const hung = setUp(on, zoom, { part: 1, look: [beside, 0] })
-    const { gazed, renderer, wall } = hung
-    const spot: [number, number] = [1, renderer.height / 2]
-    expect(wall.isOnBookcase(wall.view(gazed), spot)).toBe(true)
+    const { width, height } = setUp(on, zoom).renderer
+    const look = lookFrom([9999, 0], [0, 0], [width, height])
+    const hung = setUp(on, zoom, { part: 1, look })
+    const { gazed, onScreen, renderer, wall } = hung
+    const { corner, floor, wall: rear } = standingOf(hung)
+    const [[left]] = onScreen([[corner, floor, rear]])
+    const isOn = (across: number) =>
+      wall.isOnBookcase(wall.view(gazed), [across, renderer.height / 2])
+    expect(isOn(left - 3)).toBe(true)
+    expect(isOn(left + 3)).toBe(false)
   })
 
   it('nothing jumps for whoever turns back on the way to the shelves', () => {

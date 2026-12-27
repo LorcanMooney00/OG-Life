@@ -109,8 +109,9 @@ export class ShelfMover extends Mover<Edges> {
   protected wallOf(ways: [Edges, Edges], size: number): [Range, Range] {
     const part = this.partOf(ways, size)
     const centre = centreOf(ways, size)
+    const sight = both((i) => ways[i].sight)
     return both((i) =>
-      narrowed(rangeOf(ways[i], size), part, centre[i], ways[i].sight, i),
+      narrowed(rangeOf(ways[i], size), part, centre[i], sight, i),
     )
   }
   protected leastOf(ways: [Edges, Edges]) {

@@ -125,7 +125,12 @@ describe('in a room', () => {
     mover.drag([2000, 0])
     mover.letGo([0, 0])
     show()
-    expect(room.seen().overall!.look[0]).toBeLessThan(0.31 * screen.width)
+    // As far as the board goes on to the right, and less to the other side.
+    expect(room.seen().overall!.look[0]).toBeLessThan(0.51 * screen.width)
+    mover.drag([-4000, 0])
+    mover.letGo([0, 0])
+    show()
+    expect(room.seen().overall!.look[0]).toBeGreaterThan(-0.31 * screen.width)
   })
   it('comes closer to what is under the hand, and goes to the board for that', () => {
     const { mover, room } = setUp()

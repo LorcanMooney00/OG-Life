@@ -35,14 +35,21 @@ export function aimedAt({ at, turned }: Pose, { corner, wall }: Walls) {
 /** What hangs there stays so far from the top of the screen, for the head of the page. */
 const HEAD = 72
 
+/** All of both would be small, most of all on a phone that is held upright. So they stand closer
+ * than that, as if the screen was so many times as wide: in a window that is wider than high, and
+ * in one that is twice as high as wide. */
+const [LYING, UPRIGHT] = [1.15, 1.5]
+export const widerThan = (width: number, height: number) =>
+  mix(LYING, UPRIGHT, clamp(2 * (1 - width / height)))
+
 /** How far along its wall something goes from the corner, and how high it is. */
 export type Hangs = { far: number; top: number }
 
 /**
  * Where to stand for both walls to be as far away, and to look at the corner from there with
- * what hangs on each of them in sight. In most windows that fills the picture from one side to
- * the other. The bookcase takes up less of its wall than the board does. So the corner isn't in
- * the middle, but nobody turns away from it for that, see `Aim`.
+ * what hangs on each of them in sight: all of the bookcase, and the board but for its far end,
+ * which they look aside for. The bookcase takes up less of its wall than the board does. So the
+ * corner isn't in the middle, but nobody turns away from it for that, see `Aim`.
  */
 export function intoCorner(
   { corner, wall, floor, ceiling, k }: Pick<Plan, Corner>,
@@ -54,7 +61,8 @@ export function intoCorner(
   const eyes = (floor + ceiling) / 2
   const [first, second] = hangs.map(({ far }) => far)
   // Something so far along a wall is seen `long * far / (2 * away - far)` beside the corner.
-  const [sum, slope] = [(first + second) * (1 + width / long), width / long]
+  const wide = width * widerThan(width, height)
+  const [sum, slope] = [(first + second) * (1 + wide / long), wide / long]
   const all =
     sum + Math.sqrt(sum * sum - 4 * slope * (slope + 2) * first * second)
   // Its far end is the closest to the eyes, and looks the highest.
@@ -68,7 +76,11 @@ export function intoCorner(
     ...STRAIGHT_AHEAD,
     at: [corner - away, eyes, wall + away],
     ...{ turned: HALF_TURNED, lens },
-    aside: (beside(second) - beside(first)) / 2,
+    // The bookcase stays in sight for that.
+    aside: Math.min(
+      (beside(second) - beside(first)) / 2,
+      width / 2 - beside(first),
+    ),
   }
 }
 

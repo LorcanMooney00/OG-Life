@@ -87,8 +87,8 @@ export class Mover extends Hand<Way> {
     const part = this.partOf([across, down], size)
     if (!part) return ranges
     const centre = centreOf([across, down], size)
-    const sight = [across.screen, down.screen]
-    return both((i) => narrowed(ranges[i], part, centre[i], sight[i], i))
+    const sight: Point = [across.screen, down.screen]
+    return both((i) => narrowed(ranges[i], part, centre[i], sight, i))
   }
   protected ends([, down]: [Range, Range]) {
     const { dataset } = this.view
