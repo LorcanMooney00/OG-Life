@@ -2,8 +2,8 @@
 export const PENS = {
   black: ['#24282b', '#f1f3ee'],
   worn: ['#555c61', '#b7beba'],
-  blue: ['#1a49a6', '#93c5ff'],
-  green: ['#07582f', '#8be0a6'],
+  blue: ['#17429a', '#93c5ff'],
+  green: ['#06542c', '#8be0a6'],
   red: ['#bf211d', '#ffa095'],
 }
 /** One of those by its name, as a picture may be made in another light than the list for it
