@@ -49,13 +49,13 @@ float overFrame(vec3 p, vec3 way){
 // How much of it gets past the nose of the ledge to what is under that.
 float underNose(vec3 p, vec3 way){ return under(edge.y - NOSE.x - p.y, front + NOSE.y - p.z, p, way); }
 
-// How much of its light the enamel keeps beside the frame. That takes some of the room from
-// it all around, and some of the lamp above and on the left.
+// How much of its light the enamel keeps beside the frame. Right there hardly any gets in, and
+// further in a little is missing, most of it under the upper side and beside the left one.
 float framed(vec2 p){
   vec4 far = max(vec4(p - edge.xy, edge.zw - p) - IN, 0.);
-  vec4 shade = .5 + .5 * far * inversesqrt(far * far + 14.);
-  vec2 dark = smoothstep(vec2(-5., -4.), vec2(6., 8.), far.xw);
-  return mix(.62, 1., shade.x * shade.y * shade.z * shade.w) * mix(.92, 1., dark.x * dark.y);
+  vec4 near = far * inversesqrt(far * far + 10.), soft_ = 1. - min(far / 28., 1.);
+  soft_ = 1. - soft_ * soft_;
+  return mix(.6, 1., near.x * near.y * near.z * near.w) * mix(.9, 1., soft_.x * soft_.w) * mix(.96, 1., soft_.y * soft_.z);
 }
 
 // From afar a dot covers more than one curve, and would flicker while it glides past. How
