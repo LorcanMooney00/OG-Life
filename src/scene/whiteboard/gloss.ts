@@ -55,7 +55,7 @@ float framed(vec2 p){
   vec4 far = max(vec4(p - edge.xy, edge.zw - p) - IN, 0.);
   vec4 near = far * inversesqrt(far * far + 10.), soft_ = 1. - min(far / 28., 1.);
   soft_ = 1. - soft_ * soft_;
-  return mix(.6, 1., near.x * near.y * near.z * near.w) * mix(.945, 1., soft_.x * soft_.w) * mix(.975, 1., soft_.y * soft_.z);
+  return mix(.6, 1., near.x * near.y * near.z * near.w) * mix(.9, 1., soft_.x * soft_.w) * mix(.96, 1., soft_.y * soft_.z);
 }
 
 // From afar a dot covers more than one curve, and would flicker while it glides past. How

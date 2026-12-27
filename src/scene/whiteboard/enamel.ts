@@ -37,10 +37,9 @@ void main(){
   // Where one sees the other side of the room in it, and how much of that: the lower the
   // glance, the more. What is wiped off scatters it, and shows best there.
   vec3 r = reflect(-v, normalize(vec3(bent, 1)));
-  vec2 spot = at.xy + r.xy * (ACROSS * large / max(r.z, .08)) - vec2(.5 * (edge.x + edge.z), edge.w);
   float back = thrown(vec3(0, 0, 1), v, STRAIGHT);
   vec3 c = colour * (1. - .05 * haze) * light * left * ((1. - back) / (1. - STRAIGHT));
-  c += mirrored(spot) * (1. - .9 * haze) * room * (back / STRAIGHT);
+  c += mirrored(at.xy, r) * (1. - .9 * haze) * room * (back / STRAIGHT);
 
   // The laminate is rounded where it ends, and that catches the light before the brass.
   c += edging * max(1. - abs(in_ - 1.3) / 1.1, 0.) * (1. - merged(dot_));

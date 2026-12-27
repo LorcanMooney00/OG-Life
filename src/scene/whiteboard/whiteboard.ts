@@ -15,7 +15,7 @@ import { walnut } from './walnut'
 
 /** Darker than it looks, as what it mirrors comes on top. How light the edge of the laminate
  * is, by day and in the evening. */
-const ENAMEL = tone('#e7e8e8', '#0f1113')
+const ENAMEL = tone('#e5e6e9', '#0f1113')
 const EDGING = tone('#6f6e6c', '#2a2927')
 /** How many parts the net of the enamel has, across and up. */
 const PARTS = [20, 10]

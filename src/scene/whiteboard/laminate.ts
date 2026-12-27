@@ -1,9 +1,11 @@
 import type { Program } from '../program'
 import type { Plan } from '../room/plan'
 
-/** How far off the wall is that the board shows, on the other side of the room, for a `k`
- * of 1. As that is so far away, it goes past at another pace than the board does. */
+/** How far off the walls are that the board shows, for a `k` of 1: the one on the other side
+ * of the room, and those to the left and to the right of its ends. As they are so far away,
+ * they go past at another pace than the board does. */
 export const ACROSS = 3300
+const ASIDE = [330, 5000]
 
 type Pair = [number, number]
 /** A window in that wall: where its glass begins and ends, across from the middle of the
@@ -11,20 +13,21 @@ type Pair = [number, number]
  * the upright one first. */
 type Window = { from: Pair; to: Pair; bars: [number, number, number] }
 
-/** One down to the floor on the right, and one over a sill on the left. They are not alike,
- * or one would take them for a pattern. A phone always has a part of one of them on it. */
+/** One down to the floor on the right, and a narrow one over a sill on the left. They are
+ * not alike, or one would take them for a pattern. A phone always has a part of one of
+ * them on it. */
 const DOOR: Window = {
   ...{ from: [-60, -1450], to: [880, 330] },
   bars: [410, -300, -900],
 }
 const WINDOW: Window = {
-  ...{ from: [-1560, -800], to: [-740, 330] },
-  bars: [-1150, 10, 10],
+  ...{ from: [-960, -800], to: [-470, 330] },
+  bars: [-715, 10, 10],
 }
 /** Where the two lamps are, high up. */
 const LAMPS: Pair[] = [
   [330, 420],
-  [-1500, 380],
+  [-900, 380],
 ]
 
 /**
@@ -40,8 +43,8 @@ export type Shine = Record<
 >
 export const DAY: Shine = {
   ...{ low: [0.004, 0.003, 0.002], high: [0.016, 0.016, 0.015] },
-  ...{ frame: [0.018, 0.018, 0.018], glass: [0.136, 0.133, 0.128] },
-  ...{ around: [0.034, 0.034, 0.034], lamp: [0, 0, 0], glow: [0, 0, 0] },
+  ...{ frame: [0.018, 0.018, 0.018], glass: [0.14, 0.137, 0.132] },
+  ...{ around: [0.048, 0.047, 0.045], lamp: [0, 0, 0], glow: [0, 0, 0] },
 }
 /** It is getting dark outside, so the glass is blue. */
 export const EVENING: Shine = {
@@ -76,7 +79,6 @@ const paneOf = ({ from, to, bars }: Window) =>
 export const laminate = `
 uniform float large;    // How large all furniture is.
 uniform vec3 shine[7];  // In the order of \`Shine\`.
-const float ACROSS = ${ACROSS.toFixed(1)};
 
 // How much of a box is there, with edges so soft.
 float inBox(vec2 p, vec4 box, float soft_){
@@ -87,8 +89,10 @@ float inBox(vec2 p, vec4 box, float soft_){
 vec3 window_(vec2 p, vec4 box, vec3 bars){
   vec3 off = (p.xyy - bars) / vec3(56, 42, 42), left = max(1. - off * off, 0.);
   left = 1. - vec3(.92, .62, .62) * left * left;
-  // There is sky above, and what stands outside below.
-  float glass = inBox(p, box, 34.) * left.x * left.y * left.z * mix(.8, 1.05, smoothstep(-900., 100., p.y));
+  // There is sky above, and below that what grows outside.
+  float grown = 38. * sin(p.x * .0071) + 24. * sin(p.x * .0173 + 1.);
+  float sky = mix(.62, .86, smoothstep(-1300., -400., p.y)) + .2 * smoothstep(-70., 70., p.y + 430. - grown);
+  float glass = inBox(p, box, 34.) * left.x * left.y * left.z * sky;
   return shine[3] * glass + shine[2] * inBox(p, box + vec4(-48, -48, 48, 48), 26.) + shine[4] * inBox(p, box, 640.);
 }
 vec3 lamp_(vec2 p, vec2 to){
@@ -96,10 +100,13 @@ vec3 lamp_(vec2 p, vec2 to){
   float far = dot(off, off);
   return shine[5] * exp(far / -72000.) + shine[6] * exp(far / -630000.);
 }
-// What there is on the other side of the room, so far from the middle of the board and
-// from its upper edge.
-vec3 mirrored(vec2 p){
-  p /= large;
+// What one sees of the room along r from a spot of the board. That is on the other side of
+// it, or aside of the board where the glance is so low that it gets there first.
+vec3 mirrored(vec2 from, vec3 r){
+  vec2 aside = vec2(from.x - edge.x, edge.z - from.x) + ${glsl(ASIDE)} * large;
+  float far = min(${ACROSS.toFixed(1)} * large / max(r.z, 1e-3), (r.x < 0. ? aside.x : aside.y) / max(abs(r.x), 1e-3));
+  // From the middle of the board, and from its upper edge.
+  vec2 p = (from + r.xy * far - vec2(.5 * (edge.x + edge.z), edge.w)) / large;
   vec3 c = mix(shine[0], shine[1], smoothstep(-1500., 700., p.y))
     + window_(p, ${paneOf(DOOR)}) + window_(p, ${paneOf(WINDOW)});
   if (shine[5].r > 0.) c += ${LAMPS.map((lamp) => `lamp_(p, ${glsl(lamp)})`).join(' + ')};
