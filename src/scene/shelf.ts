@@ -9,7 +9,7 @@ import { Gallery } from './bricks/gallery'
 import { clamp, mix, smooth } from './easing'
 import { rayOf } from './eyes'
 import { FURTHER } from './around'
-import { Gaze, type Way } from './gaze'
+import type { Gaze, Way } from './gaze'
 import { BRASS, EDGES, LEATHER, PAPER, PLAIN, WOOD } from './kinds'
 import {
   besideBoard,
@@ -79,7 +79,7 @@ export const CLOSER = 260
 /** The bookcase as it looks right now, with the books standing in it. */
 export class Shelf {
   room: Room | null = null
-  readonly gaze = new Gaze()
+  readonly gaze: Gaze
   /** How far each book is lifted out of the row, from 0 to 1, and the album. */
   raised = volumes.map(() => 0)
   readonly gallery: Gallery
@@ -90,7 +90,8 @@ export class Shelf {
   private renderer: Renderer
   private pictures: Pictures
 
-  constructor(renderer: Renderer, pictures: Pictures) {
+  constructor(renderer: Renderer, pictures: Pictures, gaze: Gaze) {
+    this.gaze = gaze
     this.gallery = new Gallery(renderer, pictures.tones)
     this.album = new Album(renderer, pictures)
     this.things = new Things(renderer, pictures.tones)
@@ -102,12 +103,8 @@ export class Shelf {
   }
 
   build() {
-    const had = this.room
-    const room = (this.room = buildBookcase(this.renderer))
-    const { gaze } = this
-    // The screen may have been turned round while somebody had it larger or smaller.
-    if (had)
-      gaze.off = gaze.off.map((n) => (n * room.k) / had.k) as [number, number]
+    this.room = buildBookcase(this.renderer)
+    this.gaze.fit(this.room.k)
     this.parts.arrange(this.room)
     this.gallery.arrange(this.room)
     this.things.arrange(this.room)

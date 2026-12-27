@@ -65,8 +65,11 @@ export function lookCloser(
     hand.begin(near)
     usual.begin(near)
   }
-  // They were left like that when the reader turned to the board.
+  // They were left like that when the reader turned to the board, or when the device took
+  // the graphics away.
+  const [across, down] = scene.goal()
   if (hand.isFree()) mover.halt()
+  else if (across || down) usual.go([across, Math.round(down)])
 
   /** Goes to one of the usual places, at its usual size or `as` large. */
   const go = (way: Way, as?: number) => {

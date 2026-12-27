@@ -30,6 +30,15 @@ it('stays as large as somebody has it, and where', () => {
   expect(go(gaze)).toHaveLength(1)
   expect(gaze).toMatchObject(left)
 })
+it('stays at the same spot of furniture that has another size by now', () => {
+  const gaze = new Gaze()
+  gaze.fit(1.2)
+  gaze.hold({ at: [0.2, 1], off: [30, -80], size: 0.5 })
+  gaze.fit(1.2)
+  expect(gaze.off).toEqual([30, -80])
+  gaze.fit(0.6)
+  expect(gaze).toMatchObject({ at: [0.2, 1], off: [15, -40], size: 0.5 })
+})
 it('makes up for what it is off by on the way somewhere, without a jump', () => {
   const gaze = new Gaze()
   gaze.hold({ at: [0.2, 1], off: [30, -80], size: 0.5 })

@@ -5,7 +5,7 @@ import type { Look } from '../lib/notebooks'
 import { ALBUM } from './album/artwork'
 import type { Stock } from './art'
 import { Drawing, nothing } from './drawing'
-import type { Motion, Way } from './gaze'
+import type { Gaze, Motion, Way } from './gaze'
 import type { LastBoard } from './lastBoard'
 import { playOpening } from './opening/play'
 import { planShot } from './opening/shot'
@@ -44,10 +44,16 @@ export class Library {
   /** Ends hearing of it when the reader moves the board, or something on it changes. */
   private unfollow = nothing
 
-  constructor(look: Look, renderer: Renderer, wood: Picture, grain: Picture) {
+  constructor(
+    look: Look,
+    renderer: Renderer,
+    wood: Picture,
+    grain: Picture,
+    gaze: Gaze,
+  ) {
     this.renderer = renderer
     this.pictures = new Artwork(look, renderer, wood, grain)
-    const shelf = (this.shelf = new Shelf(renderer, this.pictures))
+    const shelf = (this.shelf = new Shelf(renderer, this.pictures, gaze))
     this.snowfall = new Snowfall(
       shelf,
       (lost) => new Pane(renderer, shelf.things.flakes!, lost),
@@ -116,6 +122,7 @@ export class Library {
     {
       animate,
       isAgain,
+      isBack = false,
       isPicking = false,
       page,
     }: {
@@ -123,6 +130,8 @@ export class Library {
       /** The shelf was open already, as a plain one until the scene was ready, or was drawn
        * until the device took the graphics away. So nothing moves now. */
       isAgain: boolean
+      /** Whether it was drawn, which it is again as the reader had it. */
+      isBack?: boolean
       /** A finger goes along the books already, as they usually stand. */
       isPicking?: boolean
       /** The board beside it, if that is where the reader turns from. */
@@ -140,7 +149,8 @@ export class Library {
     }
     // Whoever turns back halfway to the board does so from there. A shelf that they have
     // made larger or smaller before they turned is as they left it.
-    const isLeft = !!page && !isPicking && gaze.isFree && !gaze.isUsual
+    const isLeft =
+      isBack || (!!page && !isPicking && gaze.isFree && !gaze.isUsual)
     if (wall.place !== 'between') shelf.raised.fill(0)
     else if (!isLeft) gaze.to([0, 0])
     if (wall.place !== 'between' && !isLeft) gaze.rest()
@@ -183,8 +193,10 @@ export class Library {
         gaze.to(way, motion)
         drawing.wake()
       },
-      /** Where the view is right now, or which of the usual ones is next to it. */
+      /** Where the view is right now, or which of the usual ones is next to it, and where
+       * it is going. */
       at: () => gaze.at,
+      goal: () => gaze.goal,
       /** For whoever makes the shelf larger or smaller: what is in front of the reader, on
        * the front of the shelves, and from how far away, and to have it like that. */
       hand: {

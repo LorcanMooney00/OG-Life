@@ -14,6 +14,8 @@ const SAME = 0.0005
  * Where in the bookcase the reader is looking. It starts at the books. Usually that is one
  * of the ways there are to look, as large as it is from there. Whoever has made it larger or
  * smaller has it anywhere: `off` the nearest of those by so much, and `size` times as large.
+ * It is still there once a device has taken the graphics away, for the shelf to come back as
+ * it was.
  */
 export class Gaze {
   at: Way = [0, 0]
@@ -24,8 +26,11 @@ export class Gaze {
   isFree = false
   /** Whether that is as good as one of the usual ways to look. */
   isUsual = true
-  private goal: Way = [0, 0]
+  /** Where it goes, or is. */
+  goal: Way = [0, 0]
   private motion: Motion = {}
+  /** How large all furniture is. */
+  private k = 0
 
   /** Goes there, or is there at once when it is `held`. Whatever it was off by before, or
    * larger, is made up for on the way, so that nothing jumps. */
@@ -54,6 +59,14 @@ export class Gaze {
     this.size = size
     this.isFree = true
     this.isUsual = isUsual
+  }
+
+  /** All furniture is so many times as large as in the code by now, as on a phone that was
+   * turned round. What it is off by goes along. */
+  fit(k: number) {
+    const [x, y] = this.off.map((n) => (n * k) / (this.k || k))
+    this.off = [x, y]
+    this.k = k
   }
 
   /** Whether it has further to go. */

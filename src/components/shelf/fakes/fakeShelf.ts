@@ -66,6 +66,7 @@ export class FakeRoom {
       this.wake()
     },
     at: () => this.gaze.at,
+    goal: () => this.gaze.goal,
     whereIs: (x: number, y: number): Way => {
       const [across, up] = this.under([x, y])
       const row = shelves.rows.findIndex((row) => up > row.y - 38)

@@ -164,6 +164,21 @@ describe('at the usual size', () => {
     show()
     expect(room.gaze.at).toEqual([1, 0])
   })
+  it('goes on from the same place once a device has given the graphics back', () => {
+    swipe([0, -200])
+    press('ArrowRight')
+    // It was still on the way when they were gone.
+    show(2)
+    shelf.stop()
+    arrived.mockClear()
+    begin()
+    show()
+    expect(arrived).toHaveBeenCalledExactlyOnceWith([1, 1])
+    expect(room.gaze).toMatchObject({ at: [1, 1], size: 1, isFree: false })
+    press('ArrowUp')
+    show()
+    expect(room.gaze.at).toEqual([1, 0])
+  })
   it('is so again when two fingers have hardly changed it', () => {
     pinch(
       [
