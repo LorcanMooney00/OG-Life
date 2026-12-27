@@ -101,7 +101,9 @@ export class Inked {
     this.wipe()
     const made = (this.made = { isDark })
     const { renderer } = this
-    const canvas = await drawInk(ink, isDark, () => this.made !== made)
+    const isOver = () => this.made !== made
+    // A phone may have no memory left for it. Then the page stays, if it is open.
+    const canvas = await drawInk(ink, isDark, isOver).catch(() => undefined)
     if (!canvas || renderer.lost) return
     const { gl } = renderer.stage
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
