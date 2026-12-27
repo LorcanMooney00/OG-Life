@@ -4,7 +4,10 @@ import { ignoreSecondTap } from '../../lib/onePress'
 /** Whoever has tapped to come closer is there by then. Many tap twice for that. */
 const WALKED = 700
 /** What a tap opens, however small it is. */
-const BOOKS = '.book-slot > button:first-child, .shelf-album'
+const ALBUM = '.shelf-album'
+/** And what a click does. A finger is wider than a small book, and would often open the one
+ * beside it. */
+const BOOKS = '.book-slot > button:first-child, ' + ALBUM
 
 type Spot = [x: number, y: number]
 
@@ -22,8 +25,8 @@ type Shelves = {
 }
 
 /**
- * On the board beside small shelves a tap or a click goes there, and away from the books it
- * walks up to that spot. Neither of them presses anything. Keys and screen readers press
+ * On the board beside small shelves a tap or a click goes there, and where it opens nothing
+ * it walks up to that spot. Neither of them presses anything. Keys and screen readers press
  * what they are on, however small.
  */
 export function comeCloser(
@@ -37,8 +40,10 @@ export function comeCloser(
   let tapped = -Infinity
 
   const isShelf = (e: Event) => isFree() && !isElsewhere(e.target as Element)
-  const isWall = (e: Event) =>
-    isShelf(e) && isSmall() && !(e.target as Element).closest(BOOKS)
+  const isWall = (e: PointerEvent) => {
+    const opens = e.pointerType === 'touch' ? ALBUM : BOOKS
+    return isShelf(e) && isSmall() && !(e.target as Element).closest(opens)
+  }
   const isBoard = (e: MouseEvent) =>
     isShelf(e) && isOnBoard([e.clientX, e.clientY])
 
