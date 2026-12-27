@@ -126,20 +126,20 @@ export class Drawing {
   }
   /** Nothing moves any more but the snow, if that is in sight. */
   private settle() {
-    const { isLeaving, renderer, shelf, snowfall } = this
-    if (shelf.wall.place !== 'board') {
-      if (!isLeaving) snowfall.start()
-      return
-    }
+    if (this.isLeaving) return
+    if (!this.renderer.isCoarse) return this.rest()
+    this.calm = window.setTimeout(() => this.again(), CALM)
+  }
+  private rest() {
+    const { shelf, snowfall } = this
     // From the board one only sees the globe if that is small, and often never again.
-    const rest = () => {
-      if (!snowfall.start()) snowfall.close()
-    }
-    if (!renderer.isCoarse) return rest()
-    this.calm = window.setTimeout(() => {
-      this.paint(true)
-      rest()
-    }, CALM)
+    if (!snowfall.start() && shelf.wall.place === 'board') snowfall.close()
+  }
+  /** Draws what stands still once more, as sharp as it gets. */
+  again() {
+    if (!this.host || this.frame || this.isLeaving) return
+    this.paint(true)
+    this.rest()
   }
 
   /** The reader has moved the board, or a list on it has grown. It is drawn in the same
@@ -172,6 +172,8 @@ export class Drawing {
     const { renderer, shelf } = this
     const { canvas } = renderer
     this.snowfall.stop()
+    // What comes next may move, as a book that opens.
+    renderer.hold(false)
     if (canvas.parentElement !== host) host.prepend(canvas)
     canvas.style.opacity = ''
     const { width, height } = host.getBoundingClientRect()
