@@ -66,6 +66,11 @@ export class Route {
     this.fresh = 1
     this.now = now
   }
+  /** The reader moves the board by hand meanwhile. The way ends there from now on, and that
+   * is no more to make up for than what a hand does in one picture. */
+  move(now: Path) {
+    this.now = now
+  }
   /** They still had so many milliseconds to go, and have `left` that many. It is all made up
    * for when they get there, or sooner. */
   goOn(had: number, left: number) {
