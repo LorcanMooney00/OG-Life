@@ -9,18 +9,21 @@ export type Pens = Partial<Record<'blue' | 'green' | 'black', number>>
 /**
  * Where everything in the room is, in the scene's own units: across from the middle of
  * the books, up from there, and towards the reader. On the board a unit is a pixel of
- * the page.
+ * the page. All of it is told as if both walls were one, which is folded at the corner.
  */
 export type Plan = {
   /** How many times larger furniture is here than the sizes in the code. */
   k: number
   /** How large the bookcase is here, of what it is in front of the books. */
   size: number
-  /** How far back the wall is that both hang on. */
+  /** How far back the wall is that the bookcase hangs on. */
   wall: number
+  /** How far across the other one meets it, with the board, see `fold`. */
+  corner: number
   /** How high the floor is, and the rail on top of the panelling. */
   floor: number
   rail: number
+  ceiling: number
   /** The bookcase, which keeps the light off the wall and the floor. */
   bookcase: Block
   /** The edge of the board all around. `front` is its enamel, which the page is on. */
@@ -52,20 +55,21 @@ export type Painter = {
 
 /** A room like any other, to try all of its shaders on before anyone looks. */
 export const SOME_ROOM: Plan = {
-  ...{ k: 1, size: 0.35, wall: -135, floor: -1342, rail: -782 },
+  ...{ k: 1, size: 0.35, wall: -135, corner: 1000 },
+  ...{ floor: -1342, rail: -782, ceiling: 738 },
   bookcase: { left: -670, right: 670, top: 310, foot: -650, front: 18 },
-  board: { left: 910, right: 3370, top: 90, foot: -650, front: -105 },
-  pens: { blue: 1500, green: 2500, black: 3000 },
+  board: { left: 1330, right: 3790, top: 90, foot: -650, front: -105 },
+  pens: { blue: 1920, green: 2920, black: 3420 },
   isDark: false,
 }
 
 export function planOf(
   { k, size, end, crown, foot, front, rear }: Hung,
-  { left, top, width, height, floor, rail, plane }: Standing,
+  { corner, left, top, width, height, floor, rail, ceiling, plane }: Standing,
   pens: Pens,
 ): Plan {
   return {
-    ...{ k, size, wall: rear, floor, rail },
+    ...{ k, size, wall: rear, corner, floor, rail, ceiling },
     bookcase: { left: -end, right: end, top: crown, foot, front },
     board: {
       ...{ left, right: left + width },

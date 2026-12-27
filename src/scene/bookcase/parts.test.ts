@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildBookcase } from '../bookcase'
+import { STRAIGHT_AHEAD } from '../eyes'
 import { place, STRIDE, type Mesh, type Point } from '../geometry'
 import type { Picture, Renderer } from '../renderer'
 import { viewFrom } from '../view'
@@ -17,7 +18,7 @@ function setUp(width: number, height: number) {
   const eye = 2.3 * Math.max(height, width * 0.62)
   const made = new Map<string, Mesh>()
   const renderer = {
-    ...{ width, height, eye },
+    ...{ ...STRAIGHT_AHEAD, width, height, eye },
     solid: (name: string, mesh: Mesh) => void made.set(name, mesh),
     saved: (name: string) => name,
   } as unknown as Renderer

@@ -1,6 +1,7 @@
 import { BARE } from '../bricks/palette'
 import { plate } from '../bricks/plate'
 import { STRIDE, type Mesh, type Point } from '../geometry'
+import { rayOf } from '../eyes'
 import type { Frame, Item, Program, Stage } from '../renderer'
 import { GLASS, GLOW, PAPER, SNOW, WINDOW } from '../kinds'
 import { Sheets } from './sheet'
@@ -30,6 +31,8 @@ const TAPER = 0.1
 const SIZE = { phone: 1024, other: 2048 }
 /** Squares across the small map of how high things stand. */
 const CELLS = 128
+/** How much a look has to go down at the least, or it would never get there. */
+const FLAT = 0.05
 /** The view from the lamp is only moved in steps, so its edges hold still. */
 const STEP = 32
 
@@ -204,7 +207,8 @@ export class Shadows {
   }
 
   /** Runs before the picture is drawn. */
-  draw({ items, eye, width, height, low: down, lamp, view }: Frame) {
+  draw(frame: Frame) {
+    const { items, eye, width, height, lamp, view } = frame
     const { gl } = this.stage
     this.away = view.apart?.part ?? 0
     this.sheets.lay(items, lamp)
@@ -250,10 +254,11 @@ export class Shadows {
       }
     }
     const reader = land.map((axis) => axis[2] * eye - dot(axis, from))
-    const corners = [-1, 1, -1, 1].map((side, i) => {
-      const up = ((i < 2 ? 1 : -1) * height) / 2 - down
-      const ray = [(side * width) / 2, up, -eye]
-      return land.map((axis) => dot(axis, ray) / dot(z, ray))
+    const corners = [0, width, 0, width].map((left, i) => {
+      const ray = rayOf(frame, [left, i < 2 ? 0 : height])
+      // Whoever looks along the wall, or away from it, sees all of it on that side.
+      const steep = Math.min(dot(z, ray), -FLAT)
+      return land.map((axis) => dot(axis, ray) / steep)
     })
     // The part of the map the reader can see between two heights.
     const seen = (from: number, to: number, patch: Patch) => {

@@ -1,8 +1,9 @@
-import { place, type Point } from '../geometry'
+import type { Point } from '../geometry'
 import { PLAIN } from '../kinds'
 import { along } from '../light/surface'
 import type { Program } from '../program'
 import type { Frame, Renderer } from '../renderer'
+import { facing, type Side } from './fold'
 import { bindLight, light } from './light'
 import type { Materials } from './materials'
 import type { Plan } from './plan'
@@ -48,33 +49,40 @@ export const paintFor = ({ stage }: Renderer, main: string, spread = '') =>
 
 const nothing = () => {}
 
-/** Which room each shader was told about, and keeps in mind until that changes. */
-const known = new WeakMap<Program, Plan>()
+/** Which room each shader was told about, and which wall of that. It keeps that in mind until
+ * it changes. */
+const known = new WeakMap<Program, { plan: Plan; side: Side }>()
 
 /** Gets it ready for a picture, and says how to draw with it. `tell` hands over what
  * stays the same in each picture of the room, as the light does. */
 export function paintWith(
   { stage, saved, materials }: Renderer,
   program: Program,
-  { frame, shift, plan }: { frame: Frame; shift: Point; plan: Plan },
+  {
+    frame,
+    shift,
+    plan,
+    side = 'books',
+  }: { frame: Frame; shift: Point; plan: Plan; side?: Side },
   tell: (gl: WebGL2RenderingContext, at: Program['at']) => void,
 ) {
   const { gl } = stage
   if (program.isLeftOut) return { made: nothing, draw: nothing }
-  const [x, y, z] = shift
+  const { model, viewer, ahead } = facing(plan, side, frame, shift)
   gl.useProgram(program.program)
   gl.uniform4fv(program.at('camera'), frame.camera)
-  gl.uniform3f(program.at('viewer'), -x, -y, frame.eye - z)
+  gl.uniform3fv(program.at('viewer'), viewer)
+  gl.uniform3fv(program.at('ahead'), ahead)
   const dots = stage.canvas.height / frame.height
-  gl.uniform1f(program.at('fine'), 1 / (dots * frame.eye))
-  if (known.get(program) !== plan) {
-    bindLight(gl, program, plan)
+  gl.uniform1f(program.at('fine'), 1 / (dots * frame.eye * frame.lens))
+  const had = known.get(program)
+  if (had?.plan !== plan || had.side !== side) {
+    bindLight(gl, program, plan, side)
     tell(gl, program.at)
-    known.set(program, plan)
+    known.set(program, { plan, side })
   }
   const behind = materials[plan.isDark ? 'evening' : 'day']
   stage.texture(program, SEEN, 'surroundings', behind.texture)
-  const model = place(shift)
   return {
     /** Lets the shader find what it is made of under these names. */
     made: (...names: (keyof Materials)[]) =>

@@ -95,17 +95,16 @@ export type Fields = {
   high: number
 }
 
-/** One upright stands in the middle between the bookcase and the board. The fields go by
- * the room, and not by how wide the bookcase is: under a small one they got far too long. */
+/** One upright stands in the corner, with half of it on each wall. The fields go by the room,
+ * and not by how wide the bookcase is: under a small one they got far too long. */
 export function divided({
   k,
-  bookcase,
-  board,
+  corner,
   floor,
   rail,
-}: Pick<Plan, 'k' | 'bookcase' | 'board' | 'floor' | 'rail'>): Fields {
+}: Pick<Plan, 'k' | 'corner' | 'floor' | 'rail'>): Fields {
   return {
-    ...{ first: (bookcase.right + board.left) / 2, pitch: PITCH * k },
+    ...{ first: corner, pitch: PITCH * k },
     ...{ low: floor + LOW * k, high: rail - HIGH * k },
   }
 }
@@ -119,8 +118,8 @@ function again(all: Mesh, one: Mesh, across: number) {
 }
 
 /**
- * All of it, with the fields from one number to another, where 0 is the one that begins
- * between the bookcase and the board. It is only made of flat strips, from each spot of
+ * All of it, with the fields from one number to another, where 0 is the first one on the wall
+ * with the board. It is only made of flat strips, from each spot of
  * an outline to the next. What is round or worn on them is left to `sections`: as shapes
  * that is thinner than a dot from most places, and took twice as long to draw.
  */

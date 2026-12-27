@@ -36,7 +36,7 @@ vec3 mirrored(vec3 p, vec3 r, float rough, float bent, out vec3 window){
   vec2 wall = p.xy + r.xy * far;
   // From so low, a dull mirror smears everything far more upright than across.
   float wide = far * rough;
-  vec2 blur = vec2(wide * (.12 + r.y), wide * .75) + 6. + fine * viewer.z;
+  vec2 blur = vec2(wide * (.12 + r.y), wide * .75) + 6. + fine * distance(viewer, p);
   vec3 c = mix(panelTone, wallTone, eased((wall.y - railAt) / blur.y));
   vec2 at_ = p.xy + r.xy * max(p.z - boxTo[1].z, 0.) / slow;
   c = mix(c, boardTone, covers(at_, wall, boxFrom[1], boxTo[1], blur));
@@ -46,6 +46,14 @@ vec3 mirrored(vec3 p, vec3 r, float rough, float bent, out vec3 window){
   vec3 spot = vec3(wall.x, wall.y + .5 * blur.y, corner.y), out_ = vec3(0, 0, 1);
   window = 5. * wallTone * streaks(wall + vec2(5. * bent * far, 0), 1.5 * wide + 1., blur.x);
   return c * (lamplit(spot, out_) + soft(spot, out_) + glowing(spot, out_));
+}
+
+// The same for a spot on the floor before both walls: of the one that the ray gets to first.
+vec3 mirroredRoom(vec3 p, vec3 r, float rough, float bent, out vec3 window){
+  vec2 to = vec2(p.z - corner.y, meets.x - p.x) / max(vec2(-r.z, r.x), 1e-4);
+  if (to.x < to.y) return mirrored(p, r, rough, bent, window);
+  // As the other wall is told, see \`fold\`.
+  return mirrored(vec3(meets.x + p.z - corner.y, p.y, corner.y + meets.x - p.x), vec3(r.z, r.y, -r.x), rough, bent, window);
 }
 
 // How much a varnished surface mirrors that is seen at this angle: \`up\` is 1 from right

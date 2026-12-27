@@ -1,4 +1,5 @@
 import { describe, expect, it, test } from 'vitest'
+import { STRAIGHT_AHEAD } from '../eyes'
 import { STRIDE, type Mesh } from '../geometry'
 import type { Program } from '../program'
 import type { Frame, Renderer } from '../renderer'
@@ -139,7 +140,7 @@ describe.each(Object.entries(BOARDS))('the frame of a board %s', (_, size) => {
     const told: Record<string, number[]> = {}
     const gl = {
       uniform3f: (name: string, ...to: number[]) => (told[name] = to),
-      uniform4f: () => {},
+      ...{ uniform2f: () => {}, uniform4f: () => {} },
     } as unknown as WebGL2RenderingContext
     const program = { at: (name: string) => name } as unknown as Program
     bindShade(gl, program, plan)
@@ -210,7 +211,9 @@ describe.each([
   const painter = new Whiteboard(renderer)
   painter.arrange({ ...planFor([3400, 830, 30]), isDark })
   const camera = Array.from({ length: 16 }, () => 1)
-  const frame = { camera, eye: 1200, height: 844 } as unknown as Frame
+  const frame = {
+    ...{ ...STRAIGHT_AHEAD, camera, eye: 1200, width: 390, height: 844 },
+  } as unknown as Frame
   painter.draw(frame, [0, 0, 0])
 
   it('hands each of its shaders every number that it asks for', () => {

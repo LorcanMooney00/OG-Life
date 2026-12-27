@@ -40,13 +40,18 @@ export class Pens implements Painter {
     if (!plan || !art) return
     const { isDark, board } = plan
     const paint = (program: Program) =>
-      paintWith(renderer, program, { frame, shift, plan }, (gl, at) => {
-        gl.uniform1f(at('ledge'), board.foot + LEDGE.top)
-        if (program === forPens) gl.uniform4fv(at('tones'), tonesFor(isDark))
-        else
-          for (const [name, colour] of Object.entries(COLOURS))
-            gl.uniform3fv(at(name), colour(isDark))
-      })
+      paintWith(
+        renderer,
+        program,
+        { frame, shift, plan, side: 'board' },
+        (gl, at) => {
+          gl.uniform1f(at('ledge'), board.foot + LEDGE.top)
+          if (program === forPens) gl.uniform4fv(at('tones'), tonesFor(isDark))
+          else
+            for (const [name, colour] of Object.entries(COLOURS))
+              gl.uniform3fv(at(name), colour(isDark))
+        },
+      )
     const [forPens, forEraser] = programs
     const pens = paint(forPens)
     renderer.stage.texture(forPens, 0, 'label', art.label.texture)

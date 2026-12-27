@@ -38,8 +38,9 @@ struct Boards {
 // Those next to the reader are as if out of focus, with less of their grain and their
 // joints: \`quiet\` goes from 0 to 1.
 Boards boardsAt(vec3 p, float quiet){
-  // How far a dot goes on the floor, to the side and into the room. The reader never turns.
-  float far = viewer.z - p.z, dot_ = fine * far;
+  // How far a dot goes on the floor, across the picture and down, along the boards and to
+  // their side.
+  float far = away(p), dot_ = fine * far;
   float slant = dot_ / max(viewer.y - p.y, 1.);
   vec2 size = vec2(${n(1 / LONG)}, ${n(1 / BOARD)}) / laid.y;
   vec2 st = vec2(p.z - corner.y, p.x - laid.x) * size;
@@ -48,14 +49,14 @@ Boards boardsAt(vec3 p, float quiet){
   float side = mod(row, ${n(2 * ROWS)}) < ${n(ROWS)} ? 1. : -1.;
   float on = clamp(side < 0. ? 1. - across : across, ${n(EDGE)}, ${n(1 - EDGE)});
   size *= vec2(1, side * ${n(1 / ROWS)}) * (1. + 1.8 * quiet);
-  vec2 right = vec2(0, dot_) * size, down = vec2(-far, p.x - viewer.x) * slant * size;
+  vec2 right = vec2(ahead.x, -ahead.z) * dot_ * size, down = (p - viewer).zx * slant * size;
   st = vec2(st.x + row * ${n(STEP)}, (mod(row, ${n(ROWS)}) + on) * ${n(1 / ROWS)});
   vec3 c = mix(linear(textureGrad(oak, st, right, down).rgb) / ${vec(MEAN)}, vec3(1), .4 * quiet);
   float bent = (textureGrad(wear, st, right, down).r * 255. - 128.) / 127. * .12 * side;
   float dull = texture(wear, p.xz / (2310. * laid.y)).g - .502;
   // The gap is as wide as it is, or fades where a dot is wider than that.
   float off = min(across, 1. - across) * ${n(BOARD)};
-  float wide = length(vec2(dot_, (p.x - viewer.x) * slant)) * (1. + 1.8 * quiet) / laid.y;
+  float wide = length(vec2(dot_ * ahead.z, (p.x - viewer.x) * slant)) * (1. + 1.8 * quiet) / laid.y;
   float gap = clamp((${n(GAP)} + wide - 2. * off) / (2. * wide), 0., min(1., ${n(GAP)} / wide));
   float whole = (1. - .7 * gap * (1. - .3 * quiet)) * (1. - .16 * exp(-off / 2.5) * min(1., 5. / wide));
   return Boards(c * whole, whole, bent, dull);
