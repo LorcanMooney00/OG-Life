@@ -85,8 +85,8 @@
       var(--under-rail) no-repeat,
     var(--panelling) 0 100% / calc(8px * var(--wall-is)) var(--under-rail)
       repeat-x,
-    var(--bare) left var(--from) bottom var(--from) / calc(3200 * var(--one))
-      calc(2200 * var(--one)) no-repeat,
+    var(--bare) left var(--from) bottom var(--from) /
+      calc(3200 * var(--one) * var(--pool-is)) calc(2200 * var(--one)) no-repeat,
     var(--plaster) left var(--around) bottom var(--around) /
       calc(525 * var(--one));
   background-blend-mode: normal, normal, multiply, normal;
@@ -196,6 +196,11 @@
 }
 
 .still-room {
+  /* Beside a wide board the lamp shines further along. By day one sees the sun, which has its
+     place. */
+  --pool-is: 1;
+  --lit: calc(var(--m) * var(--pool-is));
+  --lit-from: calc(330 * (var(--lit) - var(--m)));
   --mirrored: url('/board/mirrored.webp');
   --corners: url('/board/frame.webp');
   --sides: url('/board/sides.webp');
@@ -222,6 +227,7 @@
   --on-floor: linear-gradient(#b29373, #bc9a78 3%, #c29d77 8%, #c49e76 14%);
 }
 :root[data-appearance='dark'] .still-room {
+  --pool-is: var(--pool);
   --mirrored: url('/board/mirrored-dark.webp');
   --corners: url('/board/frame-dark.webp');
   --sides: url('/board/sides-dark.webp');
@@ -243,7 +249,7 @@
     --mirrored: url('/board/mirrored-wide.webp');
     --corners: url('/board/frame-wide.webp');
     --rails: url('/board/rails-wide.webp');
-    --cut: calc(46px - 46px);
+    --cut: calc(48px - 46px);
     --cut-long: 1880px;
     --on-wall: url('/board/light-wide.webp');
     --blue-one: url('/board/blue-wide.webp');

@@ -3,11 +3,9 @@ import type { Program } from '../program'
 import type { Side } from './fold'
 import { lookIn } from './looks'
 import type { Plan } from './plan'
+import { poolFor } from './pool'
 
-/** From how far to the right of the corner the board ends on, for a `k` of 1, it is further
- * off, and points and reaches further. In a low window that end would be in the dark. And it
- * hangs so far over all that is on the walls. */
-const LONG = 2250
+/** It hangs so far over all that is on the walls. */
 const OVER = 100
 
 /**
@@ -20,7 +18,7 @@ export function lampIn(plan: Plan, side: Side) {
   const { board, bookcase, corner, floor, wall, k } = plan
   const { from, aim, reach, beyond, lamp } = lookIn(plan)
   const out = side === 'books' ? -1 : 1
-  const wide = Math.max(k, (board.right - corner) / LONG)
+  const wide = poolFor(board.right - corner, k)
   const top = Math.max(board.top, bookcase.top) - floor
   const [far, high] = [from[0] * wide, Math.max(from[1] * k, top + OVER * k)]
   const at: Point = [corner + out * far, floor + high, wall + far]

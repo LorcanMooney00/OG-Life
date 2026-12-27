@@ -115,10 +115,11 @@ export function isOnBox(
   spot: [left: number, top: number],
 ) {
   const ray = rayOf(screen, spot)
-  const eyes: Point = [-shift[0], -shift[1], screen.eye - shift[2]]
   let [enters, leaves] = [0, Infinity]
-  for (const i of [0, 1, 2]) {
-    const [a, b] = [from, to].map((at) => (at[i] - eyes[i]) / (ray[i] || 1e-9))
+  for (let i = 0; i < 3; i++) {
+    const eyes = (i === 2 ? screen.eye : 0) - shift[i]
+    const way = ray[i] || 1e-9
+    const [a, b] = [(from[i] - eyes) / way, (to[i] - eyes) / way]
     enters = Math.max(enters, Math.min(a, b))
     leaves = Math.min(leaves, Math.max(a, b))
   }

@@ -7,7 +7,7 @@ export const BOARDS = 8
 /** The floor is so far under the rail on the wall, for each `k`. A gap between two of its
  * boards runs right into the corner of the room, which is so far beside the board. */
 const PANELS = 560
-const CORNER = 330
+export const CORNER = 330
 /** The light around the board is a picture that goes so far to each side. It fades into that
  * on the whole wall for whoever sees one of its ends by so many pixels, and has done so when
  * the board is so much smaller than usual. */

@@ -15,8 +15,11 @@ export const ALBUM = indexOf('album')
 export class AlbumArtwork {
   private renderer: Renderer
   private photos: Photos
-  private made = new Map<string, Picture>()
+  /** The last one of each part, and what it was made for. */
+  private made = new Map<string, { like: string; picture: Picture }>()
   private subject?: Subject
+  /** What tells that from another one. */
+  private like = ''
 
   constructor(renderer: Renderer, photos: Photos) {
     this.renderer = renderer
@@ -26,20 +29,17 @@ export class AlbumArtwork {
   /** Which week is on the cover. */
   show(subject?: Subject) {
     this.subject = subject
+    // Not each time that somebody asks for the photo, which is in every picture.
+    this.like = subject ? JSON.stringify(subject) : ''
   }
 
   /** Keeps one of each `part`, for as long as it would come out the same. */
   private keep(part: string, like: string, make: () => Picture) {
-    const key = part + '\n' + like
-    const kept = this.made.get(key)
-    if (kept) return kept
-    for (const [old, picture] of this.made)
-      if (old.startsWith(part + '\n')) {
-        this.renderer.drop(picture)
-        this.made.delete(old)
-      }
+    const kept = this.made.get(part)
+    if (kept?.like === like) return kept.picture
+    if (kept) this.renderer.drop(kept.picture)
     const picture = make()
-    this.made.set(key, picture)
+    this.made.set(part, { like, picture })
     return picture
   }
 
@@ -62,9 +62,9 @@ export class AlbumArtwork {
 
   /** Whatever is on show must be drawn again after this, if it was new. */
   photo() {
-    const { subject } = this
+    const { like, subject } = this
     if (!subject) return
-    return this.keep('photo', JSON.stringify(subject), () =>
+    return this.keep('photo', like, () =>
       this.renderer.picture(mounted(this.photos.take(subject))),
     )
   }

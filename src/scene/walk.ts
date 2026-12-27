@@ -32,7 +32,7 @@ export const HUNG = 30
 /** How high the rail on the wall is. Bookcase and board end at the same height over that,
  * the board at the height of the eyes, and a longer one goes further up. */
 const RAIL = 560
-/** How high the room is, if the bookcase leaves so much of the wall over itself. */
+/** How high the room is, if bookcase and board leave so much of the wall over themselves. */
 const HIGH = 2080
 const OVER = 300
 /** Their eyes are never closer to the level of the floor than this, as a part of the height
@@ -92,7 +92,7 @@ export function standing(
   const top = level + spot.height
   const rail = level - above
   const floor = rail - RAIL * k
-  const ceiling = Math.max(floor + HIGH * k, crown + OVER * k)
+  const ceiling = Math.max(floor + HIGH * k, Math.max(crown, top) + OVER * k)
   /** Whoever has it half as large sees twice as much. */
   const back = 1 / zoom
   const page: View = {

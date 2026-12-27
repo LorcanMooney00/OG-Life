@@ -93,7 +93,7 @@ export class Wall extends Turn {
   private arranged = ''
   private isSeen = true
   /** How far the writing is from its place at the most, in pixels. */
-  private off = 0
+  private off = Infinity
 
   constructor(renderer: Renderer) {
     super()
@@ -340,6 +340,28 @@ export class Wall extends Turn {
     return isOnBox(renderer, ...this.box(plan), shift, spot)
   }
 
+  /** Has the writing moved like that, and tells the page what the scene draws. */
+  private lay(drawn: Wall['place'] | 'beside', moves = '') {
+    const { stage, writing } = this.page!
+    if (stage.dataset.drawn !== drawn) stage.dataset.drawn = drawn
+    writing.style.transform = moves
+  }
+  /** What brings the writing to where the board is in the room, which is moved by `shift`.
+   * That is `isNear`, or else it goes out of the way. */
+  private broughtTo(shift: Point, isNear: boolean) {
+    const { board, renderer, stand } = this
+    // Along the board one goes away from the corner of the room.
+    const { left, top, plane } = board!
+    const corner = folded(board!, 'board', [left, top, plane])
+    const at = corner.map((n, i) => n + shift[i]) as Point
+    const { off, moves } = onWall(renderer, at, [0, 0, 1], stand!)
+    this.off = off
+    // Safari keeps all of the writing ready that it isn't sure to be out of sight, which it
+    // never is of what is seen from the side.
+    if (isNear) return moves
+    return `translateY(${-outOfSight(stand!, renderer.height)}px)`
+  }
+
   /**
    * Moves the writing to where the board is, with the bookcase moved like that. Says
    * whether any of that is in sight, and is told whether any of the room is.
@@ -351,6 +373,13 @@ export class Wall extends Turn {
     inked.isOn = place === 'books'
     inked.isCovered = !!page
     if (!page || !stand || !board || !room || !plan) return true
+    this.off = place === 'board' ? 0 : Infinity
+    // Whoever looks along the shelves sees nothing but those. That goes on for minutes, so
+    // nothing is worked out for a board that is out of sight.
+    if (inked.isOn && !isAround) {
+      this.lay('books')
+      return (this.isWithin = this.isSeen = true)
+    }
     const { width, height, eye } = renderer
     const shift = roomMoved(moved, eye, size)
     const [from, to] = this.box(plan).map(
@@ -358,22 +387,15 @@ export class Wall extends Turn {
     )
     // From in front of a small bookcase one sees the near end of the board as well, with the
     // page on it until there is a picture of that.
-    if (inked.isOn && isAround && !inked.ink) inked.write(page.read())
+    if (inked.isOn && !inked.ink) inked.write(page.read())
     const isBeside =
       inked.isOn && !inked.isThere && isInSight(renderer, from, to)
-    const drawn = isBeside ? 'beside' : place
-    const { dataset } = page.stage
-    if (dataset.drawn !== drawn) dataset.drawn = drawn
-    // Along the board one goes away from the corner of the room.
-    const corner = folded(board, 'board', [board.left, board.top, board.plane])
-    const at = corner.map((n, i) => n + shift[i]) as Point
-    const { off, moves } = onWall(renderer, at, [0, 0, 1], stand)
-    this.off = off
-    // Safari keeps all of the writing ready that it isn't sure to be out of sight, which it
-    // never is of what is seen from the side.
-    const isNear = isInSight(renderer, from, to, NEAR * width)
-    const lies = isNear ? moves : `translateY(${-outOfSight(stand, height)}px)`
-    page.writing.style.transform = isBeside || place === 'between' ? lies : ''
+    const isMoved = isBeside || place === 'between'
+    const isNear = isMoved && isInSight(renderer, from, to, NEAR * width)
+    this.lay(
+      isBeside ? 'beside' : place,
+      isMoved ? this.broughtTo(shift, isNear) : '',
+    )
     const hung = hungIn(room, size)
     const isThere = (left: number) =>
       isOn(renderer, hung, shift, [left, height / 2])
