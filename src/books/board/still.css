@@ -103,9 +103,20 @@
   mask-composite: intersect;
 }
 
+/* There is wood under the sides of its frame as well. Those are in pieces, and the white of
+   the board would come through wherever one of them ends between two dots. */
 .still-room > .still-board {
+  --side: var(--wood) 17px, transparent 17px;
   transform: scale(var(--board-is));
-  background: var(--enamel);
+  background:
+    linear-gradient(90deg, var(--side)) 0 20px / 100% calc(100% - 40px)
+      no-repeat,
+    linear-gradient(-90deg, var(--side)) 0 20px / 100% calc(100% - 40px)
+      no-repeat,
+    var(--enamel);
+  box-shadow:
+    -5px 0 var(--wood),
+    5px 0 var(--wood);
 }
 /* The two rails of its frame are one under the other in one picture. Their grain begins at
    the left, as in the room, and over it lies how the light gets less from there on. */
@@ -174,6 +185,8 @@
   --pictures:
     var(--corners), var(--rails), var(--on-wall), var(--plaster),
     var(--panelling), var(--blue-one), var(--green-one), var(--black-one);
+  /* What its frame is made of. */
+  --wood: rgb(115 78 60);
   /* What is further away from the board: a field of the panelling, and the light on all of
      the wall, and on the floor from there to the reader. */
   --field: url('/board/field.webp');
@@ -189,6 +202,7 @@
   --blue-one: url('/board/blue-dark.webp');
   --green-one: url('/board/green-dark.webp');
   --black-one: url('/board/black-dark.webp');
+  --wood: rgb(108 62 34);
   --field: url('/board/field-dark.webp');
   --on-plaster: linear-gradient(rgb(0 0 0 / 0.08) 0 0);
   --on-floor: linear-gradient(#45301f, #3c2c1d 4%, #332417 8%, #302013 18%);
