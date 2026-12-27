@@ -31,6 +31,7 @@ import { between, EVENING, type Evening } from './light/lamp'
 import { beside } from './light/occlusion'
 import type { Pictures } from './pictures'
 import { onBookcase } from './room/shelfLight'
+import { onWall } from './onWall'
 import { isClear, type Item, type Light, type Renderer } from './renderer'
 import { Wall } from './wall'
 
@@ -390,7 +391,13 @@ export class Shelf {
   /** The same for the buttons over the books, which are as the reader starts. */
   viewOnPage() {
     const [x, y, z] = this.view()
-    const { aside, eye, lens, low } = this.renderer
+    const { renderer } = this
+    const { aside, eye, height, lens, low, turned, width } = renderer
+    if (turned) {
+      // They are moved from the middle of the screen.
+      const spot = { left: width / 2, top: height / 2 }
+      return onWall(renderer, [x, y, z], [1, 0, 0], { spot, zoom: 1 }).moves
+    }
     const near = (eye * lens) / (eye - z)
     const moved = `scale(${near}) translate(${x}px, ${-y}px)`
     return aside || low ? `translate(${-aside}px, ${-low}px) ${moved}` : moved

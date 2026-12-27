@@ -1,4 +1,4 @@
-import { Areas, type Area, type Column } from './areas'
+import { Areas, PHONE, type Area, type Column } from './areas'
 import { watchHands } from './hands'
 import { nearEnd, placed, rangeOf, waysOf } from './hanging'
 import { isAway, type Mover } from './mover'
@@ -10,6 +10,8 @@ const BESIDE = 24
 /** So far from the edge of the screen a column begins that there isn't room for. It is the
  * same as in `scroll-padding`. */
 const EDGE = 16
+/** And so far from it what is written on the board begins or ends on a wide screen. */
+const MARGIN = 40
 /** So often it is asked whether the reader is still busy, if anything waits for that. */
 const AGAIN = 500
 /** What comes later may be under what there is today by now, or all that is left there. */
@@ -52,13 +54,29 @@ export function keepView(
   let hung = 0
   let later = 0
   let soon = 0
+  /** Whether it is still where it started, as nobody has moved it yet. */
+  let isNew = true
 
   const ways = () => waysOf(view, room, board)
-  /** The ends of the board may not let a column get quite in front of the reader. */
+  /** The ends of the board may not let a column get quite in front of the reader. Nor is
+   * there empty white at one end of a wide screen, while something is cut off at the other:
+   * if there is room for all that is written, all of it is in sight. */
   const middleOf = ({ left, right }: Box, [across] = ways(), size = 1) =>
     placed((left + right) / 2, size, across) - across.sight / 2
-  const stopOf = (column: Box, now = ways(), size = 1) =>
-    between(middleOf(column, now, size), ...rangeOf(now[0], size).board)
+  const stopOf = (column: Box, now = ways(), size = 1) => {
+    const [across] = now
+    const edge = (across.sight - across.screen) / 2 + MARGIN
+    const ends = [
+      placed(columns[0].left, size, across) - edge,
+      placed(columns.at(-1)!.right, size, across) - across.sight + edge,
+    ]
+    const middle = middleOf(column, now, size)
+    const isWide = across.screen >= PHONE
+    return between(
+      isWide ? between(middle, Math.min(...ends), Math.max(...ends)) : middle,
+      ...rangeOf(across, size).board,
+    )
+  }
   const measure = () => {
     const now = ways()
     ;({ zoom } = mover)
@@ -92,7 +110,10 @@ export function keepView(
     if (view.clientWidth !== width || room.offsetTop !== hung) return
     const { scrollLeft: x, scrollTop: y } = view
     const isPut = Math.hypot(x - put[0], y - put[1]) < 1
-    if (!isPut || mover.zoom !== zoom) unturned = undefined
+    if (!isPut || mover.zoom !== zoom) {
+      unturned = undefined
+      isNew = false
+    }
     if (mover.zoom !== zoom) measure()
     const at = nearest()
     const { area, nth } = columns[at]
@@ -101,7 +122,8 @@ export function keepView(
   }
   /** Lays the board out, and puts it back to where it was looked at. */
   const settle = () => {
-    const isWanting = areas.arrange(hands.mood())
+    const mood = hands.mood()
+    const isWanting = areas.arrange(mood)
     changes.takeRecords()
     clearTimeout(later)
     if (isWanting) later = window.setTimeout(tidy, AGAIN)
@@ -126,8 +148,11 @@ export function keepView(
     const isIt = (one: Pick<Column, 'area' | 'nth'>) =>
       one.area === area && one.nth === nth
     const isSame = isIt(looking)
+    // The lists come one after another, and there may only be room for some of them.
+    const isComing = isNew && mood === 'opening'
+    const isStill = !isTurned && isSame && middles[at] === stood && top === was
     // Nothing has moved it but the reader, which Safari only tells later.
-    if (!isTurned && isSame && middles[at] === stood && top === was) look()
+    if (isStill && !isComing) look()
     else {
       stood = middles[at]
       const free = spare[at] - EDGE
@@ -148,7 +173,7 @@ export function keepView(
         const i = had.findIndex(isIt)
         const from = i < 0 ? front : view.scrollLeft - were[i]
         beside = begins ? front : between(from, -free, free)
-      }
+      } else if (isComing) beside = front
       width = view.clientWidth
       hung = room.offsetTop
       // Left there, it stays, even if the wall ends sooner now without some of the columns.

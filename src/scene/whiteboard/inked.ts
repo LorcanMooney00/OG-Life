@@ -97,9 +97,10 @@ export class Inked {
     this.wipe()
     const made = (this.made = { isDark })
     const { renderer } = this
-    const canvas = await drawInk(ink, isDark, () => this.made !== made)
+    const { gl, phone: isPhone } = renderer.stage
+    const isOver = () => this.made !== made
+    const canvas = await drawInk(ink, { isDark, isPhone }, isOver)
     if (!canvas || renderer.lost) return
-    const { gl } = renderer.stage
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
     this.picture = renderer.picture(canvas)
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)

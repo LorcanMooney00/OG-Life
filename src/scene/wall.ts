@@ -4,6 +4,7 @@ import { QUARTER, STRAIGHT_AHEAD, type Aim } from './eyes'
 import type { Point } from './geometry'
 import { standOf, type LastBoard } from './lastBoard'
 import { seesFrom, type Renderer } from './renderer'
+import { onWall } from './onWall'
 import { folded } from './room/fold'
 import { planOf, type Pens, type Plan } from './room/plan'
 import { Route } from './route'
@@ -13,7 +14,6 @@ import { Turn } from './turn'
 import { eyesFor, standing, wayTo, type Held, type Standing } from './walk'
 import type { Ink } from './whiteboard/ink'
 import { Inked } from './whiteboard/inked'
-import { writingAt } from './writing'
 
 /** How the reader has the board on the screen, in front of it. Where it is and how large is
  * without the step back. */
@@ -345,7 +345,10 @@ export class Wall extends Turn {
     const drawn = isBeside ? 'beside' : place
     const { dataset } = page.stage
     if (dataset.drawn !== drawn) dataset.drawn = drawn
-    const { off, moves } = writingAt(renderer, shift, board, stand)
+    // Along the board one goes away from the corner of the room.
+    const corner = folded(board, 'board', [board.left, board.top, board.plane])
+    const at = corner.map((n, i) => n + shift[i]) as Point
+    const { off, moves } = onWall(renderer, at, [0, 0, 1], stand)
     this.off = off
     page.writing.style.transform = isBeside || place === 'between' ? moves : ''
     const hung = hungIn(room, size)

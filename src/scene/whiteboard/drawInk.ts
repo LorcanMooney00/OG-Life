@@ -1,7 +1,7 @@
 import { image } from '../image'
 import { colourOf, type Ink } from './ink'
 
-/** It is at most so large, which is about as large as the page is. */
+/** It is at most so many dots across, and down. */
 export const LARGEST = 2048
 /** So many milliseconds of a picture of the room go into this one, while it is drawn. */
 const TAKES = 4
@@ -15,10 +15,12 @@ const MAGNET = { colour: '#3a4145', round: 10, down: 3 }
 
 type Pen = CanvasRenderingContext2D
 type Light = { isDark: boolean; photo?: HTMLImageElement }
+type Look = { isDark: boolean; isPhone: boolean }
 
-/** How much smaller than on the page it is drawn. */
-export const sizeOf = ([width, height]: Ink['size']) =>
-  Math.min(1, LARGEST / Math.max(width, height))
+/** How much larger than on the page it is drawn: no larger on a phone, where nobody could
+ * tell, and as large as there is room for elsewhere. */
+export const sizeOf = ([width, height]: Ink['size'], isPhone: boolean) =>
+  Math.min(isPhone ? 1 : 2, LARGEST / Math.max(width, height))
 
 /** Has the pen write in that place from now on, so much larger than usual. */
 type Place = (left: number, top: number, across: number, down: number) => void
@@ -96,7 +98,7 @@ const nextPicture = () =>
  */
 export async function drawInk(
   ink: Ink,
-  isDark: boolean,
+  { isDark, isPhone }: Look,
   isOver: () => boolean,
 ) {
   const [photo] = await Promise.all([
@@ -107,7 +109,7 @@ export async function drawInk(
     ...ink.letters.map((font) => document.fonts.load(font).catch(() => [])),
   ])
   if (isOver()) return
-  const size = sizeOf(ink.size)
+  const size = sizeOf(ink.size, isPhone)
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(ink.size[0] * size)
   canvas.height = Math.round(ink.size[1] * size)

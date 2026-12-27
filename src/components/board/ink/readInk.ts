@@ -14,6 +14,11 @@ const STROKED = {
   '::before': '.event-line, .check-item span, .writing-line, .measure',
   '::after': '.underlined, .ink-link, .goal-draft > :is(div, label)',
 }
+/** What holds its place without being seen, or is no part of the board. From the shelves all
+ * of the page is hidden, so its style doesn't tell, and to show it for this would take a
+ * phone longer than all the rest. */
+const HIDDEN = `dialog, .sr-only, .goal-add:disabled, .goal-draft :is(svg, button),
+  button:not([data-overdue]) .overdue`
 /** Any fainter, and nobody sees it from the shelves. */
 const FAINT = 0.05
 /** The "+" that a new goal begins with, in the box that it has for that. */
@@ -67,11 +72,10 @@ class Reader {
 
   /** `foot` is where whatever goes on further down is cut off. */
   private look(el: Element, strength: number, foot: number) {
-    if (el.matches('dialog, .sr-only')) return
+    if (el.matches(HIDDEN)) return
     const style = getComputedStyle(el)
     const clear = strength * Number(style.opacity)
-    const isThere = style.display !== 'none' && style.visibility !== 'hidden'
-    if (!isThere || clear < FAINT) return
+    if (style.display === 'none' || clear < FAINT) return
     if (el instanceof SVGSVGElement) return this.draw(el, clear)
     if (el.matches('.photo-print')) return this.hang(el as HTMLElement, style)
     if (style.overflowY !== 'visible')
@@ -242,20 +246,15 @@ function indexIn(list: Map<string, number>, one: string) {
   return list.get(one)!
 }
 
-/** All that is written on the board right now, wherever the reader is, and whether or not
- * they see it. */
+/** All that is written on the board right now, whether or not the reader sees it. */
 export function readInk(board: HTMLElement): Ink {
-  const view = board.closest<HTMLElement>('.board')!
-  const { visibility } = view.style
   const { transform } = board.style
-  // From the shelves it is hidden, and on the way there it lies on the wall. Nobody sees it
-  // without that, as nothing is painted before it is put back.
-  view.style.visibility = 'visible'
+  // On the way to the shelves it lies on the wall. Nobody sees it without that, as nothing is
+  // painted before it is put back.
   if (transform) board.style.transform = ''
   try {
     return new Reader(board).read(board.querySelector('.board-surface')!)
   } finally {
-    view.style.visibility = visibility
     if (transform) board.style.transform = transform
   }
 }
