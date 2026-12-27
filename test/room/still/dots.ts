@@ -81,14 +81,14 @@ export function veil(from: Dot, to: Dot) {
 }
 
 /** One over the other. */
+export function overDot(a: Dot, b: Dot) {
+  const rest = b[3] * (1 - a[3])
+  const seen = a[3] + rest
+  const tone = (i: number) => (seen ? (a[i] * a[3] + b[i] * rest) / seen : 0)
+  return [tone(0), tone(1), tone(2), seen]
+}
 export const over = (top: Dots, below: Dots) =>
-  each(top, (a, x, y) => {
-    const b = at(below, x, y)
-    const rest = b[3] * (1 - a[3])
-    const seen = a[3] + rest
-    const tone = (i: number) => (seen ? (a[i] * a[3] + b[i] * rest) / seen : 0)
-    return [tone(0), tone(1), tone(2), seen]
-  })
+  each(top, (dot, x, y) => overDot(dot, at(below, x, y)))
 
 /** Repeats across without a seam. What comes before it are the first `lead` dots, and its
  * end goes over into those. */
