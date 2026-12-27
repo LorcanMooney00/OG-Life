@@ -52,6 +52,13 @@ const CLOSE = 4
 /** Nobody moves the board any further than this from one picture to the next. */
 const HAND = 120
 
+/** The writing is there for a board that is closer to the edge of the picture than this part
+ * of a screen. */
+const NEAR = 0.5
+/** So far up all of it is over the edge of a screen that is so high. */
+const outOfSight = ({ spot, zoom }: Held, height: number) =>
+  Math.ceil(spot.height + height / zoom)
+
 /**
  * The walls that the bookcase and the whiteboard hang on, and where the reader is. The scene
  * draws the board, and its page, which is the writing on it, goes along for as long as it is
@@ -362,7 +369,11 @@ export class Wall extends Turn {
     const at = corner.map((n, i) => n + shift[i]) as Point
     const { off, moves } = onWall(renderer, at, [0, 0, 1], stand)
     this.off = off
-    page.writing.style.transform = isBeside || place === 'between' ? moves : ''
+    // Safari keeps all of the writing ready that it isn't sure to be out of sight, which it
+    // never is of what is seen from the side.
+    const isNear = isInSight(renderer, from, to, NEAR * width)
+    const lies = isNear ? moves : `translateY(${-outOfSight(stand, height)}px)`
+    page.writing.style.transform = isBeside || place === 'between' ? lies : ''
     const hung = hungIn(room, size)
     const isThere = (left: number) =>
       isOn(renderer, hung, shift, [left, height / 2])
