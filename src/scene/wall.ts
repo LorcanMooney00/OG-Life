@@ -4,6 +4,7 @@ import { mix, smooth } from './easing'
 import type { Point } from './geometry'
 import { seesFrom, type Renderer } from './renderer'
 import { planOf, type Pens, type Plan } from './room/plan'
+import { isOn } from './sight'
 import { hungIn, roomMoved, shelfMoved, sizeBeside } from './size'
 import { STRAIGHT, Turn } from './turn'
 import {
@@ -302,6 +303,15 @@ export class Wall extends Turn {
     const { eye } = renderer
     const shift = roomMoved(moved, eye, size)
     return { shift, until: seesFrom((eye - moved[2] - room.rear) / eye) }
+  }
+
+  /** Whether that spot of the screen is on the bookcase, for whoever sees it beside the
+   * board and has it moved like that. */
+  isOnBookcase(moved: Point, spot: [number, number]) {
+    const { renderer, room, size } = this
+    const around = this.around(moved)
+    if (!around || !room) return false
+    return isOn(renderer, hungIn(room, size), around.shift, spot)
   }
 
   /**

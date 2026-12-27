@@ -333,6 +333,13 @@ export class Library {
     drawing.wake()
   }
 
+  /** Whether that spot of the screen is on the bookcase, which one sees beside a small
+   * board. */
+  isOnBookcase(spot: [number, number]) {
+    const { shelf } = this
+    return !!shelf.room && shelf.wall.isOnBookcase(shelf.view(), spot)
+  }
+
   /** Something may have happened to the picture, as while nobody could see it. */
   refresh() {
     this.shelf.wall.arrange()

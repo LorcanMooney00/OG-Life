@@ -1,5 +1,6 @@
-import type { Matrix } from './geometry'
+import type { Matrix, Point } from './geometry'
 import type { Renderer } from './renderer'
+import type { Hung } from './size'
 
 /** What the reader sees all of it on, and how far they look down, if they do. */
 export type Screen = Pick<Renderer, 'eye' | 'width' | 'height'> & {
@@ -38,4 +39,18 @@ export function matters(
     right + x > -w * wall - REACH * k &&
     low + y < (h - down) * wall + REACH * k
   )
+}
+
+/** Whether a spot on the screen is on the bookcase, once that is moved by `shift`, for a
+ * reader who sees it as a whole. It goes by its front, and as far as its top sticks out. */
+export function isOn(
+  { eye, width, height, low = 0 }: Screen,
+  { crown, foot, front, wide }: Hung,
+  [x, y, z]: Point,
+  [left, top]: [number, number],
+) {
+  const far = (eye - z - front) / eye
+  const across = (left - width / 2) * far - x
+  const up = (height / 2 - low - top) * far - y
+  return Math.abs(across) < wide && up < crown && up > foot
 }

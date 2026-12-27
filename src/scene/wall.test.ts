@@ -579,6 +579,52 @@ describe('the wall with the board on it', () => {
     })
   })
 
+  describe('for a press beside a small board', () => {
+    // The last one is so high that the bookcase can't be as many times as high as ever.
+    it.each([400, 1150, 3000])(
+      'is the bookcase what it draws, %i',
+      (height) => {
+        const set = setUp(0.3)
+        const { gazed, look, page, plans, renderer, room, stand, wall } = set
+        Object.assign(stand.spot, { left: 160, height })
+        wall.rest(1)
+        wall.hang(page)
+        look()
+        const { bookcase, size } = plans.at(-1)!
+        const { left, right, top, foot, front } = bookcase
+        const [x, y, z] = wall.around(wall.view(gazed))!.shift
+        const near = renderer.eye / (renderer.eye - z - front)
+        const across = (n: number) => WIDTH / 2 + (n + x) * near
+        const down = (n: number) => HEIGHT / 2 - (n + y) * near - renderer.low
+        const [middle, half] = [
+          across((left + right) / 2),
+          down((top + foot) / 2),
+        ]
+        const isOn = (...spot: [number, number]) =>
+          wall.isOnBookcase(wall.view(gazed), spot)
+        expect(isOn(across(left) + 2, half)).toBe(true)
+        expect(isOn(across(right) - 2, half)).toBe(true)
+        expect(isOn(middle, down(top) + 2)).toBe(true)
+        expect(isOn(middle, down(foot) - 2)).toBe(true)
+        // Its top sticks out a little further to both sides than all of it.
+        const wide = room.wide * size
+        expect(isOn(across(-wide) - 2, half)).toBe(false)
+        expect(isOn(across(wide) + 2, half)).toBe(false)
+        expect(isOn(middle, down(top) - 2)).toBe(false)
+        expect(isOn(middle, down(foot) + 2)).toBe(false)
+      },
+    )
+
+    it('has none in front of the books, or without a board', () => {
+      const { gazed, page, wall } = setUp()
+      const isOn = () => wall.isOnBookcase(wall.view(gazed), [195, 400])
+      expect(isOn()).toBe(false)
+      wall.rest(0)
+      wall.hang(page)
+      expect(isOn()).toBe(false)
+    })
+  })
+
   it('puts the board in its place once, and again when it changes', () => {
     const { page, plans, stand, wall } = setUp()
     wall.rest(1)
