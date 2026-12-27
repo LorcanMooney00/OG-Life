@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { cameraOf, rayOf } from '../../scene/eyes'
+import { eyeAt, SEES } from '../../scene/renderer'
+import type { Plan } from '../../scene/room/plan'
+import { roomMoved } from '../../scene/size'
 import { usualOf } from '../../scene/view'
+import { atShelf, eyesFor } from '../../scene/walk'
 import { screen, shelves, whole } from './fakes/fakeShelf'
 import { leastOf, rangeOf, type Edges } from './limits'
 
@@ -74,3 +79,49 @@ it('gets smaller where one sees the board beside it then', () => {
   expect(leastOf([across, down], least * 1.2)).toBe(least)
   expect(leastOf([across, down], half * 0.9)).toBe(least)
 })
+
+/** How far from the corner the front of the board and its frame are, for a `k` of 1. */
+const HUNG = 45
+it.each([
+  { width: 1470, height: 830, k: 1.04, end: 1633, across: 535, back: 460 },
+  { width: 1280, height: 720, k: 0.86, end: 1393, across: 445, back: 401 },
+  { width: 2560, height: 1300, k: 1.63, end: 2714, across: 839, back: 801 },
+  { width: 852, height: 393, k: 0.49, end: 911, across: 293, back: 267 },
+  { width: 393, height: 852, k: 1.06, end: 730, across: 340, back: 430 },
+])(
+  'has the board in sight up to the edge of a screen of $width x $height',
+  ({ width, height, k, end, across, back }) => {
+    const eye = eyeAt(width, height)
+    const rows = shelves.rows
+    const usual = usualOf({ across, back, rows }, { width, height, eye })
+    const way: Edges = {
+      ...{ from: width / 2, sight: width },
+      usual: [usual.left, usual.right],
+      whole: [-end, end],
+    }
+    for (const hung of [0.28, 0.35, 0.5])
+      for (let size = 1; size > 0.2; size *= 0.95) {
+        const corner = end * hung + 330 * k
+        const plan = {
+          ...{ k, corner, size: hung, floor: -1200, ceiling: 700 },
+        } as Plan
+        const seen = { x: rangeOf(way, size).wall[1] / size, y: -390 }
+        const { at, ...aim } = atShelf(
+          { ...seen, far: 1 / size },
+          { height, eye },
+          plan,
+        )
+        const screen = { width, height, eye, ...aim }
+        const [aside] = roomMoved(eyesFor(at, eye), eye, hung)
+        const [right] = rayOf(screen, [width, height / 2])
+        /** How far ahead the board is there, which has to be in what is drawn. */
+        const ahead = (corner - HUNG * k + aside) / right
+        const camera = cameraOf(screen, SEES.room)
+        const [deep, on] = [2, 3].map(
+          (i) => camera[8 + i] * (eye - ahead) + camera[12 + i],
+        )
+        expect(on).toBeCloseTo(ahead)
+        expect(deep / on, `${size} times as large`).toBeGreaterThan(-1)
+      }
+  },
+)
