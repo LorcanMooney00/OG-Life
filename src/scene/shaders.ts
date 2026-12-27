@@ -34,6 +34,7 @@ ${toReader}
 out vec3 at, facing;
 out vec2 st;
 out float open;
+centroid out vec4 within; // Facing and open, but never from beyond the edge of a face.
 void main(){
   vec4 world = ALONG(model, position) + model[3];
   facing = ALONG(model, normal).xyz;
@@ -48,6 +49,7 @@ void main(){
   st = uv;
   open = occlusion;
   if (kind == ${LEATHER}) open *= row(at, normalize(facing), shelter);
+  within = vec4(facing, open);
   gl_Position = ALONG(camera, world) + camera[3];
 }`
 
@@ -93,7 +95,7 @@ float foil(float gold){
 // The plain material, before any light reaches it.
 Surface material(){
   Surface s;
-  s.n = normalize(facing);
+  s.n = normalize(faced().xyz);
   bool behind = !gl_FrontFacing;
   if (kind == PAPER && behind) s.n = -s.n;
   s.flat_ = s.n;
