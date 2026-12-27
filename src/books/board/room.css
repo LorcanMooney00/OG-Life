@@ -56,6 +56,11 @@
   background: var(--color-surface);
   box-shadow: 0 2px 8px #24150459;
 }
+/* Two fingers that both begin on it would make the whole page larger. They can still make it
+   small again. */
+.workspace:has(.board:not([data-larger-page])) > .notice {
+  touch-action: none;
+}
 /* One after the other, or the next one would lie over the first lines. */
 .workspace:has(.board) > .notice ~ .notice {
   display: none;
