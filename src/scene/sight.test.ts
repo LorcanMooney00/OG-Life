@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { buildBookcase } from './bookcase'
+import { QUARTER, seenAt, STRAIGHT_AHEAD } from './eyes'
 import { place, type Point } from './geometry'
 import { hang, lampWay } from './light/lamp'
 import { eyeAt, type Renderer } from './renderer'
 import { SOME_ROOM } from './room/plan'
 import { onBookcase } from './room/shelfLight'
 import { SHELF } from './shelf'
-import { matters } from './sight'
+import { isInSight, isOnBox, matters } from './sight'
 import { hungIn } from './size'
 
 describe.each([
@@ -18,7 +19,8 @@ describe.each([
   [3440, 1440],
 ])('what matters to a picture of %i by %i', (width, height) => {
   const eye = eyeAt(width, height)
-  const renderer = { width, height, eye, solid: () => {} } as never as Renderer
+  const screen = { width, height, eye, ...STRAIGHT_AHEAD }
+  const renderer = { ...screen, solid: () => {} } as never as Renderer
   const room = buildBookcase(renderer)
   /** Whether something small does that is so far from the middle of the room. */
   const isTaken = (
@@ -51,7 +53,7 @@ describe.each([
     const [low, model] = [height / 4, place([0, 0, 0])]
     const isIn = (y: number) => {
       const extent = { left: -1, right: 1, low: y - 1, high: y + 1 }
-      return matters({ width, height, eye, low }, model, room, extent)
+      return matters({ ...screen, low }, model, room, extent)
     }
     expect(isIn(-1.5 * h)).toBe(true)
     expect(isIn(-1.5 * h - 3)).toBe(false)
@@ -95,5 +97,50 @@ describe.each([
       expect(isTaken(-w - 1.5 * down, 0)).toBe(false)
       expect(isTaken(0, h + 1.5 * down)).toBe(false)
     }
+  })
+})
+
+describe('a box in the room', () => {
+  const screen = { width: 400, height: 800, eye: 1000, ...STRAIGHT_AHEAD }
+  const box = (x: number, y: number, z: number): [Point, Point] => [
+    [x - 50, y - 50, z - 50],
+    [x + 50, y + 50, z + 50],
+  ]
+  const none: Point = [0, 0, 0]
+
+  it('is in sight for whoever looks that way', () => {
+    // The eyes are a thousand in front of the middle of the room.
+    const [ahead, beside] = [box(0, 0, 0), box(2000, 0, 1000)]
+    expect(isInSight(screen, ...ahead)).toBe(true)
+    expect(isInSight(screen, ...beside)).toBe(false)
+    const turned = { ...screen, turned: QUARTER }
+    expect(isInSight(turned, ...ahead)).toBe(false)
+    expect(isInSight(turned, ...beside)).toBe(true)
+    // Behind them nothing is, wherever that would be on the screen.
+    expect(isInSight(screen, ...box(0, 0, 2000))).toBe(false)
+  })
+
+  it('is more in sight through a wide lens, or with the picture moved', () => {
+    const [aside, below] = [box(320, 0, 0), box(0, -620, 0)]
+    expect(isInSight(screen, ...aside)).toBe(false)
+    expect(isInSight({ ...screen, lens: 0.5 }, ...aside)).toBe(true)
+    expect(isInSight({ ...screen, aside: 200 }, ...aside)).toBe(true)
+    expect(isInSight(screen, ...below)).toBe(false)
+    expect(isInSight({ ...screen, low: 300 }, ...below)).toBe(true)
+  })
+
+  it('is pressed on its front, or on the side that one sees', () => {
+    const [from, to] = box(-300, 0, 0)
+    const turned = { ...screen, turned: -0.29 }
+    const isOn = (left: number) => isOnBox(turned, from, to, none, [left, 400])
+    const [far, near] = [to, [to[0], 0, from[2]] as Point].map(
+      (at) => seenAt(turned, at).left,
+    )
+    // Its right side is further to the right at the back.
+    expect(near).toBeGreaterThan(far)
+    expect(isOn(far - 5)).toBe(true)
+    expect(isOn((far + near) / 2)).toBe(true)
+    expect(isOn(near + 5)).toBe(false)
+    expect(isOnBox(turned, from, to, [0, 200, 0], [far - 5, 400])).toBe(false)
   })
 })
