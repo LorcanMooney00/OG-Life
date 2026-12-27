@@ -116,9 +116,11 @@ const sections = [
 export default function SettingsPage() {
   const { hash, search, key } = useLocation()
   useEffect(() => {
-    // A link from an email has it behind a `?`, as the # is taken there.
-    const section = (hash || search).slice(1)
-    if (section) document.getElementById(section)?.scrollIntoView()
+    // A link from an email has it behind the `?`, and something else behind the #.
+    const [section] = [hash, search]
+      .map((place) => document.getElementById(place.slice(1)))
+      .filter(Boolean)
+    section?.scrollIntoView()
   }, [hash, search, key])
   const { user } = useAuth()
   const [error, setError] = useState<string | null>(null)
