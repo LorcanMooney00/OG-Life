@@ -15,14 +15,15 @@ const SEEN = 8
 
 /** `spread` is what a surface works out at the corners of its triangles, in a function
  * of that name. In between it goes evenly from one to the next, at no cost. */
-const vertex = (spread: string) => `#version 300 es
+const vertex = (spread: string, isThin: boolean) => `#version 300 es
 ${along}
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec2 uv;
 layout(location=3) in float shade;
 uniform vec4 model[4], camera[4];
-out vec3 at, facing;
+${isThin ? 'centroid ' : ''}out vec3 at;
+out vec3 facing;
 out vec2 st;
 out float open;
 ${spread && light + spread}
@@ -34,19 +35,28 @@ void main(){
 
 /** What the shader of a surface begins with: where it is in the room, which way it
  * faces, its texture position, how open it is, and all of the light. */
-const head = (phone: boolean) => `#version 300 es
+const head = (phone: boolean, isThin: boolean) => `#version 300 es
 precision highp float;
 ${phone ? '#define PHONE' : ''}
-in vec3 at, facing;
+${isThin ? 'centroid ' : ''}in vec3 at;
+in vec3 facing;
 in vec2 st;
 in float open;
 out vec4 result;
 ${light}${shown}`
 
-/** Asks for the shader of a surface in the room, which is `main` and what it needs, and
- * `spread` for what is enough to know at the corners of its triangles. */
-export const paintFor = ({ stage }: Renderer, main: string, spread = '') =>
-  stage.program(vertex(spread), head(stage.phone) + main)
+/**
+ * Asks for the shader of a surface in the room, which is `main` and what it needs, and
+ * `spread` for what is enough to know at the corners of its triangles. If those are thinner
+ * than a dot, each is looked at where the dot has some of it. In the middle of the dot is what
+ * is above or below, which may be far lighter, and single dots would flash along its edge.
+ */
+export const paintFor = (
+  { stage }: Renderer,
+  main: string,
+  spread = '',
+  isThin = false,
+) => stage.program(vertex(spread, isThin), head(stage.phone, isThin) + main)
 
 /** What there is of the light of the room for whoever is right in front of the books, and in
  * that of the lamp over them. The bookcase goes over to the light of the room as they step

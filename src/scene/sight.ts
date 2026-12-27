@@ -65,7 +65,9 @@ export function matters(
   { left, right, low, high }: Extent,
   back = rear,
 ) {
-  const [x, y, z] = [model[12], model[13], model[14]]
+  const x = model[12]
+  const y = model[13]
+  const z = model[14]
   if (screen.turned)
     return isInSight(
       screen,
@@ -74,13 +76,14 @@ export function matters(
       REACH * k,
     )
   const { eye, width, height, lens, aside, low: down } = screen
-  const [wall, own] = [rear, back].map((at) => (eye - at - z) / (eye * lens))
-  const [w, h] = [width / 2, height / 2]
+  /** How much one sees there for each pixel of the screen. */
+  const wall = (eye - rear - z) / (eye * lens)
+  const own = (eye - back - z) / (eye * lens)
   return (
-    left + x < (w + aside) * own &&
-    high + y > -(h + down) * own &&
-    right + x > (aside - w) * wall - REACH * k &&
-    low + y < (h - down) * wall + REACH * k
+    left + x < (width / 2 + aside) * own &&
+    high + y > -(height / 2 + down) * own &&
+    right + x > (aside - width / 2) * wall - REACH * k &&
+    low + y < (height / 2 - down) * wall + REACH * k
   )
 }
 

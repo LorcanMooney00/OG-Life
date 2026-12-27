@@ -1,7 +1,7 @@
 import type { Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
 import { endsOf } from './ends'
-import { SIDES, type Side } from './fold'
+import { wallsSeen, type Side } from './fold'
 import { Further } from './further'
 import { lookIn } from './looks'
 import { paintFor, paintWith, tone } from './paint'
@@ -39,7 +39,8 @@ export class Panelling implements Painter {
         return wainscot(plan, fields, numbers(fields, from, to))
       })
     this.further = { books: further('books'), board: further('board') }
-    this.programs = [paintFor(renderer, shader)]
+    // The strips that its mouldings are made of are thin.
+    this.programs = [paintFor(renderer, shader, '', true)]
     this.sections = sectionsOf(
       renderer.stage,
       ROWS.map((row) => ({ ...row, soft: SOFT })),
@@ -72,7 +73,7 @@ export class Panelling implements Painter {
     const { plan, renderer, programs, sections } = this
     if (!plan) return
     const [program] = programs
-    for (const side of SIDES) {
+    for (const side of wallsSeen(plan, frame, shift)) {
       const { made, draw } = paintWith(
         renderer,
         program,

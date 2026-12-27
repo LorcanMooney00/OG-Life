@@ -1,7 +1,7 @@
 import { Mesh, type Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
 import { endsOf } from './ends'
-import { SIDES, type Side } from './fold'
+import { wallsSeen, type Side } from './fold'
 import { Further } from './further'
 import { lines, net } from './net'
 import { paintFor, paintWith, tone } from './paint'
@@ -185,7 +185,7 @@ export class Walls implements Painter {
     const { plan, renderer, programs } = this
     if (!plan) return
     const [program] = programs
-    for (const side of SIDES) {
+    for (const side of wallsSeen(plan, frame, shift)) {
       const picture = { frame, shift, plan, side }
       const { draw, made } = paintWith(renderer, program, picture, (gl, at) => {
         gl.uniform3fv(at('colour'), PAINT(plan.isDark))
