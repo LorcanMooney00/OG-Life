@@ -2,6 +2,7 @@ import { Mesh, type Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
 import { OAK, boards } from './boards'
 import { endsOf } from './ends'
+import { Further } from './further'
 import { paintFor, paintWith, tone } from './paint'
 import type { Painter, Plan } from './plan'
 import { varnish } from './varnish'
@@ -40,30 +41,31 @@ void main(){
   result = shown(c * (1. - .2 * quiet));
 }`
 
+const floorBetween = ({ wall, floor }: Plan, from: number, to: number) =>
+  new Mesh().grid(12, 12, (u, v) => [
+    [from + (to - from) * u, floor, wall + DEEP * (1 - v)],
+    [0, 1, 0],
+    u,
+    v,
+  ])
+
 /** The boards of the floor, from the wall to behind the reader. */
 export class Floor implements Painter {
   programs: Program[]
   private renderer: Renderer
+  private further: Further
   private plan?: Plan
 
   constructor(renderer: Renderer) {
     this.renderer = renderer
+    this.further = new Further(renderer, 'floor', floorBetween)
     this.programs = [paintFor(renderer, main)]
   }
 
   arrange(plan: Plan) {
     this.plan = plan
-    const { wall, floor } = plan
     const [left, right] = endsOf(plan)
-    this.renderer.solid(
-      'floor',
-      new Mesh().grid(12, 12, (u, v) => [
-        [left + (right - left) * u, floor, wall + DEEP * (1 - v)],
-        [0, 1, 0],
-        u,
-        v,
-      ]),
-    )
+    this.renderer.solid('floor', floorBetween(plan, left, right))
   }
 
   draw(frame: Frame, shift: Point) {
@@ -83,6 +85,6 @@ export class Floor implements Painter {
       gl.uniform1f(at('railAt'), rail)
     })
     made('oak', 'wear')
-    draw('floor')
+    draw('floor', ...this.further.inSight(plan, frame, shift))
   }
 }
