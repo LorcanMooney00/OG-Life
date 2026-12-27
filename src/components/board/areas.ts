@@ -7,7 +7,7 @@ import {
   under,
 } from './divide'
 import { cornerOf } from './place'
-import type { Box } from './rest'
+import type { Box } from '../../lib/hands/rest'
 import { rowsOf, type Written } from './rowsOf'
 
 /** What the board is divided into, from left to right. Goals are always there, in the

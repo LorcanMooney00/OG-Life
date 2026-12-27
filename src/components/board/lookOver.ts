@@ -1,9 +1,9 @@
 import { comeCloser } from './comeCloser'
-import { Drag } from './drag'
-import { dropPress, isByHand } from './dropPress'
-import { byFingers, FIRM, isAtSide } from './fingers'
+import { Drag } from '../../lib/hands/drag'
+import { dropPress, isByHand } from '../../lib/hands/dropPress'
+import { byFingers, FIRM, isAtSide } from '../../lib/hands/fingers'
 import type { Mover } from './mover'
-import type { Point } from './rest'
+import type { Point } from '../../lib/hands/rest'
 import { restOnNone } from './restingThumb'
 
 /** How far a mouse goes before it moves the board: it is in a steadier hand. */

@@ -1,7 +1,7 @@
 import { bringLine } from './bringLine'
 import type { Mover } from './mover'
 import type { Drawn, Place } from './place'
-import { both, type Point } from './rest'
+import { both, type Point } from '../../lib/hands/rest'
 
 /** What knows how the board is laid out, and makes a place that is a few pixels beside
  * a column straight. */
