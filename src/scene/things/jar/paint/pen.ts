@@ -108,10 +108,8 @@ export function cap(pen: Pen, [wide, high]: Size, colour: string) {
   const [from, to] = [HELD[0] * wide, HELD[1] * wide]
   for (let i = 0; i < RIDGES; i++) {
     const top = (i / RIDGES) * high
-    pen.fillStyle = 'rgb(0 0 0 / .24)'
+    pen.fillStyle = 'rgb(0 0 0 / .14)'
     pen.fillRect(from, top, to - from, 2.2)
-    pen.fillStyle = 'rgb(255 255 255 / .16)'
-    pen.fillRect(from, top + 2.4, to - from, 1.6)
   }
   // The groove over its mouth.
   pen.fillStyle = 'rgb(0 0 0 / .32)'

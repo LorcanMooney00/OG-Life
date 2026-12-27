@@ -101,7 +101,7 @@ vec4 jar(vec3 v, vec3 n, bool behind){
     c += slab * (green * (.09 + .13 * foot * foot) + warm * gathers * .6 * strip(foot, .42, .34, .3)
       + vec3(1., .98, .9) * (upper * (.4 + .5 * abs(across)) + lower * (.38 + .5 * gathers)));
     float echo = slab * smoothstep(.2, .8, foot) * .3;
-    vec3 inks = vec3(.1, .3, .72) * strip(across, -.36, .26, .2) + vec3(.85, .15, .12) * strip(across, .07, .24, .18) + vec3(.05, .45, .24) * strip(across, .5, .24, .2);
+    vec3 inks = vec3(.85, .15, .12) * strip(across, -.18, .26, .2) + vec3(.05, .45, .24) * strip(across, .3, .24, .2);
     c += echo * inks;
     hides = .02 + .5 * dark * steep + .34 * below + .1 * above + .4 * line + .2 * slab + .25 * window + .4 * spark;
   }

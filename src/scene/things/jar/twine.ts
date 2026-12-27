@@ -1,5 +1,5 @@
 import { cross, unit, type Mesh, type Point } from '../../geometry'
-import { spotOf } from './art'
+import { onTwine, spotOf } from './art'
 
 /** One turn of its two strands is so many times as long as the twine is thick. */
 const LAY = 9
@@ -41,7 +41,6 @@ const less = (a: Point, b: Point) => a.map((n, axis) => n - b[axis]) as Point
 /** Two strands of hemp twisted into each other. The corners go round with the strands, so
  * there can be few of them. */
 export function twine(mesh: Mesh, path: Point[], radius: number) {
-  const [u, v] = spotOf('twine')
   const line = even(path, (radius * LAY) / 8)
   let side: Point = [0.3, 0.2, 1]
   let last = -1
@@ -70,7 +69,9 @@ export function twine(mesh: Mesh, path: Point[], radius: number) {
     const out = spin(x, y)
     return [
       line[row].map((n, axis) => n + out[axis] * radius) as Point,
-      ...([spin(p, q), u, v, open] as const),
+      spin(p, q),
+      ...onTwine((row * LAY) / 8 / 40, across),
+      open,
     ]
   })
 }

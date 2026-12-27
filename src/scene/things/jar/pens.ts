@@ -1,7 +1,7 @@
 import { Mesh, place, STRIDE, type Point } from '../../geometry'
 import { add } from '../shapes'
 import type { Ink } from './art'
-import { GLASS_JAR } from './glass'
+import { FLOOR, GLASS_JAR } from './glass'
 import { pen } from './pen'
 
 /** Where the foot of each is, where it leans to, and which way its clip faces. They cross

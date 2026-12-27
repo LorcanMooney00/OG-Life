@@ -34,10 +34,10 @@ const names = Object.keys(plain) as Plain[]
 /** How far round it the print of each is, counted from its clip. Those face all ways, and
  * with this the print faces the room, each a little differently. */
 const turns: Record<Ink, number> = {
-  blue: -0.13,
-  green: 0.2,
-  red: -0.165,
-  black: -0.075,
+  blue: -0.094,
+  green: -0.028,
+  red: -0.143,
+  black: 0.186,
 }
 
 /** The first two beside each other, and the others under them. */

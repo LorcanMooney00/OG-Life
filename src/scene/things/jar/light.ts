@@ -81,7 +81,7 @@ export function shine(): Part {
       lines * ends * (1 - rise(30, BOOKEND, x)),
     ]
   })
-  return { mesh, kind: GLOW, colour: '#dc9f58', grainScale: 0 }
+  return { mesh, kind: GLOW, colour: '#ffc27c', grainScale: 0 }
 }
 
 /** From the middle of the jar out: how dark the wood is under it. It is most so in the thin

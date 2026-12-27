@@ -8,16 +8,19 @@ import { JAR, jar, markers } from './jar'
 import { LONG, thickAt } from './jar/pen'
 import { standing } from './jar/pens'
 
-const [{ mesh: pens }, { mesh: label }] = jar()
+const parts = jar()
+const [{ mesh: pens }, { mesh: label }] = parts
+const glass = parts.at(-1)!.mesh
 const both = [pens, label]
 /** How far out the glass is on its inside, from its floor up to its lip. */
 const inside = [
-  [9, 24],
-  [11.4, 29],
-  [16, 30.6],
-  [70, 30.6],
-  [78, 29.6],
-  [86, 26.4],
+  [9, 23.4],
+  [10, 26.6],
+  [13, 29.2],
+  [17, 30],
+  [67, 30],
+  [75.6, 28.9],
+  [83.4, 26.3],
   [91, 24.2],
   [111, 24.2],
 ]
@@ -55,11 +58,24 @@ describe('the jar of pens', () => {
     expect(left).toBeGreaterThan(-JAR.wide / 2 - 1)
     expect(right).toBeLessThan(JAR.wide / 2 + 1)
     expect(reach(2)[0]).toBeGreaterThan(-60)
+    const foot = glass.data.filter((_, i) => i % STRIDE === 1)
+    expect(foot.reduce((a, b) => Math.min(a, b))).toBeCloseTo(0)
+  })
+
+  it('has glass that is as wide inside as its pens are fitted to', () => {
+    const { data } = glass
+    for (let i = 0; i < data.length; i += STRIDE) {
+      const [x, y, z] = data.subarray(i, i + 3)
+      // What is on the inside is below 0, see `glass`.
+      if (data[i + 8] < 0 && y > 9.5 && y < 110)
+        expect(Math.hypot(x, z)).toBeGreaterThan(roomAt(y) - 0.4)
+    }
   })
 
   it('is no more than a phone can draw beside the books', () => {
     const all = both.reduce((n, { corners }) => n + corners.length / 3, 0)
     expect(all).toBeLessThan(14000)
+    expect(glass.corners.length / 3).toBeLessThan(12000)
   })
 
   it('faces outwards all over', () => {
