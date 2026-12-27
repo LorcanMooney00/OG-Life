@@ -94,15 +94,28 @@ test('nobody waits for a turn in a page without a size, which has the board once
   expect(at).toBe(1)
 })
 
+test('it knows where the bookcase is once there is a room', () => {
+  const { library } = setUp()
+  expect(library.isOnBookcase([60, 400])).toBe(false)
+  const { shelf } = library as unknown as { shelf: { wall: object } }
+  const isOnBookcase = vi.fn(() => true)
+  Object.assign(shelf, { room: {}, view: () => [1, 2, 3] })
+  Object.assign(shelf.wall, { isOnBookcase })
+  expect(library.isOnBookcase([60, 400])).toBe(true)
+  expect(isOnBookcase).toHaveBeenCalledWith([1, 2, 3], [60, 400])
+})
+
 test('it snows for whoever only sees the board, unless they want nothing to move', () => {
   const { library, page } = setUp(false)
-  const { shelf, snowfall } = library as unknown as {
+  const { drawing, shelf, snowfall } = library as unknown as {
+    drawing: { isStill: boolean }
     shelf: { things: { weather: { isStill: boolean } } }
     snowfall: { close: () => void }
   }
   for (const animate of [false, true]) {
     library.stand(page, animate)
     expect(shelf.things.weather.isStill).toBe(!animate)
+    expect(drawing.isStill).toBe(!animate)
     library.leaveBoard()
   }
   // Nobody sees the globe any more.

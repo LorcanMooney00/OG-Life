@@ -131,16 +131,18 @@ export class Drawing {
     }, CALM)
   }
 
-  /** The reader has moved the board. It is drawn in the same picture as that. */
+  /** The reader has moved the board, or a list on it has grown. It is drawn in the same
+   * picture as that, and the bookcase beside a small one grows after it. */
   follow() {
-    const { renderer, shelf } = this
-    if (!this.host || shelf.wall.place !== 'board' || !shelf.wall.refresh())
-      return
+    const { isStill, renderer } = this
+    const { wall } = this.shelf
+    if (!this.host || wall.place !== 'board' || !wall.refresh(!isStill)) return
     const now = performance.now()
     if (now - this.followed < CALM) renderer.pace(now - this.followed)
     this.followed = now
     this.paint()
-    this.settle()
+    if (wall.isGrowing) this.wake()
+    else this.settle()
   }
 
   /** Makes all that is still missing on the shelves, a few things at a time, before the
@@ -206,7 +208,7 @@ export class Drawing {
     const isBehind = shelf.wall.place === 'board' && height < renderer.height
     const isSize = isBehind || height === renderer.height
     if (!host || width !== renderer.width || !isSize) this.arrange()
-    else if (!shelf.wall.refresh()) return
+    else if (!shelf.wall.refresh(!this.isStill)) return
     this.paint()
     this.wake()
   }

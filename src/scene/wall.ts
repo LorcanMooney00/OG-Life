@@ -4,6 +4,7 @@ import { mix, smooth } from './easing'
 import type { Point } from './geometry'
 import { seesFrom, type Renderer } from './renderer'
 import { planOf, type Pens, type Plan } from './room/plan'
+import { isOn } from './sight'
 import { hungIn, roomMoved, shelfMoved, sizeBeside } from './size'
 import { STRAIGHT, Turn } from './turn'
 import {
@@ -65,13 +66,15 @@ export class Wall extends Turn {
   private page?: BoardPage
   private stand?: Stand
   private board?: Standing
-  /** How large the bookcase is beside it. */
-  private size = 0
+  /** How large the bookcase is beside it, and how large it has to be for a board that is as
+   * high as this one is now. */
+  private growth = new Arrival()
+  private due = 0
+  /** How much higher its foot still is than that of the board, as a part of how high the
+   * bookcase is in front of the books. */
+  private lift = new Arrival()
   /** Whether the bookcase fills the screen, so that nobody can tell how large it is. */
   private isWithin = false
-  /** Whether it still grows after a board that has grown on the way there. */
-  private isGrowing = false
-  private growth = new Arrival()
   /** Where everything in the room is, while the board is there. */
   plan?: Plan
   /** The way that the reader was on when something came on the board, and how much of
@@ -97,12 +100,19 @@ export class Wall extends Turn {
   get isComing() {
     return this.place === 'between' && !!this.goal && this.off >= CLOSE
   }
+  private get size() {
+    return this.growth.at
+  }
+  /** Whether the bookcase still grows after the board, or gets lower after it. */
+  get isGrowing() {
+    const { due, lift, place, size } = this
+    return place === 'board' && (size !== due || lift.at !== 0)
+  }
 
   /** The bookcase on it has another size, or other things stand on it. */
   furnish(room: Room) {
     this.room = room
-    this.size = 0
-    this.isGrowing = false
+    this.growth.rest(0)
     // The fairy lights, which shine on the wall as well, may be up or gone by now.
     this.arranged = ''
     this.arrange()
@@ -125,7 +135,6 @@ export class Wall extends Turn {
 
   rest(at: number) {
     super.rest(at)
-    this.isGrowing = false
     this.off = Infinity
     this.place = at === 1 ? 'board' : at ? 'between' : 'books'
   }
@@ -141,14 +150,19 @@ export class Wall extends Turn {
     const { page } = this
     if (!page) return
     this.place = 'between'
-    this.isGrowing = false
+    this.growth.rest(this.size)
+    this.lift.rest(this.lift.at)
     page.halt()
     this.refresh()
   }
   step(ms: number) {
     const isOnTheWay = this.place === 'between'
     if (isOnTheWay) this.refresh()
-    if (this.isGrowing) this.grow(ms)
+    if (this.isGrowing) {
+      this.growth.step(this.due, PULL, ms)
+      this.lift.step(0, PULL, ms)
+      this.arrange(true)
+    }
     const { left, fresh } = this
     const isMoving = super.step(ms)
     // It is all made up for when the reader gets there, or sooner.
@@ -161,49 +175,51 @@ export class Wall extends Turn {
     this.fresh = isMoving ? Math.max(0, made) : stays
     if (!isMoving && isOnTheWay) {
       this.rest(this.at)
-      // The board may have grown on the way. From in front of a small one the reader sees
-      // both of them, and the bookcase must not jump.
-      this.growth.rest(this.size)
-      if (this.place === 'board' && this.isSeen) this.grow(0)
-      else this.arrange()
+      // The board may have grown on the way.
+      this.arrange(true)
     }
     return isMoving || this.isGrowing
   }
-  private grow(ms: number) {
-    const { growth, room, size, stand } = this
-    const due = room && stand ? sizeBeside(room, stand.spot.height) : size
-    this.isGrowing = growth.step(due, PULL, ms)
-    this.size = growth.at
-    this.arrange()
-  }
 
-  /** Looks where the board is by now. Says whether anything about it has changed. */
-  refresh() {
+  /** Looks where the board is by now. Says whether anything about it has changed. Unless
+   * that `isSoft`, the bookcase is as high as goes with it at once. */
+  refresh(isSoft = true) {
     const stand = this.page?.stand()
     if (!stand || JSON.stringify(stand) === JSON.stringify(this.stand))
       return false
-    this.look(stand)
+    this.look(stand, isSoft)
     return true
   }
 
   /** Puts everything in its place again, as when it gets dark. */
-  arrange() {
+  arrange(isSoft = false) {
     const stand = this.page?.stand()
-    if (stand) this.look(stand)
+    if (stand) this.look(stand, isSoft)
   }
 
-  private look(stand: Stand) {
-    const { room, renderer, board: had, size: was } = this
+  private look(stand: Stand, isSoft: boolean) {
+    const { room, renderer, board: had, size: was, place } = this
     if (!room) return
     const path = had && this.path()
     const { width, height, eye } = renderer
     const { spot, scale, middle, pens } = stand
-    // When a list on the board grows, the bookcase only grows with it while nobody sees
-    // both of them. The first lists may come when the reader is already on the way.
-    const stays = this.place === 'between' ? !this.isWithin : this.isGrowing
-    if (!was || !stays) this.size = sizeBeside(room, spot.height)
+    // When a list on the board grows, the bookcase only does so at once while nobody sees
+    // both of them. On the way it stays as it is, as the first lists may come then. From
+    // in front of a small board one sees it stay where it was, and go after that.
+    this.due = sizeBeside(room, spot.height)
+    const whole = room.crown - room.foot
+    const stays =
+      place === 'between'
+        ? !this.isWithin
+        : place === 'board' && isSoft && this.isSeen
+    if (!had || !was || !stays) {
+      this.growth.rest(this.due)
+      this.lift.rest(0)
+    } else if (place === 'board')
+      this.lift.at += (spot.height - had.height) / whole
     const bookcase = hungIn(room, this.size)
-    const board = standing(bookcase, [width, height, eye], stand)
+    const higher = this.lift.at * whole
+    const board = standing(bookcase, [width, height, eye], stand, higher)
     this.stand = stand
     this.board = board
     const lie = Object.entries(pens).map(([pen, at]) => [pen, board.left + at])
@@ -287,6 +303,15 @@ export class Wall extends Turn {
     const { eye } = renderer
     const shift = roomMoved(moved, eye, size)
     return { shift, until: seesFrom((eye - moved[2] - room.rear) / eye) }
+  }
+
+  /** Whether that spot of the screen is on the bookcase, for whoever sees it beside the
+   * board and has it moved like that. */
+  isOnBookcase(moved: Point, spot: [number, number]) {
+    const { renderer, room, size } = this
+    const around = this.around(moved)
+    if (!around || !room) return false
+    return isOn(renderer, hungIn(room, size), around.shift, spot)
   }
 
   /**

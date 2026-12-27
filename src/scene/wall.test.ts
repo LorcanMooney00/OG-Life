@@ -392,9 +392,10 @@ describe('the wall with the board on it', () => {
     expect(higher()).toBeCloseTo(HIGHER)
   })
 
-  describe('if the board grows on the way there', () => {
-    /** What a reader sees who has just got there. A small one has the bookcase beside it. */
-    function arrived(zoom = 0.3) {
+  describe('if the board grows', () => {
+    /** What a reader sees who has just got there. A small one has the bookcase beside it.
+     * It has got that much higher on the way. */
+    function arrived(zoom = 0.3, more = 240) {
       const set = setUp(zoom)
       const { drawn, look, page, plans, stand, wall } = set
       if (zoom < 1) stand.spot.left = 160
@@ -405,19 +406,33 @@ describe('the wall with the board on it', () => {
         wall.step(FRAME)
         look()
       }
-      stand.spot.height += 240
+      stand.spot.height += more
       let isMoving = true
       while (wall.place === 'between') {
         isMoving = wall.step(FRAME)
         look()
       }
-      /** How high the bookcase is on the screen, and how many times as high as the board. */
-      const high = () => {
+      /** How far on the screen the bookcase reaches over the upper edge of the board, and
+       * down from that, and how many times as high as the board it is. */
+      const reach = () => {
         const { bookcase, board } = plans.at(-1)!
-        const all = bookcase.top - bookcase.foot
-        return [zoom * all, all / (board.top - board.foot)]
+        const up = bookcase.top - board.top
+        const down = board.top - bookcase.foot
+        const higher = (up + down) / (board.top - board.foot)
+        return { up: zoom * up, down: zoom * down, higher }
       }
-      /** The first of these after one more picture, if anything still moves. */
+      /** Where that ends beside a board that is as high as this one is by now. */
+      const due = () => {
+        const high = zoom * stand.spot.height
+        return { up: (HIGHER - 1) * high, down: high, higher: HIGHER }
+      }
+      const isDue = () => {
+        const [is, goal] = [reach(), due()]
+        expect(is.up).toBeCloseTo(goal.up)
+        expect(is.down).toBeCloseTo(goal.down)
+        expect(is.higher).toBeCloseTo(goal.higher)
+      }
+      /** Draws one more picture. Says whether anything still moves. */
       const next = () => {
         const goesOn = wall.step(FRAME)
         look()
@@ -426,72 +441,187 @@ describe('the wall with the board on it', () => {
         expect(now.x).toBeCloseTo(x, 6)
         expect(now.y).toBeCloseTo(y, 6)
         expect(now.size).toBeCloseTo(zoom, 9)
-        return goesOn && high()[0]
+        return goesOn
       }
-      return { ...set, high, isMoving, next }
+      /** Goes on until nothing moves. Says how many pictures that took. No edge of the
+       * bookcase goes further than that in one of them, or turns back by a pixel. */
+      const follows = (
+        most: number,
+        meanwhile: (n: number) => void = () => {},
+      ) => {
+        const [first, all] = [reach(), { up: 0, down: 0 }]
+        let [was, n] = [first, 0]
+        for (let goesOn = true; goesOn; n++) {
+          meanwhile(n)
+          goesOn = next()
+          const now = reach()
+          for (const edge of ['up', 'down'] as const) {
+            const goes = Math.abs(now[edge] - was[edge])
+            expect(goes).toBeLessThan(most)
+            all[edge] += goes
+          }
+          was = now
+        }
+        expect(all.up).toBeLessThan(Math.abs(was.up - first.up) + 2)
+        expect(all.down).toBeLessThan(Math.abs(was.down - first.down) + 2)
+        return n
+      }
+      return { ...set, follows, isDue, isMoving, next, reach }
     }
+    /** The same if it only does so now. */
+    function stands(zoom = 0.3, more = 240) {
+      const set = arrived(zoom, 0)
+      expect(set.isMoving).toBe(false)
+      set.stand.spot.height += more
+      set.wall.refresh()
+      return { ...set, isMoving: set.wall.isGrowing }
+    }
+    const both = [
+      ['on the way there', arrived],
+      ['while the reader stands there', stands],
+    ] as const
 
-    it('has a bookcase that softly grows after a small one', () => {
-      const { high, isMoving, next } = arrived()
+    it.each([
+      ...both.map(([when, begin]) => [240, when, begin] as const),
+      [-240, 'while the reader stands there', stands] as const,
+    ])('has a bookcase that softly follows, %i %s', (more, _, begin) => {
+      const { follows, isDue, isMoving } = begin(0.3, more)
       expect(isMoving).toBe(true)
-      const all = 0.3 * HIGHER * 240
-      let [was] = high()
-      const goal = was + all
-      const steps: number[] = []
-      for (let now = next(); now; now = next()) {
-        steps.push(now - was)
-        was = now
-      }
-      const [is, higher] = high()
-      expect(is).toBeCloseTo(goal)
-      expect(higher).toBeCloseTo(HIGHER)
-      expect(steps[0]).toBeLessThan(all / 30)
-      expect(Math.max(...steps)).toBeLessThan(all / 10)
-      expect(is - was).toBeLessThan(all / 100)
-      expect(steps.length * FRAME).toBeGreaterThan(400)
-      expect(steps.length * FRAME).toBeLessThan(650)
+      const took = follows((0.3 * HIGHER * 240) / 10) * FRAME
+      isDue()
+      expect(took).toBeGreaterThan(400)
+      expect(took).toBeLessThan(650)
     })
 
-    it('has it as high at once if nobody sees that', () => {
-      const { high, isMoving, plans } = arrived(1)
+    it('has that where it was at first, but not the wall under the board', () => {
+      const { plans, reach, stand, wall } = arrived(0.3, 0)
+      const [was, reached] = [plans.at(-1)!, reach()]
+      stand.spot.height += 240
+      wall.refresh()
+      const [now, reaches] = [plans.at(-1)!, reach()]
+      expect(reaches.up).toBeCloseTo(reached.up)
+      expect(reaches.down).toBeCloseTo(reached.down)
+      const under = ({ board, rail, floor }: Plan) => [
+        board.foot - rail,
+        rail - floor,
+      ]
+      expect(under(now)[0]).toBeCloseTo(under(was)[0])
+      expect(under(now)[1]).toBeCloseTo(under(was)[1])
+    })
+
+    it.each(both)('has it as high at once if unseen, %s', (_, begin) => {
+      const { isDue, isMoving, plans } = begin(1)
       expect(isMoving).toBe(false)
-      expect(high()[1]).toBeCloseTo(HIGHER)
+      isDue()
       const sizes = plans.map(({ bookcase }) => bookcase.top - bookcase.foot)
       expect(new Set(sizes).size).toBe(2)
     })
 
-    it('leaves it as it is by then for whoever turns back', () => {
-      const { high, look, next, wall } = arrived()
+    it.each(both)('leaves it so for whoever turns back, %s', (_, begin) => {
+      const { isDue, look, next, reach, wall } = begin()
       for (let i = 0; i < 8; i++) next()
-      const now = high()
+      const now = reach()
+      expect(now.higher).toBeLessThan(HIGHER - 0.01)
       wall.go(0)
       while (wall.at > 0.5) {
         wall.step(FRAME)
         look()
-        expect(high()).toEqual(now)
+        expect(reach()).toEqual(now)
       }
       while (wall.step(FRAME)) look()
-      expect(high()[1]).toBeCloseTo(HIGHER)
+      isDue()
     })
 
     it('has it as high at once if the room is built anew meanwhile', () => {
-      const { high, next, room, wall } = arrived()
+      const { isDue, next, room, wall } = stands()
       for (let i = 0; i < 8; i++) next()
       wall.furnish(room)
-      expect(high()[1]).toBeCloseTo(HIGHER)
+      isDue()
       expect(next()).toBe(false)
-      expect(high()[1]).toBeCloseTo(HIGHER)
+      isDue()
     })
 
-    it('has it keep up with what else comes on the board meanwhile', () => {
-      const { high, next, stand, wall } = arrived()
-      next()
-      const [before] = high()
-      stand.spot.height += 100
+    it('has it as high at once for a reader who wants nothing to move', () => {
+      const { isDue, next, stand, wall } = arrived(0.3, 0)
+      stand.spot.height += 240
+      wall.refresh(false)
+      isDue()
+      expect(next()).toBe(false)
+    })
+
+    it('has it come down as softly where it does not get any higher', () => {
+      const { follows, plans, reach, stand, wall } = arrived(0.3, 0)
+      stand.spot.height = 2400
+      wall.refresh(false)
+      expect(plans.at(-1)!.size).toBe(1)
+      const { down } = reach()
+      stand.spot.height += 240
       wall.refresh()
-      expect(high()[0]).toBe(before)
-      while (next());
-      expect(high()[1]).toBeCloseTo(HIGHER)
+      expect(reach().down).toBeCloseTo(down)
+      expect(follows((0.3 * 240) / 10)).toBeGreaterThan(20)
+      expect(reach().down).toBeCloseTo(0.3 * 2640)
+      expect(plans.at(-1)!.size).toBe(1)
+    })
+
+    it('has it keep up with more lines, while the reader moves the board', () => {
+      const { follows, isDue, reach, stand, wall } = stands(0.3, 60)
+      const took = follows((0.3 * HIGHER * 300) / 30, (n) => {
+        const { up, down } = reach()
+        if (n && n < 50 && !(n % 10)) stand.spot.height += 60
+        stand.spot.left += 2
+        wall.refresh()
+        // It only goes on from one picture to the next.
+        expect(reach().up).toBeCloseTo(up)
+        expect(reach().down).toBeCloseTo(down)
+      })
+      isDue()
+      expect(took).toBeGreaterThan(50)
+    })
+  })
+
+  describe('for a press beside a small board', () => {
+    // The last one is so high that the bookcase can't be as many times as high as ever.
+    it.each([400, 1150, 3000])(
+      'is the bookcase what it draws, %i',
+      (height) => {
+        const set = setUp(0.3)
+        const { gazed, look, page, plans, renderer, room, stand, wall } = set
+        Object.assign(stand.spot, { left: 160, height })
+        wall.rest(1)
+        wall.hang(page)
+        look()
+        const { bookcase, size } = plans.at(-1)!
+        const { left, right, top, foot, front } = bookcase
+        const [x, y, z] = wall.around(wall.view(gazed))!.shift
+        const near = renderer.eye / (renderer.eye - z - front)
+        const across = (n: number) => WIDTH / 2 + (n + x) * near
+        const down = (n: number) => HEIGHT / 2 - (n + y) * near - renderer.low
+        const [middle, half] = [
+          across((left + right) / 2),
+          down((top + foot) / 2),
+        ]
+        const isOn = (...spot: [number, number]) =>
+          wall.isOnBookcase(wall.view(gazed), spot)
+        expect(isOn(across(left) + 2, half)).toBe(true)
+        expect(isOn(across(right) - 2, half)).toBe(true)
+        expect(isOn(middle, down(top) + 2)).toBe(true)
+        expect(isOn(middle, down(foot) - 2)).toBe(true)
+        // Its top sticks out a little further to both sides than all of it.
+        const wide = room.wide * size
+        expect(isOn(across(-wide) - 2, half)).toBe(false)
+        expect(isOn(across(wide) + 2, half)).toBe(false)
+        expect(isOn(middle, down(top) - 2)).toBe(false)
+        expect(isOn(middle, down(foot) + 2)).toBe(false)
+      },
+    )
+
+    it('has none in front of the books, or without a board', () => {
+      const { gazed, page, wall } = setUp()
+      const isOn = () => wall.isOnBookcase(wall.view(gazed), [195, 400])
+      expect(isOn()).toBe(false)
+      wall.rest(0)
+      wall.hang(page)
+      expect(isOn()).toBe(false)
     })
   })
 

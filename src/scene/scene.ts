@@ -307,11 +307,12 @@ export class Library {
   }
 
   /** Draws the room around the board, for a reader who stands in front of that and has
-   * only seen the pictures of it so far. Without `animate` it doesn't snow there. */
+   * only seen the pictures of it so far. Without `animate` it doesn't snow there, and
+   * nothing grows slowly. */
   stand(page: BoardPage, animate: boolean) {
     const { drawing, shelf } = this
     if (shelf.wall.isHung) return
-    shelf.things.weather.isStill = !animate
+    shelf.things.weather.isStill = drawing.isStill = !animate
     drawing.arrival.rest(1)
     shelf.wall.rest(1)
     if (!this.hang(page)) return
@@ -330,6 +331,13 @@ export class Library {
     shelf.wall.arrange()
     drawing.paint()
     drawing.wake()
+  }
+
+  /** Whether that spot of the screen is on the bookcase, which one sees beside a small
+   * board. */
+  isOnBookcase(spot: [number, number]) {
+    const { shelf } = this
+    return !!shelf.room && shelf.wall.isOnBookcase(shelf.view(), spot)
   }
 
   /** Something may have happened to the picture, as while nobody could see it. */
