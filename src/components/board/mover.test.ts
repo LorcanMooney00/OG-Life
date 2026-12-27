@@ -218,6 +218,12 @@ it('is brought to what is looked for, right in front of its column', () => {
   glide(view as unknown as HTMLElement, () => (view.scrollTop = 1540))
   show(60)
   expect(gone()).toEqual([709, 40])
+  // A column may be wider than the screen there, and the line begins at its edge.
+  mover.enlarge(1.5, [300, 260], 0)
+  show(1)
+  glide(view as unknown as HTMLElement, () => (view.scrollLeft = 3000))
+  show(60)
+  expect(gone()[0]).toBe(1000)
 })
 
 it('is let go of with something written still in sight, and goes on from there', () => {

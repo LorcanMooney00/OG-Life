@@ -188,8 +188,12 @@ it('leaves it to the browser on a board of its usual size, as ever', () => {
 })
 it('only brings anything else into sight, and that at the usual size at least', () => {
   const link = { x: 2600, y: 1800, width: 600, height: 24 }
+  expect(bring(1.1, link, false).zoom).toBe(1.1)
+  const at = { block: 'nearest', inline: 'nearest' }
+  expect(scrollIntoView).toHaveBeenLastCalledWith(at)
+  // It is wider than the screen there, and is read from its beginning.
   expect(bring(2, link, false).zoom).toBe(2)
-  expect(scrollIntoView).toHaveBeenCalledOnce()
+  expect(scrollIntoView).toHaveBeenLastCalledWith({ ...at, inline: 'start' })
   expect(bring(0.3, link, false).zoom).toBe(1)
   expect(goTo).toHaveBeenCalledOnce()
   expect(goToPen).not.toHaveBeenCalled()

@@ -55,8 +55,11 @@ export function bringLine(line: Element, mover: Mover) {
   const [[near, far]] = freeOf(view)
   const large = isWritten ? largeFor(width, far - near, goal) : goal
   const size = isSmall ? 1 : large
-  if (size === zoom && (size === 1 || !isWritten))
-    return line.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  if (size === zoom && (size === 1 || !isWritten)) {
+    // One that is wider than the screen is read from its beginning.
+    const inline = size * width > far - near ? 'start' : 'nearest'
+    return line.scrollIntoView({ block: 'nearest', inline })
+  }
 
   const [room, board] = ['.board-room', '.whiteboard'].map((part) =>
     view.querySelector<HTMLElement>(part)!,
