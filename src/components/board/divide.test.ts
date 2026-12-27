@@ -134,14 +134,24 @@ describe('the height of the board', () => {
   })
 })
 
-describe('the columns while somebody is busy there', () => {
+describe('the columns while somebody is there', () => {
   it('stay, whatever goes', () => {
     // The first line of the second column went.
-    expect(keepColumns([0, 0, 0, 1, 1])).toEqual([0, 3])
-    expect(keepColumns([0, 0, 2, 2])).toEqual([0, 2])
+    expect(keepColumns([0, 0, 0, 1, 1], 2)).toEqual([0, 3])
+  })
+  it('keep their places, also beside one that nothing is left in', () => {
+    expect(keepColumns([0, 0, 2, 2], 3)).toEqual([0, 2, 2])
+    expect(keepColumns([1, 1, 2], 3)).toEqual([0, 0, 2])
+    expect(keepColumns([0, 0], 3)).toEqual([0, 2, 2])
+    expect(keepColumns([], 2)).toEqual([0, 0])
   })
   it('take what is new where it comes', () => {
-    expect(keepColumns([0, 0, undefined, 1, 1, undefined])).toEqual([0, 3])
-    expect(keepColumns([undefined, 0, 1])).toEqual([0, 2])
+    expect(keepColumns([0, 0, undefined, 1, 1, undefined], 2)).toEqual([0, 3])
+    expect(keepColumns([undefined, 0, 1], 2)).toEqual([0, 2])
+    expect(keepColumns([0, 0, undefined, 2], 3)).toEqual([0, 3, 3])
+  })
+  it('do not follow a line that has another place in the list by now', () => {
+    expect(keepColumns([2, 0, 0, 1, 1, 2], 3)).toEqual([0, 3, 5])
+    expect(keepColumns([0, 0, 1, 1, 0], 2)).toEqual([0, 2])
   })
 })

@@ -6,6 +6,7 @@ import {
   tallOf,
   under,
 } from './divide'
+import { isWriting } from './hands'
 import { cornerOf } from './place'
 import type { Box } from './rest'
 import { rowsOf, type Written } from './rowsOf'
@@ -18,9 +19,9 @@ export type Area = (typeof AREAS)[number]
 /** A column of an area, `nth` counted from 0, and where it is in the room. */
 export type Column = Box & { area: Area; nth: number; rows: Written[] }
 
-/** What the reader is doing: nothing yet, nothing right now, or something that no row
- * may move away from. */
-export type Mood = 'opening' | 'calm' | 'busy'
+/** Whether the reader comes to the board only now, or is there, and has seen what is
+ * where. Nothing moves away by itself then. */
+export type Mood = 'opening' | 'busy'
 
 /** Below this there is room for a few lines only, as on a phone on its side. */
 const LOW = 380
@@ -33,6 +34,13 @@ const PHONE = 681
 const pixels = (words: string) => parseFloat(words) || 0
 /** Without the room that is left over it at the top of a column. */
 const heightOf = (el: HTMLElement) => el.offsetHeight - el.clientTop
+/** Holds the place of a column that nothing is left in, before what comes after it. */
+const gap = (nth: number) => {
+  const el = document.createElement('i')
+  el.dataset.gap = ''
+  el.toggleAttribute('data-starts', nth > 0)
+  return el
+}
 
 /**
  * Lays out what is written on the board in columns that go down no further than the
@@ -45,12 +53,16 @@ export class Areas {
   private areas: HTMLElement[]
   /** Which column of its area each row is in, and how tall it was. */
   private had = new Map<HTMLElement, { nth: number; height: number }>()
+  /** The same for what is written in a row that has gone. Undo brings back another. */
+  private gone = new Map<string, number>()
   private written: Written[][] = []
   /** The row that each column of each area begins with. */
   private starts: number[][] = []
   /** Whether what comes later is under what there is today, and not further left. */
   private isUnder = true
+  /** For which window it was last arranged anew, and how far down it went then. */
   private size = ''
+  private tall = 0
   private isWanting = false
 
   constructor(view: HTMLElement) {
@@ -83,11 +95,13 @@ export class Areas {
   }
 
   /**
-   * Divides it again if anything has changed. Rows only change their columns if the
-   * reader isn't busy, so it says whether it should be asked again.
+   * Divides it again if anything has changed. While somebody is there, every row stays in
+   * its column, every column in its place, and the board as large as it was, or larger.
+   * It is only arranged anew for whoever comes to it, so this says whether it should be
+   * asked again.
    */
   arrange(mood: Mood) {
-    const { view, surface, areas, had } = this
+    const { view, surface, areas, had, gone } = this
     const { clientWidth, clientHeight } = view.parentElement!
     const size = [clientWidth, clientHeight].join()
     const now = this.read().flat()
@@ -102,79 +116,86 @@ export class Areas {
     if (isSame && (mood === 'busy' || !this.isWanting)) return this.isWanting
 
     // Each area in one column, to see how tall everything is.
+    for (const el of surface.querySelectorAll('[data-gap]')) el.remove()
     surface.dataset.flat = ''
     const written = this.read()
-    const reach = this.room()
-    const [least] = reach
-    const [from, most] = roomFor(written[AREAS.indexOf('goals')], reach)
+    const goals = written[AREAS.indexOf('goals')]
+    const [from, most] = roomFor(goals, this.room())
     const room = tallnessOf(written, from, most)
+    const isOpening =
+      mood === 'opening' ||
+      !had.size ||
+      (size !== this.size && !isWriting(view))
+    if (isOpening) gone.clear()
+    else
+      for (const [el, { nth }] of had)
+        if (!el.isConnected) gone.set(el.innerHTML, nth)
+    const nthOf = ({ el }: Written) =>
+      had.get(el)?.nth ?? gone.get(el.innerHTML)
+    /** Nobody has seen yet where most of it is. */
+    const isNew = (rows: Written[]) =>
+      isOpening ||
+      rows.filter((row) => nthOf(row) === undefined).length > rows.length / 2
+    // They are arranged anew together, as one may be under the other.
     const plans = this.plans(written)
-    const tallPlans = plans.length && tallOf(plans, 0, plans.length)
-    const best = written.map((rows) => divide(rows, room))
-    const kept = written.map((rows, i) => {
-      const was = rows.map(({ el }) => had.get(el)?.nth)
-      const old = was.filter((nth) => nth !== undefined)
-      // Nobody has seen yet where most of it is.
-      return old.length < rows.length / 2 ? best[i] : keepColumns(was)
+    const tallPlans = tallOf(plans, 0, plans.length)
+    const arePlansNew = isNew(plans)
+    if (arePlansNew)
+      this.isUnder = tallPlans <= room && (isOpening || this.isUnder)
+    const starts = written.map((rows, i) => {
+      const old = isOpening ? 0 : this.starts[i].length
+      const all = (i < 2 ? arePlansNew : isNew(rows))
+        ? divide(rows, room)
+        : keepColumns(rows.map(nthOf), old || Math.min(1, rows.length))
+      // The board gets no smaller while somebody is there.
+      while (all.length < old) all.push(rows.length)
+      return all
     })
-    const tallest = (starts: number[][]) =>
-      Math.max(
-        ...starts.flatMap((all, i) =>
-          all.map((start, nth) =>
-            tallOf(written[i], start, all[nth + 1] ?? written[i].length),
-          ),
-        ),
-      )
-    const isGood =
-      Math.max(tallest(kept), this.isUnder ? tallPlans : 0) <= most &&
-      kept.every((starts, i) => starts.length === best[i].length)
-    const stays = had.size > 0 && mood !== 'opening'
-    const isKept = stays && (isGood || mood === 'busy')
-    const starts = isKept ? kept : best
-    // The board gets no taller for that.
-    if (!isKept) this.isUnder = tallPlans <= room
+    if (isOpening) [this.size, this.tall] = [size, room]
     const tall = Math.max(
-      isKept ? least : room,
-      tallest(starts),
+      this.tall,
       this.isUnder ? tallPlans : 0,
+      ...starts.flatMap((all, i) =>
+        all.map((start, nth) =>
+          tallOf(written[i], start, all[nth + 1] ?? written[i].length),
+        ),
+      ),
     )
 
-    this.size = size
     had.clear()
     for (const el of surface.querySelectorAll('[data-starts]'))
       el.removeAttribute('data-starts')
     surface.style.setProperty('--tall', tall + 'px')
-    let isEmptied = false
     for (const [i, area] of areas.entries()) {
       const rows = written[i]
       const all = starts[i]
-      // What is beside it stays there when somebody ticks off all of a column.
-      const was = mood === 'busy' ? Number(area.dataset.columns ?? 1) : 1
-      const count = Math.max(1, all.length, was)
-      isEmptied ||= count > Math.max(1, all.length)
+      const count = Math.max(1, all.length)
+      area.toggleAttribute('data-kept', all.length > 0)
       area.toggleAttribute('data-columns', count > 1)
       if (count > 1) area.dataset.columns = String(count)
       area.style.setProperty('--columns', String(count))
       // Then the week is on the other side of today, which stays right beside Goals.
-      const isTurned =
-        AREAS[i] === 'today' &&
-        count === 2 &&
-        (all.length < 2 || rows[all[1]].begins === 'section')
-      area.toggleAttribute('data-turned', isTurned)
-      let nth = -1
-      for (const [r, { el, head, lead = 0 }] of rows.entries()) {
-        if (all.includes(r) && ++nth > 0) {
+      if (AREAS[i] === 'today' && arePlansNew)
+        area.toggleAttribute(
+          'data-turned',
+          count === 2 && (rows[all[1]]?.begins ?? 'section') === 'section',
+        )
+      for (const [nth, start] of all.entries()) {
+        const column = rows.slice(start, all[nth + 1])
+        if (!column.length) rows[start]?.head.before(gap(nth))
+        else if (nth) {
+          const [{ head, lead = 0 }] = column
           head.dataset.starts = ''
           head.style.setProperty('--lead', lead + 'px')
         }
-        had.set(el, { nth, height: heightOf(el) })
+        for (const { el } of column) had.set(el, { nth, height: heightOf(el) })
       }
     }
     delete surface.dataset.flat
     this.written = written
     this.starts = starts
     surface.toggleAttribute('data-under', this.isUnder)
-    return (this.isWanting = isEmptied || (isKept && !isGood))
+    return (this.isWanting = !isOpening)
   }
 
   /** What there is today, with what comes later under it. */
@@ -185,8 +206,8 @@ export class Areas {
 
   /**
    * Where the columns are right now, from left to right, and how far down each of them
-   * is written on. One that was ticked off only just now is still there, without any
-   * rows. The room around them is larger while the reader is on the way to the board.
+   * is written on. One with nothing left in it is still there, without any rows. The
+   * room around them is larger while the reader is on the way to the board.
    */
   columns() {
     const isShown = this.areas.map(({ offsetWidth }) => offsetWidth > 0)
@@ -207,7 +228,7 @@ export class Areas {
           (n) => starts[n] ?? rows.length,
         )
         const left = x + at * step
-        const tall = start < next ? tallOf(rows, start, next) : 0
+        const tall = tallOf(rows, start, next)
         return {
           ...{ area: AREAS[i], nth, rows: rows.slice(start, next) },
           ...{ left, right: left + step - gap, top, bottom: top + tall },
