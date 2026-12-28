@@ -2,7 +2,7 @@ import { tone } from './paint'
 import { BLOCK, TIMES, parquet } from './parquet'
 
 /** The wood on its own. On the screen it is lighter, as its varnish mirrors the wall. */
-export const OAK = tone('#9b6835', '#7c5a33')
+export const OAK = tone('#94673c', '#785835')
 
 // The picture of the oak: eight rows of boards, two to a row. A block is cut from one of
 // them. All sizes are for a `k` of 1, as in `Plan`.
