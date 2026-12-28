@@ -1,11 +1,17 @@
+import { PITCH, STILE } from './wainscot'
+
 /**
  * What the varnish of the floor mirrors: the two walls with all that is on them. There is no
  * second picture of the room for that. It is worked out where the mirrored ray meets the
  * wall, and as the varnish is dull, everything is the softer the further it is from there.
  */
 export const varnish = `
+const float PITCH = ${PITCH}., UPRIGHT = ${STILE / 2}., TURN = ${((2 * Math.PI) / PITCH).toFixed(6)};
 uniform vec3 wallTone, woodTone, boardTone, panelTone; // The colours of what is there.
 uniform vec3 caseFrom, caseTo; // The bookcase, in the measure of its own wall.
+uniform vec3 polish; // How much stronger than it is one sees the panelling, the wall over it and
+                     // the board in there, or it would hardly be told from the wood.
+uniform vec3 image;  // What the lights on the bookcase add to it in there.
 uniform float railAt;
 uniform float inwards; // Which way the room goes on from the other wall: 1 is to the right.
 
@@ -27,16 +33,19 @@ vec3 streaks(vec3 spot, float tall, float blur){
 // What a ray meets that gets to a wall so far across and up, from a spot which is so far
 // before that wall.
 vec3 wallThere(vec2 to, vec2 from, float out_, vec2 blur){
-  vec3 c = mix(panelTone, wallTone, eased((to.y - railAt) / blur.y));
+  // The uprights between the fields are lit, and further off all of it is one.
+  float upright = .5 + .5 * cos((abs(to.x - meets.x) / laid.y - UPRIGHT) * TURN), kept = laid.y * PITCH / (laid.y * PITCH + 4. * blur.x);
+  vec3 panels = panelTone * polish.x * (.7 + 1.3 * kept * kept * upright * upright);
+  vec3 c = mix(panels, wallTone * polish.y, eased((to.y - railAt) / blur.y));
   // Where it is level with the front of the board.
   vec2 at_ = mix(to, from, clamp((boxTo[1].z - corner.y) / out_, 0., 1.));
-  return mix(c, boardTone, covers(at_, to, boxFrom[1], boxTo[1], blur));
+  return mix(c, boardTone * polish.z, covers(at_, to, boxFrom[1], boxTo[1], blur));
 }
 
 // What a spot on the floor mirrors along r: the one of the two walls that the ray gets to
-// first. \`bent\` is how a board slopes to its side: each of them shows the light of the window
+// first. \`bent\` is how a block slopes to either side: each of them shows the light of the window
 // a little further to one side.
-vec3 mirroredRoom(vec3 p, vec3 r, float rough, float bent, out vec3 window){
+vec3 mirroredRoom(vec3 p, vec3 r, float rough, vec2 bent, out vec3 window){
   vec2 off = vec2(max(p.z - corner.y, 1.), max(abs(p.x - meets.x), 1.));
   vec2 slow = max(vec2(-r.z, -r.x * inwards), .05), long_ = off / slow;
   bool isOther = long_.y < long_.x;
@@ -54,19 +63,12 @@ vec3 mirroredRoom(vec3 p, vec3 r, float rough, float bent, out vec3 window){
   float until = long_.y * (1. - clamp((caseTo.z - corner.y) / off.y, 0., 1.));
   vec2 front = vec2(meets.x - inwards * (p.z + r.z * until - corner.y), p.y + r.y * min(until, far));
   if (!isOther) to.x = max(meets.x, front.x);
-  c = mix(c, woodTone, covers(front, to, caseFrom, caseTo, blur));
+  float case_ = covers(front, to, caseFrom, caseTo, blur);
+  c = mix(c, woodTone, case_);
   // Most of what it smears comes down from above.
   spot.y += .5 * blur.y;
-  vec3 aside = isOther ? vec3(0, 0, 5. * bent * far) : vec3(5. * bent * far, 0, 0);
-  window = 5. * wallTone * streaks(spot + aside, 1.5 * wide + 1., blur.x);
-  return c * (lamplit(spot, out_) + soft(spot, out_) + glowing(spot, out_));
-}
-
-// How much a varnished surface mirrors that is seen at this angle: \`up\` is 1 from right
-// above it, and 0 from as low as can be. It is less for one that is dull.
-float mirrors(float up, float rough){
-  vec4 a = rough * vec4(-1, -.0275, -.572, .022) + vec4(1, .0425, 1.04, -.04);
-  float b = min(a.x * a.x, exp2(-9.28 * up)) * a.x + a.y;
-  return .04 * (a.z - 1.04 * b) + 1.04 * b + a.w;
+  vec3 aside = isOther ? vec3(0, 0, 5. * bent.y * far) : vec3(5. * bent.x * far, 0, 0);
+  window = 1.2 * vec3(1, .8, .6) * streaks(spot + aside, 1.5 * wide + 1., blur.x);
+  return c * (lamplit(spot, out_) + soft(spot, out_) + glowing(spot, out_)) + image * case_ * case_;
 }
 `

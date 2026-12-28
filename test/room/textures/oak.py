@@ -55,8 +55,8 @@ def calm(board, contrast):
 
 
 def ends(r):
-    """Where the two boards of each row begin. Neighbours never end close to each other, and
-    src/scene/room/boards.ts moves the rows along so that they never do: these must stay."""
+    """Where the two boards of each row begin. Neighbours never end close to each other.
+    src/scene/room/boards.ts cuts its blocks out in between, so these must stay."""
     begins = []
     while len(begins) < ROWS:
         at = r.integers(0, W)
