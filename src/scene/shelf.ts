@@ -34,7 +34,9 @@ import { beside } from './light/occlusion'
 import type { Pictures } from './pictures'
 import { onBookcase } from './room/shelfLight'
 import { onWall } from './onWall'
-import { isClear, type Item, type Light, type Renderer } from './renderer'
+import { isClear, type Item } from './item'
+import type { Light } from './stage'
+import type { Renderer } from './renderer'
 import { Wall } from './wall'
 
 type Box = { left: number; top: number; width: number; height: number }

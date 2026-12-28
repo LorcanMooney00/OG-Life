@@ -1,5 +1,6 @@
 import type { Point } from '../geometry'
-import type { Frame, Program } from '../renderer'
+import type { Frame } from '../stage'
+import type { Program } from '../program'
 import type { Hung } from '../size'
 import type { Standing } from '../walk'
 

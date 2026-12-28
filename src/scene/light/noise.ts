@@ -53,7 +53,7 @@ void weather(inout Surface s){
 `
 
 /** Side of the noise tile, in pixels. It repeats without a seam. */
-export const NOISE = 256
+const NOISE = 256
 const HALF = NOISE / 2
 
 /**
@@ -65,7 +65,7 @@ const HALF = NOISE / 2
  * by row through small functions, which browsers soon learn to run fast. A
  * shader would be slower still, because it has to be compiled first.
  */
-export function noiseTile() {
+function noiseTile() {
   // Chosen for even clouds, with no dark side and no stripes.
   let seed = 260
   /** From -1024 to 1023, and the same on every device. */
@@ -194,6 +194,30 @@ export function noiseTile() {
   }
   for (let y = 0; y < NOISE; y++) paint(y)
   return data
+}
+
+/** The same as a texture, which repeats. */
+export function noiseTexture(gl: WebGL2RenderingContext) {
+  const noises = gl.createTexture()
+  gl.bindTexture(gl.TEXTURE_2D, noises)
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.RGBA,
+    NOISE,
+    NOISE,
+    0,
+    gl.RGBA,
+    gl.UNSIGNED_BYTE,
+    noiseTile(),
+  )
+  gl.generateMipmap(gl.TEXTURE_2D)
+  gl.texParameteri(
+    gl.TEXTURE_2D,
+    gl.TEXTURE_MIN_FILTER,
+    gl.LINEAR_MIPMAP_LINEAR,
+  )
+  return noises
 }
 
 /**

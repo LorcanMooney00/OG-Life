@@ -1,5 +1,5 @@
 import { mix } from '../easing'
-import type { Stage } from '../renderer'
+import type { Stage } from '../stage'
 import { placesOf, type Place, type Spot } from './outline'
 
 /** How much of a moulding there is in a row of the picture, and how many dots long that

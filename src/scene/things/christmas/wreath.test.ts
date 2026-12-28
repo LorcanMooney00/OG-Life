@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { buildBookcase } from '../../bookcase'
 import { AHEAD } from '../../bookcase/crown'
 import type { Renderer } from '../../renderer'
-import { around } from '../../light/shadow'
+import { around } from '../../light/bounds'
 import { christmas } from '../christmas'
 import { onCrown, trimming, wreath } from './wreath'
 

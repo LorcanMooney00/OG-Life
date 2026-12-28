@@ -1,5 +1,6 @@
 import type { Mesh, Point } from '../geometry'
-import type { Frame, Renderer } from '../renderer'
+import type { Frame } from '../stage'
+import type { Renderer } from '../renderer'
 import { endsOf } from './ends'
 import { facing, type Side } from './fold'
 import type { Plan } from './plan'

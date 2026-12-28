@@ -2,10 +2,15 @@
 // without a login: ?look=dark, then `see('900:-300:0.6')` or `see('corner-tl')`. The page in
 // ../light has the whole room.
 import { lookOf } from '../../../src/lib/notebooks'
-import { cameraOf, QUARTER, STRAIGHT_AHEAD } from '../../../src/scene/eyes'
+import {
+  cameraOf,
+  QUARTER,
+  SEES,
+  STRAIGHT_AHEAD,
+} from '../../../src/scene/eyes'
 import type { Point } from '../../../src/scene/geometry'
 import { dressLibrary, prepareLibrary } from '../../../src/scene/library'
-import { SEES, type Frame } from '../../../src/scene/renderer'
+import type { Frame } from '../../../src/scene/stage'
 import { folded } from '../../../src/scene/room/fold'
 import { planOf } from '../../../src/scene/room/plan'
 import type { Shelf } from '../../../src/scene/shelf'

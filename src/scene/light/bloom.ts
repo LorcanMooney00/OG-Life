@@ -1,7 +1,9 @@
-import type { Frame, Item, Program, Stage } from '../renderer'
+import type { Frame, Stage } from '../stage'
+import type { Item } from '../item'
+import type { Program } from '../program'
 import { BRASS, head, LEATHER, PLAIN, WOOD } from '../kinds'
 import { bindLamp, lamp } from './lamp'
-import type { Shadows } from './shadow'
+import type { Shadows } from './shadowMap'
 import { along, surface } from './surface'
 
 /** The most the halo can ever add. */

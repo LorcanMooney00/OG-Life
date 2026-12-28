@@ -1,7 +1,8 @@
 import { clamp, mix } from '../easing'
 import { Mesh, place, type Matrix, type Point } from '../geometry'
 import { BRICK } from '../kinds'
-import type { Item, Picture, Renderer } from '../renderer'
+import type { Item, Picture } from '../item'
+import type { Renderer } from '../renderer'
 import type { Design } from './designs'
 import { lay, type Brick } from './pieces'
 

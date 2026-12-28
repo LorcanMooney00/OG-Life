@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { buildBookcase } from './bookcase'
 import type { Point } from './geometry'
-import { eyeAt, type Renderer } from './renderer'
+import { eyeAt } from './eyes'
+import type { Renderer } from './renderer'
 import { HIGHER, hungIn, roomMoved, shelfMoved, sizeBeside } from './size'
 import { viewFrom } from './view'
 
