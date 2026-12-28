@@ -1,30 +1,25 @@
+import { bindCeilingLight, ceilingLight } from './ceilingLight'
 import { CEILING } from './colours'
 import { Mesh, type Point } from '../geometry'
 import type { Frame, Program, Renderer } from '../renderer'
 import type { Side } from './fold'
 import { paintFor, paintWith } from './paint'
 import type { Painter, Plan } from './plan'
+import { bindPlasterwork, plasterwork } from './plasterwork'
+import { rosette } from './rosette'
 
 /** How far it goes on from each wall into the room, out of everyone's sight. */
 export const DEEP = 30000
 
-/** What it gets all over, and how much more right over the lamp, or beside the windows by day.
- * How far that goes, for a `k` of 1. */
-const LIGHT = {
-  light: { low: [0.85, 0.828, 0.822], more: [0.28, 0.285, 0.3], wide: 5200 },
-  dark: { low: [0.2, 0.155, 0.12], more: [1.7, 1.13, 0.66], wide: 1500 },
-}
-
-const main = `
-uniform vec3 colour, low, more;
-uniform float wide;
+const main = `${plasterwork}${rosette}${ceilingLight}
+uniform vec3 colour;
 void main(){
-  vec2 to = (at.xz - lampAt.xz) * wide, far = max(vec2(at.z - corner.y, abs(at.x - meets.x)), 0.);
-  vec3 c = colour * (low + more / (1. + dot(to, to)));
-  // Less of it gets in between the ceiling and the walls, and that has their colour.
-  vec3 shut = takes(vec3(far, 1e6), 9. * corner.z);
-  shut.x = 1. - (1. - .2 * shut.x) * (1. - .2 * shut.y);
-  result = shown(c * (1. - shut.x * vec3(.9, 1., 1.16)));
+  vec4 met = metAt(at);
+  Plasterwork work = pastRib(plasterworkAt(met.xyz), met.w);
+  addRosette(at, work);
+  vec3 hand = uneven(at);
+  work.slope += hand.xy;
+  result = shown(colour * work.tone * hand.z * onCeiling(met, work));
 }`
 
 /** The ceiling, which one sees from further away. */
@@ -48,14 +43,12 @@ export class Ceiling implements Painter {
     if (!plan) return
     const [program] = programs
     const picture = { frame, shift, plan }
-    const { draw } = paintWith(renderer, program, picture, (gl, at) => {
-      const { isDark, k } = plan
-      const { low, more, wide } = LIGHT[isDark ? 'dark' : 'light']
-      gl.uniform3fv(at('colour'), CEILING(isDark))
-      gl.uniform3fv(at('low'), low)
-      gl.uniform3fv(at('more'), more)
-      gl.uniform1f(at('wide'), 1 / (wide * k))
+    const { draw, made } = paintWith(renderer, program, picture, (gl, at) => {
+      gl.uniform3fv(at('colour'), CEILING(plan.isDark))
+      bindPlasterwork(gl, at, plan)
+      bindCeilingLight(gl, at, plan)
     })
+    made('plaster')
     draw('ceiling')
   }
 }
