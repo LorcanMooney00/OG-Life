@@ -7,6 +7,13 @@
 :root[data-appearance='dark'] {
   --paint: #541a20;
 }
+/* The same on a device that has all of the room richer, see `rich`. */
+:root[data-rich] {
+  --paint: #74232e;
+}
+:root[data-rich][data-appearance='dark'] {
+  --paint: #691c24;
+}
 /* Behind Safari's toolbar the wall goes on. */
 :root:has(.board) {
   background: var(--paint);

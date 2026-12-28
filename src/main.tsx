@@ -10,6 +10,7 @@ import { unpackEarly } from './components/board/stillPictures'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { InstallPromptProvider } from './contexts/InstallPromptProvider'
 import { AuthProvider } from './contexts/AuthProvider'
+import { isRich } from './scene/light/rich'
 import './notebook.css'
 import './pen.css'
 import './books/overview.css'
@@ -25,6 +26,7 @@ import './books/board.css'
 import './motion.css'
 
 initAppearance()
+if (isRich) document.documentElement.dataset.rich = ''
 showNewVersion()
 
 // Settled before anything is drawn, so that no other book opens first, and no empty page

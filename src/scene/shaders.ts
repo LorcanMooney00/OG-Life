@@ -11,6 +11,7 @@ import { noise } from './light/noise'
 import { occlusion, row } from './light/occlusion'
 import { page } from './light/page'
 import { relief } from './light/relief'
+import { rich } from './light/rich'
 import { rim } from './light/rim'
 import { rough } from './light/rough'
 import { scatter } from './light/scatter'
@@ -73,6 +74,7 @@ export const fragment = (phone: boolean) =>
   (phone ? '' : mirror) +
   bloom +
   tone +
+  rich +
   `
 out vec4 result;
 
@@ -196,5 +198,7 @@ void main(){
   c += rim(s, v, lit, falloff, ao);
   c += emissive(s, v, lit, falloff);
   c *= dim;
-  result = vec4(grade(c) + halo() + (noise(gl_FragCoord.xy + 7.) - .5) / 255., 1);
+  // An open book has the colours of the page that it turns into.
+  c = grade(c) + halo();
+  result = vec4(mix(rich(c), c, settle) + (noise(gl_FragCoord.xy + 7.) - .5) / 255., 1);
 }`

@@ -8,6 +8,9 @@
   overflow: clip;
   pointer-events: none;
 }
+:root[data-rich] .still-room {
+  filter: url(#rich);
+}
 .still-room:not([data-hung]),
 [data-drawn]:not([data-still-there]) > .still-room {
   display: none;

@@ -1,6 +1,8 @@
+import { rich } from '../light/rich'
+
 /** What is only worked out dot by dot: the room as a surface mirrors it, and how a light
  * becomes a colour of the screen. */
-export const shown = `
+export const shown = `${rich}
 uniform sampler2D surroundings;
 uniform vec3 dusk; // How much of the light of the room there is yet.
 
@@ -30,6 +32,6 @@ vec4 shown(vec3 c){
   c *= dusk;
   c = mix(c, 1. - exp(-(c - .9) / .1) * .1, step(.9, c));
   float grain = speck(gl_FragCoord.xy) - speck(gl_FragCoord.xy + 1.);
-  return vec4(screen(c) + grain / 255., 1);
+  return vec4(rich(screen(c)) + grain / 255., 1);
 }
 `

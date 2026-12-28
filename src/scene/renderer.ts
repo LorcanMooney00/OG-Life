@@ -5,6 +5,7 @@ import { Mesh, place, type Matrix, type Point } from './geometry'
 import { plain } from './image'
 import { GLASS, GLOW, LEATHER, PLAIN, SNOW, WINDOW, WOOD } from './kinds'
 import { Bloom } from './light/bloom'
+import { isRich } from './light/rich'
 import type { Apart } from './light/apart'
 import { bindLamp, EVENING, hang, type Evening } from './light/lamp'
 import { Mirror } from './light/mirror'
@@ -401,10 +402,12 @@ export class Renderer implements Aim {
     this.width = width
     this.height = height
     this.eye = eyeAt(width, height)
+    // Their screens have more dots than others, and the room looked soft on those.
+    const most = isRich ? 3 : 2
     const budget = this.light ? 1.9e6 : 3.6e6
     const ratio =
       (this.isStill ? 1 : this.ratio) *
-      Math.min(devicePixelRatio, 2, Math.sqrt(budget / (width * height)))
+      Math.min(devicePixelRatio, most, Math.sqrt(budget / (width * height)))
     const w = Math.round(width * ratio)
     const h = Math.round(height * ratio)
     if (this.canvas.width !== w) this.canvas.width = w

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { hangStill } from './still'
+import { RichPictures } from './RichPictures'
 import { StillFloor } from './StillFloor'
 
 /**
@@ -11,6 +12,7 @@ export function StillRoom() {
   useLayoutEffect(() => hangStill(room.current!), [])
   return (
     <div ref={room} className="still-room" aria-hidden="true">
+      <RichPictures />
       <StillFloor />
       <div className="still-wall" />
       <div className="still-board" />
