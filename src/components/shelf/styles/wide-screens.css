@@ -1,0 +1,79 @@
+/* With room to spare, every book is one click away. Phones use the shelf. */
+.book-tabs {
+  display: none;
+}
+@media (min-width: 681px) {
+  .corner {
+    display: none;
+  }
+  .header-add {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    margin-block: -10px;
+    color: var(--pine);
+    font: 600 var(--text-body)/20px var(--print);
+  }
+  .header-add span {
+    margin: 0;
+    color: inherit;
+    font: inherit;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .running-head {
+    container-type: inline-size;
+  }
+  /* The names of the books come first: a long title makes room for them. */
+  .running-head .book-tabs {
+    display: flex;
+    flex: 1 0 auto;
+    max-width: calc(100% - 100px);
+    justify-content: space-evenly;
+    gap: 4px;
+    font: 500 var(--text-small)/20px var(--print);
+    letter-spacing: 0;
+  }
+  .book-tabs a {
+    padding: 8px 2px 6px;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+  }
+  .book-tabs a:hover {
+    color: var(--ink);
+  }
+  .book-tabs a[aria-current] {
+    color: var(--ink);
+    font-weight: 700;
+    border-color: var(--pine);
+  }
+  /* The highlighted link already names the page. */
+  .running-head .page-label {
+    display: none;
+  }
+  .running-head .folio {
+    margin-left: 0;
+  }
+  @container (max-width: 850px) {
+    .running-head .folio {
+      display: none;
+    }
+    /* Typed letters are wider. */
+    :root[data-hand='typed'] .running-head .book-tabs {
+      font-size: 15px;
+    }
+  }
+  /* The title leads to the same page as the first book. */
+  @container (max-width: 700px) {
+    .running-head > a {
+      display: none;
+    }
+    .running-head .book-tabs {
+      font-size: 15px;
+    }
+    :root[data-hand='typed'] .running-head .book-tabs {
+      font-size: 14px;
+    }
+  }
+}

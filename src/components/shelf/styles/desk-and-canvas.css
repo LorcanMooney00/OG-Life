@@ -1,0 +1,23 @@
+.desk {
+  background:
+    linear-gradient(#2a0f0818, #2a0f0818),
+    url('/walnut.webp') center / max(720px, 100vh) #4a2d1e;
+}
+.book-stage {
+  position: relative;
+}
+/* One canvas draws the shelf, the desk and the turning pages. */
+.book-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.book-stage > .book-canvas {
+  z-index: 30;
+}
+/* Before the artwork is ready there is only the desk. */
+.opening-book:not([data-board], :has(> .book-canvas)) > .bound-volume {
+  opacity: 0;
+}
