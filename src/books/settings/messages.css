@@ -1,0 +1,9 @@
+/* Messages are written, not boxed: accent for done, red pen for trouble. */
+.app-frame .settings-book .notice {
+  padding: 0;
+  border: 0;
+  color: var(--pine);
+}
+.app-frame .settings-book .notice.error {
+  color: var(--warm);
+}

@@ -1,0 +1,99 @@
+/* The form: titles, questions with their answers, tick boxes and buttons. */
+
+/* Sections: a written title, underlined once. */
+.app-frame .settings-book .settings-card {
+  border-top: 0;
+  padding: 10px 0 26px;
+}
+.app-frame .settings-book .settings-card > h2 {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 18px;
+}
+.app-frame .settings-book .settings-card > h2::after {
+  content: '';
+  position: absolute;
+  inset: auto -10px -5px -2px;
+  height: 6px;
+  background: var(--pen-ink);
+  -webkit-mask: var(--pen-under) 0 0 / 100% 100%;
+  mask: var(--pen-under) 0 0 / 100% 100%;
+}
+
+/* What the form asks is printed; what you answer is written on the line. */
+.app-frame
+  .settings-book
+  :is(.form-stack label, .settings-card > .toggle-row, h3) {
+  font: 600 var(--text-small)/22px var(--type);
+  color: var(--ink);
+}
+.app-frame
+  .settings-book
+  .form-stack
+  label
+  > input:not([type='checkbox'], .sr-only) {
+  min-height: 46px;
+  margin-top: 0;
+  padding: 10px 2px 4px;
+  border-color: transparent;
+  background: var(--pencil) 0 100% / 100% 4px no-repeat;
+  color: var(--pen-ink);
+  font: 400 var(--text-entry)/28px var(--writing);
+}
+.app-frame
+  .settings-book
+  .form-stack
+  label
+  > input:not([type='checkbox']):focus-visible {
+  border-color: var(--pine);
+}
+.app-frame .settings-book .form-stack {
+  gap: 24px;
+}
+
+/* A tick box at the end of its dotted line. */
+.app-frame .settings-book .toggle-row {
+  gap: 10px;
+  min-height: 44px;
+}
+.app-frame .settings-book .toggle-row::after {
+  order: 1;
+}
+.app-frame .settings-book .toggle-row input {
+  order: 2;
+  border-color: transparent;
+}
+.app-frame .settings-book .toggle-row input::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  background: var(--pen-ink);
+  -webkit-mask: var(--pen-box) 0 0 / 100% 100%;
+  mask: var(--pen-box) 0 0 / 100% 100%;
+}
+.app-frame .settings-book .form-stack .toggle-row + .toggle-row {
+  margin-top: -20px;
+}
+
+/* When the second button drops to its own line it starts at the margin. */
+.app-frame
+  .settings-book
+  .settings-card
+  > :is(.primary, .secondary):has(+ .text-action) {
+  margin-right: 20px;
+}
+.app-frame .settings-book .settings-card > .secondary + .text-action {
+  margin-left: 0;
+}
+
+/* A button that has nothing to do yet is only pencilled in. */
+.app-frame .settings-book :is(.primary, .secondary):disabled {
+  opacity: 1;
+  color: var(--muted);
+}
+.app-frame .settings-book :is(.primary, .secondary):disabled::before {
+  background: var(--track);
+  -webkit-mask-image: var(--pen-box);
+  mask-image: var(--pen-box);
+}

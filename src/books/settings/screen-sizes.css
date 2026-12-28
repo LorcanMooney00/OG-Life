@@ -1,0 +1,30 @@
+/* The contents and the samples on wide screens and on small phones. */
+@media (min-width: 681px) {
+  .app-frame .settings-book .settings-jump {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-bottom: 26px;
+  }
+  :root[data-paper='lined'] .app-frame .settings-book {
+    --bleed: 0px;
+  }
+}
+@media (max-width: 370px) {
+  .app-frame .settings-book .settings-jump {
+    column-gap: 16px;
+  }
+  .app-frame .settings-book .settings-jump a {
+    font-size: 17px;
+  }
+  .app-frame .settings-book .studio .swatches {
+    column-gap: 12px;
+  }
+}
+@media (max-width: 350px) {
+  .app-frame .settings-book .settings-jump {
+    grid-template-columns: minmax(0, 0.88fr) minmax(0, 1fr);
+    column-gap: 14px;
+  }
+  .app-frame .settings-book .settings-jump a {
+    font-size: 16px;
+  }
+}

@@ -1,0 +1,19 @@
+/* Signing in: a printed title page, filled in by pen. */
+.auth-content .primary {
+  position: relative;
+  isolation: isolate;
+  background: none;
+  box-shadow: none;
+}
+.auth-content .primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--pine);
+  -webkit-mask: var(--pen-block) 0 0 / 100% 100%;
+  mask: var(--pen-block) 0 0 / 100% 100%;
+}
+.auth-content .form-stack input {
+  color: var(--pen-ink);
+}

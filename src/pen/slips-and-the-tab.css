@@ -1,0 +1,40 @@
+/* A slip that opens over a page, and the tab at the foot of a book. */
+
+/* A slip torn off the pad. */
+.app-frame .sheet {
+  --field: color-mix(in srgb, var(--ink) 4%, var(--slip));
+  background: var(--grain), var(--slip);
+  border-width: 0;
+  border-radius: 2px;
+  --torn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='9'%3E%3Cpath d='M0 9V5L9 3.4 17 5.2 26 2.6 38 4.4 47 2.2 60 4.8 71 3 84 5.4 96 2.4 108 4 121 1.8 133 4.6 146 3.2 158 5.6 171 2.8 183 4.4 195 2 208 4.9 220 3.1 231 5.3 240 5V9Z'/%3E%3C/svg%3E");
+  -webkit-mask:
+    var(--torn) 0 0 / 240px 9px repeat-x,
+    linear-gradient(#000 0 0) 0 8.5px / 100% 100% no-repeat;
+  mask:
+    var(--torn) 0 0 / 240px 9px repeat-x,
+    linear-gradient(#000 0 0) 0 8.5px / 100% 100% no-repeat;
+}
+
+.app-frame .sheet .event-header {
+  background: var(--slip);
+}
+
+/* The tab at the foot is cut from the same cloth as the book it belongs to. */
+.hold-notch {
+  color: #fff6e2;
+  border-color: #0004;
+  background:
+    linear-gradient(#0000, #0003), var(--cloth), var(--binding, #523322);
+}
+.hold-notch::after {
+  content: '';
+  position: absolute;
+  inset: 5px 5px 0;
+  border: 1.5px dashed #ffeccb66;
+  border-bottom: 0;
+  border-radius: 71px 71px 0 0;
+  pointer-events: none;
+}
+.hold-notch small {
+  color: #fff6e2;
+}

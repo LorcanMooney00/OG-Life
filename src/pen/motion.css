@@ -1,0 +1,17 @@
+/* Strokes that are drawn as one looks: in a tally, and round a choice. */
+@media (prefers-reduced-motion: no-preference) {
+  .app-frame .tally [data-inked] path + path {
+    transition:
+      stroke-dashoffset 420ms ease-out 260ms,
+      opacity 1ms 260ms;
+  }
+  .app-frame input:checked + span > .pen-loop {
+    transition: stroke-dashoffset 480ms ease-out;
+  }
+  /* Once the last stroke of the tally has been inked. */
+  .app-frame .count[data-done] > .pen-loop {
+    transition:
+      stroke-dashoffset 620ms ease-out 620ms,
+      opacity 1ms 620ms;
+  }
+}

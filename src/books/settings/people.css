@@ -1,0 +1,33 @@
+/* People: the partner, and invitations that wait for an answer. */
+.app-frame .settings-book .partner-tools {
+  margin-top: 0;
+}
+.app-frame .settings-book .partner-row {
+  border-top: 0;
+}
+.app-frame .settings-book .partner-row + .partner-row {
+  background: var(--pencil) 0 0 / 100% 4px no-repeat;
+}
+.app-frame .settings-book .partner-row b {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+  color: var(--pen-ink);
+  font: 400 var(--text-entry)/28px var(--writing);
+}
+.app-frame .settings-book .partner-row .portrait {
+  width: 40px;
+  height: 46px;
+}
+.app-frame .settings-book .invitation {
+  margin: 6px 0 0;
+  padding: 18px 0 10px;
+  border: 0;
+}
+.app-frame .settings-book .invitation:not(:first-child) {
+  background: var(--pencil) 0 0 / 100% 4px no-repeat;
+}
+.app-frame .settings-book .invitation .secondary {
+  min-height: 44px;
+}

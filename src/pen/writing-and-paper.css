@@ -1,0 +1,58 @@
+/* What is printed on a page and what is written on it, and the paper itself. */
+.app-frame,
+.app-frame .workspace,
+.app-frame .sheet {
+  font-family: var(--print);
+  font-synthesis-weight: none;
+}
+
+/* What the printer set: captions, weekdays and calendar numbers. */
+.app-frame
+  :is(
+    .running-head span,
+    .page-strip small,
+    .page-strip button > span:first-of-type,
+    .cal-weekday,
+    .cal-num,
+    .cal-stamp,
+    .cal-stamp small
+  ) {
+  font-family: var(--type);
+}
+
+/* What someone wrote. */
+.app-frame
+  :is(
+    h1,
+    h2,
+    .writing-line,
+    .cal-description b,
+    .cal-next-name b,
+    .cal-note,
+    .chapter,
+    textarea
+  ),
+.app-frame .event-title > input,
+.app-frame .goal-draft input {
+  color: var(--pen-ink);
+}
+
+/* Paper: a little grain, a soft fall into the binding, and sewn stitches. */
+.app-frame {
+  background:
+    linear-gradient(90deg, #3a28162e, #3a281612 24px, transparent 64px),
+    linear-gradient(270deg, #3a28161f, transparent 22px), var(--grain),
+    var(--leaf);
+}
+.page-stock::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 9px;
+  width: 3px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='3' height='64'%3E%3Cpath d='M1.5 8Q2.3 19 1.4 31' fill='none' stroke='%23fbf6ea' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M2.2 8Q3 19 2.1 31' fill='none' stroke='%235b452f' stroke-opacity='.4' stroke-width='.8'/%3E%3C/svg%3E")
+    0 20px repeat-y;
+}
+:root[data-appearance='dark'] .page-stock::before {
+  opacity: 0.45;
+}

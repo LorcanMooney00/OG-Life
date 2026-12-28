@@ -1,0 +1,24 @@
+/* On lined paper each of these is one line deep. A book sets --raise when its
+   words sit higher than the foot of the row. */
+:root[data-paper='lined'] .app-frame :is(.goal-draft > *, .week-left) {
+  min-height: 44px;
+  margin-bottom: 0;
+  padding-block: 0;
+  border-image: repeating-linear-gradient(
+      0deg,
+      transparent 0 var(--raise, 0px),
+      var(--rule-ink) var(--raise, 0px) calc(var(--raise, 0px) + 1px),
+      transparent calc(var(--raise, 0px) + 1px) 44px
+    )
+    fill 0 / 0 / 0 var(--bleed);
+}
+:root[data-paper='lined'] .app-frame .goal-draft > :is(div, label)::after {
+  display: none;
+}
+:root[data-paper='lined']
+  .app-frame
+  .goal-draft
+  > :is(div, label):has(input:focus-visible)::after {
+  display: block;
+  bottom: 2px;
+}

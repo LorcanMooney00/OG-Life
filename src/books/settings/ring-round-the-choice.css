@@ -1,0 +1,42 @@
+/* A pen ring goes round whatever is chosen, as in NotebookStudio.css. */
+.app-frame .settings-book .customize .swatches button::before,
+.app-frame .settings-book .wallpapers :is(button, .photo-choice)::before,
+.app-frame .settings-book .appearance-picker button > span:last-child::before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  pointer-events: none;
+  background: var(--pine);
+  clip-path: inset(0 100% 0 0);
+  -webkit-mask: var(--pen-ring) 0 0 / 100% 100%;
+  mask: var(--pen-ring) 0 0 / 100% 100%;
+}
+.app-frame .settings-book .wallpapers :is(button, .photo-choice)::before {
+  inset: 62px -2px -3px;
+}
+.app-frame .settings-book .wallpapers .photo-choice::before {
+  inset: 60px -6px -5px;
+}
+.app-frame .settings-book .appearance-picker button > span:last-child::before {
+  inset: -1px 0 -2px;
+}
+.app-frame
+  .settings-book
+  :is(
+    .customize [aria-pressed='true'],
+    .photo-choice[style],
+    .appearance-picker [aria-pressed='true'] > span:last-child
+  )::before {
+  clip-path: inset(0);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-frame
+    .settings-book
+    :is(
+      .customize [aria-pressed='true'],
+      .photo-choice[style],
+      .appearance-picker [aria-pressed='true'] > span:last-child
+    )::before {
+    transition: clip-path 420ms ease-out;
+  }
+}

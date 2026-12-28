@@ -1,0 +1,69 @@
+/* The next line on a page, waiting for the pen. What is for the other weeks is
+   written on a label under it. */
+.app-frame .goal-draft > :is(div, label) {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-bottom: 4px;
+}
+.app-frame .goal-draft > :is(div, label)::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 34px;
+  height: 4px;
+  background: var(--pencil) 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.app-frame .goal-draft > :is(div, label):has(input:focus-visible) {
+  box-shadow: none;
+}
+.app-frame .goal-draft > :is(div, label):has(input:focus-visible)::after {
+  height: 7px;
+  bottom: -2px;
+  background: var(--pine);
+  -webkit-mask: var(--pen-under) 0 0 / 100% 100%;
+  mask: var(--pen-under) 0 0 / 100% 100%;
+}
+.app-frame .goal-draft > div svg {
+  position: absolute;
+  left: 0;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  opacity: 0.6;
+  pointer-events: none;
+}
+.app-frame .goal-draft > :is(div, label) input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding-left: 34px;
+  background: transparent;
+  /* Chrome cuts the tails of g, j, p and y off at the height of the line. */
+  font: 400 var(--text-entry)/40px var(--writing);
+}
+/* The longest weekday still fits on a small phone. --hint is how wide that is,
+   in ems. */
+.app-frame {
+  --hint: 13.4;
+}
+:root[data-hand='typed'] .app-frame {
+  --hint: 14.6;
+}
+.app-frame .goal-draft > :is(div, label) input::placeholder {
+  overflow: visible;
+  font-size: clamp(13px, (100cqi - 78px) / var(--hint), var(--text-entry));
+}
+/* "Add". The lock has a look of its own. */
+.app-frame .goal-draft button:where(:not(.goal-lock)) {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding-inline: 8px 2px;
+  color: var(--pine);
+  font: 600 var(--text-small)/20px var(--print);
+  white-space: nowrap;
+}

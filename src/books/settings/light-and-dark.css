@@ -1,0 +1,38 @@
+/* Light and dark are two small pages; System is one of each. */
+.app-frame .settings-book .appearance-picker button {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--ink);
+  font: 400 var(--text-small)/24px var(--print);
+}
+.app-frame .settings-book .appearance-picker button > span:last-child {
+  position: relative;
+  width: fit-content;
+  min-height: 28px;
+  margin: 6px auto 0;
+  padding: 2px 14px;
+}
+.app-frame .settings-book .theme-sample {
+  height: 78px;
+  border-radius: 1px;
+  box-shadow:
+    0 0 0 0.5px var(--track),
+    0 2px 4px #3a281633;
+}
+.app-frame .settings-book .theme-sample i {
+  --pen: #22304f;
+  display: grid;
+  place-items: center;
+  background: var(--grain), var(--page);
+}
+.app-frame .settings-book .theme-sample i::before {
+  content: 'Aa';
+  color: var(--pen);
+  font: 400 28px/36px var(--writing);
+}
+.app-frame .settings-book [data-option='dark'] .theme-sample i,
+.app-frame .settings-book [data-option='system'] .theme-sample i:last-child {
+  --pen: #dbe3f3;
+}
