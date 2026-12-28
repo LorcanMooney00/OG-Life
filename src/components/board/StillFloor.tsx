@@ -1,37 +1,58 @@
-import { BOARDS } from './stillBeyond'
+import { BLOCK, TIMES, blockAt } from '../../scene/room/parquet'
+import { EDGES } from '../../scene/room/inlay'
+import { ROUND } from './stillBeyond'
 
-/** Which of them are a little darker, and how far down each of them ends, where the foot of
- * the wall is as far under the eyes of the reader as 1. */
-const DARKER = [1, 4, 6]
-const ENDS = [1.62, 1.18, 2.6, 1.36, 3.4, 1.27, 2.05, 1.09]
-/** So many there are to either side, and they come so far to the reader. */
-const EACH = 3 * BOARDS
-const LONG = 10
-/** The gap between two of them, and how thin that looks for whoever looks along it. */
-const GAP = 0.012
-const THIN = 0.35
+/** How far from the wall the reader stands, in blocks' widths. They may be closer, or further
+ * away, but only the blocks at their feet show that. */
+const AWAY = 44
+/** So many blocks there are to either side, and they come so far to the reader. */
+const EACH = 5 * ROUND
+const LONG = 36
+/** The skirting stands so far out from the wall. */
+const SKIRTING = 20
+const [oak, maple, band, field] = EDGES.map((at) => (at + SKIRTING) / BLOCK)
 
-const all = Array.from({ length: 2 * EACH }, (_, i) => i - EACH)
-const nth = (board: number) => (board + EACH) % BOARDS
-/** From the wall to the reader, and so much wider on the way. All of the edges come from
- * one spot, which is as high as their eyes. */
-const strip = (from: number, to: number) =>
-  `M${from} 1H${to}L${to * LONG} ${LONG}H${from * LONG}z`
+/** Where one sees a spot of the floor that is so many widths to the side, and so far from the
+ * wall, where the foot of that is as far under the eyes of the reader as 1. */
+function seen(x: number, z: number) {
+  const larger = AWAY / (AWAY - z)
+  return `${+(x * larger).toFixed(3)} ${+larger.toFixed(4)}`
+}
+const sheet = (left: number, right: number, back: number, front: number) =>
+  `M${seen(left, back)}L${seen(right, back)}L${seen(right, front)}L${seen(left, front)}z`
+const strip = (back: number, front: number) =>
+  sheet(-2 * EACH, 2 * EACH, back, front)
 
-/** The boards of the floor in the pictures of the room. How they lie there is up to
+/** The blocks that lie along the wall, those that lie across, and a few that are darker. */
+const [along, across, darker]: string[][] = [[], [], []]
+for (let z = -TIMES; z < LONG; z++)
+  for (let x = -EACH; x < EACH; x++) {
+    const { from, lies } = blockAt(x, z)
+    if (from[0] !== x || from[1] !== z) continue
+    const [wide, deep] = lies ? [TIMES, 1] : [1, TIMES]
+    if (z + deep <= field) continue
+    const block = sheet(x, x + wide, Math.max(z, field), z + deep)
+    ;(lies ? along : across).push(block)
+    if ((7 * z + 3 * (((x % ROUND) + ROUND) % ROUND)) % 5 === 2)
+      darker.push(block)
+  }
+const shapes = {
+  along: along.join(''),
+  across: across.join(''),
+  darker: darker.join(''),
+  maple: strip(oak, maple) + strip(band, field),
+  band: strip(maple, band),
+}
+
+/** The parquet and its border in the pictures of the room. How they lie there is up to
  * `stillAt`. */
 export function StillFloor() {
-  const dark = all.filter((board) => DARKER.includes(nth(board)))
-  const gaps = all.map((board) => strip(board - GAP, board + GAP))
-  const ends = all.map((board) => {
-    const down = ENDS[nth(board)]
-    return `M${board * down} ${down}h${down}v${GAP * down * down * THIN}h${-down}z`
-  })
   return (
     <svg className="still-floor">
       <g>
-        <path d={dark.map((board) => strip(board, board + 1)).join('')} />
-        <path className="still-gaps" d={[...gaps, ...ends].join('')} />
+        {Object.entries(shapes).map(([name, d]) => (
+          <path key={name} className={'still-' + name} d={d} />
+        ))}
       </g>
     </svg>
   )

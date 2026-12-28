@@ -1,11 +1,11 @@
-import { BOARD } from '../../scene/room/boards'
+import { BLOCK, TIMES } from '../../scene/room/parquet'
 import { between } from '../../lib/hands/rest'
 import { RAIL, type Screen, type Spot } from './stillSeen'
 
-/** After so many boards of the floor the same come again. */
-export const BOARDS = 8
-/** The floor is so far under the rail on the wall, for each `k`. A gap between two of its
- * boards runs right into the corner of the room, which is so far beside the board. */
+/** After so many widths of a block the floor is the same again. */
+export const ROUND = 2 * TIMES
+/** The floor is so far under the rail on the wall, for each `k`. Its blocks are
+ * laid from the corner of the room, which is so far beside the board. */
 const PANELS = 560
 export const CORNER = 330
 /** The light around the board is a picture that goes so far to each side. It fades into that
@@ -31,14 +31,14 @@ export function beyond(
 ) {
   const rail = foot + RAIL * is
   const floor = rail + PANELS * k * is
-  // All the edges of its boards come from that spot, which is as high as their eyes.
-  const board = BOARD * k * is
-  const edge = (left - CORNER * k * is - x) / board
-  const aside = (edge % BOARDS) * board
+  // All of its edges that go to the wall come from that spot, which is as high as their eyes.
+  const block = BLOCK * k * is
+  const edge = (left - CORNER * k * is - x) / block
+  const aside = (edge % ROUND) * block
   const ends = Math.max(left, top, width - right, height - foot) - AROUND * is
   return {
     ...{ 'rail-at': rail + 'px', 'floor-at': floor + 'px' },
-    'floor-lies': `matrix(${board}, 0, ${aside}, ${floor - y}, ${x}, ${y})`,
+    'floor-lies': `matrix(${block}, 0, ${aside}, ${floor - y}, ${x}, ${y})`,
     /** How much of all that is there. Mostly nobody sees that far. */
     faded: between(Math.max((1 - zoom) / SMALLER, ends / SEEN), 0, 1) + '',
   }

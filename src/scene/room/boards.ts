@@ -7,8 +7,6 @@ export const OAK = tone('#9b6835', '#7c5a33')
 // The picture of the oak: eight rows of boards, two to a row. A block is cut from one of
 // them. All sizes are for a `k` of 1, as in `Plan`.
 
-/** How wide a board in the picture is. The still pictures of the floor still go by it. */
-export const BOARD = 131.25
 /** How long the picture is, along the boards. */
 const LONG = 2900
 /** Where the two boards of each row begin, for a length of 1. */

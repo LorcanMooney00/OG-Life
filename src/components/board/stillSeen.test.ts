@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { hangBoard, type On } from '../../scene/forTests'
-import { BOARD } from '../../scene/room/boards'
+import { BLOCK } from '../../scene/room/parquet'
 import { folded } from '../../scene/room/fold'
 import { divided } from '../../scene/room/wainscot'
 import { ACROSS, REACH } from '../../scene/whiteboard/opposite'
 import { OUT } from '../../scene/whiteboard/shapes'
 import { mirrorAt, PENS, stillAt } from './still'
-import { BOARDS } from './stillBeyond'
+import { ROUND } from './stillBeyond'
 
 // The plan of the room asks whether it is dark.
 beforeAll(() => {
@@ -94,14 +94,14 @@ describe.each(['phone', 'laptop'] as const)('in pictures on a %s', (on) => {
       const [upright] = there(divided(plan, 'board').first, rail)
       expect(parseFloat(at['wall-left']) - 288 * k * is).toBeCloseTo(upright, 6)
 
-      // A gap between two of the boards, or between the same two of the next ones, goes right
-      // into the corner of the room. All of them come from what is straight ahead.
+      // The blocks begin in the corner of the room, or are the same as if they did. All that
+      // goes to the wall comes from what is straight ahead.
       const [wide, , aside, high, middle, eyes] = at['floor-lies']
         .match(/-?[\d.]+(e-?\d+)?/g)!
         .map(Number)
-      expect(wide).toBeCloseTo(BOARD * k * is, 6)
+      expect(wide).toBeCloseTo(BLOCK * k * is, 6)
       expect(eyes + high).toBeCloseTo(foot, 6)
-      const rounds = (edge - middle - aside) / wide / BOARDS
+      const rounds = (edge - middle - aside) / wide / ROUND
       expect(rounds).toBeCloseTo(Math.round(rounds), 6)
       // Far away, right over that corner, there is nothing left of what is beside it.
       isAt([middle, eyes], drawn(0, 0, -1e13))
