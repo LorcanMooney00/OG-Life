@@ -5,6 +5,7 @@ import { OAK, boards } from './boards'
 import { overRoom } from './ceiling'
 import { PANELS, WALL } from './colours'
 import { flat, type Side } from './fold'
+import { BAND, MAPLE, inlay } from './inlay'
 import { lampIn } from './lamp'
 import { lookIn } from './looks'
 import { paintFor, paintWith, tone } from './paint'
@@ -28,6 +29,7 @@ uniform vec4 pool;     // The middle of the pool of the lamp, one by how wide it
 uniform vec4 candles;  // Where the lights on the bookcase are, from where to where, and one by how far they reach.
 ${boards}
 ${varnish}
+${inlay}
 // What the lamp gives the floor in the evening on top of what it gives the walls, and what
 // comes from the bookcase.
 vec3 pools(vec3 p){
@@ -42,6 +44,7 @@ void main(){
   // The floor in front of the reader is there, but nothing on it is to be looked at.
   float quiet = smoothstep(900., 3600., off);
   Boards oak_ = boardsAt(at, quiet);
+  oak_ = inlaid(at, from, oak_);
   vec3 n = normalize(vec3(-oak_.bent.x, 1, -oak_.bent.y)), v = normalize(viewer - at);
   float rough = clamp(.27 + .12 * oak_.dull, .18, .6);
   // Right at the skirting hardly any light gets in. Far from there the varnish is worn.
@@ -104,9 +107,11 @@ export class Floor implements Painter {
       gl.uniform3fv(at('panelTone'), PANELS(isDark))
       gl.uniform3fv(at('woodTone'), WALNUT(isDark))
       gl.uniform3fv(at('boardTone'), ENAMEL(isDark))
+      gl.uniform3fv(at('bandTone'), BAND(isDark))
+      gl.uniform3fv(at('mapleTone'), MAPLE(isDark))
       gl.uniform1f(at('railAt'), rail)
     })
-    made('oak', 'wear')
+    made('oak', 'wear', 'walnut')
     draw('floor')
   }
 }
