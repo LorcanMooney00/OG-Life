@@ -1,5 +1,5 @@
 import { scaleOf } from '../../scene/bookcase'
-import { eyeAt } from '../../scene/renderer'
+import { eyeAt } from '../../scene/eyes'
 import { HIGHER } from '../../scene/size'
 import { atBoard, standing } from '../../scene/walk'
 import type { Place } from './place'

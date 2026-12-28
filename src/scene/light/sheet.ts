@@ -1,7 +1,8 @@
 import { curl, type Volume } from '../book'
 import { clamp, smooth } from '../easing'
 import type { Matrix, Point } from '../geometry'
-import type { Program, Stage } from '../renderer'
+import type { Program } from '../program'
+import type { Stage } from '../stage'
 
 // The cover and the leaves are bound at the gutter and curl evenly from there,
 // so the shadow each one throws on a page can be worked out exactly. Looking it

@@ -1,5 +1,7 @@
 import type { Point } from '../geometry'
-import type { Frame, Program, Renderer } from '../renderer'
+import type { Frame } from '../stage'
+import type { Program } from '../program'
+import type { Renderer } from '../renderer'
 import { ENAMEL } from '../whiteboard/laminate'
 import { OAK, boards } from './boards'
 import { overRoom } from './ceiling'

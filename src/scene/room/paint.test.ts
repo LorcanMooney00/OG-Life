@@ -1,5 +1,7 @@
 import { expect, it, vi } from 'vitest'
-import type { Frame, Program, Renderer } from '../renderer'
+import type { Frame } from '../stage'
+import type { Program } from '../program'
+import type { Renderer } from '../renderer'
 import { paintWith } from './paint'
 import { SOME_ROOM } from './plan'
 

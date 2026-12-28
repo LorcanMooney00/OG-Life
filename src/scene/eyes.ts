@@ -20,6 +20,16 @@ export type Aim = {
 export const STRAIGHT_AHEAD: Aim = { turned: 0, lens: 1, aside: 0, low: 0 }
 export const QUARTER = Math.PI / 2
 
+/** How far away the reader is from a scene of this size. */
+export const eyeAt = (width: number, height: number) =>
+  2.3 * Math.max(height, width * 0.62)
+
+/** How far one sees, in so many times the way to the page: from in front of the shelves,
+ * and in the room, where the bookcase is a long way off in the units of its own. */
+export const SEES = { shelf: 9, room: 12 }
+/** The same for whoever stands even further back in the room, so far from its wall. */
+export const seesFrom = (wall: number) => Math.max(SEES.room, 1.02 * wall)
+
 /** The screen, and how far in front of the page the eyes are. What follows is asked about in
  * each picture, often with all that there is to know about one, so it takes no copy of that. */
 export type Screen = { width: number; height: number; eye: number } & Aim

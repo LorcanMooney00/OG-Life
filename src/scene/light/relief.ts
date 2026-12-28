@@ -1,4 +1,4 @@
-import type { Stage } from '../renderer'
+import type { Stage } from '../stage'
 
 /** One of the jobs in `whole`. `source` is the artwork. */
 export const carve = `

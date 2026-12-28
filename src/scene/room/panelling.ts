@@ -1,5 +1,7 @@
 import type { Point } from '../geometry'
-import type { Frame, Program, Renderer } from '../renderer'
+import type { Frame } from '../stage'
+import type { Program } from '../program'
+import type { Renderer } from '../renderer'
 import { STAIN } from './colours'
 import { endsOf } from './ends'
 import { wallsSeen, type Side } from './fold'

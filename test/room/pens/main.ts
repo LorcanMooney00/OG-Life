@@ -1,8 +1,9 @@
 import '../../../src/styles/fonts.css'
-import { cameraOf, QUARTER, seenAt } from '../../../src/scene/eyes'
+import { cameraOf, QUARTER, seenAt, SEES } from '../../../src/scene/eyes'
 import type { Point } from '../../../src/scene/geometry'
 import { image } from '../../../src/scene/image'
-import { Renderer, SEES, type Frame } from '../../../src/scene/renderer'
+import { Renderer } from '../../../src/scene/renderer'
+import type { Frame } from '../../../src/scene/stage'
 import { folded } from '../../../src/scene/room/fold'
 import {
   fetchMaterials,

@@ -1,5 +1,7 @@
 import { apply, type Point } from '../geometry'
-import type { Frame, Item, Program, Stage } from '../renderer'
+import type { Frame, Stage } from '../stage'
+import type { Item } from '../item'
+import type { Program } from '../program'
 import { BRICK, GLASS, GLOW, head, LEATHER, SNOW, WINDOW, WOOD } from '../kinds'
 import { bindLamp, lamp } from './lamp'
 import { along } from './surface'

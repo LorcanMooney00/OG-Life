@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { between, EVENING } from '../light/lamp'
-import type { Light } from '../renderer'
+import type { Light } from '../stage'
 import { SOME_ROOM, type Plan } from './plan'
 import { onBookcase } from './shelfLight'
 

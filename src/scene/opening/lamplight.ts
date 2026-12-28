@@ -1,7 +1,7 @@
 import { mix } from '../easing'
 import type { Point } from '../geometry'
 import { EVENING, type Evening } from '../light/lamp'
-import type { Light } from '../renderer'
+import type { Light } from '../stage'
 import type { Shot } from './shot'
 import type { Progress } from './timeline'
 

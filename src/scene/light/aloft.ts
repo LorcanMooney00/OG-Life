@@ -1,6 +1,6 @@
 import type { Volume } from '../book'
 import { apply, type Matrix, type Point } from '../geometry'
-import type { Box } from './shadow'
+import type { Box } from './bounds'
 
 // What stands between the light and the desk: a book, in the air or lying on
 // it, and the bookcase until it has slid away. How much each takes, from 0 to 1.

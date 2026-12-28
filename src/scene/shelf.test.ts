@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { volumes } from '../lib/notebooks'
-import { STRAIGHT_AHEAD } from './eyes'
+import { STRAIGHT_AHEAD, eyeAt } from './eyes'
 import { Gaze, type Way } from './gaze'
 import type { Pictures } from './pictures'
-import { eyeAt, type Item, type Light, type Renderer } from './renderer'
+import type { Item } from './item'
+import type { Light } from './stage'
+import type { Renderer } from './renderer'
 import { Shelf } from './shelf'
 import { drawNothing } from './things/drawNothing'
 

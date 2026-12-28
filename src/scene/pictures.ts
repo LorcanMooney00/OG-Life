@@ -13,7 +13,8 @@ import {
 import { scaleOf } from './bookcase'
 import { paletteArt } from './bricks/palette'
 import { Photos } from './bricks/photos'
-import type { Picture, Renderer } from './renderer'
+import type { Picture } from './item'
+import type { Renderer } from './renderer'
 
 /**
  * Everything that is drawn on the things in the scene: the wood, the leather,

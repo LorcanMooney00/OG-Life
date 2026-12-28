@@ -1,7 +1,7 @@
 import { isChristmas } from '../../lib/season'
 import type { Point } from '../geometry'
 import { EVENING, lampWay } from '../light/lamp'
-import type { Light } from '../renderer'
+import type { Light } from '../stage'
 import type { Block, Plan } from './plan'
 
 /**

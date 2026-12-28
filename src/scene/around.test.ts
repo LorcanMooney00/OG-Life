@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { aroundOf } from './around'
 import { scaleOf } from './bookcase'
-import { eyeAt } from './renderer'
+import { eyeAt } from './eyes'
 
 /** Half of the widest thing that stands beyond a picture. */
 const HALF = 110

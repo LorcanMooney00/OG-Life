@@ -1,10 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { buildBookcase } from './bookcase'
 import { mix } from './easing'
-import { QUARTER, STRAIGHT_AHEAD } from './eyes'
+import { QUARTER, STRAIGHT_AHEAD, SEES } from './eyes'
 import { apart, FRAME, hangBoard, SCREENS, type On } from './forTests'
 import type { Point } from './geometry'
-import { SEES } from './renderer'
 import { HIGHER } from './size'
 
 // The plan of the room asks whether it is dark.
