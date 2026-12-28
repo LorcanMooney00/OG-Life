@@ -1,6 +1,6 @@
 import { scaleOf } from './bookcase'
+import type { Stand } from './boardPage'
 import type { Pens } from './room/plan'
-import type { Stand } from './wall'
 import type { Ink } from './whiteboard/ink'
 
 type Size = [width: number, height: number]

@@ -1,7 +1,7 @@
 import type { Volume } from '../book'
 import { mix } from '../easing'
 import { apply, place, type Point } from '../geometry'
-import { CLOSER } from '../shelf'
+import { CLOSER } from '../view'
 import { BOARD, LIP, THICK, type Shot } from './shot'
 import type { Progress } from './timeline'
 

@@ -1,10 +1,10 @@
 import { expect, test, vi } from 'vitest'
 import type { Pictures } from '../lib/bricks/pictures'
 import type { Look } from '../lib/notebooks'
+import type { BoardPage } from './boardPage'
 import { Gaze } from './gaze'
 import type { Picture, Renderer } from './renderer'
 import { Library } from './scene'
-import type { BoardPage } from './wall'
 
 // Nothing is drawn here. What does so has only got what a turn to the board needs.
 vi.mock('../lib/heavy', () => ({ heavy: () => {} }))

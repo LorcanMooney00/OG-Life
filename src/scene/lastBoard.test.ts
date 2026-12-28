@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import type { BoardPage } from './boardPage'
 import { buildBookcase, scaleOf } from './bookcase'
 import type { Point } from './geometry'
 import { standOf, type LastBoard } from './lastBoard'
@@ -6,7 +7,7 @@ import type { Renderer } from './renderer'
 import type { Plan } from './room/plan'
 import { HIGHER } from './size'
 import { viewFrom } from './view'
-import { Wall, type BoardPage } from './wall'
+import { Wall } from './wall'
 
 const PHONE: [number, number] = [393, 852]
 const MAC: [number, number] = [1470, 830]

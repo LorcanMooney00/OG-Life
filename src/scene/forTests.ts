@@ -1,3 +1,4 @@
+import type { BoardPage, Stand } from './boardPage'
 import { buildBookcase } from './bookcase'
 import { seenAt, STRAIGHT_AHEAD } from './eyes'
 import type { Point } from './geometry'
@@ -5,7 +6,7 @@ import type { Renderer } from './renderer'
 import { folded } from './room/fold'
 import type { Plan } from './room/plan'
 import { viewFrom } from './view'
-import { Wall, type BoardPage, type Stand } from './wall'
+import { Wall } from './wall'
 
 /** How long a picture is there, in milliseconds. */
 export const FRAME = 1000 / 60
