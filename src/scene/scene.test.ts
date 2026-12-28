@@ -134,6 +134,7 @@ test('it snows for whoever only sees the board, unless they want nothing to move
   expect(snowfall.close).toHaveBeenCalledTimes(2)
 })
 
+const large = { at: [0, 0], off: [40, 0], size: 1.6 } as const
 const small = { at: [0, 0], off: [40, 0], size: 0.3 } as const
 const usual = { at: [0, 0], off: [0, 0], size: 1, isFree: false } as const
 type How = Parameters<Library['showShelf']>[3]
@@ -144,17 +145,27 @@ const open = (library: Library, how: Partial<How>) => {
   library.showShelf(host, {} as Pictures, () => {}, all).stop()
 }
 
-test('a small shelf is as it was left beside the board, and as usual anywhere else', () => {
+test('a larger shelf is as it was left beside the board, and as usual anywhere else', () => {
   const gaze = new Gaze()
   const { library, page } = setUp(true, gaze)
   // A device that can't draw the board has none beside it, nor anything else around it.
   for (const [beside, left] of [
-    [page, small],
+    [page, large],
     [null, usual],
   ] as const) {
-    gaze.hold(small)
+    gaze.hold(large)
     open(library, { page: beside })
     expect(gaze).toMatchObject(left)
+  }
+})
+
+test('a smaller shelf is as usual for whoever comes back to it, however little that was', () => {
+  const gaze = new Gaze()
+  const { library, page } = setUp(true, gaze)
+  for (const size of [0.3, 0.8, 0.95]) {
+    gaze.hold({ ...small, size })
+    open(library, { page })
+    expect(gaze).toMatchObject(usual)
   }
 })
 

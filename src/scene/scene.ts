@@ -7,7 +7,6 @@ import type { Stock } from './art'
 import { Drawing, nothing } from './drawing'
 import type { Gaze, Motion, Way } from './gaze'
 import type { LastBoard } from './lastBoard'
-import { seesBoth } from './overall'
 import { playOpening } from './opening/play'
 import { planShot } from './opening/shot'
 import { Pictures as Artwork } from './pictures'
@@ -149,15 +148,10 @@ export class Library {
       this.hang(page)
     }
     // Whoever turns back halfway to the board does so from there. A shelf that they have
-    // made larger or smaller before they turned is as they left it.
+    // made larger before they turned is as they left it, and a smaller one as usual again.
     const isLeft =
       isBack ||
-      (!!page &&
-        !isPicking &&
-        gaze.isFree &&
-        !gaze.isUsual &&
-        // From the corner of the room they go up to the books, or nothing would happen.
-        !seesBoth(gaze.overall))
+      (!!page && !isPicking && gaze.isFree && !gaze.isUsual && gaze.size >= 1)
     if (wall.place !== 'between') shelf.raised.fill(0)
     else if (!isLeft) gaze.to([0, 0])
     if (wall.place !== 'between' && !isLeft) gaze.rest()

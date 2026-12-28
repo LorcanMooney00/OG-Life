@@ -167,10 +167,10 @@ describe('made larger and smaller', () => {
     show(80)
     expect(mover.at[1] - held).toBeCloseTo(100, -1)
   })
-  it('is as large the next time, unless that was only to see all of it', () => {
+  it('is as large the next time, but never smaller than usual', () => {
     mover.enlarge(1.3, spot, 0)
     expect(mover.later).toBeCloseTo(1.3)
-    mover.enlarge(0.4, spot, 0)
+    mover.enlarge(0.7, spot, 0)
     expect(mover.later).toBe(1)
   })
   it('goes back to its usual size in front of the spot that is pressed', () => {

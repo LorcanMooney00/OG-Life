@@ -106,10 +106,9 @@ export class Mover extends Hand<Way> {
   get isSmall() {
     return this.zoom < SMALL
   }
-  /** How large it is the next time. One that they only wanted to see all of is as large as
-   * usual again. */
+  /** How large it is the next time. A smaller one is as large as usual again. */
   get later() {
-    return this.goal < SMALL ? 1 : this.goal
+    return Math.max(1, this.goal)
   }
   /** Whether nothing more is above what is in sight. From there a finger pulls the page
    * down. */

@@ -1,5 +1,4 @@
 import { behindKeyboard } from '../../lib/keyboard'
-import { seesBoth } from '../../lib/hands/overall'
 import { bringLine } from './bringLine'
 import type { Mover } from './mover'
 import type { Drawn, Place } from './place'
@@ -81,10 +80,10 @@ export function raise(line: Element) {
 /** Whether the reader has it any smaller than usual. */
 export const isSmaller = () => !!mover && mover.zoom < 1
 
-/** Whoever left it to go to the shelves with both walls in sight finds it as it starts, or
- * nothing would happen when they come back. */
-export function leaveCorner() {
-  if (seesBoth(mover?.overall) && laid?.home) mover!.goTo(laid.home())
+/** Whoever left it any smaller to go to the shelves finds it as it starts when they come
+ * back: at its usual size, with Goals in front of them. */
+export function comeBack() {
+  if (mover && mover.goal < 1 && laid?.home) mover.goTo(laid.home())
 }
 
 /** Has the board stand still at once, and nobody step back from it any more. */

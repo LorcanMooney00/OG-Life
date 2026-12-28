@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { goneAcross, isGoingAcross } from '../../lib/hands/across'
-import { leaveCorner, placeOf, setMover } from './glide'
+import { comeBack, placeOf, setMover } from './glide'
 import { drawn, mover, show, view } from './fakes/fakeWall'
 import { goToBookcase, isOnBookcase } from './bookcase'
 
@@ -78,21 +78,31 @@ it('goes to the bookcase for whoever wants to be closer to that', () => {
   expect(goToBookcase).toHaveBeenCalledOnce()
   expect(mover.zoom).toBeGreaterThan(zoom)
 })
-it('is as it starts for whoever comes back from the shelves', () => {
+it('is as it starts for whoever comes back from the shelves and had it any smaller', () => {
   const home = (): [number, number] => [2100, 1500]
   setMover(mover, { straight: (x) => x, drawn: () => drawn, home })
-  mover.goTo([2200, 1500], 0.8)
-  show(200)
-  leaveCorner()
-  show(200)
-  expect(mover.zoom).toBe(0.8)
-  pinch(0.95, [400, 350])
-  mover.letGo([0, 0])
-  show(200)
-  leaveCorner()
-  show(200)
-  expect(mover.zoom).toBe(1)
-  expect(mover.at).toEqual(home())
+  for (const size of [0.9, 0.5, 0.05]) {
+    mover.goTo([2200, 1500], size)
+    show(200)
+    expect(mover.zoom).toBeLessThan(1)
+    comeBack()
+    show(200)
+    expect(mover.zoom).toBe(1)
+    expect(mover.at).toEqual(home())
+  }
+})
+it('is where it was left by whoever had it as large as usual, or larger', () => {
+  const home = (): [number, number] => [2100, 1500]
+  setMover(mover, { straight: (x) => x, drawn: () => drawn, home })
+  for (const size of [1, 1.4]) {
+    mover.goTo([2200, 1500], size)
+    show(200)
+    const { at } = mover
+    comeBack()
+    show(200)
+    expect(mover.zoom).toBe(size)
+    expect(mover.at).toEqual(at)
+  }
 })
 
 it('goes there with one click of a wheel', () => {
@@ -104,21 +114,6 @@ it('goes there with one click of a wheel', () => {
   expect(goToBookcase).not.toHaveBeenCalled()
   mover.enlarge(1.15, [100, 300], 60)
   expect(goToBookcase).toHaveBeenCalledOnce()
-})
-it('stays as it was left if it was still nearly straight', () => {
-  const home = (): [number, number] => [2100, 1500]
-  setMover(mover, { straight: (x) => x, drawn: () => drawn, home })
-  mover.hold(true)
-  while (!overall()) {
-    mover.pinch(0.98, [400, 350])
-    show(1)
-  }
-  mover.letGo([0, 0])
-  show(200)
-  const { zoom } = mover
-  leaveCorner()
-  show(200)
-  expect(mover.zoom).toBe(zoom)
 })
 it('is as deep in the corner once the board has got wider, or the phone is turned', () => {
   pinch(0.95, [700, 100])

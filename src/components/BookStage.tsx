@@ -19,7 +19,7 @@ import {
   readyLibrary,
 } from '../scene/library'
 import { boardIn } from './board/boardIn'
-import { leaveCorner } from './board/glide'
+import { comeBack } from './board/glide'
 import { hangLast } from './board/keepBoard'
 import { StillRoom } from './board/StillRoom'
 import { TurnProvider } from './shelf/board'
@@ -75,7 +75,7 @@ export function BookStage({ children }: { children: ReactNode }) {
     previous.current = index
     turned.current = turns
     if (!root) return
-    if (again) leaveCorner()
+    if (again) comeBack()
     // Until the room is drawn there are pictures of it, so nobody waits for that to read
     // what is on the board.
     const isThere = isBoard && (launch || !readyLibrary())
