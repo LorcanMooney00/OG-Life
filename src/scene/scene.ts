@@ -1,120 +1,22 @@
-import type { Subject } from '../lib/bricks/album'
-import type { Pictures, Place } from '../lib/bricks/pictures'
+import type { Pictures } from '../lib/bricks/pictures'
 import { heavy } from '../lib/heavy'
-import type { Look } from '../lib/notebooks'
 import { ALBUM } from './album/artwork'
 import type { Stock } from './art'
-import { Drawing, nothing } from './drawing'
-import type { Gaze, Motion, Way } from './gaze'
-import type { LastBoard } from './lastBoard'
+import type { BoardPage } from './boardPage'
+import { spotsOf, viewOnPage, type ShelfSpots } from './buttons'
+import { nothing } from './drawing'
+import type { Way } from './gaze'
 import { playOpening } from './opening/play'
 import { planShot } from './opening/shot'
-import { Pictures as Artwork } from './pictures'
-import type { Picture } from './item'
-import type { Renderer } from './renderer'
-import { Shelf, type ShelfSpots } from './shelf'
-import { Pane } from './snow/pane'
-import { Snowfall } from './snow/snowfall'
-import { HURRY } from './turn'
-import type { View } from './walk'
-import type { BoardPage } from './wall'
+import { shelfOnShow } from './shelfOnShow'
+import { WithBoard } from './withBoard'
 
-/** How quickly the room takes the place of a page that was open, or of the pictures that
- * the page with the board has of it. */
-const COMES = { duration: 170, easing: 'ease-out' }
 /** The clock on the shelf goes on. */
 const MINUTE = 20_000
 
-/**
- * The room with the bookcase, the whiteboard, and the book that opens, which share one
- * canvas. `shelf`, `wall` and `opening` say what each looks like, and `drawing` draws
- * the room for as long as anything moves in it. This says what happens there.
- */
-export class Library {
-  readonly renderer: Renderer
-  private pictures: Artwork
-  private shelf: Shelf
-  private snowfall: Snowfall
-  private drawing: Drawing
-  private fade?: Animation
-  /** Set when a book is chosen from the shelf, so it is the one that moves. */
-  picked = false
-  private isOpening = false
-  /** Ends whatever still moves on the canvas, as something else takes its place. */
-  private giveWay = nothing
-  /** Ends hearing of it when the reader moves the board, or something on it changes. */
-  private unfollow = nothing
-
-  constructor(
-    look: Look,
-    renderer: Renderer,
-    wood: Picture,
-    grain: Picture,
-    gaze: Gaze,
-  ) {
-    this.renderer = renderer
-    this.pictures = new Artwork(look, renderer, wood, grain)
-    const shelf = (this.shelf = new Shelf(renderer, this.pictures, gaze))
-    this.snowfall = new Snowfall(
-      shelf,
-      (lost) => new Pane(renderer, shelf.things.flakes!, lost),
-    )
-    this.drawing = new Drawing(renderer, shelf, this.snowfall)
-    shelf.things.come = () => this.drawing.wake()
-  }
-
-  dress(look: Look) {
-    this.pictures.dress(look)
-  }
-
-  /** The week that is on the cover of the album. One also sees that beside a small board,
-   * and the pictures around the books. */
-  dressAlbum(subject?: Subject) {
-    this.pictures.album.show(subject)
-    this.shelf.album.change()
-    this.drawing.wake()
-  }
-
-  /** How far the pictures around the books are. */
-  dressFrames(pictures: Pictures) {
-    this.shelf.gallery.show(pictures)
-    this.drawing.wake()
-  }
-
-  /** The board as somebody left it, which is how it hangs beside the books. */
-  dressBoard(last?: LastBoard) {
-    this.shelf.wall.remember(last)
-  }
-
-  /** Whether a page beneath the canvas is still hidden, or on its way. */
-  get covering() {
-    return this.isOpening || this.shelf.wall.isComing
-  }
-
-  /** Whether anything is moving, so that a photo had better wait. */
-  get busy() {
-    return this.drawing.isBusy || this.fade?.playState === 'running'
-  }
-
-  /** Takes a photo for the album. Only while nothing is moving. */
-  photo(subject: Subject) {
-    const photo = this.pictures.photos.take(subject)
-    // It was taken on the canvas that the room may be on.
-    this.drawing.wake()
-    return photo
-  }
-
-  /** The way is free for whatever begins on the canvas now. */
-  private begin(isStill = false) {
-    const { drawing, giveWay } = this
-    this.fade?.cancel()
-    this.giveWay = drawing.arrived = nothing
-    giveWay()
-    drawing.isStill = isStill
-    drawing.isLeaving = false
-    drawing.target = -1
-  }
-
+/** What happens in the room: the bookcase is there, or the board beside it, and a book is
+ * lifted out of the row and opens. */
+export class Library extends WithBoard {
   /** Shows the bookcase and keeps it drawn until the returned function runs. */
   showShelf(
     host: HTMLElement,
@@ -139,7 +41,7 @@ export class Library {
       page: BoardPage | null
     },
   ) {
-    const { drawing, shelf } = this
+    const { drawing, renderer, shelf } = this
     const { gallery, gaze, things, wall } = shelf
     this.begin(!animate)
     if (animate && !isAgain) heavy(page ? 'toShelf' : 'closes', () => this.busy)
@@ -159,8 +61,9 @@ export class Library {
     drawing.arrival.rest(animate && !isAgain && !page ? 0 : 1)
     gallery.show(pictures)
     things.weather.isStill = !animate
-    drawing.placed = () => place(shelf.spots())
-    drawing.moved = () => host.style.setProperty('--view', shelf.viewOnPage())
+    drawing.placed = () => place(spotsOf(shelf.room!, renderer))
+    drawing.moved = () =>
+      host.style.setProperty('--view', viewOnPage(renderer, shelf.view()))
     if (!page) {
       drawing.open(host)
       // It may have got dark in the room.
@@ -180,83 +83,7 @@ export class Library {
       drawing.again()
     }, MINUTE)
     return {
-      /** Lights up what there are bricks for. */
-      glow: (place: Place) => {
-        gallery.glow(place)
-        drawing.wake()
-      },
-      /** Builds with all of those. */
-      grow: (place: Place) => {
-        gallery.grow(place)
-        drawing.wake()
-      },
-      /** Looks somewhere else, which can be anywhere between. */
-      look: (way: Way, motion?: Motion) => {
-        gaze.to(way, motion)
-        drawing.wake()
-      },
-      /** Where the view is right now, or which of the usual ones is next to it, and where
-       * it is going. */
-      at: () => gaze.at,
-      goal: () => gaze.goal,
-      /** For whoever makes the shelf larger or smaller: what is in front of the reader, on
-       * the front of the shelves, and from how far away, and to have it like that. */
-      hand: {
-        /** Whether it was left like that, and not in one of the usual places. */
-        isFree: () => gaze.isFree,
-        /** Whether they are still on their way from the board. */
-        isAway: () => wall.place !== 'books',
-        seen: () => shelf.seen(),
-        show: (view: View) => {
-          shelf.hold(view)
-          drawing.wake()
-        },
-        /** What it is like from one of the usual places, and to go on from there next. */
-        from: (at: Way) => shelf.from(at),
-        begin: (at: Way) => shelf.hold(shelf.seen(), at),
-        /** What they look at, more than at anything else, and the middle of any of that. */
-        lookedAt: () => shelf.lookedAt(),
-        middleOf: (at: Way) => shelf.middleOf(at),
-        /** How far there is to look, as usual and at all, and how small they have it who see
-         * the board beside it. */
-        sides: () => shelf.sides,
-        besideBoard: () => shelf.besideBoard(),
-        /** Where that spot of the screen would be for whoever looks straight at them. */
-        straight: (spot: [number, number]) =>
-          shelf.room ? shelf.straight(spot) : spot,
-        /** Moves it right before the next picture, or not. */
-        next: (step?: FrameRequestCallback) => drawing.after(step),
-        /** Whether that spot is on the board, which one sees beside a small bookcase. */
-        isOnBoard: (spot: [number, number]) =>
-          !!shelf.room && wall.isOnBoard(shelf.view(), spot),
-      },
-      whereIs: (x: number, y: number) =>
-        shelf.room ? shelf.whereIs(x, y) : undefined,
-      /** How far there is to look across, and down to each shelf. */
-      reach: () => ({
-        across: shelf.room?.across ?? 1,
-        down: shelf.room?.rows.map(({ look }) => look) ?? [0, 1, 2],
-      }),
-      leave: () => {
-        drawing.isLeaving = true
-        drawing.wake()
-      },
-      /** Has a turn from the board over with quickly. Says whether there is one. Asked
-       * again, it only goes on. */
-      hurry: () => {
-        if (wall.place !== 'between') return false
-        if (wall.left > HURRY) wall.go(0, { pace: HURRY })
-        return true
-      },
-      /** The same, before `done`. */
-      land: (done: () => void) => {
-        if (wall.place !== 'between') return done()
-        wall.go(0, { pace: HURRY })
-        drawing.arrived = () => {
-          drawing.arrived = nothing
-          done()
-        }
-      },
+      ...shelfOnShow(drawing, shelf),
       stop: () => {
         clearInterval(minute)
         this.snowfall.close()
@@ -353,136 +180,5 @@ export class Library {
       ended: stop,
     })
     return stop
-  }
-
-  /** Hangs the board in the room. Says whether that can be drawn already. */
-  private hang(page: BoardPage) {
-    const { drawing, shelf } = this
-    if (shelf.wall.isHung) return true
-    const hasSize = drawing.open(page.stage)
-    shelf.wall.hang(page)
-    drawing.mind(page.writing)
-    this.unfollow = page.follow(() => drawing.follow())
-    return hasSize
-  }
-
-  /** Draws the room around the board, for a reader who stands in front of that and has
-   * only seen the pictures of it so far. Without `animate` it doesn't snow there, and
-   * nothing grows slowly. */
-  stand(page: BoardPage, animate: boolean) {
-    const { drawing, shelf } = this
-    if (shelf.wall.isHung) return
-    shelf.things.weather.isStill = drawing.isStill = !animate
-    drawing.arrival.rest(1)
-    shelf.wall.rest(1)
-    if (!this.hang(page)) return
-    drawing.paint()
-    drawing.wake()
-    this.comeOver('stillThere', page.stage)
-  }
-
-  /** Looks at the board again all at once, for a reader who wants nothing to move. */
-  faceBoard() {
-    const { drawing, shelf } = this
-    if (!shelf.wall.isHung) return
-    this.begin(true)
-    this.picked = false
-    shelf.wall.rest(1)
-    shelf.wall.arrange()
-    drawing.paint()
-    drawing.wake()
-  }
-
-  /** Whether that spot of the screen is on the bookcase, which one sees beside a small
-   * board. */
-  isOnBookcase(spot: [number, number]) {
-    const { shelf } = this
-    return !!shelf.room && shelf.wall.isOnBookcase(shelf.view(), spot)
-  }
-
-  /** Where somebody who looked straight at the board would have that spot of the screen. */
-  straightOnBoard(spot: [number, number]) {
-    const { shelf } = this
-    return shelf.room ? shelf.wall.straight(shelf.view(), spot) : spot
-  }
-
-  /** Something may have happened to the picture, as while nobody could see it. */
-  refresh() {
-    this.shelf.wall.arrange()
-    this.drawing.wake()
-  }
-
-  /** The page with the board is closed, or the device has taken the graphics away. */
-  leaveBoard() {
-    const { wall } = this.shelf
-    if (!wall.isHung) return
-    // A turn to it is over as well, or the page would stay hidden until somebody taps.
-    this.giveWay()
-    this.unfollow()
-    wall.clear()
-    this.snowfall.close()
-    this.drawing.close()
-  }
-
-  /** From the books to the board that hangs beside them. */
-  turnToBoard(
-    page: BoardPage,
-    /** The shelf was only closed again. */
-    again: boolean,
-    done: () => void,
-  ) {
-    const { drawing, picked, shelf } = this
-    const { gaze, raised, wall } = shelf
-    this.begin()
-    heavy('toBoard', () => this.busy)
-    this.picked = false
-    if (!picked && !again) {
-      raised.fill(0)
-      gaze.rest()
-      drawing.arrival.rest(1)
-    }
-    if (!again) {
-      this.leaveBoard()
-      wall.rest(0)
-    }
-    // It may hang elsewhere for them by now.
-    if (wall.place === 'books') wall.arrange()
-    if (!this.hang(page)) {
-      wall.rest(1)
-      done()
-      return nothing
-    }
-
-    let isOver = false
-    const end = () => {
-      if (isOver) return
-      isOver = true
-      drawing.arrived = this.giveWay = nothing
-      done()
-    }
-    drawing.arrived = this.giveWay = end
-    wall.go(1)
-    drawing.paint()
-    drawing.complete()
-    if (!picked && !again) this.comeOver('putBack', page.stage)
-    return (gently = false) => {
-      if (isOver) return
-      end()
-      if (gently) return wall.go(1, { pace: HURRY })
-      drawing.stop()
-      wall.rest(1)
-      wall.arrange()
-      drawing.paint()
-      drawing.wake()
-    }
-  }
-
-  /** The room comes up over what was there before, which stays until then: the paper of
-   * the page that was open, or the pictures of the room. */
-  private comeOver(what: 'putBack' | 'stillThere', stage: HTMLElement) {
-    stage.dataset[what] = ''
-    this.fade = this.renderer.canvas.animate({ opacity: [0, 1] }, COMES)
-    const over = () => delete stage.dataset[what]
-    this.fade.finished.then(over, over)
   }
 }

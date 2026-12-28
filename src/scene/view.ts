@@ -11,6 +11,9 @@ export type Shelves = Pick<Room, 'across' | 'back'> & {
   rows: Pick<Room['rows'][number], 'look' | 'y'>[]
 }
 
+/** How far in front of its place the shelf sets out from. */
+export const CLOSER = 260
+
 /** How far the reader looks down, and how high the shelf there is. */
 export function lookingDown(rows: Shelves['rows'], at: number) {
   const down = clamp(at / (rows.length - 1)) * (rows.length - 1)
