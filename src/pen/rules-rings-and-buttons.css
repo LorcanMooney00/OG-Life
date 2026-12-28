@@ -1,0 +1,59 @@
+/* What the pen and the pencil draw on every page: rules, the ring round the open
+   day, a crossing-out, and buttons. */
+
+/* Pencil rules. */
+.app-frame .running-head {
+  border-color: transparent;
+  background: var(--pencil) 0 100% / 100% 4px no-repeat;
+}
+.app-frame .page-strip {
+  padding-block: 8px 5px;
+  border-color: transparent;
+  background:
+    var(--pencil) 0 0 / 100% 4px no-repeat,
+    var(--pencil) 0 100% / 100% 4px no-repeat;
+}
+
+/* The open day is circled. */
+.app-frame .page-strip button {
+  position: relative;
+}
+.app-frame .page-strip [aria-pressed='true'] {
+  background: none;
+  border-color: transparent;
+}
+.app-frame .page-strip [aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  background: var(--pine);
+  -webkit-mask: var(--pen-ring) 0 0 / 100% 100%;
+  mask: var(--pen-ring) 0 0 / 100% 100%;
+}
+.struck {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: var(--strike) 0 58% / 100% 9px no-repeat;
+}
+
+/* Buttons: the main one is filled in with ink, the others are boxed in pen. */
+.app-frame :is(.primary, .secondary, .danger):not(.cal-add) {
+  position: relative;
+  isolation: isolate;
+  background: none;
+  box-shadow: none;
+}
+.app-frame :is(.primary, .secondary, .danger):not(.cal-add)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: currentColor;
+  -webkit-mask: var(--pen-box) 0 0 / 100% 100%;
+  mask: var(--pen-box) 0 0 / 100% 100%;
+}
+.app-frame .primary:not(.cal-add)::before {
+  background: var(--pine);
+  -webkit-mask-image: var(--pen-block);
+  mask-image: var(--pen-block);
+}

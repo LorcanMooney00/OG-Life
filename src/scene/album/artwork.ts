@@ -3,7 +3,8 @@ import type { Look } from '../../lib/notebooks'
 import { indexOf } from '../../lib/addresses'
 import { spineArt } from '../art'
 import type { Photos } from '../bricks/photos'
-import type { Picture, Renderer } from '../renderer'
+import type { Picture } from '../item'
+import type { Renderer } from '../renderer'
 import { albumCover, mounted } from './cover'
 
 export const ALBUM = indexOf('album')

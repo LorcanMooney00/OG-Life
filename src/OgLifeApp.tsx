@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { AlbumBook } from './components/album/AlbumBook'
 import { useKeepPictures } from './components/album/useKeepPictures'
-import { AppHeader, type HeaderHandle } from './components/AppHeader'
+import { AppHeader } from './components/AppHeader'
 import { CalendarBook } from './components/calendar/CalendarBook'
 import type { PlanPage } from './components/calendar/pages'
 import { useIntoView } from './components/calendar/useIntoView'
@@ -15,6 +15,7 @@ import { NotesBook } from './components/notes/NotesBook'
 import { PullToRefreshIndicator } from './components/PullToRefreshIndicator'
 import { QuickAdd, type Action } from './components/QuickAdd'
 import { RemindersMoved } from './components/reminders/RemindersMoved'
+import type { ShelfHandle } from './components/shelf/Bookshelf'
 import { ShoppingBook } from './components/shopping/ShoppingBook'
 import { ShoppingSkeleton } from './components/shopping/ShoppingSkeleton'
 import { SyncNotice } from './components/SyncNotice'
@@ -163,7 +164,7 @@ export default function OgLifeApp() {
   }, [place, opened, albumMonth, mainRef])
   const bring = useIntoView(mainRef)
 
-  const header = useRef<HeaderHandle>(null)
+  const header = useRef<ShelfHandle>(null)
   const [savedNote, setSavedNote] = useState<string>()
 
   // Half-written words stay while other books or other apps are looked at.

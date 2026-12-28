@@ -1,0 +1,12 @@
+/* On lined paper each title is written on a line of its own. */
+:root[data-paper='lined'] .app-frame .settings-book .settings-card > h2 {
+  width: auto;
+  border-image: linear-gradient(
+      transparent calc(100% - 1px),
+      var(--rule-ink) calc(100% - 1px)
+    )
+    fill 0 / 0 / 0 var(--bleed);
+}
+:root[data-paper='lined'] .app-frame .settings-book .settings-card > h2::after {
+  content: none;
+}

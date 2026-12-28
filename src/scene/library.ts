@@ -5,6 +5,7 @@ import { heavy, isLeftOut } from '../lib/heavy'
 import type { Look } from '../lib/notebooks'
 import { painted } from '../lib/pause'
 import { handFont } from './art'
+import type { BoardPage } from './boardPage'
 import { Gaze } from './gaze'
 import { image } from './image'
 import { keepShown } from './keepShown'
@@ -12,7 +13,6 @@ import type { LastBoard } from './lastBoard'
 import { Renderer } from './renderer'
 import { fetchMaterials, makeMaterials } from './room/materials'
 import { Library } from './scene'
-import type { BoardPage } from './wall'
 
 // The way in to the scene for the rest of the app. It gets everything ready
 // once, and starts again if the device has lost its graphics. `scene` takes
@@ -20,8 +20,8 @@ import type { BoardPage } from './wall'
 
 export type { LastBoard } from './lastBoard'
 export type { Ink } from './whiteboard/ink'
-export type { ShelfSpots } from './shelf'
-export type { BoardPage } from './wall'
+export type { ShelfSpots } from './buttons'
+export type { BoardPage } from './boardPage'
 export type ShelfScene = ReturnType<Library['showShelf']>
 
 let library: Library | null = null

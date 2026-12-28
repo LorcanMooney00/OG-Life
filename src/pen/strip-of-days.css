@@ -1,0 +1,21 @@
+/* The strip of days: the ring round the open one, and a stroke for each goal. */
+
+/* On a wide page the ring stays the size a hand would draw it. */
+.app-frame .page-strip [aria-pressed='true']::before {
+  inset: -7px max(-3px, calc(50% - 33px)) -3px;
+}
+/* A pen stroke for every goal. */
+.app-frame .ink-marks {
+  height: 9px;
+  gap: 3px;
+}
+.app-frame .ink-marks i {
+  width: 2px;
+  height: 8px;
+  border-radius: 2px;
+  rotate: 9deg;
+}
+.app-frame .ink-marks i:nth-child(even) {
+  height: 9px;
+  rotate: 5deg;
+}

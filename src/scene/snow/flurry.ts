@@ -2,7 +2,7 @@ import type { Matrix } from '../geometry'
 import { FULL } from '../light/clear'
 import { toReader } from '../light/toReader'
 import type { Program } from '../program'
-import type { Frame } from '../renderer'
+import type { Frame } from '../stage'
 import { drift } from './drift'
 import type { Weather } from './weather'
 

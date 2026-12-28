@@ -47,7 +47,7 @@
   color: var(--muted);
   font: 400 var(--text-body) / 30px var(--print);
 }
-/* Underlined in pen.css. */
+/* Underlined in pen/last-week-and-links.css. */
 .app-frame .notes-link {
   min-height: 44px;
   font: 400 var(--text-body) / 24px var(--print);

@@ -1,5 +1,6 @@
 import type { Point } from '../../../src/scene/geometry'
-import type { Frame, Renderer } from '../../../src/scene/renderer'
+import type { Frame } from '../../../src/scene/stage'
+import type { Renderer } from '../../../src/scene/renderer'
 import type { Painter, Plan } from '../../../src/scene/room/plan'
 
 type Words = [from: string, to: string][]

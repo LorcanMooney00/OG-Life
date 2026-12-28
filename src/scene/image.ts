@@ -23,3 +23,24 @@ export function plain(colour: string) {
   pen.fillRect(0, 0, 1, 1)
   return dot
 }
+
+/** The same as a texture, which stays as sharp as `sharpest` where it is seen at a slant. */
+export function textureOf(
+  gl: WebGL2RenderingContext,
+  source: HTMLCanvasElement | HTMLImageElement,
+  sharpest: number,
+) {
+  const texture = gl.createTexture()
+  gl.bindTexture(gl.TEXTURE_2D, texture)
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source)
+  gl.generateMipmap(gl.TEXTURE_2D)
+  gl.texParameteri(
+    gl.TEXTURE_2D,
+    gl.TEXTURE_MIN_FILTER,
+    gl.LINEAR_MIPMAP_LINEAR,
+  )
+  const sharp = gl.getExtension('EXT_texture_filter_anisotropic')
+  if (sharp)
+    gl.texParameteri(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, sharpest)
+  return texture
+}

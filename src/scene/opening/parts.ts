@@ -14,7 +14,7 @@ import { clamp, mix, smooth } from '../easing'
 import { Mesh, type Matrix } from '../geometry'
 import { EDGES, LEATHER, PAPER, PLAIN, WINDOW } from '../kinds'
 import { coverSheet, leafSheet } from '../light/sheet'
-import type { Item, Picture } from '../renderer'
+import type { Item, Picture } from '../item'
 import type { Shot } from './shot'
 import { LEAVES, type Progress } from './timeline'
 

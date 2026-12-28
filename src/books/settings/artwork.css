@@ -1,0 +1,47 @@
+/* Artwork: small prints with the name written underneath. */
+.app-frame .settings-book .wallpapers {
+  align-items: start;
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+.app-frame .settings-book .wallpapers :is(button, .photo-choice) {
+  position: relative;
+  align-content: start;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  padding: 66px 0 3px;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-size: 0 0;
+  color: var(--ink);
+  font: 400 var(--text-small)/20px var(--print);
+}
+.app-frame .settings-book .wallpapers :is(button, .photo-choice)::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 58px;
+  border: 3px solid var(--mount);
+  border-radius: 1px;
+  background-color: var(--slip);
+  background-image: inherit;
+  background-position: center;
+  background-size: cover;
+  box-shadow:
+    0 0 0 0.5px var(--track),
+    0 2px 4px #3a281633;
+}
+/* Nothing chosen yet: an empty mount waiting for a photo. */
+.app-frame .settings-book .wallpapers .photo-choice:not([style])::after {
+  border: 0;
+  background: var(--muted);
+  box-shadow: none;
+  -webkit-mask:
+    var(--pen-box) 0 0 / 100% 100%,
+    var(--plus) center / 18px 18px no-repeat;
+  mask:
+    var(--pen-box) 0 0 / 100% 100%,
+    var(--plus) center / 18px 18px no-repeat;
+}

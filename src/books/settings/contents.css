@@ -1,0 +1,36 @@
+/* Contents: each name runs along a dotted line, as it would in a printed book. */
+.app-frame .settings-book .settings-jump {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 26px;
+  margin: -8px 0 22px;
+}
+.app-frame .settings-book .settings-jump a {
+  gap: 7px;
+  color: var(--pine);
+  font: 400 18px/24px var(--writing);
+  white-space: nowrap;
+}
+.app-frame .settings-book .settings-jump a::after,
+.app-frame .settings-book .partner-row b::after,
+.app-frame .settings-book .toggle-row::after {
+  content: '';
+  flex: 1;
+  align-self: center;
+  height: 4px;
+  min-width: 0;
+  background: var(--muted);
+  -webkit-mask: var(--leader) 100% 0 / 70px 4px repeat-x;
+  mask: var(--leader) 100% 0 / 70px 4px repeat-x;
+}
+.app-frame .settings-book .settings-jump a::after {
+  height: 14px;
+  padding-right: 17px;
+  translate: 0 3px;
+  -webkit-mask:
+    var(--leader) 100% 9px / 70px 4px repeat-x content-box,
+    var(--arrow) 100% 0 / 12px 14px no-repeat border-box;
+  mask:
+    var(--leader) 100% 9px / 70px 4px repeat-x content-box,
+    var(--arrow) 100% 0 / 12px 14px no-repeat border-box;
+}

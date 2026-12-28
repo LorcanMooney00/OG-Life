@@ -1,0 +1,42 @@
+.shelf-index {
+  position: absolute;
+  inset: 0;
+  z-index: 21;
+  overflow: auto;
+  background: var(--leaf);
+  margin: auto;
+  width: min(100%, 600px);
+  padding: max(26px, env(safe-area-inset-top)) 24px 96px;
+  font: 400 var(--text-entry)/28px var(--writing);
+}
+.shelf-index div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.shelf-index div button {
+  font: 600 var(--text-small)/20px var(--print);
+  color: var(--pine);
+}
+.shelf-index input,
+.shelf-index > button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+}
+.shelf-index input {
+  margin: 18px 0;
+}
+.shelf-index small {
+  display: block;
+  font: 500 var(--text-small)/20px var(--print);
+  color: var(--muted);
+}
+.shelf-index span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

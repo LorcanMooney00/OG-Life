@@ -1,6 +1,6 @@
 import { blur } from './bloom'
 import { carve } from './relief'
-import { survey } from './shadow'
+import { survey } from './heights'
 
 /**
  * Everything that goes over a whole picture, in one shader. Nearly all it takes

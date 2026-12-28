@@ -1,0 +1,21 @@
+/* The shelf's tab slips away as the chosen book leaves the shelf. */
+.leaving-notch {
+  visibility: hidden;
+  position: absolute;
+  pointer-events: none;
+  z-index: 31;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .opening-book[data-picked] .leaving-notch {
+    animation: notch-out 240ms ease-in;
+  }
+  @keyframes notch-out {
+    from {
+      visibility: visible;
+    }
+    to {
+      visibility: visible;
+      transform: translate(-50%, 100%);
+    }
+  }
+}

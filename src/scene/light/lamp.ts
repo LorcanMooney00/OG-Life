@@ -1,6 +1,7 @@
 import { mix } from '../easing'
 import type { Point } from '../geometry'
-import type { Frame, Light, Program } from '../renderer'
+import type { Frame, Light } from '../stage'
+import type { Program } from '../program'
 import { bindApart } from './apart'
 
 /** What kind of evening it is: how the lamp hangs, and the room around it. */

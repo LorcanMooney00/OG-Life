@@ -1,0 +1,80 @@
+/* A count is kept as a tally: pencilled in for each thing there is to do, and
+   gone over in ink as they are done. */
+.app-frame .tally {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px 8px;
+  height: auto;
+  margin: 0;
+  background: none;
+}
+/* At the end of a heading it is left out when it would need a second line. */
+.app-frame .tally-room {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  height: 34px;
+  margin-right: 4px;
+  overflow: hidden;
+}
+.app-frame .tally-room::before {
+  content: '';
+  height: 34px;
+}
+.app-frame .tally-room .tally {
+  flex: none;
+  flex-wrap: nowrap;
+}
+.app-frame .tally + small {
+  margin-left: 0;
+}
+.app-frame .tally path {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+.app-frame .tally path + path {
+  stroke: var(--pine);
+  stroke-width: 2.2;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+.app-frame .tally [data-inked] path + path {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+
+/* As wide as it will ever be, so that ticking never moves the tally. Some digits
+   are a little wider than others. */
+.app-frame .count {
+  position: relative;
+  flex: none;
+  max-width: none;
+  color: var(--muted);
+  font: 500 var(--text-small)/20px var(--print);
+  text-align: right;
+  white-space: nowrap;
+}
+.app-frame .count::before,
+.app-frame .count::after {
+  content: 'All done';
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.app-frame .count::after {
+  content: attr(data-full);
+  padding-left: 3px;
+}
+.app-frame .count[data-done] {
+  color: var(--ink);
+  text-align: center;
+}

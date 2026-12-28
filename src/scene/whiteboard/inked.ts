@@ -1,5 +1,6 @@
 import type { Program } from '../program'
-import type { Picture, Renderer } from '../renderer'
+import type { Picture } from '../item'
+import type { Renderer } from '../renderer'
 import type { Block } from '../room/plan'
 import { drawInk } from './drawInk'
 import type { Ink } from './ink'

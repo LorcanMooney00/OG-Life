@@ -1,6 +1,6 @@
 import { pause } from '../../lib/pause'
 import { image, plain } from '../image'
-import type { Picture } from '../renderer'
+import type { Picture } from '../item'
 
 /**
  * The pictures in public/room, each with its mean colour: what the surfaces are made of, and

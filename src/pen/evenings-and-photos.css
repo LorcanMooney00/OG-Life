@@ -1,0 +1,51 @@
+/* What is on some slips: free evenings to choose from, and photos of the two. */
+
+/* Free evenings: a page of dates, each led along its dots to the answer. The
+   free ones are in pen and the taken ones in pencil. */
+.app-frame .sheet .evenings {
+  margin-top: 6px;
+}
+.app-frame .sheet .evenings button {
+  gap: 9px;
+  min-height: 46px;
+  padding: 6px 0;
+  border: 0;
+}
+.app-frame .sheet .evenings b {
+  font: 400 var(--text-entry)/28px var(--writing);
+  color: var(--pen-ink);
+}
+.app-frame .sheet .evenings button::before {
+  content: '';
+  order: 1;
+  flex: 1;
+  min-width: 12px;
+  height: 4px;
+  background: var(--muted);
+  -webkit-mask: var(--leader) 100% 0 / 70px 4px repeat-x;
+  mask: var(--leader) 100% 0 / 70px 4px repeat-x;
+}
+.app-frame .sheet .evenings span {
+  order: 2;
+  margin: 0;
+  font: 400 var(--text-small)/22px var(--print);
+}
+.app-frame .sheet .evenings svg {
+  order: 3;
+  color: var(--pine);
+}
+.app-frame .sheet .evenings button:nth-child(7):not(:last-child) {
+  margin-bottom: 14px;
+}
+
+/* Partners: photos mounted on the page, as they are in Settings. */
+.app-frame .sheet .portrait {
+  border: 0;
+  border-radius: 1px;
+  background: var(--leaf);
+  color: var(--pen-ink);
+  box-shadow:
+    0 0 0 0.5px var(--track),
+    0 1px 3px #3a281633;
+  font: 400 20px/1 var(--writing);
+}

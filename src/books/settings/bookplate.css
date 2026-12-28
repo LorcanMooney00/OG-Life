@@ -1,0 +1,92 @@
+/* The bookplate: whose notebook this is, with a portrait. */
+.app-frame .settings-book .bookplate {
+  max-width: 420px;
+  margin-inline: auto;
+  padding: 4px 4px 2px;
+  border: 26px solid transparent;
+  border-image: var(--frame) 26 / 26px stretch;
+  background: var(--grain), var(--slip);
+  box-shadow:
+    0 0 0 0.5px var(--track),
+    0 2px 5px #3a28162e;
+  text-align: center;
+}
+.app-frame .settings-book .bookplate .profile-photo {
+  justify-content: center;
+  gap: 4px 22px;
+  margin: 0;
+}
+.app-frame .settings-book .bookplate :is(p, .notice) {
+  margin: 0;
+}
+.app-frame .settings-book .bookplate > p {
+  color: var(--muted);
+}
+.app-frame .settings-book .bookplate > .belongs-to {
+  margin-top: 2px;
+  color: var(--ink);
+  font: 500 17px/26px var(--serif);
+}
+.app-frame .settings-book .bookplate .form-stack {
+  gap: 18px;
+  margin: 0 0 12px;
+}
+.app-frame .settings-book .bookplate label:not(.text-action) {
+  display: flex;
+  flex-direction: column-reverse;
+  container-type: inline-size;
+  color: var(--muted);
+  font-weight: 500;
+}
+/* A longer name is written smaller, so it still fits on the line. */
+.app-frame .settings-book .bookplate label > input:not(.sr-only) {
+  min-height: 52px;
+  margin-bottom: 5px;
+  padding-block: 14px 0;
+  background: linear-gradient(var(--muted) 0 0) 0 100% / 100% 1px no-repeat;
+  font-size: clamp(16px, calc(175cqi / max(var(--letters), 1)), 32px);
+  line-height: 38px;
+  text-align: center;
+}
+/* The tails of these letters are longer. */
+:root:is([data-hand='printed'], [data-hand='flowing'], [data-hand='typed'])
+  .app-frame
+  .settings-book
+  .bookplate
+  label
+  > input:not(.sr-only) {
+  padding-top: 6px;
+  line-height: 46px;
+}
+
+/* The portrait is held to the plate by paper corners. */
+.app-frame .settings-book .portrait {
+  position: relative;
+  border-radius: 1px;
+  background: var(--leaf);
+  color: var(--pen-ink);
+  box-shadow:
+    0 0 0 0.5px var(--track),
+    0 1px 3px #3a281633;
+  font: 400 24px/1 var(--writing);
+}
+.app-frame .settings-book .bookplate .portrait {
+  width: 86px;
+  height: 104px;
+  padding: 6px;
+  margin-inline: calc(50% - 43px);
+  font-size: 50px;
+}
+.app-frame .settings-book .bookplate .portrait::after {
+  --corner: #5d4936 11px, transparent 11.6px;
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(135deg, var(--corner)) 0 0,
+    linear-gradient(225deg, var(--corner)) 100% 0,
+    linear-gradient(315deg, var(--corner)) 100% 100%,
+    linear-gradient(45deg, var(--corner)) 0 100%;
+  background-size: 18px 18px;
+  background-repeat: no-repeat;
+}

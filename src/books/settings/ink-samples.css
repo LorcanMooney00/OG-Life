@@ -1,0 +1,79 @@
+/* Ink samples: the accent is the colour of the pen, so try it on the page. */
+.app-frame .settings-book .customize {
+  margin-top: 0;
+}
+.app-frame .settings-book .customize .swatches {
+  gap: 16px;
+}
+.app-frame .settings-book .customize .swatches button {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 0;
+  background: none;
+}
+.app-frame .settings-book .customize [data-swatch='forest'] {
+  --ink-sample: #173f39;
+}
+.app-frame .settings-book .customize [data-swatch='ocean'] {
+  --ink-sample: #254e8f;
+}
+.app-frame .settings-book .customize [data-swatch='iris'] {
+  --ink-sample: #584f98;
+}
+.app-frame .settings-book .customize [data-swatch='plum'] {
+  --ink-sample: #66377e;
+}
+.app-frame .settings-book .customize [data-swatch='clay'] {
+  --ink-sample: #9c452c;
+}
+:root[data-appearance='dark']
+  .app-frame
+  .settings-book
+  .customize
+  [data-swatch='forest'] {
+  --ink-sample: #b6ddd0;
+}
+:root[data-appearance='dark']
+  .app-frame
+  .settings-book
+  .customize
+  [data-swatch='ocean'] {
+  --ink-sample: #b3dcff;
+}
+:root[data-appearance='dark']
+  .app-frame
+  .settings-book
+  .customize
+  [data-swatch='iris'] {
+  --ink-sample: #c4bafb;
+}
+:root[data-appearance='dark']
+  .app-frame
+  .settings-book
+  .customize
+  [data-swatch='plum'] {
+  --ink-sample: #dfbaff;
+}
+:root[data-appearance='dark']
+  .app-frame
+  .settings-book
+  .customize
+  [data-swatch='clay'] {
+  --ink-sample: #ffb59d;
+}
+.app-frame .settings-book .customize .swatches button::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  background: var(--ink-sample);
+  -webkit-mask: var(--dab) 0 0 / 100% 100%;
+  mask: var(--dab) 0 0 / 100% 100%;
+}
+.app-frame
+  .settings-book
+  .customize
+  :is(.swatches, .wallpapers)
+  button:not(:focus-visible) {
+  outline: none;
+}
