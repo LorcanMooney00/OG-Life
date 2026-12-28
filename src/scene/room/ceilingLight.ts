@@ -34,13 +34,13 @@ const MOODS: Record<'light' | 'dark', Mood> = {
   // are nearer to one wall than to the other, or all ribs would look the same.
   light: {
     ...{ from: [2300, 1500, 5200], goes: 3400, least: 0.1 },
-    ...{ beam: [0.86, 0.885, 0.92], room: [0.4, 0.367, 0.34] },
+    ...{ beam: [0.95, 0.97, 1], room: [0.46, 0.43, 0.405] },
     ...{ wraps: 0.24, shows: 0.9, shadow: 0.5, shelf: [0.02, 0.012, 0.006] },
   },
   dark: {
     ...{ from: [1800, 620, 1800], goes: 1250, least: 0.08 },
     ...{ beam: [1.42, 1.075, 0.755], room: [0.4, 0.299, 0.213] },
-    ...{ wraps: 0.35, shows: 0.85, shadow: 0.52, shelf: [0.33, 0.2, 0.105] },
+    ...{ wraps: 0.5, shows: 0.85, shadow: 0.52, shelf: [0.33, 0.2, 0.105] },
   },
 }
 
