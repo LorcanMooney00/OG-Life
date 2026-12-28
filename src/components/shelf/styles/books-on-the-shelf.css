@@ -1,0 +1,102 @@
+.shelf-stage,
+.book-row {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* Where the reader looks, which the scene says with every picture it draws. */
+.shelf-stage[data-drawn] {
+  transform: var(--view);
+}
+.book-slot {
+  position: absolute;
+  pointer-events: auto;
+}
+.book-slot > button:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+}
+[data-drawn]
+  :is(.book-slot > button:first-child, .library-card, .shelf-album)
+  > * {
+  opacity: 0;
+}
+/* A plain shelf, until the artwork loads or if it cannot be drawn. */
+.shelf-stage:not([data-drawn]) .book-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  inset: 20% 4% 30%;
+  border-bottom: 14px solid #6b4229;
+}
+.shelf-stage:not([data-drawn]) .book-slot {
+  position: relative;
+  flex: 0 1 54px;
+  height: 90%;
+  border-radius: 3px;
+  color: #ffe3ab;
+  font: 550 18px var(--serif);
+  writing-mode: vertical-rl;
+}
+.shelf-stage:not([data-drawn]) .book-slot[data-jar] {
+  flex-basis: 84px;
+  height: 34%;
+  border-radius: 3px 3px 10px 10px;
+  font-size: 15px;
+  writing-mode: horizontal-tb;
+}
+.book-slot .invite-dot {
+  position: absolute;
+  bottom: 2%;
+  left: 37%;
+}
+.shelf-ribbon {
+  position: absolute;
+  top: 99%;
+  left: 0;
+  width: 85%;
+  height: 44px;
+}
+.shelf-ribbon::before {
+  content: '';
+  display: block;
+  margin: auto;
+  width: 16px;
+  height: 100%;
+  clip-path: var(--notch);
+  background: var(--ribbon);
+}
+.shelf-album {
+  position: absolute;
+  pointer-events: auto;
+  border-radius: 3px;
+}
+.library-card {
+  position: absolute;
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
+}
+.shelf-stage:not([data-drawn]) .library-card {
+  top: 7%;
+  left: 50%;
+  translate: -50%;
+  padding: 6px 24px;
+  background: #efe1c3;
+  color: #2a1f17;
+  font: 400 var(--text-entry)/28px var(--writing);
+}
+.shelf-stage:not([data-drawn]) .shelf-album {
+  bottom: 14%;
+  left: 50%;
+  translate: -50%;
+  padding: 8px 24px;
+  background: #29365a;
+  color: #ffe3ab;
+  font: 550 18px / 28px var(--serif);
+}
